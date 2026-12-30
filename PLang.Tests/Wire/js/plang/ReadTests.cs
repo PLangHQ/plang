@@ -1,0 +1,236 @@
+using System.Numerics;
+using System.Text.Json;
+using Number = app.type.item.number.@this;
+
+namespace PLang.Tests.Js;
+
+/// <summary>
+/// plang writes, the browser reads: every value and type is what plang had, and what the browser writes of what it read
+/// says the same.
+/// </summary>
+[ParallelLimiter<Browsers>]
+public class ReadTests : IAsyncDisposable
+{
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/app").Testing();
+    private Page _page = null!;
+
+    [Before(Test)]
+    public async Task Open() => _page = await Page.Open();
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_page != null) await _page.DisposeAsync();
+        await _app.DisposeAsync();
+    }
+
+    private global::app.actor.context.@this Context => _app.actor.list.User.Context;
+
+    private Data Of(object? value) => new("", value, context: Context);
+
+    // the page reads plang's writing: what it says of it, and its own writing of it, which says the same
+    private async Task<(string said, string written)> Read(Data data, string say)
+    {
+        var wire = await data.Written(global::app.View.Out);
+        var answer = await _page.Evaluate($$"""
+            const data = plang.read(a0);
+            const value = await data.value();
+            if (!data.success) return { said: 'failed: ' + data.error.message, written: '' };
+            const said = String(await (async () => { {{say}} })());
+            return { said, written: await plang.write(data) };
+            """, wire);
+        var written = answer.GetProperty("written").GetString()!;
+        if (written.Length > 0)
+            await Assert.That(Wire.Same(wire, written)).IsTrue().Because($"plang wrote {wire}, the page {written}");
+        return (answer.GetProperty("said").GetString()!, written);
+    }
+
+    [Test]
+    public async Task AText_IsReadAsText_EveryCharacter()
+    {
+        var (said, _) = await Read(Of("héllo þú 😀 + < > & ' \" \\ \n"), "return data.type.name + '|' + value");
+        await Assert.That(said).IsEqualTo("text|héllo þú 😀 + < > & ' \" \\ \n");
+    }
+
+    [Test]
+    public async Task AWholeNumber_IsReadAsANumberOfItsKind()
+    {
+        var (said, _) = await Read(Of((Number)42L), "return data.type.name + '|' + data.type.kind + '|' + value");
+        await Assert.That(said).IsEqualTo("number|long|42");
+    }
+
+    [Test]
+    public async Task ADecimal_KeepsItsDigits()
+    {
+        var (said, _) = await Read(Of((Number)19.99m), "return data.type.kind + '|' + value");
+        await Assert.That(said).IsEqualTo("decimal|19.99");
+    }
+
+    [Test]
+    [Arguments(true, "bool|true")]
+    [Arguments(false, "bool|false")]
+    public async Task ABool_IsReadAsBool(bool value, string expected)
+    {
+        var (said, _) = await Read(Of(value), "return data.type.name + '|' + value");
+        await Assert.That(said).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task ANull_IsReadAsNull()
+    {
+        var (said, _) = await Read(Of(null), "return data.type.name + '|' + data.success");
+        await Assert.That(said).IsEqualTo("null|true");
+    }
+
+    [Test]
+    public async Task ADictOfADictAndAList_IsReadToItsLeaves()
+    {
+        var data = Of(new Dictionary<string, object?>
+        {
+            ["name"] = "Jón",
+            ["address"] = new Dictionary<string, object?> { ["zip"] = 101L, ["street"] = null },
+            ["tag"] = new List<object?> { "a", 2L, true },
+        });
+        var (said, _) = await Read(data, """
+            const name = await value.get('name').value();
+            const address = await value.get('address').value();
+            const tag = value.get('tag');
+            const tags = await tag.value();
+            return [data.type.name, name, await address.get('zip').value(), address.get('street').type.name,
+                tag.type.name, await tags.get(0).value(), await tags.get(1).value(), await tags.get(2).value()].join('|')
+            """);
+        await Assert.That(said).IsEqualTo("dict|Jón|101|null|list|a|2|true");
+    }
+
+    [Test]
+    public async Task AFailedData_IsReadAsItsError()
+    {
+        var failed = Context.Error(new global::app.error.ActionError("The basket is empty", "BasketEmpty", 400));
+        var said = await _page.Text("""
+            const data = plang.read(a0);
+            await data.value();
+            return [data.success, data.type.name, data.error.key, data.error.message].join('|');
+            """, await failed.Written(global::app.View.Out));
+        await Assert.That(said).IsEqualTo("false|error|BasketEmpty|The basket is empty");
+    }
+
+    [Test]
+    public async Task APropertyAddedToAValue_IsReadBesideIt_AndWrittenBack()
+    {
+        await Context.Variable.Set("name", new Data("name", "Ingi", context: Context));
+        var path = new global::app.type.item.variable.parser.@this("%name.lang%", _app.type.list).Variable.Single();
+        await (await path.Set(Context.Ok("is"), Context)).IsSuccess();
+        var name = await new global::app.type.item.variable.parser.@this("%name%", _app.type.list).Variable.Single().Start(Context);
+        await Assert.That(await name.Written(global::app.View.Out)).Contains("\"property\"");
+
+        var (said, _) = await Read(name, "return value + '|' + await data.property.get('lang').value()");
+        await Assert.That(said).IsEqualTo("Ingi|is");
+    }
+
+    [Test]
+    public async Task PropertiesThatArrive_AreSkipped()
+    {
+        var data = Of("Ingi");
+        data.Properties["traceId"] = "abc";
+        var wire = await data.Written(global::app.View.Out);
+        await Assert.That(wire).Contains("\"properties\"");
+
+        var answer = await _page.Evaluate("""
+            const data = plang.read(a0);
+            return { value: String(await data.value()), written: await plang.write(data) };
+            """, wire);
+        await Assert.That(answer.GetProperty("value").GetString()).IsEqualTo("Ingi");
+        await Assert.That(answer.GetProperty("written").GetString()).DoesNotContain("traceId");
+    }
+
+    [Test]
+    public async Task ASignatureLayer_ReadsItsData_AndHoldsTheSignature()
+    {
+        _app.RealSigning();
+        var wire = await Of("hello").Sent();
+        using var sent = JsonDocument.Parse(wire);
+        await Assert.That(sent.RootElement.GetProperty("@schema").GetString()).IsEqualTo("signature");
+
+        var answer = await _page.Evaluate("""
+            const data = plang.read(a0);
+            return {
+                said: [data.type.name, await data.value(), data.signature.algorithm, data.signature.identity].join('|'),
+                written: await plang.write(data),
+            };
+            """, wire);
+        await Assert.That(answer.GetProperty("said").GetString())
+            .IsEqualTo($"text|hello|{sent.RootElement.GetProperty("type").GetString()}|{sent.RootElement.GetProperty("identity").GetString()}");
+
+        var written = answer.GetProperty("written").GetString()!;
+        await Assert.That(Wire.Same(wire, written)).IsTrue().Because($"plang wrote {wire}, the page {written}");
+    }
+
+    // a signature covers the bytes as sent, so the record under it goes out again as it came in
+    [Test]
+    public async Task ASignedRecord_KeepsItsBytes()
+    {
+        _app.RealSigning();
+        var wire = await Of("þ + < > & '").Sent();
+        var written = await _page.Text("return await plang.write(plang.read(a0))", wire);
+
+        using var sent = JsonDocument.Parse(wire);
+        using var back = JsonDocument.Parse(written);
+        await Assert.That(back.RootElement.GetProperty("value").GetRawText())
+            .IsEqualTo(sent.RootElement.GetProperty("value").GetRawText());
+    }
+
+    [Test]
+    public async Task AnUnsignedData_HoldsNoSignature()
+    {
+        var holds = await _page.Holds("return plang.read(a0).signature === null", await Of("x").Written(global::app.View.Out));
+        await Assert.That(holds).IsTrue();
+    }
+
+    // the read takes the record; its value is its type's to read, at the first ask
+    [Test]
+    public async Task AValue_IsReadByItsType_AtTheFirstAsk()
+    {
+        var said = await _page.Text("""
+            const data = plang.read(a0);
+            const before = [data.success, data.type.name].join('|');
+            await data.value();
+            return before + '|' + data.success;
+            """, """{"@schema":"data","type":{"name":"number","kind":"long"},"value":"not a number"}""");
+        await Assert.That(said).IsEqualTo("true|number|false");
+    }
+
+    [Test]
+    [Arguments("9223372036854775807", "long")]
+    [Arguments("-9223372036854775808", "long")]
+    [Arguments("9007199254740993", "long")]
+    [Arguments("123456789012345678901234567890", "biginteger")]
+    [Arguments("1234567890.123456789012345678", "decimal")]
+    public async Task ALargeNumber_KeepsEveryDigit(string digits, string kind)
+    {
+        Number number = kind switch
+        {
+            "long" => long.Parse(digits),
+            "biginteger" => BigInteger.Parse(digits),
+            _ => decimal.Parse(digits, System.Globalization.CultureInfo.InvariantCulture),
+        };
+        var said = await _page.Text("""
+            const data = plang.read(a0);
+            const value = await data.value();
+            return data.type.kind + '|' + value;
+            """, await Of(number).Written(global::app.View.Out));
+        await Assert.That(said).IsEqualTo($"{kind}|{digits}");
+    }
+
+    [Test]
+    public async Task EveryData_HasAContext_AndTheContextHasTheApp()
+    {
+        var holds = await _page.Holds("""
+            const data = plang.read(a0);
+            const inner = (await data.value()).get('list');
+            const entry = (await inner.value()).get(0);
+            return [data, inner, entry, plang.app.actor.user.context.ok('x')].every(d => d.context.app === plang.app)
+                && plang.app.actor.user.context.app === plang.app
+                && plang.app.actor.service.context.app === plang.app;
+            """, await Of(new Dictionary<string, object?> { ["list"] = new List<object?> { 1L } }).Written(global::app.View.Out));
+        await Assert.That(holds).IsTrue();
+    }
+}

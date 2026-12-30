@@ -60,12 +60,27 @@
           "type": "decision",
           "category": "doc",
           "context": "Headless browser can't hear the page and file:// blocks modules: harness choice sent to the architect"
+        },
+        {
+          "paths": ["PLang.Tests/Wire/js/plang"],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "C# stage 1 tests and harness (architect's pick); the plang.js names they stand on are in Page.Contract"
+        },
+        {
+          "paths": ["PLang/app/module/browser/type/cdp/this.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "A Data made without context: every DevTools request throws. Patched locally to check the harness, reverted"
         }
       ],
       "after": {
-        "status": "blocked on the architect"
+        "status": "57 tests written: 53 red, 4 skipped",
+        "notes": "the cdp fault blocks all browser tests and browser.start"
       },
-      "timestamp_end": "2026-12-30T21:32:25Z"
+      "timestamp_end": "2026-12-30T21:50:00Z"
     }
   ]
 }

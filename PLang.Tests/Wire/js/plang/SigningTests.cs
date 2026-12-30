@@ -1,0 +1,91 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace PLang.Tests.Js;
+
+/// <summary>
+/// A Data the browser signs: its signature's hash is over the bytes of the record as written. Whether plang accepts the
+/// signature waits on the signature's layout, its own branch.
+/// </summary>
+[ParallelLimiter<Browsers>]
+public class SigningTests
+{
+    private const string SignText = """
+        const user = plang.app.actor.user;
+        return await plang.write(await user.sign(user.context.ok(a0)));
+        """;
+
+    private const string Characters = "þæö 😀 + < > & ' \" \\ \n";
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task TheHash_IsOverTheRecordsBytes_AsWritten(bool withoutEd25519)
+    {
+        await using var page = await Page.Open(withoutEd25519);
+        var wire = await page.Text(SignText, Characters);
+
+        using var layer = JsonDocument.Parse(wire);
+        var root = layer.RootElement;
+        await Assert.That(root.GetProperty("@schema").GetString()).IsEqualTo("signature");
+        await Assert.That(root.GetProperty("signature").GetString()).IsNotEmpty();
+        var record = root.GetProperty("value");
+        await Assert.That(record.GetProperty("value").GetString()).IsEqualTo(Characters);
+
+        var hash = root.GetProperty("hash");
+        var bytes = Encoding.UTF8.GetBytes(record.GetRawText());
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
+        var kind = (global::app.module.crypto.type.hash.kind.@this)
+            app.type.list[typeof(global::app.module.crypto.type.hash.@this)].kind[hash.GetProperty("type").GetString()!];
+        var expected = kind.Name == "sha256" ? Convert.ToBase64String(SHA256.HashData(bytes)) : null;
+        await Assert.That(expected).IsNotNull().Because("the browser has no keccak, and no library: its hash is sha256");
+        await Assert.That(hash.GetProperty("value").GetString()).IsEqualTo(expected);
+    }
+
+    // each signing is its own: a nonce and a time, as plang's
+    [Test]
+    public async Task TwoSigningsOfOneValue_HaveTheirOwnNonce()
+    {
+        await using var page = await Page.Open();
+        var first = JsonDocument.Parse(await page.Text(SignText, "hello")).RootElement;
+        var second = JsonDocument.Parse(await page.Text(SignText, "hello")).RootElement;
+
+        await Assert.That(first.GetProperty("nonce").GetString()).IsNotEmpty();
+        await Assert.That(second.GetProperty("nonce").GetString()).IsNotEqualTo(first.GetProperty("nonce").GetString());
+        await Assert.That(DateTimeOffset.UtcNow - first.GetProperty("created").GetDateTimeOffset()).IsLessThan(TimeSpan.FromMinutes(1));
+    }
+
+    private const string Waits = "waits on the signature branch: the layout it signs, and P-384 in plang";
+
+    [Test, Skip(Waits)]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Plang_AcceptsTheBrowsersSignature(bool withoutEd25519)
+    {
+        await using var page = await Page.Open(withoutEd25519);
+        var wire = await page.Text(SignText, Characters);
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing().RealSigning();
+        var context = app.actor.list.User.Context;
+
+        var read = await app.type.list.Plang.Decode(Encoding.UTF8.GetBytes(wire), context, global::app.View.Out);
+
+        await read.IsSuccess();
+        await Assert.That((await read.Value())!.ToString()).IsEqualTo(Characters);
+    }
+
+    [Test, Skip(Waits)]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Plang_RefusesIt_WhenAByteChanged(bool withoutEd25519)
+    {
+        await using var page = await Page.Open(withoutEd25519);
+        var wire = await page.Text(SignText, "pay 100");
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing().RealSigning();
+        var context = app.actor.list.User.Context;
+
+        var read = await app.type.list.Plang.Decode(Encoding.UTF8.GetBytes(wire.Replace("pay 100", "pay 900")), context, global::app.View.Out);
+
+        await Assert.That(read.Success).IsFalse();
+    }
+}

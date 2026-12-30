@@ -2,7 +2,7 @@
 
 Brief: `../../architect/plan/brief-tests.md`. Coverage contract: `../../architect/plan/test-coverage.md`.
 
-**Status: blocked on the architect's pick** (harness, build step, Chromium path). No tests written yet.
+**Status: written.** The architect chose C#, a root `plang.js.targets` with output `$(OutDir)js/plang/`, and the Chromium that is there. See `../summary.md`.
 
 ## Found before writing (Chromium 159 from /usr/local/pw-browsers)
 
