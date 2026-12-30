@@ -4288,21 +4288,32 @@
       "plan": ".bot/db-stage1/codeanalyzer/v30/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db/code/Sqlite.cs", "PLang/app/module/db/code/sqlite/this.cs", "PLang/app/type/item/setting/this.cs", "PLang/app/actor/permission/this.cs", "PLang/app/module/db/setting/this.cs"],
+          "paths": [
+            "PLang/app/module/db/code/Sqlite.cs",
+            "PLang/app/module/db/code/sqlite/this.cs",
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/actor/permission/this.cs",
+            "PLang/app/module/db/setting/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "v29's findings fixed; three small ones left"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high",
           "context": "two db rows, bytes unmoved"
         },
         {
-          "paths": [".bot/db-stage1/codeanalyzer/v30/report.md", ".bot/db-stage1/codeanalyzer/v30/verdict.json"],
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v30/report.md",
+            ".bot/db-stage1/codeanalyzer/v30/verdict.json"
+          ],
           "type": "decision",
           "category": "doc",
           "confidence": "high",
@@ -4310,7 +4321,11 @@
         }
       ],
       "timestamp_end": "2026-12-30T18:20:00+00:00",
-      "after": { "status": "PASS", "health": "good", "notes": "next: security and tester" }
+      "after": {
+        "status": "PASS",
+        "health": "good",
+        "notes": "next: security and tester"
+      }
     },
     {
       "id": "5e2b9c14-7a3d-4f0e-9b61-2c8d4a17f9e3",
@@ -4318,25 +4333,43 @@
       "timestamp_start": "2026-12-30T18:21:00Z",
       "timestamp_end": "2026-12-30T18:27:00Z",
       "intent": "Security review of run 8: row ids, how many databases are open, delete data source.",
-      "before": { "assumptions": "the coder's tests hold the listed ways around the question", "risk": "a delete can't be taken back" },
+      "before": {
+        "assumptions": "the coder's tests hold the listed ways around the question",
+        "risk": "a delete can't be taken back"
+      },
       "plan": ".bot/db-stage1/security/v14/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db/source/list/this.cs", "PLang/app/module/db/code/Sqlite.cs", "PLang/app/module/db/code/sqlite/this.cs", "PLang/app/module/db/code/sqlite/medium/file.cs", "PLang/app/module/db/code/sqlite/id/this.cs", "PLang/app/actor/permission/this.cs"],
+          "paths": [
+            "PLang/app/module/db/source/list/this.cs",
+            "PLang/app/module/db/code/Sqlite.cs",
+            "PLang/app/module/db/code/sqlite/this.cs",
+            "PLang/app/module/db/code/sqlite/medium/file.cs",
+            "PLang/app/module/db/code/sqlite/id/this.cs",
+            "PLang/app/actor/permission/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "read and probed with a temporary test, removed; db tests 193, 0 failed; semgrep: nothing in changed production files"
         },
         {
-          "paths": [".bot/db-stage1/security/v14/result.md", ".bot/db-stage1/security/v14/verdict.json", ".bot/db-stage1/security-report.json"],
+          "paths": [
+            ".bot/db-stage1/security/v14/result.md",
+            ".bot/db-stage1/security/v14/verdict.json",
+            ".bot/db-stage1/security-report.json"
+          ],
           "type": "decision",
           "category": "doc",
           "confidence": "high",
           "context": "pass; medium 15 to the coder, low 16"
         }
       ],
-      "after": { "status": "PASS", "health": "one medium open", "notes": "coder: 15" }
+      "after": {
+        "status": "PASS",
+        "health": "one medium open",
+        "notes": "coder: 15"
+      }
     },
     {
       "id": "9a4d6f21-3c58-4b7e-a1d9-6e02f8b5c743",
@@ -4344,25 +4377,38 @@
       "timestamp_start": "2026-12-30T18:28:00Z",
       "timestamp_end": "2026-12-30T19:08:00Z",
       "intent": "Test review of db-stage1 run 8.",
-      "before": { "assumptions": "the coder's gate stands", "risk": "tests written after the code, a delete can't be undone" },
+      "before": {
+        "assumptions": "the coder's gate stands",
+        "risk": "tests written after the code, a delete can't be undone"
+      },
       "plan": ".bot/db-stage1/tester/v30/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db", "PLang.Tests/Modules/App/Modules/db"],
+          "paths": [
+            "PLang/app/module/db",
+            "PLang.Tests/Modules/App/Modules/db"
+          ],
           "type": "review",
           "category": "test",
           "confidence": "high",
           "context": "46 mutations and probes, all reverted; plan.md written after the work started"
         },
         {
-          "paths": [".bot/db-stage1/tester/v30/result.md", ".bot/db-stage1/test-report.json"],
+          "paths": [
+            ".bot/db-stage1/tester/v30/result.md",
+            ".bot/db-stage1/test-report.json"
+          ],
           "type": "decision",
           "category": "doc",
           "confidence": "high",
           "context": "pass, four minor missing tests"
         }
       ],
-      "after": { "status": "PASS", "health": "good", "notes": "coder: four tests, security 15" }
+      "after": {
+        "status": "PASS",
+        "health": "good",
+        "notes": "coder: four tests, security 15"
+      }
     },
     {
       "id": "c41e7a02-58d6-4f0b-9b3e-2f7d1a96e031",
@@ -4370,39 +4416,59 @@
       "timestamp_start": "2026-12-30T19:30:00Z",
       "timestamp_end": "2026-12-30T20:30:00Z",
       "intent": "Run 9 of stage 1: the build knows the data sources, and what run 8 left.",
-      "before": { "assumptions": "v30's gate stands as the baseline, no production code has changed since", "risk": "the build's list and the run's must be one code; the goals' order is answered before Setup is built" },
+      "before": {
+        "assumptions": "v30's gate stands as the baseline, no production code has changed since",
+        "risk": "the build's list and the run's must be one code; the goals' order is answered before Setup is built"
+      },
       "plan": ".bot/db-stage1/coder/v31/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db/source", "PLang/app/module/build", "PLang/app/goal", "PLang/app/module/db/code/sqlite/schema/this.cs", "PLang/app/module/db/code/sqlite/this.Build.cs"],
+          "paths": [
+            "PLang/app/module/db/source",
+            "PLang/app/module/build",
+            "PLang/app/goal",
+            "PLang/app/module/db/code/sqlite/schema/this.cs",
+            "PLang/app/module/db/code/sqlite/this.Build.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "the build's list of data sources is a source/list, so a run and a build refuse by the same lines; which source a step is on is answered in one place, Look"
         },
         {
-          "paths": ["PLang/app/module/db/code/sqlite"],
+          "paths": [
+            "PLang/app/module/db/code/sqlite"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "upsert, row ids, open databases, joins; SQLite's update hook instead of last_insert_rowid(), which is another number for every new row in a table with id int primary key"
         },
         {
-          "paths": ["PLang/app/goal/this.Item.cs"],
+          "paths": [
+            "PLang/app/goal/this.Item.cs"
+          ],
           "type": "decision",
           "category": "code",
           "confidence": "medium",
           "context": "point 23 half done: one awaited member takes goal.isCached off the pinned surface, which needs a yes; built, seen red in the surface golden, taken back"
         },
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/db", "PLang.Tests/Modules/App/Modules/builder/BuiltGoalWalkTests.cs"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db",
+            "PLang.Tests/Modules/App/Modules/builder/BuiltGoalWalkTests.cs"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "high",
           "context": "the 18 stubs, BuildSourceTests, the tester's four; 33 guards taken out one at a time, each red in the end, all reverted"
         }
       ],
-      "after": { "status": "DONE", "health": "good", "notes": "gate on c864e310e: no red new against v30; point 23 needs a yes; run 10 has the words and the plang tests" }
+      "after": {
+        "status": "DONE",
+        "health": "good",
+        "notes": "gate on c864e310e: no red new against v30; point 23 needs a yes; run 10 has the words and the plang tests"
+      }
     },
     {
       "id": "7f121ed1-6de3-4b64-94bb-ac62fec2550d",
@@ -4416,21 +4482,29 @@
       "plan": ".bot/db-stage1/codeanalyzer/v31/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/build/setup/this.cs"],
+          "paths": [
+            "PLang/app/module/build/setup/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "fault: goals ordered by the words of Setup's steps; probed with goals named Users, Orders, Create, Data"
         },
         {
-          "paths": ["PLang/app/module/db", "PLang/app/goal", "PLang/app/type/item/setting/this.cs"],
+          "paths": [
+            "PLang/app/module/db",
+            "PLang/app/goal",
+            "PLang/app/type/item/setting/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "four small findings; no added member on the locked core"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "medium",
@@ -4452,32 +4526,71 @@
       "timestamp_start": "2026-12-30T21:10:00Z",
       "timestamp_end": "2026-12-30T21:24:25Z",
       "intent": "Fix codeanalyzer v31: the build's order, and four small findings.",
-      "before": { "assumptions": "the builder's goals stay as they are, as the brief says", "risk": "the count of the goals is asked before the loop, so the order must not be settled by it" },
+      "before": {
+        "assumptions": "the builder's goals stay as they are, as the brief says",
+        "risk": "the count of the goals is asked before the loop, so the order must not be settled by it"
+      },
       "plan": ".bot/db-stage1/coder/v32/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/build/goal/list/this.cs", "PLang/app/module/build/setup/this.cs", "PLang/app/module/build/code/Default.cs"],
+          "paths": [
+            "PLang/app/module/build/goal/list/this.cs",
+            "PLang/app/module/build/setup/this.cs",
+            "PLang/app/module/build/code/Default.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "the build's goals are a structure that answers its order at each ask, from Setup's code; not a line in Build.goal, and no rule over Setup's words"
         },
         {
-          "paths": ["PLang/app/goal/step/this.cs", "PLang/app/module/db/source"],
+          "paths": [
+            "PLang/app/goal/step/this.cs",
+            "PLang/app/module/db/source"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "step.Always, two double names, one list kept for a goal with no Setup, the sentence for a data source made twice"
         },
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/db/BuildSourceTests.cs", "PLang.Tests/Modules/App/Modules/db/Built.cs"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/BuildSourceTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/Built.cs"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "high",
           "context": "goals named as a table or a word of Setup, seen red; the test app goes through the goals as the builder's loop does"
         }
       ],
-      "after": { "status": "DONE", "health": "good", "notes": "gate in v32/gate-tests.md" }
+      "after": {
+        "status": "DONE",
+        "health": "good",
+        "notes": "gate in v32/gate-tests.md"
+      }
+    },
+    {
+      "id": "395b6804-b6ca-4e77-9ab2-20751b99c598",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T21:25:05.988392+00:00",
+      "intent": "Review run 9 round 2: coder v32, the build's order and four small fixes",
+      "before": {
+        "assumptions": "v31's fault is fixed by build/goal/list, which answers the order at each ask",
+        "risk": "a list whose order moves between asks can skip or repeat a goal"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v32/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/db-stage1/codeanalyzer/v32/report.md", ".bot/db-stage1/codeanalyzer/v32/verdict.json"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "v31's findings fixed; probed a sub-goal setup goal and a corrupt setup.pr with throwaway C# tests, deleted. PASS, next tester. Sub-goal lookup difference carried as small."
+        }
+      ],
+      "timestamp_end": "2026-12-30T21:30:00+00:00",
+      "after": { "status": "PASS", "health": "good", "notes": "next: tester" }
     }
   ]
 }
