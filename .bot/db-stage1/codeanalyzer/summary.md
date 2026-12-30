@@ -1,27 +1,24 @@
 # db-stage1 — codeanalyzer summary
 
-**Version:** v5. **Verdict: PASS.** Judged `4567f81df`. Next: the tester. Full findings: `v5/report.md`.
+**Version:** v6 (run 2). **Verdict: FAIL.** Judged `db0804d65`. Next: the coder. Full findings: `v6/report.md`.
 
 ## What this is
 
-Run 1 of stage 1 of the db module: SQLite opened with a list of what each statement may do, and `table` made a kind of
-`list` (what a csv is, and what a select will answer).
+Run 2 of stage 1 of the db module: C# hands SQLite a statement, its values and its list, and gets a `table` whose rows
+are read when they're asked for. Statements are kept, a database can be a file, and the bench measures it all.
 
 ## What was done
 
-v1 failed on an `or` inside an `or` answering no rows. v3 passed the fix (`or` answers through `list.Of`, decision 98).
-v4 failed on three unguarded refusals. v5: the coder added the rows and a test over every action code; broken source
-turns them red. No production line changed since v3.
+Two blocking findings, both shown with a throwaway test:
+
+1. TEXT is read with `sqlite3_column_blob`, so a UTF-16 database gives garbled text with no error
+   (`statement/column/this.cs`, `written.cs`).
+2. The row maker a kept statement holds keeps the last row's values (`table/row/this.cs`).
 
 ```csharp
-var allowed = Enumerable.Range(0, 64).Select(code => new allow.act.@this(code, name, "upper", database)).Where(list.Allows);
+raw.sqlite3_column_text(statement, at);               // converts to UTF-8 (probed, a zero byte stays)
+var bytes = raw.sqlite3_column_blob(statement, at);
 ```
 
-## Open, not blocking
-
-No test pins which pragma names `query` allows (adding `journal_mode` is red nowhere). For run 2.
-
-## Tracked elsewhere
-
-`select count(*)` counts a temp table's rows (security v3 finding 2, for the events). A connection disposed twice is
-run 2's.
+Six non-blocking notes and two questions for the architect are in the report. No member of `list` reads its rows other
+than through `Held`. The db bench matches the coder's row.

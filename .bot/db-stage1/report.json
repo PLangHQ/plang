@@ -909,6 +909,46 @@
         "health": "good: gate on cc5429cad has no new red",
         "notes": "surface golden unmoved; no questions; .bot/db-stage1/coder/summary.md has the numbers"
       }
+    },
+    {
+      "id": "7103acdc-eeb7-4bed-a4f9-9f09d7497837",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T00:07:00Z",
+      "timestamp_end": "2026-12-30T00:17:00Z",
+      "intent": "Review run 2 of stage 1 (SQLite gives rows) and run its bench parts",
+      "before": {
+        "assumptions": "the coder's gate at cc5429cad has no new red",
+        "risk": "values kept or copied between runs; list reading rows past Held"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v6/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/db/code/sqlite", "PLang/app/type/item/list", "PLang/app/type/table"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "two blocking findings, shown with a throwaway test that was deleted"
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "db, birth and request rows"
+        },
+        {
+          "paths": [".bot/db-stage1/codeanalyzer/v6/report.md", ".bot/db-stage1/codeanalyzer/v6/verdict.json"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "FAIL, next coder"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "sound design; two defects in values leaving SQLite",
+        "notes": "next: coder"
+      }
     }
   ]
 }
