@@ -1,6 +1,6 @@
-# db-stage1, coder: v29 (run 8: row ids, how many databases are open, `delete data source`)
+# db-stage1, coder: v30 (run 8: row ids, how many databases are open, `delete data source`)
 
-Code: 4636c62b4. The gate: `v29/gate-tests.md`. The brief: `../architect/plan/brief-run-8.md`. Runs 1 to 7 are in this file's history
+Code: 4636c62b4, and 329460e34 for what codeanalyzer v29 found. The gate: `v30/gate-tests.md`. The brief: `../architect/plan/brief-run-8.md`. Runs 1 to 7 are in this file's history
 (v28 is at eb74a2ebf) and in `v1` to `v28`. The builder isn't in this run; what it needs is in `builder-handoff.md`.
 
 ## What the developer sees
@@ -47,6 +47,27 @@ costs 46 ns.
 - **The keys:** `RemoveRefused` (`data`, one with no setup goal), `RemoveInSetup`, `DatabaseMissing`, `PermissionDenied`, `DatabaseBusy`,
   `DatabaseLinked`, `DatabaseNotDeleted` (holds the error of the file that stayed).
 - `IDatabase` has two new members, `IsThere` and `Remove`. It is the db module's own. The surface golden is re-pinned for the action and the setting (172, 173).
+
+## What codeanalyzer v29 found, and what was done (v30, 329460e34)
+
+- **A database in memory could be closed, and all in it was lost.** `IsIdle` asks `IsKept` now (`sqlite/this.cs`), and only the ones in
+  files are counted against the most (`Trim`). `OneInMemory_IsNeverClosedForAnother_AndIsntCounted`, red before.
+- **`db.setting` had a `Set` for one member by its name.** The base does it for all (`type/item/setting/this.cs`):
+
+```csharp
+// before, in db/setting: if key is "open" and value is a dict → Open.Set(options, context)
+// now, in the base, for any option that is a setting
+if (raw is dict && IsSetting(key)) { var written = await (option's setting).Set(raw, context); … }
+```
+
+  All six options that hold members are settings, so the older way (`Leaves`, each leaf written past the member) is gone: one way in.
+  No new member that others see.
+- **Two `Remove`s:** the private one is `Forget`. **`Over`** only counts; `Trim` asks memory (`Free`) and sets SQLite's limit.
+- **`Permission.Ask`** asks the answer's `Letters`. A secret is a no (`PermissionDenied`, its cause `SecretInside`), and isn't asked again:
+  before, a goal that answered with one was asked for ever.
+- **Not built, for the architect:** the open databases as a type of their own (`sqlite/list`). `_database`, `_most`, `_over`, `_closing` and
+  their lock lie in `Sqlite.cs` with the actions.
+- Counting now goes through every open database when one is opened, as choosing one did. Not measured here.
 
 ## Settled here, smaller than a question
 

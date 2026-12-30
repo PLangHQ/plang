@@ -4180,21 +4180,31 @@
       "plan": ".bot/db-stage1/codeanalyzer/v29/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db/code/Sqlite.cs", "PLang/app/module/db/code/sqlite/this.cs", "PLang/app/module/db/setting/this.cs"],
+          "paths": [
+            "PLang/app/module/db/code/Sqlite.cs",
+            "PLang/app/module/db/code/sqlite/this.cs",
+            "PLang/app/module/db/setting/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "Trim lost the IsKept guard (probe); Set override by name; who holds Sqlite's lock and for how long"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high",
           "context": "db rows at 229bd88c0; the many-users numbers are in the report"
         },
         {
-          "paths": [".bot/db-stage1/codeanalyzer/v29/report.md", ".bot/db-stage1/codeanalyzer/v29/verdict.json", ".bot/db-stage1/codeanalyzer/summary.md"],
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v29/report.md",
+            ".bot/db-stage1/codeanalyzer/v29/verdict.json",
+            ".bot/db-stage1/codeanalyzer/summary.md"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "high",
@@ -4207,6 +4217,64 @@
         "notes": "no full test run: the coder's gate on 4636c62b4 stands"
       },
       "timestamp_end": "2026-12-30T18:02:00Z"
+    },
+    {
+      "id": "f55f4b7d-e89d-40b2-b20f-19488299368f",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T18:04:35.583545+00:00",
+      "intent": "Fix what codeanalyzer v29 found in run 8",
+      "before": {
+        "assumptions": "the findings hold: read in the code",
+        "risk": "the base setting's Set is every setting's"
+      },
+      "plan": ".bot/db-stage1/coder/v30/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/Sqlite.cs",
+            "PLang/app/module/db/code/sqlite/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "one in memory is never closed for another nor counted; Forget; Over only counts"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/module/db/setting/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "an option that is a setting takes its dict itself; the override and Leaves are gone"
+        },
+        {
+          "paths": [
+            "PLang/app/actor/permission/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "asks the answer's Letters; a secret is a no"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/DatabaseOpenTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/DatabaseRemoveTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "three new tests, two seen red first"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate on 329460e34: no new red",
+        "notes": "sqlite/list left to the architect; no bench run"
+      },
+      "timestamp_end": "2026-12-30T18:12:23.212125+00:00"
     }
   ]
 }
