@@ -923,21 +923,30 @@
       "plan": ".bot/db-stage1/codeanalyzer/v6/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db/code/sqlite", "PLang/app/type/item/list", "PLang/app/type/table"],
+          "paths": [
+            "PLang/app/module/db/code/sqlite",
+            "PLang/app/type/item/list",
+            "PLang/app/type/table"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "two blocking findings, shown with a throwaway test that was deleted"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high",
           "context": "db, birth and request rows"
         },
         {
-          "paths": [".bot/db-stage1/codeanalyzer/v6/report.md", ".bot/db-stage1/codeanalyzer/v6/verdict.json"],
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v6/report.md",
+            ".bot/db-stage1/codeanalyzer/v6/verdict.json"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "high",
@@ -948,6 +957,45 @@
         "status": "fail",
         "health": "sound design; two defects in values leaving SQLite",
         "notes": "next: coder"
+      }
+    },
+    {
+      "id": "031945cf-1fb8-4bb6-94a0-ef41158a4d01",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T00:16:52Z",
+      "intent": "Fix the codeanalyzer's findings on run 2",
+      "before": {
+        "assumptions": "both blocking findings hold",
+        "risk": "the rows a table keeps are read by many at once"
+      },
+      "plan": ".bot/db-stage1/coder/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite",
+            "PLang/app/type/item/list",
+            "PLang/app/type/table/row/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "findings 1-4, 7, 8; Reverse left, since rows and elements differ with a chunk"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "seen red first"
+        }
+      ],
+      "timestamp_end": "2026-12-30T00:24:22Z",
+      "after": {
+        "status": "done, ready for review",
+        "health": "good: gate on 42b6bb0f9 has no new red",
+        "notes": "a text costs one more call to SQLite"
       }
     }
   ]

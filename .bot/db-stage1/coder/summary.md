@@ -1,6 +1,30 @@
 # db-stage1 — coder summary
 
-**Version:** v6 (run 2 of stage 1, `architect/plan/brief-run-2.md`). Code: `cc5429cad`. Gate: `v6/gate-tests.md`, no new red.
+**Version:** v7 (run 2 of stage 1, `architect/plan/brief-run-2.md`, after the codeanalyzer's v6). Code: `42b6bb0f9`. Gate:
+`v7/gate-tests.md`, no new red.
+
+## What the review found, and what changed
+
+| | Finding | Now |
+|---|---|---|
+| 1 | text from a UTF-16 database came back garbled, with no error | SQLite is asked for it as text, so it is UTF-8. Tested over a file in each of the three encodings |
+| 2 | a kept statement held the last row it gave | let go as soon as the row is made, or something stops it. Tested with a weak reference |
+| 3 | rows kept twice after a change | the array goes once the list a change takes is made |
+| 4 | a long text took three times its length | laid out at its length: 1 MB, was 3 |
+| 5 | this summary said a waiting writer gives up after 5 s | corrected below |
+| 6 | `--debug` reads a whole table | in the backlog: it needs a new member on the locked `list`, and no step reaches it before run 3 |
+| 7 | names | `_authorizer`, `_progress`, `fault.Message`, `medium.file.Open`, `column.Create` |
+| 8 | `list`'s old summary | says what its rows are |
+
+```csharp
+// before: the bytes as the file keeps them, read as UTF-8
+raw.SQLITE_TEXT => Encoding.UTF8.GetString(raw.sqlite3_column_blob(statement, at)),
+// after: column.Text asks sqlite3_column_text first, and SQLite makes them UTF-8
+raw.SQLITE_TEXT => Encoding.UTF8.GetString(Text(statement, at)),
+```
+
+The new tests were red before the fixes. Not taken: `Reverse` asking `held.Count` (in 3). It counts elements, and
+`Items.Count` rows; in a list with a chunk they differ.
 
 ## What this is
 
@@ -28,7 +52,8 @@ Under `PLang/app/module/db/code/sqlite/`:
 5. **Rows when asked for** (`list/this.Open.cs`, `statement/answer/`): a kind of `Held`; every read in `list` goes through
    `Held`, and nothing on `list` is overridden.
 6. **Shared names and positions** (`table/row/`): for a select and for a csv, which is parsed straight into its rows.
-7. **Stopping, and one writer at a time:** a waiter holds no thread, stops with its run, and gives up after 5 s
+7. **Stopping, and one writer at a time:** a waiter holds no thread and stops with its run. The wait for the turn has no
+   limit of its own; whoever has the turn and meets a database somebody else keeps busy gives up after 5 s
    (`DatabaseBusy`).
 
 ## The numbers
@@ -38,16 +63,19 @@ longer warm-up; it stepped over rows and gave none, so its three select rows did
 
 | | before | after | SQLite alone (after's run) |
 |---|---|---|---|
-| an insert | 4.4 µs, 1.0 KB | 3.6 µs, 1.0 KB | 2.2 µs, 64 B |
-| one row by its id | 4.7 µs, 1.3 KB (no row given) | 4.0 µs, 1.7 KB | 1.1 µs, 264 B |
-| 10,000 inserts | 44.4 ms, 10.0 MB | 35.7 ms, 9.8 MB | 22.0 ms, 0.6 MB |
-| first of 100,000 rows | 9.9 ms (stepped over all) | 25.6 µs, 5.8 KB | 1.0 µs, 256 B |
-| all 100,000 rows of five columns | 9.9 ms (no row given) | 155.6 ms, 50.1 MB | 94.1 ms, 27.2 MB |
+| an insert | 4.4 µs, 1.0 KB | 3.6 µs, 1.0 KB | 2.1 µs, 64 B |
+| one row by its id | 4.7 µs, 1.3 KB (no row given) | 4.5 µs, 1.7 KB (4.0 before the review) | 1.1 µs, 264 B |
+| 10,000 inserts | 44.4 ms, 10.0 MB | 35.1 ms, 9.8 MB | 20.4 ms, 0.6 MB |
+| first of 100,000 rows | 9.9 ms (stepped over all) | 25.5 µs, 5.8 KB | 1.0 µs, 256 B |
+| all 100,000 rows of five columns | 9.9 ms (no row given) | 167.3 ms, 50.1 MB (155.6 before the review) | 91.2 ms, 27.2 MB |
 | what those rows weigh | – | 48.1 MB | 26.2 MB |
-| csv of 20,000 rows | 21.6 ms, 9.7 MB | 20.7 ms, 7.9 MB (16.3 ms in an earlier run) | |
+| csv of 20,000 rows | 21.6 ms, 9.7 MB | 22.9 ms, 7.9 MB (16.3 to 22.9 over four runs) | |
 | `where` on 20,000 rows | 27.6 ms, 24.5 MB | 16.3 ms, 14.1 MB | |
 
-- **What plang adds:** 1.4 µs to an insert, 2.9 µs to a select of one row, 0.6 µs and 240 bytes to a row of five columns.
+- **What plang adds:** 1.5 µs to an insert, 3.4 µs to a select of one row, 0.8 µs and 240 bytes to a row of five columns.
+- **The review's fix costs about 0.1 µs a row** with two columns kept as text: one more call to SQLite for each text. It is
+  one run of each, so the size is rough. A UTF-8 database doesn't need the call; leaving it out there means each
+  connection asks its encoding first. Not done: it is a second way to read a text.
 - **Where most of it goes:** a row is a `dict`, and a dict keeps its entries in an `ImmutableList`, one 56-byte node a cell.
   That is private to the locked `dict`, so I left it; it is the next big saving if somebody wants one.
 - A row of ours weighs 494 B, and 888 B with names of its own (csv: 557 and 911). The pin is 710.
@@ -72,12 +100,13 @@ backlog.
   then read for ever. A table nobody has any more isn't read.
 - SQLite's own words about a failure go to debug, since they may hold a row's values. For an error on a later row they are
   said nowhere.
-- A debug diff asks a list its count (`call/Diff.cs`), so with `--debug` a table's rest is read.
+- A debug diff asks a list its count (`call/Diff.cs`), so with `--debug` a table's rest is read (backlog).
+- A read is stopped by the run that made the select. One stopped half-way can't go on: the table ends there, `Cancelled`.
 - In a csv with one header twice, a record too short for the second keeps the first's value.
 
 ## Tests
 
-90 more, all green: `SqlConnectionTests` (1, 2, 8, 9), `SqlStatementTests` (4, 5, row 19e), `SqlRowsTests` (6, 7, row 19f),
+96 more, all green: `SqlConnectionTests` (1, 2, 8, 9), `SqlStatementTests` (4, 5, row 19e), `SqlRowsTests` (6, 7, row 19f),
 and the tester's two gaps in `SqlAllowListTests`. Mutated and reverted: a kept statement's values not cleared, the four
 files not looked at, a connection back without its rows read. The last two weren't fully caught at first, so I tightened
 their tests until they were. The stubs that need an action are untouched.
