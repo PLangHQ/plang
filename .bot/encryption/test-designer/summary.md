@@ -128,14 +128,16 @@ await Step($"http.request(Url=\"{url}\"); on.error(Key=\"NonceReplay\", Recovery
 Decision 55: `%x!signature.list%` holds all who signed, `.last` the sender; `!encryption!signature` is gone. The inner
 nonce counts once only when its signer named an end, never from a file (the top one does count from a file, today).
 
-35 red of 338 over `EncryptionTests` and `SettingNameTests`: 49, 50, 54 and 55 not built. A failed assert inside an
-`on output` goal shows only as a timeout, so the arrival goals assert after the mailbox ends.
+`EncryptionTests.List.cs` (decisions 53 to 55): the list itself, a send over somebody else's signature, nonces from the
+outside in, the limit, `verify`, `resume`. The send tests in `Signature.cs` and `Friend.cs` are rewritten to 53.
+`Limit = 1000` is written in the test until the code has the number. Five goals in `test/plan/encryption/module/signing/sign/`.
 
-At odds with decision 53 and not yet rewritten: the `SentOnIn…` tests, `SignedAgainByAStep…` and
-`AnOpenedMessage_SentOn_GoesUnderTheAppsOwn` assert the writer's signature does not go out. Held: `verify`, whose
-signature goes out on a send. Not pinned: `!signature.list` after a change, a resume, a `decrypt` step. `--debug`'s own
-print is not captured.
+62 red of 363 over `EncryptionTests` and `SettingNameTests`: 49, 50 and 53 to 55 not built. A failed step inside an
+`on output` goal shows only as a timeout, so goals assert after the mailbox ends.
+
+Not written: a send by a channel or a program; a stranger's signature with the reserved word; the cache's key over the
+list; a secret in another's message written to a channel; the limit for a signature kept as a value.
 
 ## Next
-The coder builds; plang-builder rebuilds the two arrival goals, and `AReadOrderSaysWhoSignedIt` once the shape is in.
-Then run them and report to the architect what is still red.
+The coder builds, and changes `.Signature` to `.First` in these files (read that commit). Then the five signing goals go
+to plang-builder, with the late goal's rebuild and `AReadOrderSaysWhoSignedIt`; run all and report.
