@@ -3555,6 +3555,8 @@ type app.module.build.setting
 
 type app.module.crypto.setting
 
+type app.module.crypto.setting.encryption
+
 type app.module.crypto.setting.password
 
 type app.module.debug
@@ -4085,9 +4087,7 @@ action crypto.decrypt
 
 action crypto.encrypt
   Value : item required
-  Key : encryption.key
-  Password : sensitive
-  Algorithm : choice<encryption>
+  Encryption : crypto.setting.encryption
 
 action crypto.hash
   Data : item required
@@ -4147,6 +4147,7 @@ action file.read
 action file.save
   Path : path required
   Value : item required
+  Encryption : crypto.setting.encryption
 
 action goal.call
   Name : goal required
