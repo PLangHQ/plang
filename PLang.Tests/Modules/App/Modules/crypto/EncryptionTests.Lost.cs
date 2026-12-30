@@ -1,0 +1,89 @@
+using System.Text.Json.Nodes;
+
+namespace PLang.Tests.App.Modules.encrypting;
+
+/// <summary>
+/// One message can't take another with it: Bob's and Eve's are kept together, the goal opens neither, and Bob's text is
+/// there in the next run, whatever Eve put into hers.
+/// </summary>
+public partial class EncryptionTests
+{
+    // Eve's message {form: {total: 5}}, its inner record holding `field` when she signs it: she signs it as it stands
+    private async Task<byte[]> FromEveHolding(string field)
+    {
+        At(Eve);
+        await Done("variable.set(Name=%order%, Value={\"form\": {\"total\": 5}})");
+        var record = Unsigned(JsonNode.Parse(await Wire("order"))!).DeepClone().AsObject();
+        var form = record["value"]!["form"]!.AsObject();
+        if (!form.ContainsKey("type")) throw new System.InvalidOperationException($"no inner record: {record.ToJsonString()}");
+        if (field != "nothing") form[field] = field == "properties" ? new JsonObject { ["note"] = "eve-says" } : JsonValue.Create(1);
+
+        // the value as bytes nobody has opened, so what she signs and sends is what is written here
+        await Ctx.Variable.Set("hers", new global::app.data.@this("hers", new global::app.type.item.wire.@this(
+            record["value"]!.ToJsonString(), _app.type.list["dict"], _app.type.list.Plang, global::app.View.Out), context: Ctx));
+        var bytes = await Wire("hers");
+        var sent = System.Text.Encoding.UTF8.GetString(bytes);
+        if (field != "nothing" && !sent.Contains("\"" + field + "\""))
+            throw new System.InvalidOperationException($"'{field}' didn't stay in what she signed: {sent}");
+        return bytes;
+    }
+
+    // %messages% at Anna: Bob's and Eve's, held as `how` says; answers the path to Bob's in it. Eve's refused out loud
+    // where it arrives, or where it is put in, is all right: it is then not in it.
+    private async Task<(string bobs, string eves)> KeptMessages(string field, string how)
+    {
+        At(Bob);
+        await Done("variable.set(Name=%order%, Value={\"text\": \"hello\"})");
+        var bobs = await Wire("order");
+        var eves = await FromEveHolding(field);
+        var list = how == "added to a list";
+
+        await Arrives(bobs, name: "message");
+        await Done(list ? "variable.set(Name=%messages%, Value=[])" : "variable.set(Name=%messages%, Value={})");
+        await Done(list ? "list.add(ListName=%messages%, Value=%message%)" : "variable.set(Name=%messages.bob%, Value=%message%)");
+        var path = list ? "[0]" : ".bob";
+
+        var read = await _app.type.list.Plang.Decode(eves, Ctx, global::app.View.Out);
+        if (!read.Success) return (path, $"Eve's refused on arrival: {read.Error!.Key}");
+        await Ctx.Variable.Set("message", read);
+        var put = await Run(list ? "list.add(ListName=%messages%, Value=%message%)" : "variable.set(Name=%messages.eve%, Value=%message%)");
+        return (path, put.Success ? "Eve's taken and kept" : $"Eve's refused where put in: {put.Error!.Key}");
+    }
+
+    [Test]
+    [Arguments("added to a list", "foo", "a file saved encrypted")]
+    [Arguments("added to a list", "properties", "a file saved encrypted")]
+    [Arguments("added to a list", "foo", "a store row")]
+    [Arguments("added to a list", "properties", "a store row")]
+    [Arguments("added to a list", "foo", "an open file")]
+    [Arguments("added to a list", "properties", "an open file")]
+    // set as a member, her part stays unopened; "nothing" is what shows the field is the cause
+    [Arguments("set as members", "nothing", "a file saved encrypted")]
+    [Arguments("set as members", "foo", "a file saved encrypted")]
+    [Arguments("set as members", "properties", "a file saved encrypted")]
+    [Arguments("set as members", "nothing", "a store row")]
+    [Arguments("set as members", "foo", "a store row")]
+    [Arguments("set as members", "properties", "a store row")]
+    [Arguments("set as members", "nothing", "an open file")]
+    [Arguments("set as members", "foo", "an open file")]
+    [Arguments("set as members", "properties", "an open file")]
+    public async Task BobsText_IsThereInTheNextRun_WhateverEvePutInHers(string how, string field, string kept)
+    {
+        var (bobs, eves) = await KeptMessages(field, how);
+        var name = "kept";
+        if (kept == "a store row") name = await Through("messages", "a store row");
+        else
+        {
+            if (kept == "an open file") await Save("messages", "messages.plang");
+            else await Done("file.save(Path=\"messages.plang\", Value=%messages%, Encryption={})");
+            await NextRun();
+            await Load("messages.plang", name);
+        }
+
+        var asked = await Run($"variable.set(Name=%text%, Value=%{name}{bobs}.text%)");
+
+        var why = asked.Success ? "" : $"{asked.Error!.Key}; decrypt answers {(await Run($"crypto.decrypt(Value=%{name}%)")).Error?.Key ?? "ok"}";
+        await Assert.That(asked.Success).IsTrue().Because($"{eves}; {why}");
+        await Assert.That((await (await Ctx.Variable.Get("text")).Value())?.ToString()).IsEqualTo("hello").Because(eves);
+    }
+}

@@ -211,3 +211,5 @@ Not ruled: a plain save of a value out of a store row, read from an encrypted fi
 - Seen on the way: an llm answer saved to `.plang` doesn't read back (`DataHashMismatch`), and saved with `Encryption={}` doesn't open (`DecryptFailed`). Both are red tests here.
 
 Older cases turned to decision 60 (after 3c569ad2c). Gone as said elsewhere: `SettingANoteOnWhatCame_DropsItsSignaturesAndItsSender`, the `holder!card` row of `OneInsideAnotherValue_…`, the `%x!token%` row of `AMessageThatShowsASecret_IsTaken`. One red for the coder: `AnAboutFieldPutIntoAPartOfASignedMessage_IsRefused`. `ANoteOnAFile_NamesNobody.test.goal` needs the builder.
+
+`EncryptionTests.Lost.cs`: one message from Eve with an unknown field (`foo`, or `properties`) in an inner record. Added to a list: nothing lost (`list.add` reads her part). Set as dict members, saved with `Encryption={}`: the whole file reads back closed, `decrypt` answers `DecryptFailed` (2 red); a store row and an open file are fine; the no-field control passes.
