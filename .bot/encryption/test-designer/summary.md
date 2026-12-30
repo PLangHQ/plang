@@ -140,6 +140,15 @@ another's message, one kept as a value. `EncryptionTests.Vouch.cs`: the reserved
 
 A trap met here: `Read(…)` uses the variable `%read%`, so never hold a value under that name.
 
+## Waiting: decision 56 (signing the data and sending it are two things)
+Write when the coder's change of shape is in; the sender's property name is before Ingi, so no goal names it yet.
+- `!signature.list` is those who signed the data; a send's signature is not in it. Who sent is its own property
+- a send replaces and takes along nothing; a `sign` step's contract and end stand on the data
+- 256 counts those on the data alone: `APaperAtTheLimit_IsRefusedAtTheEncrypt…` turns round, and a full paper is sent on
+- to turn: the send tests in `Signature.cs` and `Friend.cs`, `List.cs`'s sends, nonces and `resume`, `Out.cs`'s channel,
+  program and cache, and the signing goals
+- the 11 reds from plang-coder are asked for and not received
+
 ## Next
 The coder builds, and changes `.Signature` to `.First` in these files (read that commit). Then the five signing goals go
 to plang-builder, with the late goal's rebuild and `AReadOrderSaysWhoSignedIt`; run all and report.
