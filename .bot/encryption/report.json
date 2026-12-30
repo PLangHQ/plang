@@ -220,6 +220,18 @@
           "category": "code",
           "confidence": "medium",
           "context": "stage 1: an identity's name is never sent and is dropped on arrival; older tests that say otherwise are left for the architect"
+        },
+        {
+          "paths": [
+            "PLang/app/module/crypto/type/encryption/key",
+            "PLang/app/module/setting/named",
+            "PLang.Tests/Modules/App/Modules/key/KeyRecordTests.cs",
+            "PLang.Tests/Modules/App/Modules/setting/NamedTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 1's review, decisions 23 to 26: a record needs a good public half, an arrived text is no key, the only one in use stays, rows read once, one Archived"
         }
       ]
     },

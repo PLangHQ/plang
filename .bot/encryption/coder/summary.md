@@ -1,6 +1,6 @@
 # encryption: coder's summary
 
-**Version:** stage 1, at 7fb9a0711. The plan is `.bot/encryption/architect/plan/start.md`.
+**Version:** stage 1, with the fixes of codeanalyzer's review (`.bot/encryption/codeanalyzer/v1/report.md`, decisions 23 to 26). The plan is `.bot/encryption/architect/plan/start.md`.
 
 ## What this is
 
@@ -14,11 +14,17 @@ The app gets encryption keys of its own: made, renamed, archived, listed, and sa
 - **Names from outside** (`module/identity/type/identity.cs`, `module/identity/serializer/Reader.cs`): a record is read as its read's view shows it. The store gives all of it, anything else the public key. The reader is eager, so a signature over a name doesn't hold. One that arrives has an empty name.
 - **The permission question** is as it was before the branch: it names the app by its folder (rule 18 is out).
 
+## What the review changed
+
+- **A record is a key only with a public half** (1 and 8): a known kind, base64url, 1,216 bytes. `key.Read` checks it for every record, a program's, an arrived one and the store's, and says what is wrong. The standard alphabet reads as the same key.
+- **A text that arrived is no key** (2): `key/serializer/Reader.cs` refuses it in the view of what crosses. In a `.pr` or a program it still names one of the app's.
+- **The only one in use is never archived** (3), by force either, a key or an identity.
+- **The rows are read once for a setting** (4), by the first asker: an identity's ask is 1,480 bytes, 2,280 before (`NamedTests`).
+- **`Archived` is one property on the shared base** (6); `NotInUse` is gone.
+
 ## What is left
 
-- `AnIdentityComesBack.test.goal` changed, so its `.pr` is plang-builder's to build; it is stale until then.
-- The review of stage 1, then `./dev.sh full` on the last commit.
-- Stage 2. `trace-3-the-data-says-it.md` has one question to settle first: a layer that arrives and stays closed.
+- Stage 2, when Ingi has answered. `trace-3-the-data-says-it.md` has one question to settle first: a layer that arrives and stays closed.
 
 ## Code example
 
