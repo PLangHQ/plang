@@ -594,6 +594,8 @@ A provider that really locks the keys. The identity's own key behind the same lo
         - A setting whose saved row is refused answers why, a member of it too, never an empty value.
         - For the docs: whoever adds a gate that takes the app's own signature for enough asks for the sender too.
         - Who signed the closed value by a step isn't in the list once it is open: they signed the closed bytes.
+        - Inside what the app's own key closed, `encrypt`'s signature is the app's own, in use or archived. The trust list (19) lets another's stand over the encryption, never inside it: only the app has the key, so nobody else can have closed it (security's v23).
+        - **Open**: the coder makes that signature over the data as it crosses and no longer in the store's view, which no shape says. What an own-key value loses by it (a secret, an identity, a variable's name) is asked, and it isn't committed before it is ruled. What somebody encrypts for themselves comes back as it was (1).
         - Where somebody else signed the data, who closed it with a password isn't known after it opens. For the docs.
         - A secret inside data somebody signed stops the send and is named, on a channel too: `****` under a signature made over the characters would be refused where it arrives.
         - The same signed data posted twice arrives twice, until it ends: decision 57.
