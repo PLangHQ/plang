@@ -1,1 +1,1 @@
-Characters nobody should see — a key or password; shows as **** everywhere but plang's own store.
+Characters nobody should see — a key or password, always text: digits alone are written in quotes too (`locker code 804213` → `"804213"`); shows as **** everywhere but plang's own store.
