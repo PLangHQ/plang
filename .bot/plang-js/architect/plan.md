@@ -122,3 +122,6 @@ Where 19 to 22 are built (`ph-architect-webserver`): `before page load` in `webs
 Asked, not answered: does `ask` open in a dialog unless the step names an element (suggested yes)?
 | 23 | `ask` has more options and shapes than we've covered and gets a branch of its own. It starts simple: a dialog unless the step names an element | "I think we need a branch around 'ask', there are all kinds of option/structure possible, let's start with simple, just as you suggested" |
 | 24 | The debug bar and the on-screen notes are a later branch; the first version writes errors to the browser's console | "Branch later" |
+| 25 | A write to an element replaces its content by default; also `append`, `prepend`, `before`, `after`, `remove`. Appending an element whose id is already there replaces that one where it stands. Where the way is carried on the wire waits on `encryption`'s question about `properties` | "Yes, are append and prepend enough?", then "Yes" (to the set, with the same id replacing in place) |
+
+Next: show, hide, focus, scroll, which are asked of an element, not ways of writing.
