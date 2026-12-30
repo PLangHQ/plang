@@ -126,8 +126,8 @@ A friend's key is the public half alone. A password makes a key that is saved no
 **From the coder's trace 2** (`.bot/encryption/coder/trace-2-the-root-layer.md`), for stage 2:
 
 - The root is written in one place and read in one, plang's `Encode` and `Decode`. The pass that hashes the value for its signature meets every record in it, so it can note that something inside came encrypted. A write with nothing to close costs what it does today, and one that closes costs one pass more.
-- `Encode` can't tell a file from a message, where `Decode` is told (`origin`). So `Encode` would be told where it writes: a fourth thing in the locked core, which is Ingi's. Without it the file channel and the store each close the value, against rule 19.
-- Whether a value stands as the file's own layer is the Data's to say, by its own `Encryption`: `encrypt` and the closing write put the layer there, as a signature stands on its Data, and a Data whose value arrived encrypted has none. No type check, no new virtual, and a copy that loses it is written as a value and stays closed (rule 33). The coder confirms it first in stage 2.
+- `Encode` can't tell a file from a message, where `Decode` is told (`origin`). So `Encode` would be given a `location`, the word the format has already (`Wire.Location`, the signature's arrival): a fourth thing in the locked core, which is Ingi's. Without it the file channel and the store each close the value, against rule 19.
+- Whether a value stands as the file's own layer is the Data's to say, by its own `Encryption`: `encrypt` and the closing write put the layer there, as a signature stands on its Data, and a Data whose value arrived encrypted has none. An opened `%order%` has one too, so what is asked is whether the value is that same layer. No type check, no new virtual, and a copy that loses it is written as a value and stays closed (rule 33). Confirmed by reading in the coder's trace 3; `Clone` and a retype make another object, so each gets a test.
 - A list that came encrypted and is added to another joins without its Data (`list.Enroll`, `Spread`), so its rows would be saved open. That is mended in stage 2, as behaviour, so the list it is added to is closed whole.
 - A snapshot is written by the goal's format, not by `Encode`. It holds something that came encrypted when one of its variables does, and is then closed whole as any value is when it's saved. No second place closes.
 
@@ -160,7 +160,7 @@ Keys:
 
 Names (decision 14):
 
-17. A name that arrives is dropped by the reader of the type that owns it: an identity, a key, one inside a permission. What a person who must trust somebody is shown is the public key, at least 20 characters of it; an app that asks for a permission is shown by its folder (18). One whose signature covers a name is refused, since the hash is of the value as it is read, with no name in it. That is right: nothing is kept that an older app signed with its name.
+17. A name that arrives is dropped by the reader of the type that owns it: an identity, a key, one inside a permission. What a person who must trust somebody is shown is the public key, at least 20 characters of it; an app that asks for a permission is shown by its folder (18). One whose signature covers a name is refused, since the hash is of the value as it is read, with no name in it. That is right: nothing is kept that an older app signed with its name. Deep inside a dict the same identity arrives, since unread content is hashed by its bytes, and its name is dropped when it's read. Neither way does the name show (`NameFromOutsideTests`), so the difference stands.
 18. (Out.) The question that asks for permission stays as it is: it names the app by the folder it is in, and never by its key (Ingi, `identity` 199, 2026-12-22: a bare key tells a person little, and the app can't make its folder up). Security's N2 and I had asked for the key to be shown, without reading that decision first. The path is safe too: in quotes, and one that could forge the question is never asked for.
 
 The layer (decision 15):
@@ -187,7 +187,7 @@ The layer (decision 15):
 30. A write that has to close and can't is stopped, and never writes the value open: no such key (a sub app's), a lock not loaded. An archived key closes nothing new, so the default closes it.
 31. `!encryption` is answered by the Data alone: empty when it has none, never by a property of that name that was sent, and setting it is refused as `!signature` is.
 32. A dump (`--debug`, a log) shows how the value was encrypted and not what is in it, as a secret there is `****`. Otherwise `--debug` leaves on disk what the file kept closed.
-33. **An encrypted value that arrived and is saved by itself is written as a value,** inside a `data`, as a signature kept as a value is, so it isn't the whole of the file and stays closed (rule 26). What `encrypt` made here, and what a write closes, is the file's own layer. Those two say so at birth, and one that doesn't is written as arrived, so a path that loses it keeps it closed. (Mine, with security. Ingi, 2026-12-30, on the wider form this rule had: "No because his form would be signed, let's continue the discussion tomorrow, this shouldn't stop you". Rule 26 has taken the form's case, so what is left here is one field of it, or a value of its own, saved alone.)
+33. **An encrypted value that arrived and stayed closed goes on as it came, or as a value.** While its Data holds the signature it arrived in, it is written as the sender sent it, under that signature: a file it is saved in stays closed by rule 28, and a friend's message passed on is still from the friend. Once that signature is gone (a property set on it, one field taken out and saved alone) and the app signs it, it is written as a value inside a `data`, and never opens by itself (rule 26). So the layer stands as the whole only where `encrypt` or a closing write put it, or under the signature it came with. A path that loses the mark writes it as a value, and it stays closed. (The coder's trace 3; security's D3. Ingi, 2026-12-30: "No because his form would be signed".)
 
 ## Security
 
@@ -220,7 +220,7 @@ For a real lock, later: it is never asked inside the change of the keys, one tha
 |---|---|---|
 | 0 | the actions as classes that only refuse, so the catalog has them (coder); the builder measures the wordings above against them | this plan says what holds, and every wording builds right 9 of 10 |
 | 1 | names from outside (rule 17); keys: the type, the setting, the six actions and `get`, the lock with `none`; an identity's name stays in | keys made, named, archived, saved and read back |
-| 2 | (starts when rules 29 and 33 are talked through with Ingi) `encrypt` and `decrypt` for the app itself, both algorithms, the setting, the layer and its reader, `!encryption` | a value closed in one run opens in the next; changed and saved, it is closed again |
+| 2 | (starts when Ingi has said how rule 29 is to be, and yes or no to the `location`) `encrypt` and `decrypt` for the app itself, both algorithms, the setting, the layer and its reader, `!encryption` | a value closed in one run opens in the next; changed and saved, it is closed again |
 | 3 | for a friend: opens by itself over the wire (rules 25 to 27), not from a file (rule 21) | two apps, one message, nobody else, through a file and over a channel |
 | 4 | with a password | |
 | 5 | docs, teaching, a move of the tests into the concept tree | merge |
