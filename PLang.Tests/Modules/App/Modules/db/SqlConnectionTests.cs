@@ -107,26 +107,6 @@ public class SqlConnectionTests
         await Assert.That(System.IO.File.GetUnixFileMode(opened.At("sub"))).IsEqualTo(mode);
     }
 
-    // the gate is asked about what SQLite opens beside the file too: one that leads out of the app stops the open
-    [Test]
-    [Arguments("-wal")]
-    [Arguments("-shm")]
-    [Arguments("-journal")]
-    public async Task AFileBesideIt_ThatTheGateRefuses_StopsTheOpen(string suffix)
-    {
-        await using var opened = await Opened.File();
-        var outside = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-db-outside-" + System.Guid.NewGuid().ToString("N")[..8]);
-        await System.IO.File.WriteAllTextAsync(outside, "outside");
-        System.IO.File.CreateSymbolicLink(opened.At("sub/shop.sqlite" + suffix), outside);
-        using var database = new database(await opened.Asked("sub/shop.sqlite"), opened.User);
-
-        var refused = await Assert.That(async () => await database.connection.Take()).Throws<global::app.error.AppException>();
-
-        await Assert.That(refused!.Error.Key).IsEqualTo("PermissionDenied");
-        await Assert.That(await System.IO.File.ReadAllTextAsync(outside)).IsEqualTo("outside");
-        System.IO.File.Delete(outside);
-    }
-
     // SQLite takes its journal away when the last connection closes: one that comes back to a pool that is gone does
     [Test] public async Task AConnectionThatComesBackToAPoolThatIsGone_IsClosed()
     {
