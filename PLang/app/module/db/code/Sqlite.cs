@@ -223,7 +223,6 @@ public sealed class Sqlite : IDatabase, IDisposable
     private void Remove(KeyValuePair<string, database> each)
     {
         if (each.Value.IsProgram && (each.Value.IsKnown || each.Value.IsAgain)) _closed[each.Key] = true;
-        else _closed.TryRemove(each.Key, out _);
         _database.TryRemove(each);
     }
 
