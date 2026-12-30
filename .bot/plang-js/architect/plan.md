@@ -125,6 +125,6 @@ Waits on: stage 1 on the signature branch; stage 2 on `webserver` 3 and 5; stage
 | # | Question |
 |---|---|
 | 4 | Parked (29): against which key would the browser check the server's signature? |
-| 6 | Where the element and the way of a write sit in the Data: waits on `encryption`'s question whether `properties` is signed and sent |
+| 6 | Where the element and the way of a write sit in the Data: not in `properties`, which is neither signed nor sent (Ingi, on `encryption`, its question 60, as `ph-architect-webserver` relays it). `property` is both |
 | 7 | Where the source lives in the repo, and how it is tested in a browser |
 | 8 | Plang words to measure with the builder: `append … to #x`, `hide #x`, `scroll to`, `focus on`, `on click on #x`, `navigate to`, `subscribe to website`, `before page load` |
