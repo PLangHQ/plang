@@ -295,6 +295,36 @@ public partial class EncryptionTests
         await Closed("kept");
     }
 
+    // nor because the goal signed it or encrypted it on the way: whichever signature the app makes goes over who sent it
+    [Test]
+    [Arguments("signing.sign(Data=%got%)")]
+    [Arguments("signing.sign(Data=%got%); signing.sign(Data=%got%)")]
+    [Arguments("signing.sign(Data=%got%, Expires=\"PT5M\")")]
+    [Arguments("crypto.encrypt(Value=%got%); crypto.decrypt(Value=%got%)")]
+    [Arguments("crypto.encrypt(Value=%got%); crypto.decrypt(Value=%got%); signing.sign(Data=%got%)")]
+    public async Task WhatTheAppClosed_SentBack_StaysClosed_WhateverTheAppSigns(string steps)
+    {
+        var eve = await PublicKey(Eve);
+        At(Anna);
+        await Done(Order);
+        await Encrypt("order");
+        await Save("secret", "order.plang");
+        await Arrives(await SentOnBy(Eve, System.IO.File.ReadAllBytes(File("order.plang"))));
+
+        foreach (var step in steps.Split("; ")) await Into("got", step);
+        await Save("got", "back.plang");
+        await NextRun();
+        await Load("back.plang", "kept");
+
+        await Closed("kept");
+        var signed = (await Ctx.Variable.Get("kept")).Peek() is global::app.type.item.file.@this file
+            ? (await file.Decoded(Ctx)).Signature : (await Ctx.Variable.Get("kept")).Signature;
+        await Assert.That(signed!.All.Select(signature => signature.Identity.PublicKey)).Contains(eve);
+        // the step that says so makes it the goal's
+        await Decrypt("kept");
+        await Holds("back");
+    }
+
     // a row of plang's store is signed as the store writes it: what is sent on, or closed, of one is signed as it crosses
     [Test]
     public async Task ARowOfTheStore_SentOnOrClosed_Holds()

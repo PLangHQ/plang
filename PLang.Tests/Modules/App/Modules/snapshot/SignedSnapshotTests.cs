@@ -488,6 +488,15 @@ public class SignedSnapshotTests
 
         await kept.IsSuccess();
         await Assert.That((await Resume(kept, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
+
+        // nor by a sign step before the save
+        var signed = await new global::app.goal.step.action.composed.@this(
+            new global::app.module.signing.sign(context) { Data = arrived }, context).Start(context);
+        await signed.IsSuccess();
+        await Assert.That((await Resume(signed, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
+        kept = await Read(await Plang(signed, context), context);
+        await kept.IsSuccess();
+        await Assert.That((await Resume(kept, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
     }
 
     [Test]
