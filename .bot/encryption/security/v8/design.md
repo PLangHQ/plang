@@ -65,3 +65,13 @@ Rule 18 out: Ingi settled on 2026-12-22 (`identity` 199) that the question names
 
 - Not run: a real lock (none exists), the pool under many first asks (`FirstAsksAtOnce_MakeOneDefault` covers eight at once), a store written below plang with a re-signed row (S2 is read from the code, not run).
 - Stage 2 and later diffs not read.
+
+## Afterword (the architect's message, 2026-12-30)
+
+Not taken, each read against the reason given; none is medium, so no reply was sent.
+
+- **S1 stays the asker's.** A step of the app's own that says `none` is the user's prerogative, and a silent `none` after `set … = 'mylock'` is the worse surprise. I withdraw medium and rate it low. One cheap thing left: when the asker's lock differs from the System's at a first ask, stop with an error rather than choose either quietly.
+- **No version in the row.** A row with no `Version` is read as form 1, and a later form writes the field, so nothing is lost by waiting. The algorithm and the half's hash in the bound texts (taken) already tell a changed kind.
+- **No re-derive of the half.** The hash in both bound texts catches a swap under a real lock; under `none` whoever writes the store also holds the identity, so it is the store's own trust.
+- **No refusal of a name from outside.** With "archived opens only" and "a text is an own key, a friend's is a key", a name from outside closes for the app itself and fails safe. The existence difference (found or not) is low.
+- **No check at each start.** A C# test of the draft's vectors against the libsodium that ships covers it, since the library next to the binary is the one loaded.
