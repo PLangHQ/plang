@@ -11,7 +11,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 | Stage | What | Status |
 |---|---|---|
 | 0 | the wordings measured | started |
-| 1 | names from outside, keys | started: its tests |
+| 1 | names from outside, keys | the tests are in (fc6b3ee10); the coder builds |
 | 2 | encrypt and decrypt for the app itself | waits for Ingi (below) |
 | 3 | for a friend | pending |
 | 4 | with a password | pending |
@@ -20,6 +20,8 @@ For Ingi, one at a time, before stage 2:
 
 1. An order that came encrypted is put in a report and the report is saved: is the whole report encrypted (my suggestion), or only the order in it, which then needs `decrypt` each time the report is read?
 2. The setting that lets others through: a list of public keys (security's, and mine), not one switch that lets everybody through.
+
+3. One more thing in the locked core: plang's format is told where it writes, as it is told today where it reads from. It has to know a file (encrypt again) from a message (goes open). My suggestion is yes; the other way is that the file channel and the store each do the encrypting.
 
 With the webserver, not now: who signs for a visitor with no key, and whether bytes saved to a `.plang` name are written as a value.
 

@@ -93,7 +93,7 @@ Mine, told to Ingi before he said go: sent or shown, the value goes out open (si
 
 A friend's key is the public half alone. A password makes a key that is saved nowhere. Which part closed a value is said by the value, bound into it, and is what `decrypt` trusts by (rule 8 below). So `with key 'work'` and a friend's key are one option of `encrypt`, and nobody asks which kind it is.
 
-**The app's keys** are an own setting of the System's, as the identities are (`module/identity/setting/this.cs`): the ones in use, the first the default, and the archived. The two want the same class for "a list of named things, one of them the default, some archived", so the coder looks first at how one can serve both. A second copy of those hundred lines is not the answer; nor is a new core type without asking.
+**The app's keys** are an own setting of the System's, as the identities are (`module/identity/setting/this.cs`): the ones in use, the first the default, and the archived. The two want the same class for "a list of named things, one of them the default, some archived", and can have it with nothing added to the core (the coder's trace 1): an abstract setting of named things in `module/setting`, from which both derive, each keeping its own two lists and its own `[Own]`. What changes such a setting (one change at a time, on a copy, saved once) is shared the same way.
 
 **An encrypted value** (NEW, `module/crypto/type/encryption/this.cs`) is what a Data holds after `encrypt`: its kind the algorithm, and in it the nonce, the closed bytes, and what the opener needs (the key's id; for a friend X-Wing's part; for a password the salt and the numbers). It writes itself as its layer.
 
@@ -122,6 +122,14 @@ A friend's key is the public half alone. A password makes a key that is saved no
 | `copy` copies a file's bytes, and a json file read and saved unchanged is its bytes (`KeptFileTests`). A `.plang` file read and saved is opened and written again (`content.Open`), against that rule | not needed here, as what a file held encrypted is still encrypted when it's written again. In the backlog |
 | the same `.plang` file read twice in one run is `NonceReplay` today, unless the read says to ignore it | the same for an encrypted file; not changed here |
 | a channel, a file, http, a program's lines and the store all read through `Decode` | the layer is met in one place |
+
+**From the coder's trace 2** (`.bot/encryption/coder/trace-2-the-root-layer.md`), for stage 2:
+
+- The root is written in one place and read in one, plang's `Encode` and `Decode`. The pass that hashes the value for its signature meets every record in it, so it can note that something inside came encrypted. A write with nothing to close costs what it does today, and one that closes costs one pass more.
+- `Encode` can't tell a file from a message, where `Decode` is told (`origin`). So `Encode` would be told where it writes: a fourth thing in the locked core, which is Ingi's. Without it the file channel and the store each close the value, against rule 19.
+- Whether a value stands as the file's own layer is the Data's to say, by its own `Encryption`: `encrypt` and the closing write put the layer there, as a signature stands on its Data, and a Data whose value arrived encrypted has none. No type check, no new virtual, and a copy that loses it is written as a value and stays closed (rule 33). The coder confirms it first in stage 2.
+- A list that came encrypted and is added to another joins without its Data (`list.Enroll`, `Spread`), so its rows would be saved open. That is mended in stage 2, as behaviour, so the list it is added to is closed whole.
+- A snapshot is written by the goal's format, not by `Encode`. It holds something that came encrypted when one of its variables does, and is then closed whole as any value is when it's saved. No second place closes.
 
 ## What must hold
 
