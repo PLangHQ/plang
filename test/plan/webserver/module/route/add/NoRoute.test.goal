@@ -13,4 +13,4 @@ OnlyOne
 - write out "one"
 
 NothingThere
-- set %status% = %!error.statusCode%
+- set %status% = %!error.status.code%

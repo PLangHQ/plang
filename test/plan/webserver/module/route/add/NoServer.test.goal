@@ -22,4 +22,4 @@ NoServerRefused
 - set %message% = %!error.message%
 
 StrayMissing
-- set %status% = %!error.statusCode%
+- set %status% = %!error.status.code%

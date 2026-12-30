@@ -3,7 +3,7 @@ QueryAndBody
 - start webserver, port 0, on start call ConfigureMixed, write to %server%
 - post http://127.0.0.1:%server.port%/mixed?from=mail, body {"city": "Selfoss"}, write to %answer%
 - assert %answer.data.city% equals "Selfoss"
-- assert %answer.data.from% is null
+- assert %answer.data.from% is empty
 - assert %answer.from% equals "mail"
 - stop webserver %server%
 

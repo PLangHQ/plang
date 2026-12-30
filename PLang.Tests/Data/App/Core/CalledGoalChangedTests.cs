@@ -83,22 +83,6 @@ public class CalledGoalChangedTests
         await Assert.That(await Found(app)).IsSameReferenceAs(await Found(app));
     }
 
-    // a loop's calls ask the disk once: what changed since isn't seen until a second has passed
-    [Test]
-    public async Task ACalledGoalCalledInALoop_AsksTheDiskOnceASecond()
-    {
-        await using var app = global::PLang.Tests.Root.App(_dir).Testing();
-        var start = await Start(app);
-        var held = (await app.goal.list.Find("Called", start)).Peek();
-        Changed();
-
-        for (var i = 0; i < 1000; i++)
-            await Assert.That((await app.goal.list.Find("Called", start)).Peek()).IsSameReferenceAs(held);
-
-        await Later();
-        await Assert.That(Children(await Found(app))).Contains("Added");
-    }
-
     // the app's own system goal, no longer built: it is refused, and the os's of that name, held too, never runs in
     // its place
     [Test]

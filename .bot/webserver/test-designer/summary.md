@@ -11,8 +11,12 @@ Stage 1 left the webserver actions answering `NotBuiltYet`. These tests say what
 - `CalledGoalChangedTests` waits 1.1 s after each change: a held goal asks the disk at most once a second (78).
 - Run: only the C# classes touched, and `plang --test --test.list=plan/webserver` (30 could not load: no `.pr`). No full sweep.
 
-## What the plang tests assume, for the coder and the architect
-These names aren't fixed by the plan. Change the test if the design says otherwise.
+## After the architect's read
+`%!error.status.code%` (an error has `Status`, not `statusCode`); `TwoServers` sets `%who%` without reading it; `is empty` in `QueryAndBody`; row 46 moved to `LoaderAsksTests`, where it counts the disk asks.
+
+**For the coder:** `LoaderAsksTests` has tests that expect one stat right after a load (`AHeldGoalCalledByItsName_AsksOneStatAndReadsNothing`, `AGoalLoadedAgainUnchanged_AsksOneStatAndReadsNothing`, `AGoalChangedOnDisk_IsReadAgainOnce…`). Decision 78 may move them.
+
+## Names the plang tests use (ruled by the architect)
 
 | Assumed | Used by |
 |---|---|

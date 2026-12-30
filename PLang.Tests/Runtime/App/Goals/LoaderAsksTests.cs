@@ -146,6 +146,23 @@ public class LoaderAsksTests
         await Assert.That(disk.Asked("read", Pr)).IsEqualTo(0);
     }
 
+    // a loop's calls ask the disk at most once for each second they take, however slow the machine
+    [Test]
+    public async Task AHeldGoalCalledInALoop_AsksTheDiskOnceASecond()
+    {
+        Built();
+        var (app, disk) = Counted_();
+        await using var _ = app;
+        await Loaded(app);
+        disk.Forget();
+        var taken = System.Diagnostics.Stopwatch.StartNew();
+
+        for (var i = 0; i < 1000; i++) await app.goal.list.Find("/Start");
+
+        await Assert.That(disk.Asked("stat", Pr)).IsLessThanOrEqualTo(1 + (int)taken.Elapsed.TotalSeconds);
+        await Assert.That(disk.Asked("read", Pr)).IsEqualTo(0);
+    }
+
     [Test]
     public async Task AGoalChangedOnDisk_IsReadAgainOnce_AskedAsAFirstLoadIs()
     {

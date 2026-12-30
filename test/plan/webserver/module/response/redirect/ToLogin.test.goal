@@ -19,4 +19,4 @@ Login
 - write out "the login page"
 
 Sent
-- set %status% = %!error.statusCode%
+- set %status% = %!error.status.code%

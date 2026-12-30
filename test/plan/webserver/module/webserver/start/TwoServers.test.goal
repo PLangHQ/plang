@@ -18,10 +18,10 @@ ConfigureBlog
 - add route "/", call ShowWho
 
 MarkShop
-- set %who% = "%who%shop"
+- set %who% = "shop"
 
 MarkBlog
-- set %who% = "%who%blog"
+- set %who% = "blog"
 
 ShowWho
 - write out %who%

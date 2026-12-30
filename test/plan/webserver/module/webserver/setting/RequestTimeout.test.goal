@@ -19,4 +19,4 @@ Slow
 - write out "finished"
 
 TooSlow
-- set %status% = %!error.statusCode%
+- set %status% = %!error.status.code%

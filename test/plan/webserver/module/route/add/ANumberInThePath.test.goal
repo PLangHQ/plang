@@ -20,4 +20,4 @@ ShowNext
 - write out "the next is %next%"
 
 NotANumber
-- set %status% = %!error.statusCode%
+- set %status% = %!error.status.code%

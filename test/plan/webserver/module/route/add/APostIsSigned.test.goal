@@ -17,4 +17,4 @@ SaveSigned
 - write out "saved"
 
 Unsigned
-- set %status% = %!error.statusCode%
+- set %status% = %!error.status.code%

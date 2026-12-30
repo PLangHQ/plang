@@ -20,4 +20,4 @@ Summer
 - write out "summer"
 
 SummerGone
-- set %status% = %!error.statusCode%
+- set %status% = %!error.status.code%

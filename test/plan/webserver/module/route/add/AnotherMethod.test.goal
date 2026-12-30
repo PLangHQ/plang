@@ -13,4 +13,4 @@ CreateOrder
 - write out "created"
 
 WrongMethod
-- set %status% = %!error.statusCode%
+- set %status% = %!error.status.code%

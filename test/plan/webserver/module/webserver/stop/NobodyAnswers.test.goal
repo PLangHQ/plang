@@ -16,4 +16,4 @@ Up
 - write out "up"
 
 NoAnswer
-- set %status% = %!error.statusCode%
+- set %status% = %!error.status.code%

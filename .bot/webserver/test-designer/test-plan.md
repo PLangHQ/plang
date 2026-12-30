@@ -12,7 +12,8 @@ C# under `PLang.Tests/`; `W` = `Modules/App/Modules/webserver/`.
 | 37 to 40 | `W ErrorTests.cs` | stubs |
 | 41 to 43, 45 | `W BetweenRequestsTests.cs` | stubs |
 | 44 | `Data/App/Core/SubAppSettingTests.cs` | real, red |
-| 46, 47 | `Data/App/Core/CalledGoalChangedTests.cs` | real, red |
+| 46 | `Runtime/App/Goals/LoaderAsksTests.cs` | real, red |
+| 47 | `Data/App/Core/CalledGoalChangedTests.cs` | real, red |
 | 48 | `Modules/App/Modules/event/OnEventTests.cs` | real, red |
 
 plang: the 30 `.test.goal` files under `test/plan/webserver/`, one for each row under `Answers`.

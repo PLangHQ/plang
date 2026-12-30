@@ -24,4 +24,4 @@ SetupRefused
 - set %message% = %!error.message%
 
 NobodyThere
-- set %status% = %!error.statusCode%
+- set %status% = %!error.status.code%

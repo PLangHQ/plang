@@ -15,5 +15,5 @@ Basket
 - throw "The basket is empty", status 400
 
 EmptyBasket
-- set %status% = %!error.statusCode%
+- set %status% = %!error.status.code%
 - set %message% = %!error.message%
