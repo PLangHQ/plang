@@ -4,7 +4,7 @@ using System.Buffers.Text;
 using Data = global::app.data.@this;
 using Encryption = global::app.module.crypto.type.encryption.@this;
 using Identity = global::app.module.identity.Identity;
-using Own = global::app.module.crypto.type.encryption.Own;
+using Secret = global::app.module.crypto.type.encryption.Secret;
 using XWing = global::app.module.crypto.type.encryption.XWing;
 
 /// <summary>
@@ -55,10 +55,10 @@ internal sealed class encryption : ISchemaReader
 
         // what is left are its part's own fields: those, each as long as it is written, and no others
         Encryption value;
-        if (part == Own.Word && field.Count == 2
+        if (part == Secret.Word && field.Count == 2
             && field.TryGetValue("key", out var key) && Is(key, global::app.module.crypto.type.encryption.key.@this.IdLength)
-            && field.TryGetValue("salt", out var salt) && Is(salt, Own.SaltLength))
-            value = new Own(type, algorithm, key, salt, nonce, closed);
+            && field.TryGetValue("salt", out var salt) && Is(salt, Secret.SaltLength))
+            value = new Secret(type, algorithm, key, salt, nonce, closed);
         else if (part == XWing.Word && field.Count == 3
             && field.TryGetValue("identity", out var identity) && identity.Length <= XWing.IdentityLength && IsBase64Url(identity)
             && field.TryGetValue("ciphertext", out var ciphertext)

@@ -115,8 +115,8 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
     }
 
     // What was read, an encrypted value whole, opened when the value says it opens by itself here: under the signature over
-    // it, and kept where it was read from (plang's own store, or a place a signature has no end in: a file) or sent (a
-    // message, a url). The opened Data says what it came encrypted with. Anything else is answered as it was read,
+    // it, and by whether it was sent (a message, a url) or read from where it is kept (plang's own store, or a place a
+    // signature has no end in: a file). The opened Data says what it came encrypted with. Anything else is answered as it was read,
     // whatever the reason: an encrypted value that stays closed is no failure, as the app may only be passing it on.
     private async System.Threading.Tasks.Task<global::app.data.@this> Opened(global::app.data.@this read,
         global::app.module.crypto.type.encryption.@this encryption, global::app.View view,
@@ -128,10 +128,10 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             read.Encryption = null;
             return read;
         }
-        var kept = view == global::app.View.Store
-            || origin?.Window(await context.Setting.Get<global::app.module.signing.setting.@this>(), context)
-                is { Success: true } window && window.Peek().IsNull;
-        if (!await encryption.Opens(signature, kept, context)) return read;
+        var sent = view != global::app.View.Store
+            && (origin?.Window(await context.Setting.Get<global::app.module.signing.setting.@this>(), context)
+                is not { Success: true } window || !window.Peek().IsNull);
+        if (!await encryption.Opens(signature, sent, context)) return read;
 
         var opened = await encryption.Decrypt(context);
         if (!opened.Success) return read;

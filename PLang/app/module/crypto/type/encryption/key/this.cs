@@ -11,8 +11,8 @@ namespace app.module.crypto.type.encryption.key;
 
 /// <summary>
 /// An encryption key: one of the app's, by the name a step gives it (<c>encrypt %order% with key 'work'</c>), or a
-/// friend's, which is its public half alone. One of the app's has two secrets: its own part, for what the app keeps for
-/// itself, and the secret half of a pair, for what a friend closes with the public half. Both are kept as its lock closed
+/// friend's, which is its public half alone. One of the app's has two secrets: one of its own making, for what the app keeps
+/// for itself, and the secret half of a pair, for what a friend closes with the public half. Both are kept as its lock closed
 /// them.
 /// </summary>
 [PlangType("encryption.key")]
@@ -42,7 +42,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     [LlmBuilder, Store]
     public string Name { get; init; } = "";
 
-    /// <summary>What a value closed with the key's own part says it was closed with: random, and it says nothing about the
+    /// <summary>What a value closed with the key's secret says it was closed with: random, and it says nothing about the
     /// key: <see cref="IdLength"/> bytes, base64url. Kept, never sent.</summary>
     [LlmBuilder, Store] public string Id { get; init; } = "";
 
@@ -69,14 +69,14 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// <summary>When the key was made (UTC).</summary>
     [LlmBuilder, Store] public global::app.type.item.datetime.@this? Created { get; init; }
 
-    /// <summary>The key's own part, as its lock closed it. Null for a public half alone.</summary>
+    /// <summary>What closes for the app itself, as its lock closed it. Null for a public half alone.</summary>
     [Store, Sensitive] public Sensitive? Secret { get; init; }
 
     /// <summary>The secret half of the pair, as its lock closed it. Null for a public half alone.</summary>
     [Store, Sensitive] public Sensitive? PrivateKey { get; init; }
 
     /// <summary>The public half alone: a key that closes for this app, with no name and no secret.</summary>
-    internal @this Public => new Half(Type) { Id = Id, Algorithm = Algorithm, PublicKey = PublicKey };
+    internal @this Public => new Public(Type) { Id = Id, Algorithm = Algorithm, PublicKey = PublicKey };
 
     /// <summary>The SHA-256 of the public half's bytes: which key a value is for.</summary>
     private protected byte[] Hash => SHA256.HashData(Base64Url.DecodeFromChars(PublicKey));
@@ -134,7 +134,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             "EncryptionTooBig", 400));
     }
 
-    /// <summary><paramref name="plain"/> closed with this key's own part, for the app itself. A key that is archived, or
+    /// <summary><paramref name="plain"/> closed with this key's secret, for the app itself. A key that is archived, or
     /// whose lock isn't the one the crypto setting names, only opens.</summary>
     private protected virtual async Task<data.@this<Encryption>> Closed(byte[] plain, Identity identity, kind.@this algorithm,
         actor.context.@this context)
@@ -152,23 +152,23 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
 
         return data.@this<Encryption>.From(await (await Open(Secret!, "secret", context)).Use(secret =>
         {
-            var salt = RandomNumberGenerator.GetBytes(Own.SaltLength);
+            var salt = RandomNumberGenerator.GetBytes(encryption.Secret.SaltLength);
             var nonce = RandomNumberGenerator.GetBytes(algorithm.Nonce);
             var derived = Derived(secret.Value, salt, algorithm.Name);
             CryptographicOperations.ZeroMemory(secret.Value);
             var type = context.App.type.list[typeof(Encryption)].Kinded(algorithm.Name);
             try
             {
-                return Task.FromResult<data.@this>(context.Ok<Encryption>(new Own(type, Id, salt, nonce,
+                return Task.FromResult<data.@this>(context.Ok<Encryption>(new Secret(type, Id, salt, nonce,
                     value => algorithm.Encrypt(derived, nonce, value.Bound, plain))));
             }
             finally { CryptographicOperations.ZeroMemory(derived); }
         }));
     }
 
-    /// <summary>What this key's own part closed in <paramref name="value"/>, open; null when it doesn't open: the lock is
+    /// <summary>What this key's secret closed in <paramref name="value"/>, open; null when it doesn't open: the lock is
     /// not loaded or refuses, the algorithm is none this app has, or the bytes aren't what this key closed.</summary>
-    internal async Task<byte[]?> Decrypt(Own value, actor.context.@this context)
+    internal async Task<byte[]?> Decrypt(Secret value, actor.context.@this context)
     {
         if (value.Type.kind is not kind.@this { IsSupported: true } algorithm) return null;
         if (await (await Open(Secret!, "secret", context)).Value() is not { } secret) return null;
@@ -214,7 +214,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     private byte[] Derived(byte[] secret, byte[] salt, string algorithm)
     {
         var utf8 = System.Text.Encoding.UTF8;
-        var info = new bound.@this("plang encryption key 1", utf8.GetBytes(algorithm), utf8.GetBytes(Own.Word));
+        var info = new bound.@this("plang encryption key 1", utf8.GetBytes(algorithm), utf8.GetBytes(encryption.Secret.Word));
         return HKDF.DeriveKey(HashAlgorithmName.SHA256, secret, 32, salt, info.Bytes);
     }
 
@@ -279,7 +279,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         if (raw is global::app.type.item.text.@this name) return new @this(types[typeof(@this)]) { Name = name.ToString() };
         if (raw is global::app.type.item.dict.@this record)
         {
-            var key = new Half(types[typeof(@this)])
+            var key = new Public(types[typeof(@this)])
             {
                 Algorithm = record.Get<global::app.type.item.text.@this>("algorithm", data.Context)?.ToString() ?? "",
                 PublicKey = record.Get<global::app.type.item.text.@this>("publicKey", data.Context)?.ToString() ?? "",
@@ -301,7 +301,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     {
         var key = (@this)((global::app.type.item.kind.reflection.@this)context.App.type.list["item"].kind["*"]!)
             .Read(record, new @this(context.App.type.list[typeof(@this)]), context, view);
-        return key.Secret == null ? new Half(key) : key;
+        return key.Secret == null ? new Public(key) : key;
     }
 
     /// <summary>Why a record's key is none, null when it is one: its public half is of a kind plang knows, written as
