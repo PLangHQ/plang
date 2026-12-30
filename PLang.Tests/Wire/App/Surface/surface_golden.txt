@@ -419,9 +419,10 @@ class app.data.this
   Copy(System.String name) : app.data.this
   Copy(app.actor.context.this context) : app.data.this
   Created : System.DateTime { get; }
-  Decrypt() : app.data.this
+  Decrypt() : System.Threading.Tasks.Task<app.data.this>
   Diff(app.data.this other) : System.Threading.Tasks.ValueTask<app.data.this>
-  Encrypt() : app.data.this
+  Encrypt(app.module.crypto.type.encryption.key.this key, app.module.crypto.type.encryption.kind.this algorithm) : System.Threading.Tasks.Task<app.data.this>
+  Encryption : app.module.crypto.type.encryption.this { get; } [LlmIgnore]
   EnumerateItems() : System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<System.ValueTuple<app.data.this, app.data.this>>>
   Error : app.error.this { get; set; } [Out, Store]
   Exits : System.Boolean { get; }
@@ -3721,6 +3722,8 @@ type duration
 type element
   .selector : text
 
+type encryption
+
 type encryption.key
   .name : text
   .id : text
@@ -4081,7 +4084,7 @@ action crypto.encrypt
   Value : item required
   Key : encryption.key
   Password : text
-  Algorithm : text
+  Algorithm : choice<encryption>
 
 action crypto.hash
   Data : item required
