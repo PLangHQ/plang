@@ -1,0 +1,1 @@
+{"status":"pass","summary":"shape-sender: ok; keep a non-own sender under the app on any save (not only own-signed data); once per app for ended signatures is meant"}
