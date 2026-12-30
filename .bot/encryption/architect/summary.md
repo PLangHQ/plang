@@ -30,7 +30,7 @@ For Ingi, one at a time, before stage 2b:
 
 5. `append` to a `.plang` file leaves the value open after the first one, in an encrypted file too, and nothing reads it back (run, decision 45). Shall the step stop with an error? My suggestion is yes.
 
-5b. Every signature made before 2b no longer verifies (the word `contract` in the signed bytes): start anew, or keep the old word in there? My suggestion: start anew. Asked 2026-12-30.
+5b. Answered (55): start fresh; no signature made before 2b verifies, and nothing reads one.
 6. May a goal ask `%message!signature.created%`, `.expires%` and `.contracts%`? They are there in C# and not marked for plang (decision 49). My suggestion is yes.
 
 7. Answered (decisions 55 and 56): signing the data and sending it are two things. `%x!signature.list%` is who signed the data, at most 256; a send puts the app's on top and touches none of them. Who sent it is `%x!sender%` (his). Only the sending counts once (57). Later: a `.plang` file read twice in a run.
