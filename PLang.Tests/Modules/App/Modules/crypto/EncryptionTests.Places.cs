@@ -78,17 +78,33 @@ public partial class EncryptionTests
         await Closed(at);
     }
 
-    // a property set on it takes the signature off, so the app signs it, as a value
+    // set on it, it is a change: the sender's signature goes, and the app signs it as a value
     [Test]
     public async Task APropertySetOnAnArrivedValue_MakesItAValue()
+    {
+        await Arrived();
+        await Done("variable.set(Name=%got.note%, Value=\"seen\")");
+
+        await Save("got", "noted.plang");
+
+        var root = JsonNode.Parse(System.IO.File.ReadAllText(File("noted.plang")))!;
+        await Assert.That(root["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("data");
+    }
+
+    // what is set about it is under no signature: it is saved as it came, under the sender's
+    [Test]
+    public async Task APropertySetAboutAnArrivedValue_LeavesItAsItCame()
     {
         await Arrived();
         await Done("variable.set(Name=%got!note%, Value=\"seen\")");
 
         await Save("got", "noted.plang");
 
-        var root = JsonNode.Parse(System.IO.File.ReadAllText(File("noted.plang")))!;
-        await Assert.That(root["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("data");
+        var written = System.IO.File.ReadAllText(File("noted.plang"));
+        var root = JsonNode.Parse(written)!;
+        await Assert.That(root["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("signature");
+        await Assert.That(Unsigned(root)["@schema"]!.GetValue<string>()).IsEqualTo("encryption");
+        await Assert.That(written).DoesNotContain("\"note\"");
     }
 
     [Test]

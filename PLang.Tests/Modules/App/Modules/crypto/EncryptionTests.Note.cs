@@ -83,13 +83,15 @@ public partial class EncryptionTests
     }
 
     [Test]
-    [Arguments("[%order%]", "[0]")]
-    [Arguments("{\"form\": %order%}", ".form")]
-    public async Task AValueInsideAListOrADict_ArrivesWithoutWhatIsAboutIt(string holding, string path)
+    // put in by a step each: a literal holding %order% takes its value without what is about it
+    [Arguments("variable.set(Name=%box%, Value=[])", "list.add(ListName=%box%, Value=%order%)", "[0]")]
+    [Arguments("variable.set(Name=%box%, Value={})", "variable.set(Name=%box.form%, Value=%order%)", ".form")]
+    public async Task AValueInsideAListOrADict_ArrivesWithoutWhatIsAboutIt(string empty, string put, string path)
     {
         At(Bob);
         await Noted();
-        await Done($"variable.set(Name=%box%, Value={holding})");
+        await Done(empty);
+        await Done(put);
         await Assert.That(await Read($"box{path}!note")).IsEqualTo(About);
         var bytes = await Wire("box");
         await Arrives(bytes);
@@ -151,31 +153,43 @@ public partial class EncryptionTests
         return found;
     }
 
-    private static byte[] WithANoteOnEveryRecord(byte[] message)
+    // Bob's signed list of one order, with a `properties` field put into the record at the top, or the one under it
+    private async Task<byte[]> WithAPropertiesFieldPutIn(bool top)
     {
-        var root = JsonNode.Parse(message)!;
+        At(Bob);
+        await Done(Order);
+        await Done("variable.set(Name=%box%, Value=[%order%])");
+        var root = JsonNode.Parse(await Wire("box"))!;
         var records = Records(root);
         if (records.Count < 2) throw new System.InvalidOperationException($"no record inside another: {root}");
-        foreach (var record in records) record["properties"] = new JsonObject { ["note"] = "eve-says" };
+        records[top ? 0 : 1]["properties"] = new JsonObject { ["note"] = "eve-says" };
         return System.Text.Encoding.UTF8.GetBytes(root.ToJsonString());
     }
 
     [Test]
-    public async Task AnAboutFieldPutIntoASignedMessage_IsSkipped_AndTheSignatureHolds()
+    public async Task AnAboutFieldPutAtTheTopOfASignedMessage_IsSkipped_AndTheSignatureHolds()
     {
         var bob = await PublicKey(Bob);
-        At(Bob);
-        await Done(Order);
-        await Done("variable.set(Name=%box%, Value=[%order%])");
-        var bytes = WithANoteOnEveryRecord(await Wire("box"));
+        var bytes = await WithAPropertiesFieldPutIn(top: true);
 
         await Arrives(bytes);
 
         await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
         await NotThere("got!note");
-        await NotThere("got[0]!note");
         await Assert.That(await Read("got[0].buyer")).IsEqualTo(Content);
         await Assert.That(await Written("got", global::app.View.Out)).DoesNotContain("eve-says");
+    }
+
+    // under the top it would be read as the value's, so it is a change to what was signed
+    [Test]
+    public async Task AnAboutFieldPutIntoAPartOfASignedMessage_IsRefused()
+    {
+        var bytes = await WithAPropertiesFieldPutIn(top: false);
+        At(Anna);
+
+        var read = await _app.type.list.Plang.Decode(bytes, Ctx, global::app.View.Out);
+
+        await Assert.That(read.Error?.Key).IsEqualTo("DataHashMismatch").Because(read.Error?.Message ?? "it was taken");
     }
 
     // ---- what writing it does to the signatures ----

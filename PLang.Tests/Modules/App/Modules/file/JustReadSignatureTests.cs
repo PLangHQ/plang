@@ -183,15 +183,19 @@ public class JustReadSignatureTests : schema.SchemaFixture
 
     private const string Anna = "made-up-key-of-annas";
 
-    // {total: 5} with a property `signature` naming Anna, as this app signs and sends it
+    // {total: 5} as this app signs and sends it, with a property `signature` naming Anna put into it on the way
     private async Task<byte[]> Claiming()
     {
         var order = Ctx.Ok(new Dictionary<string, object?> { ["total"] = 5L }).Copy("order");
-        order.Properties["signature"] = new Dictionary<string, object?> { ["identity"] = Anna };
-        order.Properties["note"] = "kept";
         using var bytes = new System.IO.MemoryStream();
         await (await App.type.list.Plang.Encode(bytes, order, Ctx, global::app.View.Out)).IsSuccess();
-        return bytes.ToArray();
+        var message = System.Text.Json.Nodes.JsonNode.Parse(bytes.ToArray())!;
+        message["value"]!["properties"] = new System.Text.Json.Nodes.JsonObject
+        {
+            ["signature"] = new System.Text.Json.Nodes.JsonObject { ["identity"] = Anna },
+            ["note"] = "put-in",
+        };
+        return System.Text.Encoding.UTF8.GetBytes(message.ToJsonString());
     }
 
     private Task Written(byte[] bytes) => System.IO.File.WriteAllBytesAsync(System.IO.Path.Combine(Dir, "order.plang"), bytes);
@@ -206,8 +210,8 @@ public class JustReadSignatureTests : schema.SchemaFixture
         await Assert.That(await Text("config.total")).IsEqualTo("5");
         await IsMine("config");
         await Assert.That(await Text("config!Signature.identity.publickey")).IsEqualTo(await Text("MyIdentity.publickey"));
-        // it did come with the value, and every other property is read as before
-        await Assert.That(await Text("config!note")).IsEqualTo("kept");
+        // what was put in is skipped: it is under no signature, so it is nobody's
+        await Assert.That(await Text("config!note")).IsNull();
     }
 
     [Test]
@@ -215,7 +219,7 @@ public class JustReadSignatureTests : schema.SchemaFixture
     {
         var arrived = await App.type.list.Plang.Decode(await Claiming(), Ctx, global::app.View.Out, "config");
         await arrived.IsSuccess();
-        await Assert.That(arrived.Properties.ContainsKey("signature")).IsTrue();
+        await Assert.That(arrived.Properties.ContainsKey("signature")).IsFalse();
         await Ctx.Variable.Set("config", arrived);
 
         await IsMine("config");

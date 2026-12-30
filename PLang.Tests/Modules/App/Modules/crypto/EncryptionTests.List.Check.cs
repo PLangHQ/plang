@@ -271,7 +271,7 @@ public partial class EncryptionTests
         await Arrives(await Wire("order"));
 
         await Assert.That(made.Success && !made.Peek().IsNull).IsFalse();
-        await Assert.That((await Ctx.Variable.Get("got")).Properties.ContainsKey("sender")).IsTrue();
+        await Assert.That((await Ctx.Variable.Get("got")).Properties.ContainsKey("sender")).IsFalse();
         await Assert.That(await Read("got.sender.identity")).IsEqualTo("eve");
         await Assert.That(await Sender("got")).IsEqualTo(bob);
         await Assert.That((await Run("variable.set(Name=%got!sender%, Value=\"eve\")")).Error?.Key).IsEqualTo("VariableNotWritable");
