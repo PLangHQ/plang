@@ -65,18 +65,20 @@ earlier assert than the one named after the test:
 - `ForAKeyTheAppDoesntHave…`: red at the error key; its `Closed` is the helper shown red elsewhere.
 - `AFriendsFile_IsDecryptedTwice…`: a window on the inner signature fails the first `decrypt`.
 
-## Stage 4, with a password (tests written, red)
+## Stage 4, with a password (built and green)
 `EncryptionTests.Password.cs` (opens, refused, never by itself, the password nowhere, how many at once),
 `.Password.Forged.cs` (layers made by hand from decision 37's bytes; the password's NFC vectors), one kept-file case in
 `.Kept.cs`, and three goals under `Stage4` (`encrypt/WithAPassword`, `decrypt/AWrongPassword`,
-`decrypt/AfterTheSettingChanged`). 58 C# cases red, the 169 before them green.
+`decrypt/AfterTheSettingChanged`, built by plang-builder). `.Password.Counting.cs` is a proxy over the app's
+`IEncryption` that counts `Derive`: "nothing worked out" is told by the count, never by the clock. 230 C# cases in the
+two classes, all green (cd80f87cf). `kept/password.plang` was recorded with the kept store's identity.
 
-- The forged layers bind `memory, passes, salt, check` in the layer's order. The plan doesn't state it: the control
-  (`APasswordsLayerMadeByHand…`) tells whether that is what was built.
-- Most cases stop at their setup (`%!crypto.setting.password%` isn't there), so their asserts have not run.
-- `kept/password.plang` doesn't exist yet. Record it once stage 4 is built, with a floor-number encrypt, password
-  `correct horse battery`, `%order%`.
+61 stage 4 cases, 60 seen red against a broken runtime (six batches, all reverted).
+- Not one: `APasswordInAVariableNeverSet_IsVariableNotFound`. The answer is the runtime's own for any option, given
+  before crypto's code; no change there turns it red.
+- `FromAFile…` and `FromAMessage_ItNeverOpensByItself` went red only with the test's password written into the
+  runtime: nothing else can open one by itself.
+- With no ICU the coder ran the vectors; no case here runs that way (the mode is per process).
 
 ## Next
-The coder builds stage 4; then: record the kept file, see each of the 58 reach its last assert and go red, and ask
-plang-builder to build the three goals.
+Nothing open for stage 4.

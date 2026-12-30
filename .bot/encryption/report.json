@@ -666,6 +666,30 @@
         "status": "58 red, 169 green in the two encryption classes",
         "notes": "kept/password.plang recorded after the build"
       }
+    },
+    {
+      "id": "8f2d5b90-1c74-4a3e-b6d8-92e0a47c3f15",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T09:35:00Z",
+      "timestamp_end": "2026-12-30T10:30:00Z",
+      "intent": "Fix stage 4's six after the build and see its cases red",
+      "before": { "assumptions": "stage 4 as built (5069d0ffa)", "risk": "asserts that cannot fail" },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/crypto"],
+          "type": "modify",
+          "category": "test",
+          "context": "kept password file, Bob's file, zero-led number, never-set password"
+        },
+        {
+          "paths": ["PLang/app"],
+          "type": "review",
+          "category": "test",
+          "context": "mutation batches on the runtime, each reverted, none committed"
+        }
+      ],
+      "after": { "status": "230/230 in the two encryption classes; full suite not run by me", "notes": "60 of 61 stage 4 cases seen red" }
     }
   ]
 }
