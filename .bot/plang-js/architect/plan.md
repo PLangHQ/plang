@@ -19,6 +19,8 @@ plang.js is the far end of plang's `output` channel and of `%!user%`: it receive
 ## Found by reading (not run)
 
 1. **A signature is checked by writing the Data again, never over the bytes that arrived.** `type/item/signature/this.cs` (`Covers`) → `data/this.Output.cs` (`Digest`) → `module/crypto/type/hash/digest/this.cs` (plang's writer over a `Utf8JsonWriter` with no options). So non-ASCII and `+ < > & '` are hashed escaped, and the signed metadata is rebuilt the same way (`this.Wire.cs`, `ToSigningBytes`; `created` formatted "O" again). A signer that isn't C# must write every byte as C# does. The browser would be the first one. It bears on `webserver` stage 3, which settles what a signed request is.
+   - `ph-architect-webserver` read it too and agrees. It hits every request, not only odd text: `created` has `+00:00` (hashed `\u002B`), a base64 hash often has a `+`, an address has `&`.
+   - Whatever the answer, it must hold: one rule for C# and browser signers; the signer's fields go the same way as the value; a Data's name stays unsigned; a signature that is kept and checked again (`Check(context)`) has no arrival bytes today, so the bytes are kept with it or that check needs its own answer (the hard part).
 2. The signature names its hash kind, and `sha256` is there, so the browser needs no keccak.
 3. The signature's algorithm name isn't looked at: `Covers` takes the one `ISigning`.
 
