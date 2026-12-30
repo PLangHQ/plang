@@ -100,6 +100,16 @@ Each pattern comes from a real case: a design that was proposed, reversed, and s
 
 **Case:** event-action (2026-10-29), "does this event run for this item?". Proposed and reversed: `Has`, `For`, `Is` and `ReferenceEquals` all answering it (Ingi: "all answering the same question??"); a pattern answering with `item is goal` inside; a module pushing its events into its actions (`Parts`). Settled: the thing an event is bound on answers, `@event.Item.Has(item)` (a type: its items; a module: its actions; one goal: itself); a goal answers whether a pattern names it, `Is(pattern)`, because a goal owns its path (Ingi: "who should own the responsibility?"); a type, a pattern and a module answer `IsMany`.
 
+## 13. An action needs another module's options
+
+**Shape:** the option is that module's setting class, the same one the module's own action uses. `file.read` has `Signature`, and its type is `signing.setting`. What the step names is laid over the settings in force, for that step alone, and what it leaves out comes from them. So everything that can be said to the module can be said on the option, and in `%!…setting%`, in the same words. An option the module's action takes and its setting class lacks is added to the setting class.
+
+**Tells:** a new type that holds choices (`option`, `config`, `parameters`, `with`); the other action's options written again as flat ones on this action (`Key`, `Password` and `Algorithm` on `save`); a bool where the module has more than on and off to say; a type described as "the same three things that action takes".
+
+**Before writing one:** list the actions that do it already (`git grep 'partial data\.@this<[^>]*setting' PLang/app`) and read one whole, from its option to where the setting is read.
+
+**Case:** encryption (2026-12-30), `save %report% to 'report.plang', use encryption with key 'work'`. Proposed and reversed: a new type `encryption.option` with `algorithm`, `key` and `password`, while `read`, in the same folder as `save`, already had its `Signature`. Ingi: "You are creating now a new name for settings. It should be the same object as the encryption setting … everything that you can do when you do encrypt something, you should be able to do the same thing on that property using the same class as the encryption module does."
+
 ## How to practise
 
 - **Name the pattern first.** Every proposal and review opens with the pattern it follows or the smell it risks.

@@ -12,3 +12,12 @@ and in place of the sentences from "The code does not yet hold this for an ident
 ```
 An identity's and an encryption key's `Name` is `[Store]`, never `[Out]`: kept in the app's own store, and in nothing a step sends or saves to a file.
 ```
+
+## architect — encryption, decision 42 — 2026-12-30
+**Target:** /CLAUDE.md, "OBP Shape Smells", the list of patterns under "Patterns before smells"
+**Why:** `Documentation/v0.2/obp-patterns.md` has a new pattern, 13. I proposed a new type for `save`'s encryption option where the setting class was the answer, and Ingi asked that the pattern be noted down so that it isn't made again.
+**Proposed change:** add to the end of the list in the parentheses, after "one question, one answer, on the element":
+
+```
+; another module's options are its setting class
+```
