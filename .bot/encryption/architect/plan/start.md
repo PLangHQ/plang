@@ -167,7 +167,7 @@ A limit for the docs: an older encrypted file put back in place of a newer one o
 
 Another: a goal that decrypts what it was handed, and answers with what was in it, opens other people's messages for whoever hands them in.
 
-Still Ingi's, before stage 3: **how the app knows that a key is really the friend's.** That it is signed isn't enough: Eve signs her own.
+**Whose key it is** is asked as it is of anything that arrives, and encryption adds nothing for it (decision 17): the key is signed, nobody can sign as Anna, and a goal that must have hers asks `if %key!signature.identity% is %anna%`. `encrypt` refuses a friend's key that holds no signature. The docs show the check in the example of encrypting for a friend.
 
 ## Stages, each reviewed before the next
 
@@ -228,3 +228,4 @@ A provider that really locks the keys. The identity's own key behind the same lo
 14. No name is accepted from outside, for anything: only the public key. (Ingi: "if we ever start to accept name, somebody can start to call him self "Ingi" ... now we have 2 Ingi with different public keys")
 15. Encryption is a layer of the schema plang has, and a channel is told nothing. (Ingi: "doesn't current schema shape work? It's not about encrypted channel, channel just sees that incoming @schema is encryption, so now it know it's encrypted, the channel is not a special encryption channel, only thing channel know is to write out bytes") I had planned a shape beside the one he settled on 2026-06-15, and a channel with a key of its own. Both are out, and with them security's D2 to D5.
 16. What arrives over the wire opens by itself; what is read from a file needs `decrypt`. (Ingi: "Decrypt should only be on file, if a friend sends me encrypted message over the wire, ... I should not have to decrypt it that comes from external") I had suggested that nothing opens by itself. My first reason, that a copied file would be saved open, was wrong (Ingi, the same night: "copy should just copy the bytes and only if we would modify the data would it actually deserialize it"): `copy` copies the bytes. What stands for a file: read, changed and saved, it would be saved open with no step having said so.
+17. Nothing new for whose key it is. I had proposed `signed by %anna%` on the step, required. (Ingi: "How can see claim that, every I/o is signed, eve cannot sign as Anna") So Eve can only send a key signed as herself, and who signed is already there to ask. The option is out; it would have been a second way to ask it.
