@@ -1,6 +1,6 @@
 {
   "name": "EveryReadIsCached",
-  "comment": "a cache bound on every read: the second read is the first's answer, though the file changed",
+  "comment": "a cache bound on every read: the same read's second run is the first's answer, though the file changed",
   "step": [
     {
       "index": 0,
@@ -129,22 +129,22 @@
     },
     {
       "index": 2,
-      "text": "read 'cached-every-read.txt', write to %first%",
+      "text": "call ReadIt, write to %first%",
       "line": {
         "number": 5,
         "indent": 0
       },
       "code": [
         {
-          "module": "file",
-          "name": "read",
+          "module": "goal",
+          "name": "call",
           "property": [
             {
-              "name": "Path",
+              "name": "Name",
               "type": {
-                "name": "path"
+                "name": "goal"
               },
-              "value": "cached-every-read.txt"
+              "value": "ReadIt"
             }
           ]
         },
@@ -186,15 +186,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": {
-                "name": "file"
-              }
             }
           ],
           "default": [
@@ -290,22 +281,22 @@
     },
     {
       "index": 5,
-      "text": "read 'cached-every-read.txt', write to %second%",
+      "text": "call ReadIt, write to %second%",
       "line": {
         "number": 8,
         "indent": 0
       },
       "code": [
         {
-          "module": "file",
-          "name": "read",
+          "module": "goal",
+          "name": "call",
           "property": [
             {
-              "name": "Path",
+              "name": "Name",
               "type": {
-                "name": "path"
+                "name": "goal"
               },
-              "value": "cached-every-read.txt"
+              "value": "ReadIt"
             }
           ]
         },
@@ -347,15 +338,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": {
-                "name": "file"
-              }
             }
           ],
           "default": [
@@ -452,7 +434,141 @@
       ]
     }
   ],
+  "child": [
+    {
+      "name": "ReadIt",
+      "step": [
+        {
+          "index": 0,
+          "text": "read 'cached-every-read.txt', write to %content%",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "file",
+              "name": "read",
+              "property": [
+                {
+                  "name": "Path",
+                  "type": {
+                    "name": "path"
+                  },
+                  "value": "cached-every-read.txt"
+                }
+              ]
+            },
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%content%",
+                  "variable": [
+                    {
+                      "text": "%content%",
+                      "code": [
+                        {
+                          "variable": "content"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!data%",
+                  "variable": [
+                    {
+                      "text": "%!data%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Type",
+                  "type": {
+                    "name": "type"
+                  },
+                  "value": {
+                    "name": "file"
+                  }
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "return %content%",
+          "line": {
+            "number": 14,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "goal",
+              "name": "return",
+              "property": [
+                {
+                  "name": "Data",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%content%",
+                  "variable": [
+                    {
+                      "text": "%content%",
+                      "code": [
+                        {
+                          "variable": "content"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "depth",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "70af0de5f4c65cfdc617ee277301450950e363dceaaacd34920893fe862b2dbe"
+    }
+  ],
   "visibility": "Public",
   "file": "EveryReadIsCached.test.goal",
-  "hash": "3af91b641fc049b781f7ee52cac4098b465a8642879133ef1c409a4b1ebcb202"
+  "hash": "abd1e70cd29b6bc729d62314cced6acb51bce08b5375bd75db0f509b91dd9818"
 }

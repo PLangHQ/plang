@@ -1514,3 +1514,5 @@ of one goal are 5 rows.
 | 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/module/on/timeout/EverySleepHasItsOwnDeadline.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
 | 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/module/on/unbind/AnUnboundCacheReadsTheDisk.test.goal | 11 | 0 | 0 | 0 | builds as written; red at run: the second read isn't the cached one |
 | 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/start.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | cleanup | 16da9baba | test/plan/cleanup/module/on/cache/EveryReadIsCached.test.goal | 10 | 0 | 0 | 0 | rewritten test, every step as written |
+| 2026-12-30 | cleanup | 16da9baba | test/plan/cleanup/module/on/unbind/AnUnboundCacheReadsTheDisk.test.goal | 13 | 0 | 0 | 0 | rewritten test, every step as written |
