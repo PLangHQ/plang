@@ -109,3 +109,4 @@ Parked with it: v0.1 visitors hold P-256 keys; with P-384 they become new visito
 | 17 | The browser's key is Ed25519, with P-384 where the browser has no Ed25519; no P-256. plang learns to check P-384, taken by the name in the signature (closes 16) | "Sorry, should have said a), Ed with p-386 as fallback" (P-384: there is no P-386) |
 
 The architect's, not confirmed: a returning visitor keeps the key they have; v0.1's P-256 keys are left behind, so those visitors are new when a site moves.
+| 18 | v0.1's P-256 keys are left behind (confirms the note under 17) | "Yes left behind" |
