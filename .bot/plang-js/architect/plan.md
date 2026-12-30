@@ -67,3 +67,9 @@ Shown to Ingi, no answer yet: `app/type/item/signature` with `app/actor/identity
 | 5 | `callGoal` becomes `app.goal.call(…)`; goal is an object, so more can be defined on it | "In want to change callGoal to app.goal.call(...), goal is then an object so we can define stuff on it if we like" |
 
 Asked, not answered yet: does an element answer for its own data (`element.data`), with no form handler?
+
+| # | Decision | Ingi's words |
+|---|---|---|
+| 6 | A goal is picked by name and calls itself: `app.goal["/x"].call(data)`. It has events, `on.call.before/after` | "I think first yes, and I love the events" |
+
+Asked: where events go in the app structure (answered: held on the actor that bound them, as plang). Ingi: "The app structure I've been calling ABP, app based pattern". Next: forms.
