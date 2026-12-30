@@ -78,6 +78,8 @@ app/channel/type/…       message (a request and its answer), poll (held open),
 
 **A write lands** (25) in place of the content, or by `append`, `prepend`, `before`, `after`. An appended element whose id is already there replaces that one where it stands. A written part leaves the address bar as it is (webserver 26). A large number is written as text by the number type (27).
 
+**What the server sends is checked** (28): a browser that has Ed25519 validates the server's signature; one without it relies on https.
+
 **Links and forms** (8, 9, 10): every link and form of the own site goes through plang.js. `rel="external"` opts a link out. Ctrl-click, `target="_blank"`, `download`, `#section` and other websites stay the browser's. `plang-target` is a CSS selector, one element or many. Any later attribute is `plang-…`.
 
 **Events and customizing** (6, 12): events are held on the actor that bound them, as in plang; every item has `.on`. Code runs before, after, or in place of what the library does. No class is replaced.
@@ -121,7 +123,7 @@ Waits on: stage 1 on the signature branch; stage 2 on `webserver` 3 and 5; stage
 | 1 | The server can sign the call inside an event, so its values come back unchanged. Do it? |
 | 2 | Which actor holds an event the server bound, user or service? |
 | 3 | `app.goal[…]` takes an address (`/product/5`); the server's route is `/product/%id%`. How does an event for the route match? |
-| 4 | Does the browser check the server's signature? The app's key is Ed25519, which a browser on P-384 may not be able to check |
+| 4 | A browser with Ed25519 checks the server's signature (28). Against which key: how does plang.js know the app's? |
 | 5 | Do `<script>` tags in a written part run? |
 | 6 | Where the element and the way of a write sit in the Data: waits on `encryption`'s question whether `properties` is signed and sent |
 | 7 | Where the source lives in the repo, and how it is tested in a browser |
