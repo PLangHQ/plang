@@ -13,13 +13,18 @@ Beside them stands code that only tests call. Every branch that touches those fi
 
 ## What the developer sees
 
-Before: every read goes to the disk. After: the second read is from the cache.
+Before: every read goes to the disk. After: the same step's second read is from the cache. (Each step has an entry of its own, as with a cache written on it: decision 15.)
 
 ```plang
+Start
 - before each file.read, cache for 10 minutes
-- read note.txt, write to %first%
+- call ReadNote, write to %first%
 - write "changed" to note.txt
-- read note.txt, write to %second%      / %second% equals %first%
+- call ReadNote, write to %second%      / %second% equals %first%
+
+ReadNote
+- read note.txt, write to %content%
+- return %content%
 ```
 
 Before: the deadline is set and never taken off, so what comes after is cancelled too (by reading, not run yet). After: it's on each sleep alone.
@@ -138,7 +143,7 @@ A test that exists only for one of these goes with it. A test of real behaviour 
 First, and red before the change. plang tests at the path of what they test, under `test/plan/cleanup/`.
 
 plang:
-1. a cache bound on every `file.read`: the second read is the first's answer though the file changed
+1. a cache bound on every `file.read`: the same step's second read is the first's answer though the file changed
 2. unbound, the next read is the disk's
 3. a timeout bound on every `timer.sleep`: a long one fails with `Timeout`, and the next step runs
 4. counting as the body of an `if`: true counts, false doesn't
@@ -167,6 +172,14 @@ Each stays in `.bot/architect/backlog.md`.
 
 ## Decisions
 
+**Replaced:**
+
+| Decision | By | What changed |
+|---|---|---|
+| 2, the half about sides | 11 | a clause is one event, not one for each side; that `When` isn't asked stands |
+| 3 | 11 | there is no pair to take off together |
+| 10 | 12 | the decider isn't told no; a certain clause settles no module |
+
 1. The branch holds the two bugs, the dead code and the small ones above. (Ingi, 2026-12-29: "Yes on cleanup", with the two bugs.) What goes in from the list is the architect's cut.
 2. `When` isn't asked of a clause held by `on.event`: its kind knows where it runs. So `after`, held with an `on.error`, binds where it was refused. (Each side an event of its own: replaced by 11.)
 3. (Replaced by 11: there is one event, so there is no pair to take off together.)
@@ -181,3 +194,5 @@ Each stays in `.bot/architect/backlog.md`.
 12. A certain clause doesn't settle module `on`: it's never the step's main work. So `on.event` is asked about, and the clause stays listed with its teaching. (plang-builder's proposal; in the decider's fixture no step asks anything else.)
 13. The clause written first is outermost, so the order written decides about a success that comes too late: `cache …, timeout …` keeps nothing, `timeout …, cache …` keeps it, though the step answers `Timeout`. It was the other way round, by accident; a test for each.
 14. On a step the decider sees an `if` in, a question's answer is what the `if` asks, so no set is handed it as its value. And the two refusals that led a writer to `set %tally% = 1` say what to write instead: a calculation is an action of its own, and a number left out goes to the action that needs it. That an answer reads a variable as often as the words do isn't checked (backlog).
+15. A held cache keeps the key a cache has: who runs the action, where it stands and what it runs with. So two steps that read the same file each have an entry of their own. The plan's example and two tests had it otherwise; they read through one goal now. Whether a held cache should be shared between steps is a question for Ingi (backlog).
+16. A clause held on what has no action (a step, a goal, one step's own action) is refused with `ClauseNoEvent`: it was bound and never ran.
