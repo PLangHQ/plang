@@ -64,11 +64,17 @@ internal sealed class encryption : ISchemaReader
     // group none that stands for bits no byte has
     private bool IsBase64Url(string? text)
     {
-        if (string.IsNullOrEmpty(text) || text.Length % 4 == 1) return false;
+        if (string.IsNullOrEmpty(text)) return false;
         foreach (var c in text)
             if (!char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_')) return false;
-        var last = text[(text.Length - text.Length % 4)..];
-        return Base64Url.EncodeToString(Base64Url.DecodeFromChars(last)) == last;
+        return (text.Length % 4) switch
+        {
+            0 => true,
+            // two characters are one byte and four bits more, three are two bytes and two bits more: those are zero
+            2 => text[^1] is 'A' or 'Q' or 'g' or 'w',
+            3 => "AEIMQUYcgkosw048".Contains(text[^1]),
+            _ => false,
+        };
     }
 
     private global::app.error.DeclinedException Malformed() => new(new global::app.error.@this(
