@@ -4,7 +4,7 @@ The plan is `plan/start.md`. Stage 1 is worked on `db-stage1`, cut from runtime2
 
 | Stage | Status |
 |---|---|
-| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in seven runs (92, 101, 109, 111). Run 1 passed its reviews 2026-12-29 (029762a96), run 2 2026-12-30 (1255de5a5; its production code is 42b6bb0f9) and is read by the architect; run 3 (`row`) the same day (a75c28436) and is read too. Run 4 (`Setup`, `insert`, `select`: a program with a database) passed the same day too (316740750; its production code is a3566b988) and is read. The codeanalyzer's bench (`plan/brief-bench.md`) is done (cf5ea908b) and read. Run 5 (the other actions, a whole list or a form) passed 2026-12-30 (9b277ef6f; its last production code is 74d605da5) and is read. Run 6 (the build knows the tables) has its brief, `plan/brief-run-6.md` |
+| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in eight runs (92, 101, 109, 111, 153). Run 1 passed its reviews 2026-12-29 (029762a96), run 2 2026-12-30 (1255de5a5; its production code is 42b6bb0f9) and is read by the architect; run 3 (`row`) the same day (a75c28436) and is read too. Run 4 (`Setup`, `insert`, `select`: a program with a database) passed the same day too (316740750; its production code is a3566b988) and is read. The codeanalyzer's bench (`plan/brief-bench.md`) is done (cf5ea908b) and read. Run 5 (the other actions, a whole list or a form) passed 2026-12-30 (9b277ef6f; its last production code is 74d605da5) and is read. Run 6 (the build knows the tables) passed the same day (05887d55b; its last production code is b4a392e26) and is read. Run 7 (data sources in a running program) has its brief, `plan/brief-run-7.md`; run 8 is the build on data sources |
 | Events on tables, after 1 | gone through with Ingi 2026-12-29 (70 to 74, 81, 85); passed by security |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
@@ -164,6 +164,17 @@ The plan is `plan/start.md`. Stage 1 is worked on `db-stage1`, cut from runtime2
 | 150 | `insert or update` where nothing the step names is unique stops the build, unless it gives the `id`: it could never update (132) | the architect |
 | 151 | The writer gets the tables through `build.table`, an action of the builder's own. `get columns` in stage 2, the check's errors and this one get them from one place in the provider | the architect |
 | 152 | That 137 counts how often lists are read, and not which one was, is a known limit | the codeanalyzer; the architect |
+| 153 | Stage 1 is built in eight runs: 7 is data sources in a running program, all in C#, and 8 what the build knows of them, with the teaching and the plang tests. One run with both was too large for one careful review | the architect |
+| 154 | A variable in a data source's name is a part of its own between slashes: `users/%user.id%`, never `user-%id%`. With `%a%-%b%` the pairs `1-2`, `3` and `1`, `2-3` would be one folder. What a step has where `Setup` has a variable is a value, also written out, so `users/aB` is aB's and not ab's | the architect, from 23 |
+| 155 | **`set data source` in a loop holds for that item's turn, and after the loop the goal is on what it had.** It lies on the nearest frame that is a goal's or binds names of its own (a loop's item, a task). On the goal's frame alone, two items side by side would share it, and one user's rows would go into the other's database. Elsewhere 61 and 89 hold as they are | the architect, from reading `foreach` and `call`; told to Ingi |
+| 156 | A data source's setup goal is one transaction (59). `drop` turns foreign keys off and on inside it with `sqlite3_db_config`, since the pragma does nothing there | the architect; run on the SQLite plang ships, 3.53.3 |
+| 157 | The variables in a setup goal are the parts of the name, as text, whoever came first | the architect, from 65 |
+| 158 | `set data source` as a step of `Setup` is refused; the step says its data source itself. Else a step there and one in the setup goal with the same words would share a mark, and one of them would never run | the architect |
+| 159 | A data source with no setup goal is somebody else's database, and plang never makes its file: when it isn't there, a read and a write both stop | the architect, from 55 |
+| 160 | There is a limit on how many databases are open, and the one used longest ago that nobody uses is closed when one more is opened. No timer. The number comes from what an open one costs | the architect |
+| 161 | Rows nobody asked for are read for five seconds (113) or 256 MB, whichever comes first | security's finding in run 2; the architect |
+| 162 | A join written with `using (…)` or `natural` is refused by the build, which says to write `on`: SQLite doesn't say which columns such a join reads, and at times not even the table, so the `.pr` would be wrong and an event would miss it. Run 8 | the coder's finding; run by the architect on 3.53.3 |
+| 163 | A run has one open answer, whichever data source it's on: any db step reads it to its end first. 112 said one for each data source. A table keeps every row it has read, so more of them would save nothing and hold more connections | the architect |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 
@@ -242,6 +253,9 @@ The plan is `plan/start.md`. Stage 1 is worked on `db-stage1`, cut from runtime2
 | A list in `in` is a parameter for each, at most 32,766 | 117 | one value, its json |
 | `contains` is written as `like` with the value in the middle | 118 | `instr`, so a `%` in the value is only a `%` |
 | Stage 1 in five runs (109) | 111 | seven |
+| One open answer in a run for each data source (112) | 163 | one, whichever it's on |
+| Stage 1 in seven runs (111) | 153 | eight: data sources in two |
+| `set data source` lies on its goal's frame, whatever it stands in (89) | 155 | in a loop or a task, on that item's own |
 
 ## Open
 

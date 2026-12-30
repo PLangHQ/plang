@@ -163,6 +163,18 @@
           "category": "doc",
           "confidence": "high",
           "context": "Read run 5's production code and reviews: it stands. Settled 141 to 152 (what the .pr says of tables and columns, the build's database, the check) and wrote run 6's brief."
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/architect/plan/brief-run-7.md",
+            ".bot/db-stage1/architect/plan/start.md",
+            ".bot/db-stage1/architect/plan/brief-later.md",
+            ".bot/db-stage1/architect/summary.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Run 6 read whole, with its reviews: it stands. Data sources cut in two runs (153); run 7's brief, decisions 153 to 163. Foreign keys inside a transaction and joins with using/natural were run on the SQLite plang ships."
         }
       ],
       "after": null
