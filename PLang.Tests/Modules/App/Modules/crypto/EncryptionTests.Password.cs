@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json.Nodes;
 
 namespace PLang.Tests.App.Modules.encrypting;
@@ -322,10 +321,8 @@ public partial class EncryptionTests
         await Secret();
         await Done("variable.set(Name=%made%, Value=\"before\")");
 
-        await Refuses($"crypto.encrypt(Value=%order%, Password={password})");
-        var opened = await Refuses($"crypto.decrypt(Value=%secret%, Password={password})");
-
-        await Assert.That(opened.Error!.Key).IsNotEqualTo("NotImplemented");
+        await Refuses($"crypto.encrypt(Value=%order%, Password={password})", "PasswordEmpty");
+        await Refuses($"crypto.decrypt(Value=%secret%, Password={password})", "PasswordEmpty");
     }
 
     // half of a pair makes no text: written as bytes, many broken passwords would be one
@@ -336,9 +333,7 @@ public partial class EncryptionTests
         await Done(Order);
         await Pw("pass\ud800word");
 
-        var made = await Refuses("crypto.encrypt(Value=%order%, Password=%pw%)");
-
-        await Assert.That(made.Error!.Key).IsNotEqualTo("NotImplemented");
+        await Refuses("crypto.encrypt(Value=%order%, Password=%pw%)", "PasswordNotText");
     }
 
     [Test]
@@ -352,7 +347,7 @@ public partial class EncryptionTests
         await Done("crypto.encrypt(Value=%order%, Key=\"work\")");
         await Done("crypto.encrypt(Value=%order%, Password=%pw%)");
 
-        await Refuses("crypto.encrypt(Value=%order%, Key=\"work\", Password=%pw%)");
+        await Refuses("crypto.encrypt(Value=%order%, Key=\"work\", Password=%pw%)", "KeyAndPassword");
     }
 
     [Test]
@@ -369,7 +364,7 @@ public partial class EncryptionTests
         await Done("crypto.encrypt(Value=%order%, Password=%pw%)");
         await Setting(name, value);
 
-        var made = await Refuses("crypto.encrypt(Value=%order%, Password=%pw%)");
+        var made = await Refuses("crypto.encrypt(Value=%order%, Password=%pw%)", "PasswordSetting");
 
         await Assert.That(made.Error!.Message).Contains(name);
     }
@@ -384,35 +379,35 @@ public partial class EncryptionTests
         await Load("five.plang", "five");
 
         await Open("four");
-        var refused = await Refuses("crypto.decrypt(Value=%five%, Password=%pw%)");
+        var refused = await Refuses("crypto.decrypt(Value=%five%, Password=%pw%)", "PasswordTooCostly");
 
         await Holds("back");
-        await Assert.That(refused.Error!.Key).IsNotEqualTo("DecryptFailed");
-        await Assert.That(refused.Error.Message).Contains("crypto.setting.password");
+        await Assert.That(refused.Error!.Message).Contains("crypto.setting.password");
     }
 
-    // the numbers are the writer's: at the most a layer can ask, the work would take seconds and a gigabyte
+    // the numbers are the writer's: what asks for more than four times the setting costs no work at all
     [Test]
-    [Arguments("memory", 262145L)]
-    [Arguments("passes", 13L)]
-    [Arguments("memory", 1048576L)]
-    public async Task MoreThanFourTimesTheSetting_AsItShips_IsRefusedWithNothingWorkedOut(string field, long number)
+    [Arguments(262145, 2, 3)]
+    [Arguments(19456, 10, 2)]
+    [Arguments(1048576, 10, 3)]
+    public async Task MoreThanFourTimesTheSetting_IsRefusedWithNothingWorkedOut(int memory, int passes, int allowed)
     {
         var layer = await Closed(2);
-        layer["memory"] = 1048576;
-        layer["passes"] = 10;
-        if (field == "memory" && number < 1048576) { layer["memory"] = number; layer["passes"] = 2; }
-        if (field == "passes") { layer["memory"] = 19456; layer["passes"] = 10; }
-        if (field == "passes") await Setting("passes", "2");
         await Setting("memory", "\"64 MiB\"");
-        if (field != "passes") await Setting("passes", "3");
+        await Setting("passes", allowed.ToString());
+        var provider = Counting.Into(_app);
+        // the count counts: one within the limit is worked out once
+        await (await Bare(layer.ToJsonString())).IsSuccess();
+        await Open("got");
+        await Assert.That(provider.Worked).IsEqualTo(1);
+        layer["memory"] = memory;
+        layer["passes"] = passes;
         await (await Bare(layer.ToJsonString())).IsSuccess();
 
-        var watch = Stopwatch.StartNew();
-        var refused = await Refuses("crypto.decrypt(Value=%got%, Password=%pw%)");
+        var refused = await Refuses("crypto.decrypt(Value=%got%, Password=%pw%)", "PasswordTooCostly");
 
-        await Assert.That(refused.Error!.Message).Contains("crypto.setting.password").Because($"{refused.Error.Key}: {refused.Error.Message}");
-        await Assert.That(watch.Elapsed.TotalSeconds).IsLessThan(2);
+        await Assert.That(refused.Error!.Message).Contains("crypto.setting.password");
+        await Assert.That(provider.Worked).IsEqualTo(1);
     }
 
     [Test]
@@ -498,11 +493,15 @@ public partial class EncryptionTests
     public async Task OneOverTheSizeCap_WithAPassword_IsDecryptFailed_WithNoWork()
     {
         var layer = await Closed(2);
-        layer["memory"] = 76000;
+        var provider = Counting.Into(_app);
         await (await Bare(layer.ToJsonString())).IsSuccess();
+        await Open("got");
+        await Assert.That(provider.Worked).IsEqualTo(1);
         await Done("variable.set(Name=%!crypto.setting.max%, Value=\"10b\")");
 
         await Refuses("crypto.decrypt(Value=%got%, Password=%pw%)", "DecryptFailed");
+
+        await Assert.That(provider.Worked).IsEqualTo(1);
     }
 
     // ---- the password is nowhere ----
@@ -541,8 +540,25 @@ public partial class EncryptionTests
 
     // ---- how many at once ----
 
-    // one that takes seconds holds its place, and one that takes a moment is asked after it
     [Test]
+    [Arguments("0")]
+    [Arguments("-1")]
+    public async Task FewerThanOneAtOnce_IsPasswordSetting(string parallel)
+    {
+        await Closed(2);
+        await Setting("parallel", parallel);
+
+        var made = await Refuses("crypto.encrypt(Value=%order%, Password=%pw%)", "PasswordSetting");
+        var opened = await Refuses("crypto.decrypt(Value=%secret%, Password=%pw%)", "PasswordSetting");
+
+        await Assert.That(made.Error!.Message).Contains("parallel");
+        await Assert.That(opened.Error!.Message).Contains("parallel");
+    }
+
+    // one that takes seconds holds its place, and one that takes a moment is asked after it. It goes by which is done
+    // first, so it runs with nothing beside it
+    [Test]
+    [NotInParallel]
     [Arguments(1, true)]
     [Arguments(2, false)]
     public async Task NoMoreThanTheSettingsNumber_AreWorkedOutAtOnce(int parallel, bool waits)
