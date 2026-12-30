@@ -67,3 +67,14 @@ In a copy of the tree, `HeldClauseAttemptTests` (13, all green), one line remove
 | 3, a cut kept in `Begin` | `ACallersCancellationWhileACacheBegins_GoesOnUp` |
 
 4, by reading: `clause/this.cs:38` asks `module.Actions` (now internal); no lookup by name.
+
+## Finding 4 taken back (architect, 2026-12-30)
+
+It asked for `module.Actions` to be opened from private to internal. That widens a member of the module registry, which
+is locked and needs Ingi's yes; the surface golden shows only public and protected members, so it doesn't catch this.
+The clause asks by name, as at 089d5443f. Findings 1 to 3 and their tests stand.
+
+## Locked core
+
+One member widened by my finding 4, `module.Actions` (private to internal, 1fce42375), with no yes from Ingi: to be
+reverted.
