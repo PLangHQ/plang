@@ -145,6 +145,22 @@ public partial class EncryptionTests
         await NotThere(back + "[0]!note");
     }
 
+    // a message kept as it came, its signer's field in it one no reader reads: closed for the app it could never be opened,
+    // so the step says whose it is, and why
+    [Test]
+    [Arguments("foo")]
+    [Arguments("properties")]
+    public async Task AMessageHoldingAFieldNobodyReads_ClosedForTheApp_IsRefusedByItsSigner(string field)
+    {
+        var eve = await PublicKey(Eve);
+        await Arrives(await FromEveHolding(field), Anna);
+
+        var closed = await Run("crypto.encrypt(Value=%got%)");
+
+        await Assert.That(closed.Error?.Key).IsEqualTo("SignedFormNotKept");
+        await Assert.That(closed.Error!.Message).Contains(eve);
+    }
+
     // what is about a value in a list stays in the app as one on its own does
     [Test]
     public async Task ANoteOnAValueInAList_IsNotSent()

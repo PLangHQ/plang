@@ -44,10 +44,18 @@ public partial class @this
             await copy.Value();
             if (!copy.Success) return copy;
 
-            // signed as the data crosses, whatever its key writes it as: the signature may go on with the data once it is open
+            // signed as the data crosses, in the form its key's view reads back: the signature may go on with the data once it
+            // is open
             var signed = await (await _context.App.actor.list.System.Identity(_context))
-                .Use(identity => identity.Sign(copy, global::app.View.Out.Arrived, null, key.Asserted(_context), _context, over: signatures => signatures));
+                .Use(identity => identity.Sign(copy, key.View.Signed, null, key.Asserted(_context), _context, over: signatures => signatures));
             if (signed.Signature is not { } signature) return signed;
+            // what plang keeps is read before it is written: signed by somebody who wrote it another way (a field no reader
+            // reads, a space), it wouldn't be what they signed when it is decrypted
+            if (ReferenceEquals(key.View, global::app.View.Store) && !ReferenceEquals(signature.First, signature.Top)
+                && await signature.First.Covers(signed, key.View.Signed, _context) != null)
+                return _context.Error(new global::app.error.ActionError(
+                    $"What {signature.First.Identity.PublicKey} signed isn't written the way plang writes it. Kept, it would no longer be what they signed, so it could never be decrypted: nothing was encrypted.",
+                    "SignedFormNotKept", 400));
             // written under that signature here, since plang's format never sends one from inside an encryption out
             using var bytes = new System.IO.MemoryStream();
             await using (var utf8 = new System.Text.Json.Utf8JsonWriter(bytes,
