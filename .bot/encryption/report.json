@@ -793,6 +793,32 @@
         "status": "PASS",
         "notes": "tester next"
       }
+    },
+    {
+      "id": "7d2f4a18-5c3e-4b9a-9f21-2b6e0c84d1a7",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T12:35:00Z",
+      "timestamp_end": "2026-12-30T13:10:00Z",
+      "intent": "Stage 2b's tests: save encrypts, and what came encrypted is encrypted again (decisions 42 to 45)",
+      "before": { "assumptions": "save takes Encryption and refuses it with SaveEncryption", "risk": "a value written open that its developer believes is encrypted" },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Save.cs", "PLang.Tests/Modules/App/Modules/option/SettingNameTests.cs", "test/plan/encryption/module/file/save/", "test/plan/encryption/start.goal"],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "48 C# cases and the catalog rule; six goals, not built"
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Password.cs", "PLang.Tests/Modules/App/Modules/crypto/PasswordParallelTests.cs", "PLang.Tests/Modules/App/Modules/goal/AllowListTests.cs", "PLang.Tests/Types/App/EqualEmptyTests/EveryTypeTests.cs", "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Setting.cs", "test/plan/encryption/module/crypto/"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "the setting is argon2id; the case for the stub's SaveEncryption is removed"
+        }
+      ],
+      "after": { "status": "red", "notes": "297 green, 41 red in Save.cs at 5fcf9f9f8; EveryTypeTests 91 of 91. A resumed run drops !encryption from an opened value" }
     }
   ]
 }

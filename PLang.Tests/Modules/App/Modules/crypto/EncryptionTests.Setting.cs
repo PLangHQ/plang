@@ -158,18 +158,4 @@ public partial class EncryptionTests
         foreach (var view in new[] { global::app.View.Out, global::app.View.Store, global::app.View.Debug })
             await Assert.That(await Written(new global::app.data.@this("setting", setting, context: Ctx), view)).DoesNotContain(Password);
     }
-
-    // a save doesn't encrypt yet: it says so, and leaves no open file behind
-    [Test]
-    [Arguments("{key: \"default\"}")]
-    [Arguments("%none%")]
-    public async Task ASaveThatIsToEncrypt_SavesNothing(string encryption)
-    {
-        await Done(Order);
-        await Ctx.Variable.Set("none", null);
-
-        await Refuses($"file.save(Path=\"order.plang\", Value=%order%, Encryption={encryption})", "SaveEncryption");
-
-        await Assert.That(System.IO.File.Exists(File("order.plang"))).IsFalse();
-    }
 }
