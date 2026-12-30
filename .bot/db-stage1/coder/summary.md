@@ -1,20 +1,32 @@
-# db-stage1, coder: v25 (run 7, data sources in a running program, the end)
+# db-stage1, coder: v26 (run 7, data sources in a running program, the end)
 
 Code: a270da138, and for the reviews 10df24512, 28f5741fd, e3472c457, fac439302,
-80ac2410e, 0abe8bfae (a test) and fafb06e11. The gate: `v25/gate-tests.md`. The briefs: `../architect/plan/brief-run-7.md` and `brief-run-7-end.md`.
+80ac2410e, 0abe8bfae (a test), fafb06e11 and 95dd830f6. The gate: `v26/gate-tests.md`. The briefs: `../architect/plan/brief-run-7.md` and `brief-run-7-end.md`.
+
+## What codeanalyzer v25 found, and what was done
+
+| Finding | Done |
+|---|---|
+| 1. A step on a database that was closed allocated 213 KB, 180 before | Fixed, as it proposed: the four places are looked at once, and then both connections are opened. 179.7 KB, under the lowest row on record (180.0). `Make` looks for itself |
+| 2. That the program's own database was there was kept twice | One set of names in the provider, `_program`: `Remove` puts one in, `Setup` takes it out, `Missing` asks. `IsAgain` is gone, and the dead `or` with it. A database has the name it is found by (`Name`), so `End` doesn't search |
+| 2. `_witness` is named for its role | `_connection`, opened by `Connect` |
+
+- **Each guard was broken again,** since the code round it is new: `Setup`'s part 1 red, `Remove`'s 4, the look in `Open` 4.
+- **The look in `Make` has no test that goes red without it.** The gate is asked just before, and refuses a link by itself, which a new
+  test shows (`ANameThatBecameALink_IsNotMadeWhereItLeads`). The look is for one put there between the gate's answer and the open.
 
 ## What codeanalyzer v24 found, and what was done
 
 | Finding | Done |
 |---|---|
-| 1. A file replaced while a statement runs: a write lost, old rows read | Fixed, as it proposed. A file database keeps one connection that runs no statement (`_witness`, in `medium/file.cs`) and is only asked whether the file has moved. Each new connection asks it before it reads anything. Red before |
-| 2. `data` deleted after it was closed gave `DataSourceUnfit` and an empty file | Fixed: the provider keeps the names of the program's own that were there, when it closes one (`_closed`). Red before |
+| 1. A file replaced while a statement runs: a write lost, old rows read | Fixed, as it proposed. A file database keeps one connection that runs no statement (in `medium/file.cs`) and is only asked whether the file has moved. Each new connection asks it before it reads anything. Red before |
+| 2. `data` deleted after it was closed gave `DataSourceUnfit` and an empty file | Fixed: the provider keeps the names of the program's own that were there, when it closes one. Red before |
 | 3. Guards no test needs | Each has one now, and I took each out to see it go red. `IsGone` is gone, and so is `_made.TryRemove`: no test needed it |
 | 4. 0.2 KB more a step | Gone: insert 40.6 KB, select 15.5 KB, as in run 6. The lambdas are static |
-| 5. Names, braces | `Closed()` is `Close()`, `_made` is `_closed`, `Lay` has no loose `else` |
+| 5. Names, braces | `Closed()` is `Close()`, `_made` is gone, `Lay` has no loose `else` |
 
 - **What the extra connection costs:** 15 KB and one more file for each open database: 192 KB in SQLite (177 before) and 4 files (3), so
-  the 64 that may be open hold 13 MB and 256 files. The first write (5 ms) and a reopen (2.8 ms, 2.6 before) are about as they were.
+  the 64 that may be open hold 13 MB and 256 files. The first write (5 ms) and a reopen (2.7 to 3.0 ms, 2.6 before; 180 KB) are about as they were.
 - **What stays:** who comes while a long statement still runs on the old file waits for it, five seconds at most, and then gets
   `DatabaseBusy`. Nothing is lost, and with the file where it was nobody waits.
 
@@ -188,7 +200,7 @@ A request app made from another has none of it.
 | select by id | 33 us, 12 KB | 30 us, 10 KB | 28 us, 10 KB |
 
 - The first write for a new user takes 5.1 ms, the first read for one nobody has written for 1.7 ms, and a step on a database that
-  was closed 2.8 ms. An open one holds 16 KB in .NET, 192 KB in SQLite and 4 files, so the 64 that may be open hold 13 MB.
+  was closed 2.7 to 3.0 ms, 180 KB. An open one holds 16 KB in .NET, 192 KB in SQLite and 4 files, so the 64 that may be open hold 13 MB.
 - A request app: 886 us, 245.8 KB, as before.
 
 ## How it is made
@@ -209,7 +221,7 @@ public Task<data.@this> Start() => Context.App.goal.list.Setup.source.Do(this, s
 - **`call`:** no new member. `property` lies among the frame's items, so `GetItem` asks for it without making one.
 
 New names, all private or internal. From the reviews, in `source/list`: `Event`, `Says`, `IsFixed`, `Written`, `Named`, `Lay`. From the end:
-`IsMoved`, `Moved` (medium), `Witness` (file), `Lost`, `End`, `Release` (pool), `Checkpoint` (connection), `IsAgain`, `IsProgram` (database),
+`IsMoved`, `Moved` (medium), `Connect` (file), `Lost`, `End`, `Release` (pool), `Checkpoint` (connection), `Name`, `IsProgram` (database),
 `On`, `First`, `Remove`, `Missing` (provider).
 
 ## Settled here, smaller than a question

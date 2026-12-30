@@ -3731,6 +3731,53 @@
         "health": "v24's findings fixed; one bench row grown by 33 KB",
         "notes": "see v25/report.md"
       }
+    },
+    {
+      "id": "5369a838-4fa2-4f4e-bfa6-de22e906a418",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T15:14:00Z",
+      "timestamp_end": "2026-12-30T15:18:41Z",
+      "intent": "Fix what codeanalyzer v25 found: a reopen that looks twice, a fact kept twice",
+      "before": {
+        "assumptions": "one look covers both connections, opened right after it",
+        "risk": "a cell of 169's table"
+      },
+      "plan": ".bot/db-stage1/coder/v26/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/medium/file.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "one look, then both connections"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/Sqlite.cs",
+            "PLang/app/module/db/code/sqlite/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "one set of names; a database knows the name it is found by"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/SqlConnectionTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "a name that became a link isn't made where it leads"
+        }
+      ],
+      "after": {
+        "status": "done; codeanalyzer next",
+        "health": "see v26/gate-tests.md",
+        "notes": "The start is the end of the entry before it."
+      }
     }
   ]
 }
