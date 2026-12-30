@@ -62,51 +62,31 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         if (source is not global::app.type.item.path.file.@this file)
             return context.Error(new global::app.error.@this($"{source}: a goal is built from a .goal file, which this isn't", "GoalNotAFile", 400));
         var pr = file.Pr;
-        var loaded = await Fresh(pr, context) is { } goal ? context.Ok(goal)
-            : await Inherited(source, context) ?? await Unbuilt(pr, source, context) ?? await Read(pr, context);
+        // the .pr is asked about once, and only by a load that needs it: a goal held from it, or one the origin has none of
+        var stat = this[pr] is { } held && _stamp.TryGetValue(held, out var read) && read.Stat != null ? await pr.Stat(context) : null;
+        var now = stat is { Success: true, Exits: false } ? await stat.Value() : null;
+        var loaded = Fresh(pr, now) is { } goal ? context.Ok(goal)
+            : await Inherited(source, context) ?? await Read(pr, source, stat ?? await pr.Stat(context), context);
         if (loaded.Success && await loaded.Value() is goal.@this { IsSetup: true })
             return context.Error(new global::app.error.@this($"{pr}: a setup goal runs only through setup.", "SetupGoal", 400));
         return loaded;
     }
 
-    // The refusal of a .goal with no .pr; null when it is built.
-    private async Task<data.@this?> Unbuilt(global::app.type.item.path.@this pr, global::app.type.item.path.@this source,
-        actor.context.@this context)
-        => await (await pr.Exists(context)).ToBooleanAsync() ? null
-            : context.Error(new global::app.error.@this($"Goal {source} isn't built; run plang build", "GoalNotBuilt", 404));
-
-    // The goal held from `pr` while its .pr is as it was read; null when none is held, or the file changed since —
-    // then it is read again.
-    private async Task<goal.@this?> Fresh(global::app.type.item.path.@this pr, actor.context.@this context)
-        => this[pr] is { } goal && _stamp.TryGetValue(goal, out var stamp) && await stamp.IsFresh(context) ? goal : null;
+    // The goal held from `pr` while its .pr is as it was read, `now` being what it is; null when none is held, or the
+    // file changed since — then it is read again.
+    private goal.@this? Fresh(global::app.type.item.path.@this pr, global::app.type.item.path.@this.StatInfo? now)
+        => this[pr] is { } goal && _stamp.TryGetValue(goal, out var stamp) && stamp.IsFresh(now) ? goal : null;
 
     // What this list knows of the .pr each goal it holds was read from, kept with the goal: whether it is still the one
     // to answer is the list's question, as the list is what holds it.
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<goal.@this, stamp> _stamp = new();
 
-    /// <summary>A goal's .pr as this list read the goal from it — each kind says whether the file is still as it was.</summary>
-    private abstract record stamp
+    /// <summary>A goal's .pr as it was before this list read the goal from it; no <paramref name="Stat"/> for a goal not
+    /// read from a file (added as it is, or held by the app's origin), which stays as it is.</summary>
+    private sealed record stamp(global::app.type.item.path.@this.StatInfo? Stat)
     {
-        internal abstract Task<bool> IsFresh(actor.context.@this context);
-
-        /// <summary>Not read from a file (added as it is, or held by the app's origin): the goal is as it is.</summary>
-        internal sealed record none : stamp
-        {
-            internal override Task<bool> IsFresh(actor.context.@this context) => Task.FromResult(true);
-        }
-
-        /// <summary>Read from a file whose stat failed: what it held is unknown, so it is read again.</summary>
-        internal sealed record unknown : stamp
-        {
-            internal override Task<bool> IsFresh(actor.context.@this context) => Task.FromResult(false);
-        }
-
-        /// <summary>Read from <paramref name="Pr"/> with <paramref name="Stat"/>: still as it was while its stat is the same.</summary>
-        internal sealed record stat(global::app.type.item.path.@this Pr, global::app.type.item.path.@this.StatInfo Stat) : stamp
-        {
-            internal override async Task<bool> IsFresh(actor.context.@this context)
-                => await Pr.Stat(context) is { Success: true } now && await now.Value() is { } info && info.Same(Stat);
-        }
+        /// <summary>Whether the file, being <paramref name="now"/>, is still as it was.</summary>
+        internal bool IsFresh(global::app.type.item.path.@this.StatInfo? now) => Stat is null || now?.Same(Stat) == true;
     }
 
     // The goal at `source` as the app's origin loads it, as itself — held by this app too and loaded here through this
@@ -120,15 +100,22 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         return await (await context.Actor!.@event.On(inherited)).load.after.Start(inherited, context.Ok(inherited), context);
     }
 
-    // The read of `pr` — one at a time for each .pr: a load that finds one in flight awaits it. Whoever takes the slot
-    // asks for the held goal again first: a read that ended between that load's ask and its turn has added it.
-    internal async Task<data.@this> Read(global::app.type.item.path.@this pr, actor.context.@this context)
+    // The read of `pr`, the .pr of `source`, which `stat` says is there: one that isn't is a goal not built, and a refused
+    // stat is the answer; a question that waits is refused, as whoever asked for a goal can't hand it on. One read at a
+    // time for each .pr: a load that finds one in flight awaits it. Whoever takes the slot looks for the held goal again
+    // first: a read that ended between that load's ask and its turn has added it.
+    internal async Task<data.@this> Read(global::app.type.item.path.@this pr, global::app.type.item.path.@this source,
+        data.@this<global::app.type.item.path.@this.StatInfo> stat, actor.context.@this context)
     {
+        if (!stat.Success) return stat;
+        if (stat.Exits) return context.Error(new global::app.error.PermissionDenied(pr, global::app.type.item.path.verb.read));
+        if (await stat.Value() is not { Exists: true } now)
+            return context.Error(new global::app.error.@this($"Goal {source} isn't built; run plang build", "GoalNotBuilt", 404));
         var ours = new TaskCompletionSource<data.@this>(TaskCreationOptions.RunContinuationsAsynchronously);
         if (_reading.TryAdd(pr, ours.Task) is false && _reading.TryGetValue(pr, out var inFlight)) return await inFlight;
         try
         {
-            var answer = await Fresh(pr, context) is { } goal ? context.Ok(goal) : await Decode(pr, context);
+            var answer = Fresh(pr, now) is { } goal ? context.Ok(goal) : await Decode(pr, now, context);
             ours.SetResult(answer);
             return answer;
         }
@@ -142,18 +129,19 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
 
     // One .pr decoded into a goal and held here, through the goal's load: what the asker bound before a goal loads is the
     // goal type's, handed the .pr (there is no goal yet), and a failure or a Handled answer is the load's answer with
-    // nothing read; what is bound after it runs on the goal's own moments, handed the goal.
-    private async Task<data.@this> Decode(global::app.type.item.path.@this pr, actor.context.@this context)
+    // nothing read; what is bound after it runs on the goal's own moments, handed the goal. `stat` is the .pr as it was
+    // before the read: a change during it is read again on the next use.
+    private async Task<data.@this> Decode(global::app.type.item.path.@this pr, global::app.type.item.path.@this.StatInfo stat,
+        actor.context.@this context)
     {
         if (await (await context.Actor!.@event.On(App.goal.type)).load.before.Start(pr, context, context.Ok()) is { } answer
             && (!answer.Success || answer.Handled))
             return answer;
         try
         {
-            // the .pr as it is before the read: a change during it is read again on the next use
-            var stat = await pr.Stat(context);
-            // The .pr lands as a file reference; its value is the content its format decodes — a goal.
-            var read = await pr.Read(context);
+            // The .pr is a file, born through its type (what is bound on a file's create sees it); its value is the
+            // content its format decodes — a goal. The stat said it is there, so it isn't asked again (path.Read would).
+            var read = await App.type.list["file"].Create(pr, context, pr.Name.ToString());
             var content = read.Success ? await read.Value() : null;
             if (!read.Success || content is null || content.IsNull)
                 return context.Error(read.Error ?? new global::app.error.@this($"Failed to read goal file: {pr}"));
@@ -161,9 +149,7 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
                 return context.Error(read.Error ?? new global::app.error.@this(
                     $"Failed to parse goal file: {pr} — read produced {content.Type.Name}, not a goal"));
 
-            // the stamp holds the .pr the goal itself has
-            Add(goal, stat.Success && await stat.Value() is { } info && goal.Pr is { } path
-                ? new stamp.stat(path, info) : new stamp.unknown());
+            Add(goal, new stamp(stat));
             return await (await context.Actor!.@event.On(goal)).load.after.Start(goal, read, context);
         }
         // a refused .pr names itself — its reader was born knowing the file
@@ -176,7 +162,7 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     /// <summary>
     /// Adds a goal read from its <c>.pr</c>; the goal held from the same <c>.pr</c> gives way.
     /// </summary>
-    public void Add(goal.@this goal) => Add(goal, new stamp.none());
+    public void Add(goal.@this goal) => Add(goal, new stamp(Stat: null));
 
     // Adds `goal`, kept with what this list knows of the .pr it was read from.
     private void Add(goal.@this goal, stamp stamp)
@@ -308,7 +294,7 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     {
         foreach (var each in folder.Place(context))
         {
-            if (!await (await each.Exists(context)).ToBooleanAsync()) continue;
+            // a folder that isn't there, or can't be listed, is an error of the listing's, and has no files
             var listed = await each.List("*.goal", recursive: false, context);
             if (!listed.Success || await listed.Value() is not { } files) continue;
             foreach (var file in files.Items()) yield return file;
