@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "4321eff3f7fb6df65e85ff59be9333e38e506718",
+  "summary": "One small fix: a Field entry the SQL doesn't name is silently dropped, so a list is saved without that column; refuse it, with a test. Plus four small shape fixes. For the architect: no list sees `or replace` deleting rows (update and execute too), 137 passes an unread list when another is read twice, and whether an unused Value key is refused. Builder's part is right."
+}

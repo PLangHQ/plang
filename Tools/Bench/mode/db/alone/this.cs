@@ -41,6 +41,41 @@ internal sealed class @this : IDisposable
         if (code != raw.SQLITE_DONE) Must(code);
     }
 
+    /// <summary>One row's price changed, saved on its own.</summary>
+    internal void Change(string sql, double price, int id)
+    {
+        var statement = Prepared(sql);
+        raw.sqlite3_bind_double(statement, 1, price);
+        raw.sqlite3_bind_int64(statement, 2, id);
+        Done(statement);
+    }
+
+    /// <summary><paramref name="rows"/> rows put in <paramref name="table"/> in one transaction, with its two keys when it is
+    /// <paramref name="keyed"/>.</summary>
+    internal void List(string table, bool keyed, int rows)
+    {
+        var statement = Prepared($"insert into {table}(id, name, price, sold, created{(keyed ? ", buyer, maker" : "")}) "
+            + $"values (@id, @name, @price, @sold, @created{(keyed ? ", 1, 1" : "")})");
+        Do("begin immediate");
+        for (var i = 0; i < rows; i++)
+        {
+            raw.sqlite3_bind_int64(statement, 1, ++_id);
+            raw.sqlite3_bind_text(statement, 2, "product number 1");
+            raw.sqlite3_bind_double(statement, 3, 0.25);
+            raw.sqlite3_bind_int64(statement, 4, 1);
+            raw.sqlite3_bind_text(statement, 5, "2026-12-29 10:00:00");
+            Done(statement);
+        }
+        Do("commit");
+    }
+
+    private void Done(sqlite3_stmt statement)
+    {
+        var code = raw.sqlite3_step(statement);
+        raw.sqlite3_reset(statement);
+        if (code != raw.SQLITE_DONE) Must(code);
+    }
+
     /// <summary>One row read by its id.</summary>
     internal void One(int id)
     {

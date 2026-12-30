@@ -5,7 +5,7 @@ namespace Bench.mode.db;
 /// work on a file with the same settings (<see cref="alone"/>); and what a table costs where SQLite has no part
 /// (<see cref="table"/>). The goals are made in C# and read from their .pr as a program's are. One `key=value` line per
 /// number, a value's parts divided by `/`: plang's first, SQLite's last. A part named in <c>BENCH_DB</c> (step, request,
-/// start, table) runs alone; each part's seconds go to stderr.</summary>
+/// start, table, list) runs alone; each part's seconds go to stderr.</summary>
 internal sealed class @this(setting.@this setting) : mode.@this(setting)
 {
     /// <summary>The rows there are to read, and the inserts in a loop.</summary>
@@ -25,6 +25,7 @@ internal sealed class @this(setting.@this setting) : mode.@this(setting)
             ("request", new request.@this(Born, Setting.Rest).Run),
             ("start", new start.@this(Born).Run),
             ("table", new table.@this(Born).Run),
+            ("list", new list.@this(Born).Run),
         })
         {
             if (only != null && only != name) continue;

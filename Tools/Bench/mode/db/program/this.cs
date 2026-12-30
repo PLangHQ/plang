@@ -69,6 +69,12 @@ internal sealed class @this : IAsyncDisposable
     /// <summary>A select of one row (<c>return 1</c>).</summary>
     internal Action One(string sql, params (string Name, object? Value)[] value) => Db("select", sql, value, one: true);
 
+    internal Action Update(string sql, params (string Name, object? Value)[] value) => Db("update", sql, value);
+
+    /// <summary>An insert of a whole list, each of its <paramref name="field"/>s the column of the same name.</summary>
+    internal Action List(string sql, string row, string field) => Make.Action(Writer, "db", "insert", ("Sql", sql), ("Row", row),
+        ("Field", field.Split(", ").ToDictionary(each => each, each => (object?)each)));
+
     internal Action Set(string name, object? value)
         => Make.Action(Writer, "variable", "set", Make.Param(Writer, "Name", $"%{name}%", "variable"), ("Value", value));
 
