@@ -59,10 +59,9 @@ public sealed class @this : global::app.@event.@this
     }
 
     // What the clause answers on running's moment, run in a call of its own under running's. An option of its that can't
-    // be read stops it, and so does, before the moment, a variable its options read that isn't there, and a call past the
-    // depth limit: why is the answer, or — when the action has failed — one more error in that failure's list, the failure
-    // standing as with no clause. After the moment no variable is asked for: what the clause began is ended, whatever the
-    // action removed.
+    // be read stops it, and so does a variable its options read that isn't there, and a call past the depth limit: why is
+    // the answer, or — when the action has failed — one more error in that failure's list, the failure standing as with no
+    // clause.
     private async Task<global::app.data.@this> Answer(global::app.goal.step.action.@this running,
         global::app.data.@this result, global::app.actor.context.@this context)
     {
@@ -73,7 +72,7 @@ public sealed class @this : global::app.@event.@this
             await using var call = _clause.Frame(context.call, setting, context.Variable);
             var (handler, error) = await _clause.Bind(context);
             if (error != null) return context.Error(error);
-            stop = When.Value == global::app.@event.When.after ? null : await _clause.Missing(context);
+            stop = await _clause.Missing(context);
             if (stop == null) return await _fire(handler!, running, result, context);
         }
         catch (global::app.error.AppException ex) { stop = ex.Error; }

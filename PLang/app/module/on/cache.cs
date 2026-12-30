@@ -7,7 +7,7 @@ namespace app.module.on;
 /// the attempt.
 /// </summary>
 [Action("cache", Cacheable = false)]
-public partial class OnCache : IContext, IClause
+public partial class OnCache : IContext, IClause, global::app.goal.step.action.attempt.IClause
 {
     /// <summary>How long a result is kept.</summary>
     [IsNotNull]
@@ -20,22 +20,19 @@ public partial class OnCache : IContext, IClause
 
     public Task<global::app.data.@this> Start() => Task.FromResult(Context.Ok());
 
+    // before the start it is given to the action's attempt, which begins it and ends it
     public global::app.@event.clause.@this? Event(global::app.goal.step.action.@this clause, global::app.type.item.@this item,
         string name, global::app.@event.When when)
-        => !string.Equals(name, "start", StringComparison.OrdinalIgnoreCase) ? null
-         : when == global::app.@event.When.before
-            ? new(item, name, when, clause, (handler, action, result, context) => ((OnCache)handler).Begin(action, result, context))
-            : new(item, name, when, clause, (handler, _, result, context) => ((OnCache)handler).End(result, context));
+        => string.Equals(name, "start", StringComparison.OrdinalIgnoreCase) && when == global::app.@event.When.before
+            ? new(item, name, when, clause, (handler, action, result, context) => action.Take(clause, (OnCache)handler, result, context))
+            : null;
 
     public void Bind(global::app.goal.step.action.@this clause, global::app.@event.on.@this on)
-    {
-        on.Add(Event(clause, on.item!, "start", global::app.@event.When.before)!);
-        on.Add(Event(clause, on.item!, "start", global::app.@event.When.after)!);
-    }
+        => on.Add(Event(clause, on.item!, "start", global::app.@event.When.before)!);
 
-    // What this attempt's lookup found, and how long its result is kept (sliding: counted again at each hit), held on the
-    // action's frame from before its start to after it.
-    private sealed record Lookup(string Key, global::app.type.item.duration.@this Duration, bool Sliding, bool Hit);
+    // what this attempt's result is kept under, and for how long (sliding: counted again at each hit); none on a hit
+    private string? _key;
+    private CacheSettings? _setting;
 
     /// <summary>Before an attempt starts: a cached result answers in its place (handled — the work is skipped);
     /// a miss lets it run. What is no duration is the answer, and the attempt doesn't run.</summary>
@@ -77,8 +74,12 @@ public partial class OnCache : IContext, IClause
             key = $"step:goal:{fingerprint.Peek()}";
         }
         var cached = await context.App!.Cache.GetAsync(key);
-        context.call.Current?.Caller?.SetItem(new Lookup(key, duration, sliding, cached != null));
-        if (cached == null) return result;
+        if (cached == null)
+        {
+            _key = key;
+            _setting = new CacheSettings { DurationMs = (long)duration.Value.TotalMilliseconds, Sliding = sliding };
+            return result;
+        }
         var hit = cached.Copy();
         hit.Handled = true;
         return hit;
@@ -88,14 +89,11 @@ public partial class OnCache : IContext, IClause
     /// nothing.</summary>
     public async Task<global::app.data.@this> End(global::app.data.@this result, actor.context.@this context)
     {
-        var frame = context.call.Current?.Caller;
-        if (frame?.GetItem<Lookup>() is not { Hit: false } lookup || !result.Success) return result;
-        frame.SetItem(lookup with { Hit = true });   // stored — this attempt's lookup is spent
+        if (_key == null || !result.Success) return result;
         // A lazy reference result (file/url/image) caches with its CONTENT in memory — a hit must not re-read
         // the source; that is the point of the cache. .Value() is the materialize door (idempotent).
         await result.Value();
-        await context.App!.Cache.SetAsync(lookup.Key, result,
-            new CacheSettings { DurationMs = (long)lookup.Duration.Value.TotalMilliseconds, Sliding = lookup.Sliding });
+        await context.App!.Cache.SetAsync(_key, result, _setting!);
         return result;
     }
 }

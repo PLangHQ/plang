@@ -3,8 +3,8 @@ using PLang.Tests.App.Modules.variable;
 namespace PLang.Tests.App.actions.EventTests;
 
 /// <summary>
-/// A clause held by <c>on.event</c> runs whole: on every side its kind has on the moment, whatever <c>When</c> says,
-/// and what one run of the step bound stands and falls together.
+/// A clause held by <c>on.event</c> runs whole: it is one event, on the side its kind has on the moment, whatever
+/// <c>When</c> says, and one run of the step binds one.
 /// </summary>
 public class HeldClauseTests : NeverSetFixture
 {
@@ -40,27 +40,27 @@ public class HeldClauseTests : NeverSetFixture
         await Assert.That(result.Success).IsTrue().Because(Why(result));
     }
 
-    // ---- both sides, whatever When says ----
+    // ---- before the start, whatever When says ----
 
     [Test]
     [Arguments("before")]
     [Arguments("after")]
-    public async Task ACache_IsHeldOnBothSides_AndHits(string when)
+    public async Task ACache_IsHeldBeforeTheStart_AndHits(string when)
     {
         await Done(OnEvent(ReadStart, Cache, when));
 
-        await Assert.That(Sides()).IsEqualTo("start.after,start.before");
+        await Assert.That(Sides()).IsEqualTo("start.before");
         await Assert.That(await ReadTwice()).IsEqualTo("first");
     }
 
     [Test]
     [Arguments("before")]
     [Arguments("after")]
-    public async Task ATimeout_IsHeldOnBothSides_AndCutsALongOne(string when)
+    public async Task ATimeout_IsHeldBeforeTheStart_AndCutsALongOne(string when)
     {
         await Done(OnEvent("%!app.module.timer.sleep.on.start%", "on.timeout(After=\"100ms\")", when));
 
-        await Assert.That(Sides()).IsEqualTo("start.after,start.before");
+        await Assert.That(Sides()).IsEqualTo("start.before");
         var result = await Run("timer.sleep(Duration=\"5s\")");
         await Assert.That(result.Success).IsFalse().Because("the sleep is longer than its deadline");
         await Assert.That(result.Error!.Key).IsEqualTo("Timeout").Because(result.Error.Message);
@@ -81,7 +81,7 @@ public class HeldClauseTests : NeverSetFixture
         await Assert.That(await Held("after")).IsEqualTo("ran");
     }
 
-    // ---- they stand and fall together ----
+    // ---- taken off ----
 
     private const string Bind = "on.event(Event=%!app.module.file.read.on.start%, When=before, Action=on.cache(Duration=\"10m\")); "
         + "variable.set(Name=%bound%, Value=%!data%)";
@@ -90,15 +90,10 @@ public class HeldClauseTests : NeverSetFixture
         => (global::app.@event.@this)(await Ctx.Variable.Get("bound")).Peek();
 
     [Test]
-    [Arguments(true)]
-    [Arguments(false)]
-    public async Task UnbindingEitherEvent_LeavesNone(bool answered)
+    public async Task UnbindingTheAnsweredEvent_LeavesNone()
     {
         await Done(Bind);
-        var one = await Answered();
-        await Assert.That(Bound().Count).IsEqualTo(2);
-        var target = answered ? one : Bound().Single(e => !ReferenceEquals(e, one));
-        await Ctx.Variable.Set("target", target);
+        await Ctx.Variable.Set("target", await Answered());
 
         await Done("on.unbind(Event=%target%)");
 
@@ -107,19 +102,19 @@ public class HeldClauseTests : NeverSetFixture
     }
 
     [Test]
-    public async Task AStepRunTwice_UnbindingOne_LosesOnlyItsOwnPair()
+    public async Task AStepRunTwice_UnbindingOne_LosesOnlyThatOne()
     {
         var step = await Goal("Bind", Bind);
         await (await step.Start(Ctx)).IsSuccess();
         var first = await Answered();
         await (await step.Start(Ctx)).IsSuccess();
         var second = await Answered();
-        await Assert.That(Bound().Count).IsEqualTo(4);
+        await Assert.That(Bound().Count).IsEqualTo(2);
 
         await Ctx.Variable.Set("target", first);
         await Done("on.unbind(Event=%target%)");
 
-        await Assert.That(Sides()).IsEqualTo("start.after,start.before");
+        await Assert.That(Sides()).IsEqualTo("start.before");
         await Assert.That(Bound()).Contains(second);
         await Assert.That(Bound()).DoesNotContain(first);
     }
@@ -127,17 +122,17 @@ public class HeldClauseTests : NeverSetFixture
     // ---- a sub app ----
 
     [Test]
-    public async Task ASubApp_TakesInBothSides()
+    public async Task ASubApp_TakesItIn()
     {
         await Done(OnEvent(ReadStart, Cache));
         Another();
 
         await Assert.That(await ReadTwice()).IsEqualTo("first");
-        await Assert.That(Sides()).IsEqualTo("start.after,start.before");
+        await Assert.That(Sides()).IsEqualTo("start.before");
     }
 
     [Test]
-    public async Task ASubApp_WithSubNone_TakesInNeither()
+    public async Task ASubApp_WithSubNone_TakesInNone()
     {
         await Done(OnEvent(ReadStart, Cache, option: ", Sub=\"none\""));
         Another();

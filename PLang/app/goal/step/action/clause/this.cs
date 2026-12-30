@@ -28,14 +28,18 @@ public class @this : global::app.goal.step.action.@this
     }
 
     /// <summary>Held by an <c>on.event</c> step, a clause runs on <paramref name="item"/>'s moment as it runs on its own
-    /// action's: its kind answers the event it runs on at <paramref name="name"/>, <paramref name="when"/>, held by
-    /// <paramref name="binder"/> for <paramref name="actor"/>. A moment this kind of clause doesn't answer
-    /// (<c>on.error</c> held on a start) is refused, thrown to the step.</summary>
+    /// action's: its kind answers the event it runs on at <paramref name="name"/>, on the side it has there, whatever
+    /// <paramref name="when"/> says, held by <paramref name="binder"/> for <paramref name="actor"/>. A moment this kind of
+    /// clause has no side of (<c>on.error</c> held on a start) is refused, thrown to the step.</summary>
     internal override global::app.@event.@this Event(global::app.type.item.@this item, string name, global::app.@event.When when,
         global::app.goal.step.action.@this binder, global::app.actor.@this actor, global::app.@event.Sub sub)
-        => ((global::app.module.IClause)Module.Create(Name, actor.Context)!).Event(this, item, name, when)?.Bound(binder, actor, sub)
-           ?? throw new global::app.error.AppException(new global::app.error.@this(
-               $"{Module.Name}.{Name} runs on no {when} {name}: it can't be held on that moment", "ClauseNoEvent", 400));
+    {
+        var kind = (global::app.module.IClause)Module.Create(Name, actor.Context)!;
+        var @event = kind.Event(this, item, name, global::app.@event.When.before) ?? kind.Event(this, item, name, global::app.@event.When.after);
+        return @event?.Bound(binder, actor, sub)
+            ?? throw new global::app.error.AppException(new global::app.error.@this(
+                $"{Module.Name}.{Name} doesn't run on {name}: it can't be held on that moment", "ClauseNoEvent", 400));
+    }
 
     /// <summary>A clause belongs to the step action before it, and so does what follows it.</summary>
     internal override bool Belongs(global::app.goal.step.action.@this? before) => true;
