@@ -15,14 +15,13 @@ public partial class Save : IContext
     [Sensitive]
     public partial data.@this<global::app.module.crypto.setting.encryption.@this>? Encryption { get; init; }
 
-    [Code]
-    public partial ICrypto Crypto { get; }
-
     public async Task<data.@this<path>> Start()
     {
+        var (crypto, missing) = Context.App.Code.Get<ICrypto>();
+        if (crypto == null) return data.@this<path>.From(Context.Error(missing!));
         return data.@this<path>.From(await Path.Use(async path =>
         {
-            var value = await Crypto.Save(Value, Encryption, path);
+            var value = await crypto.Save(Value, Encryption, path);
             if (!value.Success || value.Exits) return value;
             return await path.Save(value, Context);
         }));

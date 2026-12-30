@@ -41,7 +41,6 @@ public class FileHandlerTests : IDisposable
     public async Task Save_ReturnsFileWithCorrectPaths()
     {
         var action = new Save(_app.actor.list.User.Context) { Path = MakePath("test.txt"), Value = _app.actor.list.User.Context.Ok("hello") };
-        await action.Attach(null, _app.actor.list.User.Context);
         var result = await action.Start();
 
         await result.IsSuccess();
@@ -55,7 +54,6 @@ public class FileHandlerTests : IDisposable
     public async Task Save_FileExists_AfterSave()
     {
         var action = new Save(_app.actor.list.User.Context) { Path = MakePath("exists.txt"), Value = _app.actor.list.User.Context.Ok("data") };
-        await action.Attach(null, _app.actor.list.User.Context);
         await action.Start();
 
         await Assert.That(System.IO.File.Exists(TempPath("exists.txt"))).IsTrue();

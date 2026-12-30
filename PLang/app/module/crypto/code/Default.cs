@@ -40,15 +40,16 @@ public class Default : ICrypto
         if (!isPlang) return value;
 
         // what a value came with is on the Data it names, and is known once its content is read; read on a copy, since a
-        // save leaves the program's variable as it is
-        var copy = (await value.Settle()).Copy();
-        var unread = copy.Peek();
-        var signature = copy.Signature;
+        // save leaves the program's variable as it is, and under the variable's name, which an error about it says
+        var copy = (await value.Settle()).Copy((await value.Follow(context)).Name);
+        var (signature, encrypted) = (copy.Signature, copy.Encryption);
         var held = await copy.Value();
-        if (!copy.Success) return copy;
-        // content read here is what is saved, never read a second time (a nonce counts once), and under the app's own
-        // signature, as content nobody had read is
-        if (!ReferenceEquals(held, unread))
+        // one that can't be read is saved as it came, or its save says why not
+        if (!copy.Success) return value;
+        // content that came signed or encrypted and was read here is what is saved, never read a second time (a nonce
+        // counts once), and under the app's own signature, as content nobody had read is; any other is saved as the step
+        // gave it, unread json as it came
+        if (!ReferenceEquals(copy.Signature, signature) || !ReferenceEquals(copy.Encryption, encrypted))
         {
             copy.Signature = signature;
             value = copy;
