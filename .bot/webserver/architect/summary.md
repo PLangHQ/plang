@@ -67,6 +67,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 35 | The limits are settings with a default: a request's size 16 kb, its goal's time 30 s, how many at once (the load test says), and 2 s to wait for a turn. A route can have its own size and time | "I agree with those numbers. The only thing I would say is the request size. 16 kilobytes is actually deliberate. I want to be able to cut off the request as soon as possible, and in 99% chances it's below 16 kilobytes" | Ingi |
 | 36 | Two lists of who the server trusts, both empty until the app says otherwise: `%!webserver.setting.proxy%` and `%!webserver.setting.origin%` | "Yes, I like these settings. They are quite good." | Ingi |
 | 37 | The caller's address is on the user, `%!user.ip%`, not on the data they sent, and is an object: `.ip4`, `.ip6` and `.proxy` | "%!user.data!ip% should %!user!ip% I think, maybe the ip should be object, so we can have ip4, ip6 property, forwarder, etc."; then "yes" to the dot and the names | Ingi |
+| 38 | The browser asks each time whether a static file changed, unless its route says `cache 30 days`; one file can have its own, by a route of its own | "Yes, let's do that. Would it be possible to also cache individual files?" | Ingi |
 
 ### Leaning, not settled
 
@@ -110,7 +111,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - `%!webserver.setting.proxy%`, the proxies that are believed about the caller's address and about https. With none, `X-Forwarded-For` is ignored, since anybody can write it. Behind a proxy that isn't named, `%!user.ip%` is the proxy's, and with https ended at the proxy 34 would send people round in a circle, so the log says it. v0.1 calls `UseForwardedHeaders` with no options, which believes nothing, and a step can read a header the app names (`GetUserIp`).
   - `%!webserver.setting.origin%`, the other websites whose pages may call this one from the browser (CORS). A browser refuses it with none named. v0.1 has nothing for it.
 - **How 37 is met** (the architect's): identity, data and developer are all on the user by a dot (18, 31), so the address is too. `!` stays for how the data came (`%!user.data!headers%`, `!method`). Alone it is the address as text; `.ip4` and `.ip6` are the address in that form, `.proxy` the proxy it came through, the word its setting has (36), where Ingi said "forwarder". One connection has one address, so one of `.ip4` and `.ip6` is usually empty. A type of the module's own.
-- **A static file's cache** (the architect's suggestion): the browser keeps the file and asks each time whether it changed (`ETag`, 304), as in v0.1, so a new version is seen at once. A route may say how long the browser needn't ask: `add static route "/img/**", cache 30 days`. A file whose path has an event (9) is kept by that user's browser alone, never by a proxy in between (`private`), or the next one would get it without the check. With nothing written: text files (html, css, js, json) are sent compressed, an image or a film never, since it already is; and a part of a file is sent when a part is asked for (206), as in v0.1. Asked 2026-12-30.
+- **How 38 is met** (the architect's): the browser keeps the file and asks each time whether it changed (`ETag`, 304), as in v0.1, so a new version is seen at once. A route may say how long the browser needn't ask: `add static route "/img/**", cache 30 days`. A file whose path has an event (9) is kept by that user's browser alone, never by a proxy in between (`private`), or the next one would get it without the check. With nothing written: text files (html, css, js, json) are sent compressed, an image or a film never, since it already is; and a part of a file is sent when a part is asked for (206), as in v0.1. One file: `add static route "/css/**"` and `add static route "/css/font.css", cache 1 year`; the exact path wins (23). A pattern works too, `/img/icon-*.png`. An event is found by the path, whichever route serves the file.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
@@ -122,7 +123,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 6. The certificate: 33, 34.
 7. Limits: 35.
 8. Other sites and proxies: 36, 37. Left: a browser's safety headers.
-9. Static files: cache, compression, a big file in parts.
+9. Static files: 38.
 10. Running: stop, a new version without losing requests, a log of requests and its numbers.
 11. The open connection to the page, and forms that ask the user (parked).
 
