@@ -239,7 +239,7 @@ For a real lock, later: it is never asked inside the change of the keys, one tha
 | 2b | what came encrypted is closed again when it's saved, `save` has an option for encrypting, and both actions hand on to the provider (rules 29 and 30, decisions 42 and 43). First the shape on a branch of its own, `encryption-shape`, where the builder measures the wordings; the trace beside it; then the tests and the build | changed and saved, it is closed again; nothing merges before this, since 2a alone would save it open |
 | 3 | for a friend: opens by itself over the wire (rules 25 to 27), not from a file (rule 21) | two apps, one message, nobody else, through a file and over a channel |
 | 4 | with a password | |
-| 5 | docs, teaching, a move of the tests into the concept tree | merge |
+| 5 | docs, teaching, a move of the tests into the concept tree: what each must say is in [docs.md](docs.md) | merge |
 
 The actions, as `identity` has them, so a developer who knows one knows both:
 
