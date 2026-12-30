@@ -344,6 +344,7 @@ public partial class EncryptionTests : System.IAsyncDisposable
         await Save("secret", "order.plang");
 
         await Assert.That(Layer("order.plang")["type"]!.GetValue<string>()).IsEqualTo("aes-256-gcm");
+        await Assert.That(await Read("secret!type.kind")).IsEqualTo("aes-256-gcm");
         await Decrypt("secret");
         await Holds("back");
     }

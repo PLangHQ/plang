@@ -2,5 +2,6 @@
 AnotherAlgorithmOnTheStep
 - set %x% = 'hello'
 - encrypt %x% with aes-256-gcm, write to %secret%
+- assert %secret!type.kind% is 'aes-256-gcm'
 - decrypt %secret%, write to %back%
 - assert %back% is 'hello'
