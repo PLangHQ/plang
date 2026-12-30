@@ -351,10 +351,17 @@ Check whether a file or directory exists at Path — what "if '<file>' exists", 
 ## save
 Write Value to a file at Path, replacing whatever the file held; directories are made as needed. Keeping what is there and adding at its end is file.append. Saving a `%!x.setting%` setting (`save %!llm.setting%`) is not this: that is setting.save.
 
+- save %ledger% to 'ledger.plang'
+- save %ledger% to 'ledger.plang', use encryption
+- save %ledger% to 'ledger.plang', use encryption with key 'alice'
+- save %ledger% to 'ledger.plang', use encryption for %partner%
+- save %ledger% to 'ledger.plang', use encryption with password %passphrase%
+
 | Property | How you say it | Type | Required | Default | What it changes |
 |----------|----------------|------|----------|---------|-----------------|
 | Path | `to file '<path>'` | path | yes | — | the file to write |
 | Value | the content, inline | item | yes | — | what to write |
+| Encryption |  | crypto.setting.encryption | no | — | only when the step asks for the file to be encrypted; a step that says nothing about encryption has none. It holds what the step says about how (`key`, `password`, `algorithm`, as `encrypt` takes them); asked for with nothing said about how, it is empty: `{}`. |
 
 **Returns:** the path that was written.
 

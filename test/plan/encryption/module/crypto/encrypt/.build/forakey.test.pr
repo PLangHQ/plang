@@ -271,12 +271,12 @@
               ]
             },
             {
-              "name": "Key",
+              "name": "Encryption",
               "type": {
-                "name": "encryption.key",
+                "name": "app.module.crypto.setting.encryption",
                 "template": "plang"
               },
-              "value": "%key%",
+              "value": {"key":"%key%"},
               "variable": [
                 {
                   "text": "%key%",
