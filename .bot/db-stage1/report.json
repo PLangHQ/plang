@@ -4082,6 +4082,91 @@
         "notes": "per-app id counters"
       },
       "timestamp_end": "2026-12-30T17:01:55.454264+00:00"
+    },
+    {
+      "id": "c293a75d-7687-43a5-8a49-258285a9c2dd",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T17:15:08.222717+00:00",
+      "intent": "Run 8: row ids by chance, memory decides how many databases are open, db.remove",
+      "before": {
+        "assumptions": "run 7's end stands but for the row ids; the brief's shapes fit the code",
+        "risk": "races between closing, deleting and opening"
+      },
+      "plan": ".bot/db-stage1/coder/v29/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/id/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "174: ten bits and the counter's start by chance, no static"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/Sqlite.cs",
+            "PLang/app/module/db/code/sqlite/this.cs",
+            "PLang/app/module/db/setting/open/this.cs",
+            "PLang/app/module/db/setting/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "173: .NET says how much memory is free; chosen under the lock, closed outside it; who comes awaits the end"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/remove.cs",
+            "PLang/app/module/db/source/list/this.cs",
+            "PLang/app/module/db/source/this.cs",
+            "PLang/app/module/db/code/IDatabase.cs",
+            "PLang/app/module/db/code/sqlite/medium/file.cs",
+            "PLang/app/module/db/code/sqlite/connection/list/this.cs",
+            "os/system/modules/db/remove.description.md"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "172: db.remove, asked through Permission.Ask, files deleted through the path's own verbs"
+        },
+        {
+          "paths": [
+            "PLang/app/actor/permission/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "null is no answer; it was asked again for ever"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/RowIdTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/DatabaseOpenTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/DatabaseRemoveTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/DatabaseMovedTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "26c, 26d, 26e; each guard taken out and seen red"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "re-pinned by decisions 172 and 173"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate on 4636c62b4: no new red",
+        "notes": "not checked: a container with a memory limit, Windows, the bench"
+      },
+      "timestamp_end": "2026-12-30T17:40:19.687514+00:00"
     }
   ]
 }
