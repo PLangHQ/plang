@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "No product bug; three untested lines in the attempt (hit, retry, cut in Begin) and one lookup by name in the bind walk. Nothing blocking." }
+{ "status": "pass", "summary": "1fce42375 closes all four findings: each new test goes red on its own line, and the lookup by name is gone." }
