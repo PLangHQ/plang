@@ -188,6 +188,169 @@ public class LoaderAsksTests
         await Assert.That(ran).IsEqualTo(1);
     }
 
+    // ── a stat of the .pr that the gate doesn't answer yes to ──
+
+    // the system's input, answering no to whatever it is asked
+    private sealed class Refusing : global::app.channel.@this
+    {
+        private readonly global::app.actor.context.@this _context;
+        public Refusing(global::app.channel.list.@this channels, global::app.actor.context.@this context) : base(channels)
+        {
+            _context = context;
+            Name = "input";
+            Direction = global::app.channel.ChannelDirection.Bidirectional;
+        }
+        public override Task<global::app.data.@this> Write(global::app.data.@this data, CancellationToken ct = default) => Task.FromResult(_context.Ok());
+        public override Task<global::app.data.@this> Read(CancellationToken ct = default) => Task.FromResult(_context.Ok((object?)null));
+        public override Task<global::app.data.@this> Ask(global::app.module.output.ask action, CancellationToken ct = default)
+            => Task.FromResult(action.Context.Ok("n"));
+    }
+
+    // the system's input as a channel that takes a question and answers it later
+    private sealed class Later : global::app.channel.type.message.@this
+    {
+        private readonly global::app.actor.context.@this _context;
+        public Later(global::app.channel.list.@this channels, global::app.actor.context.@this context) : base(channels)
+        {
+            _context = context;
+            Name = "input";
+            Direction = global::app.channel.ChannelDirection.Bidirectional;
+        }
+        public override Task<global::app.data.@this> Write(global::app.data.@this data, CancellationToken ct = default) => Task.FromResult(_context.Ok());
+        public override Task<global::app.data.@this> Read(CancellationToken ct = default) => Task.FromResult(_context.Ok((object?)null));
+    }
+
+    // at `pr` in the app, a link out of it to a built goal's .pr: the gate asks before anything of it is read, its stat too
+    private string LinkedOut(string pr)
+    {
+        var outside = _root + "-outside";
+        System.IO.Directory.CreateDirectory(outside);
+        var target = System.IO.Path.Combine(outside, "target.pr");
+        System.IO.File.WriteAllText(target, """{"name":"Start","path":"/Start.goal","step":[]}""");
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(pr)!);
+        System.IO.File.CreateSymbolicLink(pr, target);
+        return outside;
+    }
+
+    // from here on the system's refused check asks on its input, as a clause bound on the check says, and the answer
+    // isn't there yet; the os's own handler, which answers a refusal first, is taken off
+    private static async Task AsksLater(global::app.@this app)
+    {
+        var system = app.actor.list.System;
+        system.Channel.Register(new Later(system.Channel, system.Context));
+        await system.@event.Loaded();
+        foreach (var os in system.@event.Items().Where(each => each.action?.Step?.Goal?.Name == "PermissionDenied").ToList()) os.Remove();
+        var ask = Make.Action(system.Context, "output", "ask", ("Question", "may I?"));
+        var clause = Make.Action(system.Context, "on", "error", Make.Recovery(system.Context, ask));
+        var bind = Make.Goal(system.Context, "Bind", Make.Step("on error in action permission.check, ask user 'may I?'",
+            Make.Action(system.Context, "on", "event", ("Event", "%!app.module.permission.check.on.error%"), ("When", "before"), ("Action", clause))));
+        await (await bind.Start(system.Context)).IsSuccess();
+    }
+
+    private static async Task Denied(global::app.error.@this? error)
+    {
+        await Assert.That(error?.Key).IsEqualTo("PermissionDenied").Because(error?.Message ?? "no error");
+        await Assert.That(((global::app.error.PermissionDenied)error!).Verb).IsEqualTo(global::app.type.item.path.verb.read);
+    }
+
+    [Test]
+    public async Task ARefusedStatOfThePr_IsTheLoadsAnswer_NeverNotBuilt()
+    {
+        var outside = LinkedOut(Pr);
+        try
+        {
+            var (app, disk) = Counted_();
+            await using var _app = app;
+            var system = app.actor.list.System;
+            system.Channel.Register(new Refusing(system.Channel, system.Context));
+
+            var loaded = await app.goal.Load(Source);
+
+            await Denied(loaded.Error);
+            await Assert.That(disk.Asked("read", Pr)).IsEqualTo(0);
+        }
+        finally { System.IO.Directory.Delete(outside, recursive: true); }
+    }
+
+    // a question that waits is no goal: the load's callers take a success as holding one, so it is refused here
+    [Test]
+    public async Task AStatOfThePrWhoseQuestionWaits_IsPermissionDenied()
+    {
+        var outside = LinkedOut(Pr);
+        try
+        {
+            var (app, disk) = Counted_();
+            await using var _app = app;
+            await AsksLater(app);
+
+            var loaded = await app.goal.Load(Source);
+
+            await Assert.That(loaded.Exits).IsFalse();
+            await Denied(loaded.Error);
+            await Assert.That(disk.Asked("read", Pr)).IsEqualTo(0);
+        }
+        finally { System.IO.Directory.Delete(outside, recursive: true); }
+    }
+
+    // the same for a system event file: the load fails with that error, never passed over as if it had bound
+    [Test]
+    public async Task ASystemEventFileWhoseStatWaits_FailsTheLoad()
+    {
+        var (app, _) = Counted_();
+        await using var _app = app;
+        await AsksLater(app);
+        // the file comes after the system's events loaded: the user's load is the first to run it
+        System.IO.Directory.CreateDirectory(Events);
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Events, "Hello.goal"), "Hello\n");
+        var outside = LinkedOut(System.IO.Path.Combine(Events, ".build", "hello.pr"));
+        try
+        {
+            var user = app.actor.list.User;
+
+            var thrown = await Assert.That(async () => await user.@event.Loaded()).Throws<global::app.error.AppException>();
+
+            await Denied(thrown!.Error);
+        }
+        finally { System.IO.Directory.Delete(outside, recursive: true); }
+    }
+
+    // ── a name not found as written: the folder beside the caller is listed ──
+
+    private async Task<(global::app.data.@this<global::app.goal.@this> found, Counting disk, global::app.@this app)> Sought(string area)
+    {
+        var (app, disk) = Counted_();
+        var caller = Make.Goal(app.actor.list.User.Context, "Caller", "/area/Caller.goal");
+        // the events are loaded first: what they list is theirs, not the find's
+        await app.actor.list.System.@event.Loaded();
+        disk.Forget();
+        return (await app.goal.list.Find("Nowhere", caller), disk, app);
+    }
+
+    [Test]
+    public async Task TheFolderBesideACaller_IsListedWithNobodyAskingWhetherItIsThere()
+    {
+        var area = System.IO.Path.Combine(_root, "area");
+        System.IO.Directory.CreateDirectory(area);
+        var (found, disk, app) = await Sought(area);
+        await using var _ = app;
+
+        await Assert.That(found.Error?.Key).IsEqualTo("GoalNotFound");
+        await Assert.That(disk.Asked("list", area)).IsEqualTo(1);
+        // the listing's own look at what it lists, and no other
+        await Assert.That(disk.Asked("stat", area)).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task AFolderBesideACallerThatIsNotThere_GivesGoalNotFound()
+    {
+        var area = System.IO.Path.Combine(_root, "area");
+        var (found, _, app) = await Sought(area);
+        await using var _app = app;
+
+        await Assert.That(found.Error?.Key).IsEqualTo("GoalNotFound");
+        await Assert.That(found.Error!.Message).StartsWith("goal 'Nowhere' was not found in /area/");
+    }
+
     // the app's own system/event/, as the OS names it
     private string Events => System.IO.Path.Combine(_root, "system", "event");
 
