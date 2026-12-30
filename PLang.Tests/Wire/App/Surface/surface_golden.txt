@@ -3555,9 +3555,9 @@ type app.module.build.setting
 
 type app.module.crypto.setting
 
-type app.module.crypto.setting.encryption
+type app.module.crypto.setting.argon2id
 
-type app.module.crypto.setting.password
+type app.module.crypto.setting.encryption
 
 type app.module.debug
   .enabled : bool
