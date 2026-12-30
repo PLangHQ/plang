@@ -378,14 +378,39 @@
           "category": "code",
           "confidence": "high",
           "context": "stage 4's review: passwords at work are counted and each asker goes in by its own number; whether a settings member may be null is read only of one that is null, which was the request's extra bytes"
+        },
+        {
+          "paths": [
+            "PLang/app/module/crypto/setting/encryption",
+            "PLang/app/module/crypto/setting/this.cs",
+            "PLang/app/module/crypto/code/Default.cs",
+            "PLang/app/module/crypto/code/ICrypto.cs",
+            "PLang/app/module/crypto/encrypt.cs",
+            "PLang/app/module/crypto/decrypt.cs",
+            "PLang/app/module/file/save.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Setting.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "2b's shape, on the branch encryption-shape: one option, the setting class, and the provider does the work; save refuses the option for now"
+        },
+        {
+          "paths": [
+            ".bot/encryption/coder/trace-7-save-encrypts.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "2b traced; a saved crypto setting breaks every decrypt, found by a run"
         }
       ],
       "after": {
-        "status": "stage 4 built and its review's findings mended; 2b waits for Ingi",
-        "health": "full gate at 8dadd7cca: 12,483 C# with the standing root one red, 587 plang with 586 pass and 1 skipped",
+        "status": "stage 4 done; 2b's shape is on encryption-shape and its trace has seven points to be ruled",
+        "health": "encryption: full gate at 8dadd7cca, 12,483 C# with the standing root one red, 587 plang with 586 pass and 1 skipped. encryption-shape: every C# suite, four red: the standing one, two teaching pins and the goals the builder rebuilds; plang tests not run",
         "notes": "none of it ships without 2b: an opened value is saved open"
       },
-      "timestamp_end": "2026-12-30T11:33:00Z"
+      "timestamp_end": "2026-12-30T12:34:00Z"
     },
     {
       "id": "6f1d3b92-8c47-4a5e-b0e3-2d9a71c4e8f5",

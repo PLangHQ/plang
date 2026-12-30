@@ -29,7 +29,8 @@
 
 ## What is left
 
-- **2b, settled in decision 42, traced next:** `save` gets an encryption option, the setting class `crypto.setting.encryption`. Until it is in, an opened value is saved open, a friend's too, under the app's signature. Neither 2a nor 3 ships without it.
+- **2b (decisions 42 and 43):** its shape is on the branch `encryption-shape`: `crypto.setting.encryption` is a setting class, `encrypt` and `save` take one option of it, and the crypto provider does the work. `save` refuses the option there until it is built. The trace is `trace-7-save-encrypts.md`, with seven points to be ruled. Until 2b is in, an opened value is saved open, a friend's too, under the app's signature. Neither 2a nor 3 ships without it.
+- **A saved crypto setting breaks every `decrypt`** (trace 7, A): `%!crypto.setting.password%` answers `decrypt`'s `Password` by its name. To be ruled.
 - When a friend wrote a value can't be asked yet (decision 35, last point): in before the merge.
 - Security's S3 (`security/v13`), low: on a machine with no libsodium the open throws instead of leaving the value closed. For the architect to place.
 - For the docs: lowering the password setting may stop the app opening its older files; a container's memory limit may kill the process rather than answer `PasswordNoMemory`; a password in quotes stands in the `.goal`, the `.pr` and what `--debug` prints.
