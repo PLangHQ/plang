@@ -11,12 +11,13 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 | Stage | What | Status |
 |---|---|---|
 | 0 | the wordings measured | done: all 10 of 10 (fdd6357a4) |
-| 1 | names from outside, keys | built; security v8 passed and its fixes are in (707e7a556); the review (d689e6019) found two, being fixed; then the gate |
-| 2 | encrypt and decrypt for the app itself | waits for Ingi (below) |
+| 1 | names from outside, keys | built, f1011ef9b; the gate is green but for the standing root one; the review's last word is awaited |
+| 2a | encrypt and decrypt for the app itself, and a file opening where it's read | tests being written; the coder builds after stage 1's review |
+| 2b | closing it again when it's saved | waits for Ingi (1 and 3 below) |
 | 3 | for a friend | pending |
 | 4 | with a password | pending |
 
-For Ingi, one at a time, before stage 2:
+For Ingi, one at a time, before stage 2b:
 
 1. An order that came encrypted is put in a report and the report is saved: is the whole report encrypted (my suggestion), or only the order in it, which then needs `decrypt` each time the report is read?
 2. The setting that lets others through: a list of public keys (security's, and mine), not one switch that lets everybody through.
