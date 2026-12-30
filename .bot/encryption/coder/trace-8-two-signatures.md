@@ -9,7 +9,7 @@ By reading, on `encryption-shape` at 8bcffead3. **Nothing here was run, and noth
 
 | | What | What I suggest |
 |---|---|---|
-| A | How the write tells that a signature came from inside | By its contract, the reserved `plang encryption …`. No new member on anything locked |
+| A | How the write tells that a signature came from inside | By its contract, the reserved `plang encryption …`. No new member on anything locked. The word is refused on whatever arrives (below), so only what this app opened holds it |
 | B | The own part's signature has no such contract today | New ones assert `plang encryption for itself`. One made before (the kept files) opens as now, and its `!signature` stays empty |
 | C | `permission.keep` would take a stranger's permission as the app's own | It refuses a signature from inside an encryption |
 | D | `resume` of a snapshot that was encrypted: refused today, let through after this | It refuses a signature from inside, so nothing changes. Security's to say |
@@ -24,6 +24,7 @@ By reading, on `encryption-shape` at 8bcffead3. **Nothing here was run, and noth
 
 - A friend's and a password's assert `plang encryption for …` / `… with password` already. `sign` refuses that word in a step's contracts (`signing/sign.cs`), so no step's signature has it, and one a step made is kept.
 - So `Encode` signs anew when the signature it finds has a contract that begins with `encryption.Contract`. `identity.Sign` takes the old one off its copy first, so the variable keeps its own.
+- **Anybody can sign with that word** (security v18, S1): `sign` refuses it in this app's own steps alone. A stranger's plain message with it, sent on or saved, would be signed anew as the app's. So `Decode` (`wire/kind/plang/this.cs`), which reads all that arrives, refuses a top signature that has it, with the error `sign` gives (`ContractReserved`). The three layers read what is inside past `Decode` (`Wire.ReadBuffered` in `XWing.cs:94`, `Argon2id.cs:123`, `Secret.cs:77`), so there it stands. To be tested: a signed Data inside a dict that arrives, which is no top one.
 - `Data.Encrypt` is the one place where such a signature must be written. It stops going through `Encode` and writes the layer itself: `signature.Over(signed).Output(writer)`, both there today.
 - **Why not the read it arrived by**: `_arrival` is private, so it takes a member on `signature`. And it doesn't tell enough: a friend's inner one and an ordinary message's both arrived in `Out` with no location.
 - **Why not `!encryption`'s mark**: `decrypt`'s answer has none, and one a step signs after the opening still has it.
@@ -55,7 +56,7 @@ The kept own-part files have no contract inside and are never recorded again. `S
 
 **D.** `resume` asks whether one of the app's identities signed the snapshot. What the app encrypts it signs, wherever the value came from. A test for a stranger's snapshot, encrypted here and opened, belongs with it.
 
-**E.** With no contracts asked for, `verify` passes only a signature that has none (`signature.Asserts`), and the one inside has the reserved one. It can't simply be left out everywhere: Bob's signed value for Anna, taken out by Anna and sent bare to Carol, would then verify at Carol's. The mark `!encryption` is set by this app's own opening alone and is on no bare value, so it tells the two apart. `decrypt`'s answer has no mark, so there `verify` still answers `ContractMismatch`. If that should pass too, it needs another way.
+**E.** With no contracts asked for, `verify` passes only a signature that has none (`signature.Asserts`), and the one inside has the reserved one. It can't simply be left out everywhere: Bob's signed value for Anna, taken out by Anna and sent bare to Carol, would then verify at Carol's. With the refusal at `Decode` Carol's read fails already. The mark `!encryption` is set by this app's own opening alone and is on no bare value, so it tells the two apart a second time. `decrypt`'s answer has no mark, so there `verify` still answers `ContractMismatch`. If that should pass too, it needs another way.
 
 **F.** `XWing.Open` and `Argon2id.Open` read with no location, so the signature inside counts as a message's, also when a file held it: `decrypt` on a year-old file opens it, and `!signature.expired` is true. To say otherwise the opening has to be told where the value was read. The own part is read in the store's view and has no window.
 
@@ -72,6 +73,21 @@ The kept own-part files have no contract inside and are never recorded again. `S
 - Price: the hash of what was opened is worked out twice.
 - It needs 48: without the signature kept, `Opened` has nothing to ask.
 - After a saved run nothing is asked again: the row holds the opened value.
+
+## Who vouches (security v18, S2)
+
+What the app encrypts it signs, whatever it is: the one inside says that the app wrapped it, not that it wrote it. The places that ask who vouched:
+
+| Place | With one from inside |
+|---|---|
+| `permission/code/Default.cs:74` (`Counts`), `:90` (`Keep`) | must refuse it (C) |
+| `snapshot/resume.cs:53` | must refuse it (D) |
+| `actor/setting/this.cs:366, 461` (a stored row, `IsOwn`) | can't meet one: a row is written signed anew, and one with the word is refused as it is read |
+| `actor/setting/this.cs:255`, `this.Snapshot.cs:33` | a signature made on the line before |
+
+Security suggests one rule for the gates: `signature.Asserts(null, context)`, so one with any contract vouches for nobody. That is there today, no new member. It also refuses a permission or a snapshot signed by a step with a contract of its own, which counts today. **To be ruled:** that, or the reserved word alone.
+
+After a saved run `!signature` is a record and no proof: its hash was over another form. `resume` asks the snapshot's own.
 
 ## Where each is held
 
@@ -107,6 +123,8 @@ No new member on anything locked. Behaviour changes inside locked files: `Encode
 - sent on to a stream, an http body, a file, a store row and a `.json`: the app's own, never the one inside
 - signed by a step after the opening: the step's stays
 - C and D, each with a stranger's
+- a stranger's plain message with the reserved word: refused as it arrives, in a message, a file and a url
+- the one inside has its arrival; two of the same at once: one opens
 - the kept files still open; two layers
 - Bob's value for Anna, taken out and sent bare to Carol: `verify` refuses it there
 - decision 50: sent by a third; written by the app itself; past its end; the same one twice; one that doesn't open for another reason, then the same in order: it opens; `decrypt` on each
