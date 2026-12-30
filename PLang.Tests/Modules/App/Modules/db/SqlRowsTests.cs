@@ -261,6 +261,25 @@ public class SqlRowsTests
         await Assert.That(await opened.Cell(connection, "select count(*) as many from product")).IsEqualTo(0L);
     }
 
+    // whoever takes it next begins with nothing of what the one before left undone
+    [Test] public async Task AConnectionThatGoesBack_UndoesItsOpenTransaction()
+    {
+        await using var opened = await Opened.Memory();
+        var connection = await opened.Database.connection.Take(opened.User);
+        await (await opened.Run(connection, "create table product(id integer primary key)")).IsSuccess();
+        await (await opened.Run(connection, "begin")).IsSuccess();
+        await (await opened.Run(connection, "insert into product(id) values (1)")).IsSuccess();
+        var handle = Opened.Handle(connection);
+
+        connection.Dispose();
+
+        using var next = await opened.Database.connection.Take(opened.User);
+        await Assert.That(ReferenceEquals(Opened.Handle(next), handle)).IsTrue();
+        await Assert.That(await opened.Cell(next, "select count(*) as many from product")).IsEqualTo(0L);
+        await (await opened.Run(next, "begin")).IsSuccess();
+        await (await opened.Run(next, "rollback")).IsSuccess();
+    }
+
     // a table nobody has any more, half read: the rest of its rows are read for nobody, neither by a change nor by the
     // connection going back, and its statement is free. They have no end and are far apart, so whoever read them would go on
     // until the time is up.

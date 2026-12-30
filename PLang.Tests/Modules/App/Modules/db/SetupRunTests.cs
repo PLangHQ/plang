@@ -85,6 +85,30 @@ public class SetupRunTests
         await Assert.That(program.Ask("select name from users order by name")).IsEqualTo("a,b");
     }
 
+    // a step's mark stands for all its work, so its last insert is the one that saves it
+    [Test] public async Task AStepWithTwoInserts_AddsBoth_Once()
+    {
+        await using var program = await Program.With(Create(Users), Says("add two", User("a"), each => User("b")(each).Actions[0]));
+        await Assert.That(program.Ask("select name from users order by name")).IsEqualTo("a,b");
+
+        await (await program.Start()).IsSuccess();
+
+        await Assert.That(program.Ask("select name from users order by name")).IsEqualTo("a,b");
+    }
+
+    // and an insert a loop runs has more to come
+    [Test] public async Task AnInsertInALoop_AddsEachRow_Once()
+    {
+        await using var program = await Program.With(Create(Users), Says("add each", program => Make.Step("each",
+            Make.Action(program.Writer, "loop", "foreach", ("Collection", new List<object?> { "a", "b", "c" }), Make.Param(program.Writer, "Item", "%name%", "variable"))),
+            each => User("%name%")(each).Actions[0]));
+        await Assert.That(program.Ask("select name from users order by name")).IsEqualTo("a,b,c");
+
+        await (await program.Start()).IsSuccess();
+
+        await Assert.That(program.Ask("select name from users order by name")).IsEqualTo("a,b,c");
+    }
+
     // ---- which goal it is
 
     [Test] public async Task SetupInItsFolder_Runs_AndTheOthersThereAreOrdinaryGoals()
@@ -161,6 +185,20 @@ public class SetupRunTests
         await (await program.Start()).IsSuccess();
 
         await Assert.That(System.IO.Directory.Exists(program.At(".data/.db"))).IsFalse();
+    }
+
+    [Test] public async Task ABuild_RunsNoSetup()
+    {
+        await using var program = new Program();
+        await program.Goal("/Setup.goal", Create(Users));
+        await program.Goal("/Start.goal");
+        var app = await program.Made();
+        app.Building();
+
+        // the folder isn't an app yet, so the build stops there
+        await Assert.That((await app.Start()).Error!.Key).IsEqualTo("NoAppFound");
+
+        await Assert.That(System.IO.File.Exists(program.Database)).IsFalse();
     }
 
     // a goal by that name that came from somewhere else than its file
