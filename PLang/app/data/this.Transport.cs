@@ -24,7 +24,7 @@ public partial class @this
 
     /// <summary>
     /// This Data encrypted by <paramref name="key"/> with <paramref name="algorithm"/>: a new Data that holds the closed
-    /// value. What is closed is this one whole (its type, value and properties) as the key says it is written, signed by
+    /// value. What is closed is this one whole (its type and value, and its properties for the app's own key) as the key says it is written, signed by
     /// the app over whoever signed it; its variables are read first. This Data stays as it is.
     /// An algorithm this machine can't do is never replaced by another, and what is too big to be opened again is refused.
     /// </summary>

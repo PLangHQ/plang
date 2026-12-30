@@ -5,8 +5,8 @@ namespace app.type.item.wire.kind.plang;
 /// <summary>
 /// plang's own writer — <c>application/plang</c>: json, where every Data shows what it is. A record is
 /// <c>{"@schema": "data"?, "name"?, "type", "value", "variable"?, "properties"?}</c>: <c>@schema</c> at a layer, the
-/// name and the stored variables in the Store view only (a server's binding label is not API surface), the type as
-/// plang's kind shows it (its identity). Everything else is json's, written by the json writer it holds.
+/// name and the stored variables in the Store view only (a server's binding label is not API surface), the properties in
+/// what plang keeps for itself (its store, a run at rest), the type as plang's kind shows it (its identity). Everything else is json's, written by the json writer it holds.
 /// </summary>
 public sealed class Writer : global::app.type.format.IWriter
 {
@@ -100,11 +100,12 @@ public sealed class Writer : global::app.type.format.IWriter
         if (_content != null && _content.TryPeek(out var content) && ReferenceEquals(content.Record, record)) record = _content.Pop().Opened;
         // a value kept as written names its variables beside it, as the view keeps them
         await View.Variables(record.Peek(), this);
-        if (record.HasProperties)
+        // what is about the value, in what plang keeps for itself
+        if (View.Properties(record) is { } properties)
         {
             _json.Name("properties");
             _json.BeginObject();
-            foreach (var kvp in record.Properties)
+            foreach (var kvp in properties)
             {
                 _json.Name(kvp.Key);
                 // a final leaf whose token says its type is that token; any other value is written as its own layer (its

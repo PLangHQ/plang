@@ -3,8 +3,8 @@ using System.Text.Json;
 namespace app.type.item.wire.kind.plang;
 
 /// <summary>
-/// plang's own format — <c>application/plang</c>: content that is a whole Data (its value, properties and
-/// signature), not a value. The transport between plang actors and plang's own store.
+/// plang's own format — <c>application/plang</c>: content that is a whole Data (its value and signature, and in
+/// plang's own store its properties), not a value. The transport between plang actors and plang's own store.
 ///
 /// <para>Encode signs a Data that crosses without a signature (with the asker's actor), then writes it in the
 /// schema writer — a signature layer writes its own <c>@schema:&lt;kind&gt;</c> envelope, a plain Data the
@@ -90,6 +90,9 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             var arrival = new global::app.type.item.signature.@this.Arrival(view, origin);
             var read = new global::app.data.Wire(view, context: context) { Arrival = arrival }.ReadBuffered(raw);
             if (read == null) return context.Ok();
+            // a closed value kept with what is about it is written in a record, and is closed as one that is its layer is
+            if (read.HasProperties && read.Type?.Name == global::app.module.crypto.type.encryption.@this.Schema
+                && await read.Value() is global::app.module.crypto.type.encryption.@this closed) read.Encryption = closed;
             // The signatures the read set are checked here, before the read answers: their hashes, their signers, their
             // times and, arrived from another actor, their nonces. One that doesn't hold is the read's failure, and nothing
             // is bound.
@@ -154,6 +157,8 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         // what it holds may be closed itself: that one says how it still is
         opened.Encryption ??= encryption;
         opened.Name = read.Name;
+        // what was about the closed value is about what was in it
+        foreach (var (name, property) in read.HasProperties ? read.Properties : []) opened.Properties[name] = property;
         return opened;
     }
 

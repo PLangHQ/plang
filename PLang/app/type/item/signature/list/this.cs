@@ -61,6 +61,15 @@ public sealed class @this : global::app.type.item.@this
         => count <= Max ? null : new global::app.error.ActionError(
             $"no more than {Max} signatures can lie over each other on data, and these would be {count}", "SignatureTooDeep", 400);
 
+    /// <summary>Whether <paramref name="data"/>, which these are on and a step wrote on, is still what they are over: what
+    /// is about a value is under none of them but one over a form that holds it (a row of plang's own store, a permission, a
+    /// run). One that can't be written again isn't.</summary>
+    internal async System.Threading.Tasks.Task<bool> Covers(global::app.data.@this data)
+    {
+        try { return await First.Covers(data, data.Context) == null; }
+        catch (global::app.error.AppException) { return false; }
+    }
+
     /// <summary>The one <paramref name="data"/>, which these are on, is written under again in <paramref name="view"/>, null
     /// when the app signs it anew: what is sent always is, and what plang keeps (its store, a snapshot) unless the outermost
     /// can be read back as the one over it. That is the one it came in under, or an only one that isn't over it as it

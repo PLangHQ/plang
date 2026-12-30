@@ -96,7 +96,7 @@ public abstract class View
         => value.Output(new look(this, context));
 
     // What a look writes into: nothing is kept of what it is given. A value goes through it as through plang's own
-    // format, with each record's properties, and a secret in it is the view's to take or stop.
+    // format, with what the view shows beside each record's value, and a secret in it is the view's to take or stop.
     private sealed class look(View view, global::app.actor.context.@this context) : global::app.type.format.IWriter
     {
         public global::app.type.kind.@this Kind { get; } = context.App.type.list.Plang;
@@ -172,7 +172,7 @@ public abstract class View
 
         public async System.Threading.Tasks.ValueTask EndRecord(global::app.data.@this record)
         {
-            foreach (var property in record.HasProperties ? record.Properties : [])
+            foreach (var property in view.Properties(record) ?? [])
             {
                 try { await new global::app.data.@this("", global::app.type.item.@this.Create(property.Value, context), context: context).Output(this); }
                 catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"!{property.Key}"); }
@@ -301,6 +301,12 @@ public abstract class View
     /// (a server's binding label is not API surface).</summary>
     internal virtual string? Name(global::app.data.@this data) => null;
 
+    /// <summary>What is about <paramref name="data"/>'s value and not in it (<c>%x!note%</c>), as this view shows it, or
+    /// none: it stays in the app, so only what plang keeps for itself (its store, a run at rest) shows it. By default only
+    /// a value whose type is written in a view of its own (a run) shows it, as that view does.</summary>
+    internal virtual global::app.data.Properties? Properties(global::app.data.@this data)
+        => data.HasProperties ? data.Type?.View?.Properties(data) : null;
+
     /// <summary>Whether <paramref name="type"/> declares what it shows in this view: any wire tag, or (in a dump) a
     /// <c>[Debug]</c> member.</summary>
     internal virtual bool Declares(System.Type type) => Tagged(type);
@@ -336,7 +342,7 @@ public abstract class View
     /// null, since a record with no type would read back as a dict of its own.</summary>
     internal virtual System.Threading.Tasks.ValueTask Entry(global::app.data.@this data, global::app.type.format.IWriter writer)
     {
-        if (data.Error != null || data.HasProperties || data.HasProperty || !data.Peek().IsNull || data.Type is { IsNull: false })
+        if (data.Error != null || Properties(data) != null || data.HasProperty || !data.Peek().IsNull || data.Type is { IsNull: false })
             return Write(data, writer, layer: false);
         writer.Null();
         return default;
@@ -464,6 +470,8 @@ public abstract class View
 
         internal override string? Name(global::app.data.@this data) => data.Name;
 
+        internal override global::app.data.Properties? Properties(global::app.data.@this data) => data.HasProperties ? data.Properties : null;
+
         private protected override System.Threading.Tasks.ValueTask Template(global::app.type.item.@this value, global::app.type.format.IWriter writer)
             => value.Output(writer);   // the value as written: a template's text, a reference's name, as the step gave them
 
@@ -503,7 +511,7 @@ public abstract class View
         // — whatever holds it (the value itself, or the value as it was written, unread). A dict that has a row's names
         // keeps its own around it: bare, it would read back as the value it seems to be.
         private protected override System.Threading.Tasks.ValueTask Record(global::app.data.@this data, global::app.type.format.IWriter writer, bool layer)
-            => !layer && data.Error == null && data.Signature == null && data.Encryption == null && !data.HasProperty && !data.HasProperties
+            => !layer && data.Error == null && data.Signature == null && data.Encryption == null && !data.HasProperty && Properties(data) == null
                && data.Type is { Template: null, IsToken: true, Schema: null } type && type.kind.IsEmpty
                && data.Peek() is { IsNull: false } value && value.Type.Name == type.Name && value.Type.kind.IsEmpty
                && !writer.Context.Json.IsRow(value)
@@ -641,10 +649,36 @@ public abstract class View
         // else they are read, and the value shows the mask. Ones that can't be read can't be judged: the write's error.
         internal override async System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
         {
-            if (!await base.Pastes(slice, context)) return false;
+            if (!IsOut(slice, context)) return false;
             try { await Use.Look(slice, context); }
             catch (global::app.type.item.sensitive.InsideException) { return false; }
             return true;
+        }
+
+        /// <summary>Whether the bytes of <paramref name="slice"/> are what this view writes of its value: written for others,
+        /// and no row in them says what is about its value. Nobody but plang's own store says that, so such bytes are read,
+        /// which skips it, and the value writes itself.</summary>
+        private protected bool IsOut(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
+        {
+            if (!ReferenceEquals(slice.Type.View ?? Out, slice.View)) return false;
+            if (!ReferenceEquals(slice.View, Out) || slice.Raw is not string raw
+                || !raw.Contains("\"properties\"", System.StringComparison.OrdinalIgnoreCase)) return true;
+            try
+            {
+                using var document = System.Text.Json.JsonDocument.Parse(raw);
+                return !Says(document.RootElement);
+            }
+            // bytes that are no json say nothing, and the write of them says why
+            catch (System.Text.Json.JsonException) { return true; }
+
+            bool Says(System.Text.Json.JsonElement element) => element.ValueKind switch
+            {
+                System.Text.Json.JsonValueKind.Object => context.Json.IsRow(element)
+                    && element.EnumerateObject().Any(field => field.Name.Equals("properties", System.StringComparison.OrdinalIgnoreCase))
+                    || element.EnumerateObject().Any(field => Says(field.Value)),
+                System.Text.Json.JsonValueKind.Array => element.EnumerateArray().Any(Says),
+                _ => false,
+            };
         }
 
         internal override View Sent => Send;
@@ -708,7 +742,7 @@ public abstract class View
         // Out's bytes are this view's too, once looked into: a secret met in them stops the write
         internal override async System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
         {
-            if (!ReferenceEquals(slice.Type.View ?? Out, slice.View)) return false;
+            if (!IsOut(slice, context)) return false;
             await Look(slice, context);
             return true;
         }
@@ -874,7 +908,7 @@ public abstract class View
 
         // Out's bytes hold their secrets' characters, or what the sender showed
         internal override System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
-            => new(ReferenceEquals(slice.Type.View ?? Out, slice.View));
+            => new(IsOut(slice, context));
 
         public override string ToString() => "whole";
     }

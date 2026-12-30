@@ -233,9 +233,10 @@ public partial class @this
     // initializer win — assignments in the object initializer fire AFTER field initializers
     // AND after the constructor body.
     //
-    // [Out, Store] on a Data's own properties is documentation, not active filtering: a Data
+    // [Out, Store] on a Data's own properties is not active filtering: a Data
     // writes itself through its view (Output → View.Write), whose record the writer begins and
-    // ends (IWriter.BeginRecord/EndRecord), and its own tags are never read for it.
+    // ends (IWriter.BeginRecord/EndRecord), and its own tags are never read for it. The view says where
+    // the properties show (View.Properties): in what plang keeps, never in what crosses.
     [JsonIgnore]
     [LlmIgnore]
     [Out, Store]

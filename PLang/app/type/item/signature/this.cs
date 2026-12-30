@@ -77,12 +77,13 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>The signature this one is over; none when it is over the data itself.</summary>
     internal @this? Under { get; }
 
-    /// <summary>The view what it is over was signed in, and is held to it in: one made here, as the app sends it; one that
-    /// was read, as its read says.</summary>
-    internal global::app.View View => _arrival?.Over ?? global::app.View.Use;
+    /// <summary>The view what it is over was signed in, and is held to it in: one made here, as plang's own store writes it
+    /// when it was made for a row there, else as the app sends it; one that was read, as its read says.</summary>
+    internal global::app.View View => _arrival?.Over ?? _view;
+    private readonly global::app.View _view = global::app.View.Use;
 
     /// <summary>Whether it came off a row of plang's own store, over it as the store wrote it.</summary>
-    internal bool IsRow => ReferenceEquals(View, global::app.View.Store);
+    internal bool IsRow => Arrived && ReferenceEquals(View, global::app.View.Store);
 
     /// <summary>It was read, not made here.</summary>
     internal bool Arrived => _arrival != null;
@@ -169,8 +170,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             ? Refused(bearer, $"Signature has expired (at {at.Value:O})", "Expired")
             : null;
 
-    // Why its hash is not what it is over, in the view it was signed in
-    private System.Threading.Tasks.Task<global::app.error.@this?> Covers(global::app.data.@this bearer, global::app.actor.context.@this context)
+    /// <summary>Why its hash is not what it is over, in the view it was signed in. Null when it is.</summary>
+    internal System.Threading.Tasks.Task<global::app.error.@this?> Covers(global::app.data.@this bearer, global::app.actor.context.@this context)
         => Covers(bearer, View, context);
 
     /// <summary>Why this one's hash is not what it is over: the signature under it, else <paramref name="bearer"/> in the
@@ -282,7 +283,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>A signature made now over <paramref name="value"/>, or over the signature <paramref name="under"/> it, born
     /// with its bytes: <paramref name="sign"/> is its signer's key math over the signing bytes of the fields it is born
-    /// with — the identity signs, and its key never enters the signature.</summary>
+    /// with — the identity signs, and its key never enters the signature. <paramref name="view"/> is the one the value was
+    /// hashed in.</summary>
     internal @this(
         global::app.type.@this type,
         global::app.data.@this value,
@@ -294,8 +296,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         System.Func<@this, binary> sign,
         datetime? expires,
         contract.@this? contract,
-        @this? under = null)
-        : this(type, value, algorithm, nonce, created, identity, hash, null!, expires, contract, null, under)
+        @this? under = null,
+        global::app.View? view = null)
+        : this(type, value, algorithm, nonce, created, identity, hash, null!, expires, contract, null, under, view)
         => Signature = sign(this);
 
     /// <summary>A signature as it arrived by a read: <paramref name="arrival"/> is that read, which checks it before it
@@ -313,10 +316,13 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         datetime? expires,
         contract.@this? contract,
         Arrival? arrival,
-        @this? under = null)
+        @this? under = null,
+        global::app.View? view = null)
         : base(type)
     {
         _arrival = arrival;
+        // made in any other than plang's own store's, it is over the data as the app sends it
+        if (ReferenceEquals(view, global::app.View.Store)) _view = view;
         Under = under;
         Data = value;
         Algorithm = algorithm;
@@ -332,7 +338,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>This layer over <paramref name="bearer"/> — the Data that holds it, as it is now. What verify re-hashes and
     /// what a write sends, so a bearer changed after signing is one the signature doesn't cover.</summary>
     internal @this Over(global::app.data.@this bearer)
-        => new(Type, bearer, Algorithm, Nonce, Created, Identity, Hash, Signature, _expires, Contract, _arrival, Under);
+        => new(Type, bearer, Algorithm, Nonce, Created, Identity, Hash, Signature, _expires, Contract, _arrival, Under, _view);
 
     // The read this signature arrived by, shared by every layer over it; none for one signed here
     private readonly Arrival? _arrival;

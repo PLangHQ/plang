@@ -1,0 +1,134 @@
+namespace PLang.Tests.App.Modules.encrypting;
+
+/// <summary>What is about a value (<c>%x!note%</c>) beside its signatures and its encryption.</summary>
+public partial class EncryptionTests
+{
+    // Anna can't open what Bob closed for Carol; she notes something about it and keeps it, and it is still Bob's to Carol
+    [Test]
+    public async Task WhatStaysClosed_WithANote_KeptInAStoreRow_IsStillWhatWasSent()
+    {
+        var bob = await PublicKey(Bob);
+        await Friend(Carol, Bob);
+        await Arrives(await Encrypted(Bob));
+        await Closed("got");
+        await Done("variable.set(Name=%got!note%, Value=\"for Carol\")");
+        await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
+
+        var row = await Through("got", "a store row");
+
+        await (await Ctx.Variable.Get(row)).IsSuccess();
+        await Assert.That(await Read(row + "!note")).IsEqualTo("for Carol");
+        await Assert.That(await Read(row + "!signature.identity")).IsEqualTo(bob);
+        await Closed(row);
+        await Arrives(await Wire(row), Carol);
+        await DecryptOpens("got");
+    }
+
+    // a permission's signature is over the note that says what it gives, which stays in the app: sent, it is a path with
+    // no giver, and it arrives
+    [Test]
+    public async Task APermissionJustGiven_SentOn_IsAPathNobodyElseSigned()
+    {
+        At(Anna);
+        var me = await Mine();
+        await Ctx.Variable.Set("me", new global::app.data.@this("me", me, context: Ctx));
+        await Into("given", "permission.give(Identity=%me%, Path=\"/data/a.txt\")");
+        await Assert.That((await Ctx.Variable.Get("given")).Signature!.All.Length).IsEqualTo(1);
+
+        var message = await Wire("given");
+
+        await Assert.That(System.Text.Encoding.UTF8.GetString(message)).DoesNotContain("permission");
+        await Arrives(message, Carol);
+        await Assert.That((await Ctx.Variable.Get("got")).HasProperties).IsFalse();
+    }
+
+    // the note on a permission just given is under its signature, as it is on one read back from the store
+    [Test]
+    public async Task ANoteOnAPermissionJustGiven_TakesItsSignature()
+    {
+        At(Anna);
+        await Ctx.Variable.Set("me", new global::app.data.@this("me", await Mine(), context: Ctx));
+        await Into("given", "permission.give(Identity=%me%, Path=\"/data/a.txt\")");
+
+        await Done("variable.set(Name=%given!note%, Value=\"mine\")");
+
+        await Assert.That((await Ctx.Variable.Get("given")).Signature).IsNull();
+    }
+
+    // a dict of somebody's own with a field of that name is no row, and arrives with it
+    [Test]
+    public async Task AFieldNamedProperties_InADict_Arrives()
+    {
+        At(Bob);
+        await Done("variable.set(Name=%order%, Value={\"form\": {\"type\": \"object\", \"properties\": {\"total\": 42}}})");
+
+        await Arrives(await Wire("order"));
+
+        await Assert.That(await Read("got.form.properties.total")).IsEqualTo("42");
+    }
+
+    // what the app closed for itself holds what is about the value and opens with it; what it closes for a friend doesn't
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ANote_IsClosedWithTheValue_ForTheAppAlone(bool friend)
+    {
+        await Friend(Bob, Anna);
+        await Done(Order);
+        await Done("variable.set(Name=%order!note%, Value=\"mine\")");
+        await Into("secret", $"crypto.encrypt(Value=%order%{(friend ? ", Encryption={key: %key%}" : "")})");
+        await Arrives(await Wire("secret"), friend ? Bob : Anna);
+
+        await Into("back", "crypto.decrypt(Value=%got%)");
+
+        await Assert.That((await Ctx.Variable.Get("back")).HasProperties).IsEqualTo(!friend);
+        await Holds("back");
+    }
+
+    // a run holds what is about it wherever it is written, so a secret there stops the step that saves it, by its name
+    [Test]
+    public async Task ASecretAboutARun_StopsTheSave_AndIsNamed()
+    {
+        await SavedRun();
+        await Pw();
+        await Done("variable.set(Name=%run!token%, Value=%pw%)");
+
+        var saved = await Run("file.save(Path=\"run.plang\", Value=%run%)");
+
+        await Assert.That(saved.Error?.Key).IsEqualTo("SecretInside");
+        await Assert.That(saved.Error!.Message).Contains("!token");
+    }
+
+    // what is about a value in a list stays in the app as one on its own does
+    [Test]
+    public async Task ANoteOnAValueInAList_IsNotSent()
+    {
+        At(Bob);
+        await Done(Order);
+        await Done("variable.set(Name=%order!note%, Value=\"mine\")");
+        await Done("variable.set(Name=%box%, Value=[])");
+        await Done("list.add(ListName=%box%, Value=%order%)");
+        await Assert.That(await Read("box[0]!note")).IsEqualTo("mine");
+
+        var bytes = await Wire("box");
+        await Arrives(bytes);
+
+        await Assert.That(System.Text.Encoding.UTF8.GetString(bytes)).DoesNotContain("mine");
+        await Assert.That(await Read("got[0].buyer")).IsEqualTo(Content);
+    }
+
+    // one put on what the app closed, kept in a row: the row opens by itself, with it
+    [Test]
+    public async Task ANoteOnWhatTheAppClosed_KeptInAStoreRow_IsOnWhatOpens()
+    {
+        At(Anna);
+        await Done(Order);
+        await Encrypt("order");
+        await Done("variable.set(Name=%secret!note%, Value=\"mine\")");
+
+        var row = await Through("secret", "a store row");
+
+        await Holds(row);
+        await Assert.That(await Read(row + "!note")).IsEqualTo("mine");
+    }
+}

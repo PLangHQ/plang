@@ -142,9 +142,9 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                     ? await run.Under(settled, signatures, over, context) : over(signatures);
             // as many as may stand on the data can be sent and encrypted: the signature of that lies over them, uncounted
             if (under != null && Signatures.Refusal(under.All.Length) is { } refused) return context.Error(refused);
-            // one that came off a row of plang's store is over it as the store wrote it: where the data crosses in another
+            // one made for a row of plang's store is over it as the store writes it: where the data crosses in another
             // form, it goes no further
-            if (under?.First is { IsRow: true } row && await row.Covers(settled, global::app.View.Out.Arrived, context) != null)
+            if (under?.First is { } row && ReferenceEquals(row.View, global::app.View.Store) && await row.Covers(settled, global::app.View.Out.Arrived, context) != null)
                 under = settled.Signature = null;
             // the signatures it held are not this one's to cover, and an encrypted value that arrived in them is a value now:
             // both go before the hash is made of what will be written
@@ -184,7 +184,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
                 asserted(settled.Peek()) is not { } contract ? null : new global::app.type.item.signature.contract.@this(contract,
                     context.App.type.list[typeof(global::app.type.item.signature.contract.@this)]),
-                under?.Top);
+                under?.Top, view);
             settled.Signature = new Signatures(signature, settled.Sender);
             return settled;
         }

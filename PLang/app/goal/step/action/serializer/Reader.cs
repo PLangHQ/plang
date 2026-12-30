@@ -150,7 +150,12 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                     json = row.Slice();
                     break;
                 case "variable": variables = new global::app.type.item.variable.serializer.Entry().Read(ref row); break;
-                case "properties": properties = global::app.data.Properties.Read(ref row); break;
+                case "properties":
+                    // only what plang keeps says what is about a value: anywhere else the field is nobody's
+                    if (ReferenceEquals(row.View, global::app.View.Store) || ReferenceEquals(row.View, global::app.View.Snapshot))
+                        properties = global::app.data.Properties.Read(ref row);
+                    else row.Skip();
+                    break;
                 default: throw new global::app.error.PrFormatOutdatedException($"property key '{key}' isn't in this .pr format", source);
             }
         }

@@ -154,14 +154,29 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     /// takes its slot in the parent and hands it to the next. A slot holding nothing leaves the write nowhere to land.
     /// Whether <paramref name="parent"/> is the variable's binding (<paramref name="binding"/>) is the root's to say, and
     /// what is asked of the value (<paramref name="asked"/>) is the writer's.</summary>
-    internal virtual async System.Threading.Tasks.ValueTask<global::app.data.@this> Write(global::app.data.@this? parent, object? value,
+    internal virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Write(global::app.data.@this? parent, object? value,
         global::app.actor.context.@this context, bool binding = false, Asked asked = Asked.All)
+        => parent is null ? Next is null ? Set(parent, value, context, binding, asked) : new(context.NotFound(Text))
+            : parent.Signature == null ? Unsigned(parent, value, context, binding, asked)
+            : Signed(parent, value, context, binding, asked);
+
+    // A write that landed in parent, at this step or deeper, changed what parent covers — whether a level repointed or the
+    // rebuild stopped in place below (a structure, a domain object, a bag)
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Unsigned(global::app.data.@this parent, object? value,
+        global::app.actor.context.@this context, bool binding, Asked asked)
     {
-        if (parent is null) return Next is null ? await Set(parent, value, context, binding, asked) : context.NotFound(Text);
         var written = await Landed(parent, value, context, binding, asked);
-        // a write that landed in parent, at this step or deeper, changed what parent covers — whether a level repointed
-        // or the rebuild stopped in place below (a structure, a domain object, a bag)
         if (written.Success) parent.Changed();
+        return written;
+    }
+
+    // As unsigned, but the signatures on parent stay when they are still over what it holds: what is about a value is under
+    // none of them
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Signed(global::app.data.@this parent, object? value,
+        global::app.actor.context.@this context, bool binding, Asked asked)
+    {
+        var written = await Landed(parent, value, context, binding, asked);
+        if (written.Success && (parent.Signature == null || !await parent.Signature.Covers(parent))) parent.Changed();
         return written;
     }
 
