@@ -38,7 +38,9 @@ public partial class EncryptionTests
         await Pw();
         await Close();
         await Save("secret", file);
-        return Layer(file);
+        // the file is in the folder of the app the steps run in, which may be a friend's
+        var who = _people.FirstOrDefault(each => ReferenceEquals(each.Value, _app)).Key ?? Anna;
+        return Layer($"../{who}/{file}");
     }
 
     private async Task<global::app.data.@this> Refuses(string formal, string? key = null)
@@ -314,15 +316,30 @@ public partial class EncryptionTests
     // rule 15: refused, and never the app's own key in its place
     [Test]
     [Arguments("\"\"")]
-    [Arguments("%nothing%")]
+    [Arguments("%none%")]
     public async Task APasswordThatIsEmptyOrHoldsNothing_IsRefused(string password)
     {
         await Cheap();
         await Secret();
-        await Done("variable.set(Name=%made%, Value=\"before\")");
+        // set, to nothing
+        await Ctx.Variable.Set("none", null);
 
         await Refuses($"crypto.encrypt(Value=%order%, Password={password})", "PasswordEmpty");
         await Refuses($"crypto.decrypt(Value=%secret%, Password={password})", "PasswordEmpty");
+    }
+
+    // never set, it is missing as any option's variable is, and named
+    [Test]
+    public async Task APasswordInAVariableNeverSet_IsVariableNotFound()
+    {
+        await Cheap();
+        await Secret();
+
+        var made = await Refuses("crypto.encrypt(Value=%order%, Password=%nothing%)", "VariableNotFound");
+        var opened = await Refuses("crypto.decrypt(Value=%secret%, Password=%nothing%)", "VariableNotFound");
+
+        await Assert.That(made.Error!.Message).Contains("nothing");
+        await Assert.That(opened.Error!.Message).Contains("nothing");
     }
 
     // half of a pair makes no text: written as bytes, many broken passwords would be one
@@ -465,9 +482,9 @@ public partial class EncryptionTests
             wrong.Add(($"a short {field}", With(l => l[field] = l[field]!.GetValue<string>()[..^4])));
         foreach (var (field, json) in new[]
                  {
-                     ("memory", "\"19456\""), ("memory", "019456"), ("memory", "-19456"), ("memory", "19456.5"),
+                     ("memory", "\"19456\""), ("memory", "-19456"), ("memory", "19456.5"),
                      ("memory", "1048577"), ("memory", "7"), ("memory", "0"), ("memory", "99999999999999999999"),
-                     ("passes", "\"2\""), ("passes", "02"), ("passes", "11"), ("passes", "0"), ("passes", "-1"), ("passes", "2.0"),
+                     ("passes", "\"2\""), ("passes", "11"), ("passes", "0"), ("passes", "-1"), ("passes", "2.0"),
                  })
             wrong.Add(($"{field} {json}", Rewritten(field, json)));
         wrong.Add(("a later way's part", With(l => l["part"] = "argon2i")));
@@ -485,6 +502,14 @@ public partial class EncryptionTests
             await Assert.That(read.Success).IsFalse().Because($"a layer with {how} was read");
             await Assert.That(read.Error!.Key).IsEqualTo(one.Key).Because($"{how}: {read.Error.Message}");
             await Assert.That(read.Error.Message).IsEqualTo(one.Message).Because(how);
+        }
+
+        // a number written with a zero before it is no JSON: refused where the JSON is read, before there is a layer
+        foreach (var (field, json) in new[] { ("memory", "019456"), ("passes", "02") })
+        {
+            var bytes = Rewritten(field, json);
+            await Assert.That(bytes).IsNotEqualTo(layer.ToJsonString()).Because($"{field} {json}");
+            await Assert.That((await Bare(bytes, "bad")).Success).IsFalse().Because($"a layer with {field} {json} was read");
         }
     }
 
