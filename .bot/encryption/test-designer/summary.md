@@ -48,18 +48,22 @@ An arrived value stays closed however the app signs or keeps it. With `settled.S
 `Identity.Signed`, the loaded-only, cache and sub app cases go red, with the coder's two signing cases. `encrypt`,
 snapshot and setting stay green: there the value is inside something, so they guard "closed" and not that line.
 
-## Stage 3, for a friend (tests written, red)
-`EncryptionTests.Friend.cs` (what opens, what a step names) and `.Friend.Closed.cs` (what stays closed, the friend's
-layer), and `test/plan/encryption/module/crypto/encrypt/ForAKey.test.goal` under `Stage3`. 27 cases red; most stop at
-`encrypt` ("can't encrypt for somebody else's key yet"), so their later asserts have not run. `ANameInTheClosedBytes`
-is red against 2a: `Data.Decrypt()` hands back the name that was inside.
+## Stage 3, for a friend (built and green)
+`EncryptionTests.Friend.cs` (what opens, what a step names), `.Friend.Closed.cs` (what stays closed, the friend's
+layer), `.Friend.Forged.cs` (layers made by hand from decision 34's table of bytes, with a control that opens), and
+`test/plan/encryption/module/crypto/encrypt/ForAKey.test.goal` under `Stage3`, built by plang-builder. 169 C# cases in
+`EncryptionTests` and `EncryptionVectorTests`, all green (97b8dbd9f). The two kept files were made anew for
+`"part":"secret"` (decision 36), with `store.kept` as it was.
 
 `At(name)` switches which app the steps run in; Anna is the first app. A message is `Encode` in `View.Out`, read by
 `Decode`.
 
-Not pinned: what only hand-made closed bytes show (signed for another pair, an inner signer other than `identity`, no
-contract or two, a taken message closed again under the taker's key). The plan gives no order for a friend's bound
-bytes and no info for `check`.
+All 34 stage 3 cases have been red against a broken runtime (six batches, all reverted). Where the red came at an
+earlier assert than the one named after the test:
+- `WhatBobClosesAgain…` (Carol sees Bob) and `OneMadeByHand…` (the writer's key): red only where nothing opened.
+- the forged refusals: red at `decrypt`, so the "arrives and stays closed" half of `Refused` has not itself gone red.
+- `ForAKeyTheAppDoesntHave…`: red at the error key; its `Closed` is the helper shown red elsewhere.
+- `AFriendsFile_IsDecryptedTwice…`: a window on the inner signature fails the first `decrypt`.
 
 ## Next
-The coder builds stage 3; then plang-builder builds `ForAKey`.
+Nothing open for stage 3.
