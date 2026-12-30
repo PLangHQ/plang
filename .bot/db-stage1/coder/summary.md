@@ -1,4 +1,4 @@
-# db-stage1, coder: v10 (run 4, a program with a database of its own)
+# db-stage1, coder: v11 (run 4, a program with a database of its own, second round)
 
 ## What this is
 
@@ -19,7 +19,21 @@ Start
 public Task<data.@this> Start() => new source.@this(Context).Insert(this);
 ```
 
-## What was done
+## The second round
+
+- **`Sql` is `[Implied]`** in `select`, `insert` and `create`, so the build takes SQL the step gave in other words. `build-checks.md` says so. No golden moved.
+- **An app's database is found once.** The provider worked out the file's path, the mode and the test's name for the database at every step; now it does so at the app's first (`Sqlite.cs`, `_name`). It holds the app weakly.
+- **`ASecondSelect_SeesWhatWasWrittenSinceTheFirst`** now checks that the first answer was read whole and that one connection is open. It goes red without the reading.
+
+```csharp
+// before: every step made the path and asked for the mode and the test
+var file = source.File;
+if (source.IsMemory) { ... }
+// now
+if (_name.TryGetValue(source.App, out var name) && _database.TryGetValue(name, out var there)) return there;
+```
+
+## What was done in the first round
 
 - **Actions:** `module/db/{select,insert,create}.cs` → `db/source` → `db/code/IDatabase.cs` → `db/code/Sqlite.cs`. The file is `.data/.db/data/data.sqlite`, made at the first write. In a test it's in memory, one per test. `%!db.setting.synchronous%` is `normal` or `full`.
 - **Setup:** `goal/setup/this.cs` and `goal/setup/run/this.cs`, started in `Launch`. A db step saves its mark in the transaction its work is in; any other step is marked in the app's store after it. `IsTolerableError`, `context.Setup` and `test/app/setupgoal` are gone, and `SetupRunTests` replaces the old `SetupTests`.
@@ -28,28 +42,44 @@ public Task<data.@this> Start() => new source.@this(Context).Insert(this);
 - **Teaching** in `os/system/modules/db/`, ten files. The first decider page and the surface are re-pinned: the `db` module, and `Count` on `row` and `table` (decision 124).
 - **Two new goals:** `setup/SetupAlone` and `setting/EachSaveWaits`. They aren't built, and nothing of `db` has run from a built goal yet. See `builder-handoff.md`.
 
-Gate: `v10/gate-tests.md`. No new red; 38 fewer stubs.
+Gate: `v11/gate-tests.md`.
 
-## The numbers (planghost, against run 3's row)
+## The numbers (planghost)
 
-| | run 3 | now |
-|---|---|---|
-| insert, from C# | 3.8 us, 1.2 KB | 4.1 us, 1.4 KB |
-| one row by its id, from C# | 4.4 us, 1.9 KB | 4.6 us, 2.1 KB |
-| insert, a step | - | 86 us, 43.8 KB |
-| one by id, a step | - | 47 us, 18.7 KB |
-| 10,000 inserts, a step | - | 914 ms, 450 MB |
-| sub birth / sub request | 41 KB / 211 KB | 39 KB / 212 KB |
-| root birth / root request | 2,147 / 3,611 KB | **2,194 / 3,657 KB** |
+| | run 3 | run 4, first round | now |
+|---|---|---|---|
+| insert, from C# | 3.8 us, 1.2 KB | 4.1 us, 1.4 KB | 4.1 us, 1.4 KB |
+| one row by its id, from C# | 4.4 us, 1.9 KB | 4.6 us, 2.1 KB | 4.4 us, 2.1 KB |
+| insert, a step | - | 86 us, 43.8 KB | **75 us, 41.0 KB** |
+| one by id, a step | - | 47 us, 18.7 KB | **37 us, 15.9 KB** |
+| 10,000 inserts, a step | - | 914 ms, 450 MB | **805 ms, 422 MB** |
+| sub birth / sub request | 41 / 211 KB | 39 / 212 KB | 39 / 209 KB |
+| root birth / root request | 2,147 / 3,611 KB | 2,194 / 3,657 KB | 2,194 / 3,660 KB |
 
-**What a step adds to an insert,** worked out from other steps measured beside it, so each part is approximate:
+**What was taken away from every step,** about 6 us and 2.7 KB when measured alone (the whole step fell by 8 to 11 us):
 
 | Part | Cost |
 |---|---|
-| Reading the four values out of the step's dict. `set %x% = {...}` with the same dict costs this too, with no database (backlog) | 47 us, 33 KB |
-| A step and its action (`set %x% = %name%`) | 9 us, 5 KB |
-| The statement | 4 us, 1.4 KB |
-| The rest of the action, not broken down further | 26 us, 4 KB |
+| The file's path (three `Combine`) | 0.8 us, 1.4 KB |
+| Asking the mode and the test, which makes a choice each time | 2.6 us, 1.3 KB |
+| The test's name for the database, so only in a test | about 2.9 us |
+
+**An insert's step by its parts, now** (75 us, 41 KB, four values):
+
+| Part | Cost |
+|---|---|
+| Opening the step's dict of values and filling its variables (backlog) | 41 us, 32.5 KB |
+| The database's work: the values judged and bound, the statement, the id | 9 us, 3.7 KB |
+| The connection and `synchronous` | 0.3 us, 0.1 KB |
+| Reading `Sql` out of the step | 1.3 us, 1.0 KB |
+| The action around that: its frame, its events, its properties | about 11 us |
+| The step around the action | about 6 us |
+| **Not found** | about 7 us |
+
+The action and the step share the memory that is left, about 3.7 KB. Their times are what was left over when the parts
+inside them were taken off, so they are approximate. A whole `set %x% = %name%` step is 8.6 us, less than the two rows
+together, so some of what I put on them may belong with the 7 us. Those 7 us show up only when the dict is opened inside
+the action. I ruled out reading, judging and storing the values, then the hour was up.
 
 - **The root's 47 KB more** is probably the new classes, which `module.Discover` reads through reflection at each root birth (backlog; run 2 added 22 KB that way). I haven't measured it by its parts. Sub apps don't pay it.
 - The 0.2 KB more from C# is probably the second async method the public `Run` goes through. The insert action doesn't take that way.
@@ -71,4 +101,5 @@ Gate: `v10/gate-tests.md`. No new red; 38 fewer stubs.
 
 ## What's left
 
-The builder builds the nine goals. After that, the reviews of run 4.
+- The builder builds the nine goals. After that, the reviews of run 4.
+- The 7 us above, and the dict's 41 us (backlog).

@@ -1608,6 +1608,66 @@
         "health": "db steps do not build until Sql is Implied",
         "notes": "no .pr committed"
       }
+    },
+    {
+      "id": "96820fb4-e43c-4229-bf28-661219244684",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T04:16:00Z",
+      "timestamp_end": "2026-12-30T04:28:46Z",
+      "intent": "db-stage1 run 4, second round: Implied on Sql, the action's own cost, the test that guarded nothing",
+      "before": {
+        "assumptions": "the first round stands",
+        "risk": "a database remembered for an app must not outlive a test"
+      },
+      "plan": ".bot/db-stage1/coder/v11/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/select.cs",
+            "PLang/app/module/db/insert.cs",
+            "PLang/app/module/db/create.cs",
+            "Documentation/v0.2/build-checks.md"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decision 127: a step gives the SQL in other words"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/Sqlite.cs",
+            "PLang/app/module/db/source/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "an app's database name is found at its first step; 86 to 75 us an insert"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/SelectReadingTests.cs",
+            "PLang.Tests/Runtime/App/SingularNamespaces/BuilderSchemaTests/ScopeTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "both checked by mutation, reverted"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "rows for the second round"
+        }
+      ],
+      "after": {
+        "status": "done, handed to the builder",
+        "health": "gate on 444f24551: the same 108 reds in Modules (107 stubs), 0 elsewhere; plang 550 pass, 27 stale",
+        "notes": "insert by a step 75 us, 41 KB; about 7 us of it not found"
+      }
     }
   ]
 }
