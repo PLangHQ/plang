@@ -293,6 +293,7 @@ A provider that really locks the keys. The identity's own key behind the same lo
 | 12, `encrypt` with an option of its own for the key, one for the password, one for the algorithm | 43 | one option, the setting class, on `encrypt` and on `save` |
 | 30 and 35's "the opened value holds no signature" | 48 | it keeps the one next to the data as `!signature`; the top one is `!encryption!signature` |
 | 2a's kept files, never made anew; the app's own part asserts nothing | 51 | the signature inside the app's own part says its key as a friend's does; the files are made anew once more, before anything is merged |
+| 50 and 52, the signature inside is good for a message's five minutes, and its nonce counts once | 54 | the five minutes are the sending's; the data's own signature ends only when its signer said so |
 | 48's last point, 33 and 50's test: an opened value sent on is signed anew by the app, and the writer's signature stays behind | 53 | the app's signature goes on top, and somebody else's stays under it |
 | 25, it opens by itself only when the one who sent it wrote it | 50 | whoever sent it, once: the signature inside is checked for its time and its nonce |
 | 38, one semaphore for the passwords worked out at once, made anew for another number | 41 | one count of those at work, and each asker waits for its own number |
@@ -491,7 +492,7 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - Mine: neither the sender nor the writer may be the app itself. The old rule said the second by the first, so it has to be said now.
     - A goal can go on with such a one: the step's `on error` decrypts what the error holds (52).
     - By reading, `signature.Check(bearer)` is that check and `Check(context)`, which the opening asks today, is the one without the time and the nonce.
-    - Open, and Ingi isn't sure yet: how long one is good. Plang's rule for any message: the expiry its signer signed, else `%!signing.setting.expiry%` after it was made, five minutes as it ships, since a nonce has to be remembered as long. It is used here until he says otherwise. Two cases it makes: Carol forwards after more than five minutes, and Anna signs an encrypted message with an expiry of a day, which the signature inside knows nothing of. In both it stays encrypted, and `decrypt` opens it.
+    - How long one is good: decision 54. (I had used the message's five minutes until he said.)
     - He held it a while to see the JSON and the flow, and then settled it (Ingi, 2026-12-30): "Yeah, I think we should remove that rule."
     - Which goal a message is for isn't plang's to say here: "if there's no goal defined, or path defined, like on website, well, it's not going to be calling any goal ... the developer that receives that data decides what to do with it. And that's always going to be in the data information, which makes it signed. So Carol cannot change that data." On a website the path of a request is in the signature: that is `webserver`'s, in the backlog.
     - Security read it (v17): PASS, with seven points. By reading, the fourth is no hole: every signature that is read holds its arrival, the one inside too, so its nonce is checked; the test (the same one twice, the second stays encrypted) is still written.
@@ -520,8 +521,14 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - For every value, encrypted or not: it mends the two runs under 51 as well. A changed value holds no signature, so there the app's is the only one, as today.
     - It is a signature over a signature, which the reader refuses today ("a signature is over a value, never over another signature"). That is behaviour inside the locked core, by his word above. A new member there is still his to say.
     - A signature is asked of what it signs (48, 49), so `%message!signature%` is who wrote it, and `%message!signature!signature%` who sent it.
-    - Mine: the one inside is checked as in 50 and 52. Late or seen before, it is an error, and the goal's `on error` decides. So a message sent on more than five minutes after it was written is `Expired` where it arrives, unless its writer named a longer time. Told to him.
+    - The time of the one inside: decision 54. (I had it good for five minutes, as a message's own.)
     - Mine: saved to a file, the same. Plang's own store is no send, and its rows stay as they are (a permission is kept as its giver signed it).
     - Mine: an encrypted value that arrived and stayed closed goes on with the signature it came in, under the app's. Whether it opens by itself is asked of the one next to the encryption, which is the stranger's (19).
     - Asked him: a signature the app made in a `sign` step, with contracts or a time of its own. By the rule it is replaced, and what the step said is lost.
     - The coder traces it, security reads the trace, then it is built, in this branch, since 2b's send can't be finished without it.
+54. The time limit is the sending's, not the data's. (Ingi, 2026-12-30: "Like some data shouldn't expire. I create a Word file, I sign it, it never expires. Some data has limited lifetime. Like ... submitting data from a website ... Me writing some text file and saving it, there's no lifetime limit on that, on the signature")
+    - The signature on top, the one a message is sent under, is as today: good for `%!signing.setting.expiry%`, and its nonce counts once.
+    - The one next to the data, under a sender's or inside an encryption, ends only when its signer named an end (`sign %order%, expires in 5 minutes`). None named, it never expires, wherever it was read from.
+    - It takes `!signature.expired` on an old encrypted file with it (51's last point, and its row in the backlog).
+    - Asked him, so not built yet: its nonce then counts once only when it names an end, since a document that never expires may come many times. Eve can then send Anna's order again, signed by Eve, and `%message!signature!signature%` or `%message!encryption!signature%` says so. He said it nearly so before: "If we sign something and we have no expiry time, then it can't be used. If it has an expiry, then yes".
+    - Asked with it: what a `sign` step said (its contracts, its end) goes along when the app signs anew, else nobody could give the data they send an end.
