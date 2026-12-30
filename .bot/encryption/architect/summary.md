@@ -6,7 +6,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 
 | Stage | What | Status |
 |---|---|---|
-| 0 | security's answers, the wordings measured | security has read it (v1, v2); its rules are in the plan |
+| 0 | security's answers, the wordings measured | security passed the rules at 8a8d40630; the layer (decision 15) is with it |
 | 1 | keys | pending |
 | 2 | encrypt and decrypt for the app itself | pending |
 | 3 | for a friend | pending |
@@ -24,6 +24,7 @@ Example:
 - **Its own branch, after the cleanup** (Ingi, 2026-12-22: "yes encryption is its own branch, it should be a new key stored in system.sqlite. p256 is no longer recommended, so p3xx is needed"). So the key is a new one, never the identity's, kept in the System's store (today `.data/setting/data.sqlite`, table `setting.system`; there is no `system.sqlite` in v0.2). This replaces "keyed from the identity key provider".
 - **Worked the heavier way:** a review after each stage, security in from the design on (Ingi, 2026-12-28: "Okay, that sounds good"; why, in `.bot/json-append/claude-md-proposals.md`).
 - **What the developer sees** (Ingi, 2026-12-30: "Yes"): `encrypt %order%, write to %secret%`, save it, read it, `decrypt %secret%, write to %order%`. Any value can be encrypted, and what comes back is the same value: an order is an order, a number a number. `%secret%` shown is only scrambled text.
+- **The two mistakes in the plan's first shape** (Ingi, 2026-12-30: "you just made 2 fundamental huge mistakes that would have taken this task in a very wrong direction"): the work was put on the key and `Data.Encrypt` was to go; and a shape was made beside `@schema`, with a channel that encrypts. Ingi had settled the layer on 2026-06-15, and four comments in the code name it (`signature/this.cs:316`, `writer.cs:71`, `IWriter.cs:80`, `this.Transport.cs`). The plan was then checked against the signature layer from its write to its read, which found four more things (the table "How it stands on the code").
 - **It follows plang's schema** (Ingi, 2026-12-30: "I think it should follow plang schema, so we have all the type info"; I agreed): what is encrypted is the whole value as plang writes it (type, value, properties), so the type is inside and `decrypt` reads it back. My shape for the outside, not decided: an ordinary value of a type the crypto module owns, its kind the algorithm, as `archive` is with `gzip`, and no new `@schema` layer, which would be an addition to the locked serializer. To look at on the branch: a value of a schema the friend's app doesn't have.
 - **The encryption key is never the signing key** (Ingi, 2026-12-30: "It should be separate from signing key, it is good security practice not to use the signing key as encryption key"). Where it is made and kept, and whether it hangs with the identity, he wasn't sure of, and asked how v0.1 did it.
 - **How v0.1 did it** (read on `main`, 2805d249a, `Services/EncryptionService` and `Documentation/Encryption.md`): one random AES-256 key for the app, made at the first `encrypt`, kept plain in `.db/system.sqlite` in a list (default, archived) and found by its hash. Nothing to do with identity. It could encrypt for nobody else. Beside it, `encrypt %x% with key %key%`: a password the app is given and never saves (PBKDF2, 600,000 rounds).

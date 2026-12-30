@@ -11,8 +11,8 @@ plang can't encrypt. `crypto.encrypt` and `crypto.decrypt` are in the vocabulary
 ```plang
 / for the app itself, with its default key
 - encrypt %order%, write to %secret%
-- save %secret% to 'order.enc'
-- read 'order.enc', write to %secret%
+- save %secret% to 'order.plang'
+- read 'order.plang', write to %secret%
 - decrypt %secret%, write to %order%
 
 / the app's keys: each has a name, for people, and one is the default
@@ -26,9 +26,9 @@ plang can't encrypt. `crypto.encrypt` and `crypto.decrypt` are in the vocabulary
 
 / for a friend: at the friend's app, then at yours
 - get my encryption key, write to %key%
-- save %key% to 'friend.key'
+- save %key% to 'friend.plang'
 
-- read 'friend.key', write to %key%
+- read 'friend.plang', write to %key%
 - encrypt %message% for %key%, write to %secret%
 
 / with a password, which the app never saves
@@ -49,20 +49,31 @@ plang can't encrypt. `crypto.encrypt` and `crypto.decrypt` are in the vocabulary
 - `decrypt` needs no key named: the value says which one it was made with, by an id. A renamed or archived key still opens what it closed.
 - With no key yet, the first `encrypt` makes the default one, as the first signature makes the default identity.
 - A key's name never leaves the app, and no name is taken from outside: a key or an identity that arrives is its public key and nothing more, whatever the bytes say. The same for an identity, from this branch on.
-- A channel can encrypt what goes through it: `set channel 'friend' call Send, encryption %key%`. The channel starts it, and the data encrypts itself.
+- A channel needs nothing said to it. What is encrypted goes through it as anything else does, and what arrives says itself that it is encrypted.
 - There is no delete: what a deleted key closed would be lost for good.
 
 ## The shape
 
-Everything new is the crypto module's and a new `key` module's. In the locked core nothing is added: `data.Encrypt` and `data.Decrypt`, which do nothing today, get their work and a new shape, and a channel's `Encryption` becomes the key itself (decision 13).
+**Encryption is a layer of plang's schema, beside `signature`** (Ingi, decision 15; the shape is his from 2026-06-15, `.bot/compare-redesign/coder/schema-layer-design.md`, "Confirmed layer convention"). `@schema` says which layer, `type` says which algorithm, and the layer below lies in `value`:
+
+```
+{"@schema":"encryption", "type":"xchacha20-poly1305", …what the opener needs…, "value":"<the closed bytes>"}
+   the closed bytes: {"@schema":"signature", …, "value":{"@schema":"data", …}}
+```
+
+The closed bytes are plang's own format, whole: a Data closes itself with what `Encode` writes and opens with what `Decode` reads. `Encode` signs every Data that has no signature, in every view, so what is closed is always signed, for the app itself too.
+
+**What the locked core gets,** for Ingi's yes: a reader for the layer in `data/schema/`, beside `signature`'s; and `data.Encrypt` and `data.Decrypt`, which do nothing today, get their work: `Encrypt` takes the key, and both are awaited. Everything else new is the crypto module's and a new `key` module's.
 
 **A key** (NEW, `module/key/type/key/this.cs`) follows `Identity` (`module/identity/type/identity.cs`): a name (saved, never sent), an id, a public half (sent), a secret (`[Store, Sensitive]`), when it was made. A friend's key is the same type with no secret and no name, as a friend's identity is.
 
-**Data encrypts itself** (Ingi, decision 13). What is closed is the Data whole, and only the Data knows what that is, as it knows how to write itself and give its digest (`data.Digest(view, kind, context)`: the Data gives itself, the kind does the math). So `data.Encrypt(key)` writes itself and hands the bytes to the key, and answers the Data that holds the encrypted value; `data.Decrypt()` asks the encrypted value it holds. Both exist today and only hand back what they are (`data`, the transport file); here they get their work. Their shape changes (a key, a context, a task), which is a change to the locked `data` and part of what Ingi says yes to.
+**Data encrypts itself** (Ingi, decision 13). What is closed is the Data whole, and only the Data knows what that is, as it knows how to write itself and give its digest (`data.Digest(view, kind, context)`: the Data gives itself, the kind does the math). So `data.Encrypt(key)` writes itself and hands the bytes to the key, and answers the Data that holds the encrypted value; `data.Decrypt()` asks the encrypted value it holds. Both exist today and only hand back what they are (`data`, the transport file).
 
-**Whoever starts it calls that one door:** the `encrypt` step, and a channel that has a key (`channel`'s `Encryption`, a text nobody reads today, becomes the key itself: also locked, also his). A channel encrypts what it writes after the events before the write have run, and decrypts what it reads before anybody gets it.
+**A channel knows nothing of encryption** (Ingi, decision 15). It writes bytes and reads bytes. What it writes was closed before it got there, by the `encrypt` step, and is written as the layer it is. What it reads goes through plang's format, which sees `@schema: encryption` as it sees `@schema: signature`, and from that knows what it holds.
 
-**The key does the math,** and says how the Data is written for it (its view), so neither the step nor the channel chooses that.
+**Asked, not answered:** whether what arrives encrypted opens by itself at the read when the app has the key. The June design says so (a read peels each layer "until it hits `data`"). What follows from it: a file read and saved again is saved open. One closed with a password waits for `decrypt … with password` either way.
+
+**The key does the math,** and says how the Data is written for it (its view), so the step doesn't choose that.
 
 **A named key has two parts, each with a secret of its own,** and the developer sees one key:
 
@@ -75,11 +86,11 @@ A friend's key is the public half alone. A password makes a key that is saved no
 
 **The app's keys** are an own setting of the System's, as the identities are (`module/identity/setting/this.cs`): the ones in use, the first the default, and the archived. The two want the same class for "a list of named things, one of them the default, some archived", so the coder looks first at how one can serve both. A second copy of those hundred lines is not the answer; nor is a new core type without asking.
 
-**An encrypted value** (NEW, `module/crypto/type/encryption/this.cs`) follows `archive`: an ordinary value, `{"@schema":"data","type":{"name":"encryption","kind":"xchacha20-poly1305"},"value":{…}}`, its kind the algorithm. In its value: the nonce, the closed bytes, and what the opener needs (the key's id; for a friend also X-Wing's part; for a password the salt and the rounds). No new `@schema` layer, which would be an addition to the locked serializer.
+**An encrypted value** (NEW, `module/crypto/type/encryption/this.cs`) is what a Data holds after `encrypt`: its kind the algorithm, and in it the nonce, the closed bytes, and what the opener needs (the key's id; for a friend X-Wing's part; for a password the salt and the numbers). It writes itself as its layer.
 
-**What is closed** is the value as plang writes it, whole: type, value, properties. For the app itself as its store writes it. For a friend, and with a password, it leaves the app: `View.Send` judges it first, so a secret the step names goes, and one inside something bigger stops the step and is named. For a friend it is also signed first, by the app's identity, with the friend's public half in what is signed.
+**What is closed** is the value as plang writes it, whole: type, value, properties. For the app itself as its store writes it. For a friend, and with a password, it leaves the app: `View.Send` judges it first, so a secret the step names goes, and one inside something bigger stops the step and is named. For a friend the hash of the friend's public half is in what is signed, as a contract of the signature: contracts are in its signing bytes already, so nothing in the signature changes.
 
-**The algorithms** are kinds, as a hash's are (`module/crypto/type/hash/kind`), so the kinds are the list, a DLL can bring more, and `%!crypto.setting.encryption%` is a choice of them, as the signing setting's `Hash` is.
+**The algorithms** are kinds, as a hash's are (`module/crypto/type/hash/kind`), so the kinds are the list, a DLL can bring more, and `%!crypto.setting.encryption%` is a choice of them, as the signing setting's `Hash` is. The crypto module has no setting today, so this is its first.
 
 | What | With | From |
 |---|---|---|
@@ -90,13 +101,25 @@ A friend's key is the public half alone. A password makes a key that is saved no
 
 **The lock** (NEW, `module/crypto/code/ILock.cs`, an `ICode`): closes a key's secret when it is saved and opens it when it is read. plang ships `none`, which leaves it as it is. A saved key says which lock closed it.
 
+## How it stands on the code (read 2026-12-30, from the write to the read)
+
+| In the code | What it means here |
+|---|---|
+| `plang`'s `Encode` signs a Data with no signature and keeps one it holds (`type/item/wire/kind/plang/this.cs`) | `encrypt` signs a copy of its own, always: an order somebody else signed would go to the friend under a signature that isn't for them |
+| the outer signature hashes what `data.Output` writes, and the write goes the same way (`data/this.Output.cs`, `View.cs` `Record`) | a Data that holds an encrypted value is written as the layer, with no `@schema: data` around it, in one place that both pass. Where is the coder's to trace first in stage 2; it is private, inside the locked serializer |
+| a signature kept as a value is a row whose value is its layer, read by the layer's own reader (`type/item/signature/serializer/Reader.cs`) | an encrypted value inside a dict or a list (`%order.card%`) is written and read the same way |
+| a property holds a value and refuses any layer but `data` (`data/Properties.cs`), and its writer puts `data` around what it holds | an encrypted property works as it is |
+| `Decode` for another's bytes counts the nonce once, and the same bytes again are `NonceReplay` | `decrypt` of the same value twice would fail the second time. An encrypted value is opened once and keeps what it opened to, as a file's content does (`content.Decoded`) |
+| the same `.plang` file read twice in one run is `NonceReplay` today, unless the read says to ignore it | the same for an encrypted file; not changed here |
+| a channel, a file, http, a program's lines and the store all read through `Decode` | the layer is met in one place |
+
 ## What must hold
 
 Shape, which can't be mended once a value is saved:
 
 1. Everything outside the closed bytes is bound into them, as one fixed string of bytes with lengths and a version (`v: 1`), never as json text: the algorithm, which part closed it, the own key's id, the salt, X-Wing's part, a password's numbers.
 2. An own key's id is random and says nothing. A value for a friend carries no id: the one who opens tries their pairs, and the tag says which fits.
-3. **Who a value is for is signed with it**, as a hash of the public half it was closed with, never as an id the friend's key came with: an id somebody chose for themselves is a name from outside, and Bob could give his key Carol's.
+3. **Who a value is for is signed with it**, as a hash of the whole public half it was closed with (a contract of the signature), compared with the pair that opened it, never as an id the friend's key came with: an id somebody chose for themselves is a name from outside, and Bob could give his key Carol's.
 4. The value for a friend is signed first and closed after. The other way round, anyone can take the signature off and sign it as their own.
 5. X-Wing's kind is `xwing-11`, the draft that libsodium 1.0.22 follows byte for byte (security ran the draft's test vector). A later draft is a new kind, and this one stays for good. plang calls libsodium's `crypto_kem_xwing_*`, never the general `crypto_kem_*`, which may change under it.
 6. The encrypted value carries nothing of what is in it: no name, no property, no type, no signature of it. Its length shows, and the docs say so.
@@ -105,8 +128,8 @@ Opening:
 
 7. Every failure to open is one error, `DecryptFailed`, whatever was wrong. X-Wing's own answer is never trusted: a changed one gives another secret and no error, and only the tag tells.
 8. **What a friend or a password closed is from outside**, and is read as anything that arrives from another app is: its signature checked, its nonce once, and a variable, a path or an action in it reaches nothing here. Only what the app's own part closed is read as the app's own.
-9. A value for a friend that isn't signed, or was signed for another key, is `DecryptFailed`.
-10. A size is capped (a setting, as `archive`'s `max`), and nothing is allocated by a length the value only claims.
+9. A value for a friend that isn't signed, or was signed for another key, is `DecryptFailed`. One closed with a password is signed by whoever wrote it, for nobody in particular, and is believed no more than anything from outside.
+10. A size is capped (a setting, as `archive`'s `max`), and nothing is allocated by a length the value only claims. How many passwords are worked out at once is capped too.
 
 Keys:
 
@@ -122,17 +145,18 @@ Names (decision 14):
 17. A name that arrives is dropped by the reader of the type that owns it: an identity, a key, one inside a permission. What a person who must trust somebody is shown is the public key, at least 20 characters of it.
 18. The question that asks for permission shows the asker's public key, and the path quoted, with its line breaks written out. Today the path stands bare in the sentence that says who asks, so a path can forge that sentence (`HandlePermissionDenied`).
 
-A channel (stage 5):
+The layer (decision 15):
 
-19. It closes after what is bound before the write and before anything else, and opens before anybody gets what was read: writes, reads and asks, both ways, at a door no channel type can go around.
-20. It always signs, since closing alone says nothing of order or of a message played again. It holds a friend's public half, never a secret and never a password.
-21. What arrives plain is refused (`PlainOnEncryptedChannel`). A write that comes in pieces is refused until pieces are designed.
+19. A channel, a file and a message have one way in, plang's `Decode`, and it alone meets the layer. No channel has an option, a rule or a refusal of its own for encryption.
+20. What goes to another app is signed on the outside too, as all that crosses is. The outer signature says who sent it; only the inner one says who wrote it.
 
 ## Security
 
-`security/v1/design.md` and `v2/design.md` in this branch's `.bot` hold the reading, 2026-12-30, with the reasons for every rule above. Its verdict waited on E1 (rule 8 and the two parts) and E2 (rules 3, 4 and 9). Rule 3 is mine in one point: it proposed the friend's key id in what is signed, and an id is the friend's own word.
+`security/v1`, `v2` and `v3/design.md` in this branch's `.bot` hold the reading, 2026-12-30, with the reasons for every rule above. PASS at 8a8d40630, once E1 (rule 8 and the two parts) and E2 (rules 3, 4 and 9) were in; the layer came after that and is with it again. Rule 3 is mine in one point: it proposed the friend's key id in what is signed, and an id is the friend's own word.
 
-Still Ingi's: **how the app knows that a key is really the friend's.** That it is signed isn't enough: Eve signs her own.
+A limit for the docs: an older encrypted file put back in place of a newer one opens, as it is genuine.
+
+Still Ingi's, before stage 3: **how the app knows that a key is really the friend's.** That it is signed isn't enough: Eve signs her own.
 
 ## Stages, each reviewed before the next
 
@@ -140,15 +164,14 @@ Still Ingi's: **how the app knows that a key is really the friend's.** That it i
 |---|---|---|
 | 0 | security's answers (in); the builder measures the wordings above against actions that only have their teaching | this plan says what holds, and every wording builds right 9 of 10 |
 | 1 | names from outside (rules 17 and 18); keys: the type, the setting, the six actions and `get`, the lock with `none`; an identity's name stays in | keys made, named, archived, saved and read back |
-| 2 | `encrypt` and `decrypt` for the app itself, both algorithms, the setting, `.enc` | a value closed in one run opens in the next |
-| 3 | for a friend | two apps, one message, nobody else |
+| 2 | `encrypt` and `decrypt` for the app itself, both algorithms, the setting, the layer and its reader | a value closed in one run opens in the next |
+| 3 | for a friend | two apps, one message, nobody else, through a file and over a channel |
 | 4 | with a password | |
-| 5 | a channel that encrypts what it writes and decrypts what it reads | two apps over a channel |
-| 6 | docs, teaching, a move of the tests into the concept tree | merge |
+| 5 | docs, teaching, a move of the tests into the concept tree | merge |
 
 ## Tests
 
-One plang test for each thing under "What the developer sees", at `test/plan/encryption/`, in words, built by the builder. The two-app ones run a sub app in a folder of its own. In C#: each rule under "What must hold"; one byte changed in every field that lies outside, each refused; Bob giving his key Carol's id and closing again for her; a record with a name in it, read as every type that has one; published test vectors for XChaCha20-Poly1305 and AES-256-GCM, and for X-Wing those of the draft libsodium follows; a file written by this branch, kept, so a later change that can't open it goes red.
+One plang test for each thing under "What the developer sees", at `test/plan/encryption/`, in words, built by the builder. The two-app ones run a sub app in a folder of its own. In C#: each rule under "What must hold"; one byte changed in every field that lies outside, each refused; Bob giving his key Carol's id and closing again for her; a record with a name in it, read as every type that has one; the same value decrypted twice; one inside a dict, a list and a property, saved and read back; a sub app's `encrypt`, which makes a key of its own, and its maker's file, which doesn't open there; published test vectors for XChaCha20-Poly1305 and AES-256-GCM, and for X-Wing those of the draft libsodium follows; a file written by this branch, kept, so a later change that can't open it goes red.
 
 ## What goes
 
@@ -163,14 +186,20 @@ A provider that really locks the keys. The identity's own key behind the same lo
 
 | Piece | Pattern | How |
 |---|---|---|
-| the Data closes itself | the value answers | the step and the channel both call `data.Encrypt(key)` |
+| the Data closes itself | the value answers | `data.Encrypt(key)`, as `data.Digest` gives itself to a hash |
+| the layer | a reader never answers another type | a reader of its own in `data/schema/`, beside `signature`'s |
 | the key's math | a type per kind | no `if` on what kind of key it is |
 | algorithms | a type per kind, decided at birth | a kind each, as a hash's |
-| the encrypted value | saved data maps by its tags | `[Out]` and `[Store]` on its members, no envelope of its own |
+| the encrypted value | the value answers | it writes itself as its layer |
 | the default key | the first asker loads it | made at the first `encrypt`, never at start |
 | keys and identities | one concept, one birth | one class for the named list |
 
 ## Decisions
+
+| Replaced | By | What changed |
+|---|---|---|
+| 12, "no new schema layer" | 15 | encryption is a layer beside `signature` |
+| 13, "a channel starts it" | 15 | a channel only moves bytes; `encrypt` starts it going out, the layer says it coming in |
 
 1. An encrypted value gives back the same value. (Ingi, 2026-12-30: "Yes")
 2. It follows plang's schema, so the type goes with it. (Ingi: "I think it should follow plang schema, so we have all the type info")
@@ -186,3 +215,4 @@ A provider that really locks the keys. The identity's own key behind the same lo
 12. Mine: a `key` module beside `crypto`, as `identity` is beside `signing`; one option of `encrypt` for "with key" and "for"; the type `encryption` and no new schema layer.
 13. Data encrypts and decrypts itself, and a channel starts it. (Ingi: "shouldn't data know how to encrypt it self, and decrypt? And isn't it channel that initiates that encryption that's calls data") I had asked to remove both from the core; that was wrong, and they get their work instead.
 14. No name is accepted from outside, for anything: only the public key. (Ingi: "if we ever start to accept name, somebody can start to call him self "Ingi" ... now we have 2 Ingi with different public keys")
+15. Encryption is a layer of the schema plang has, and a channel is told nothing. (Ingi: "doesn't current schema shape work? It's not about encrypted channel, channel just sees that incoming @schema is encryption, so now it know it's encrypted, the channel is not a special encryption channel, only thing channel know is to write out bytes") I had planned a shape beside the one he settled on 2026-06-15, and a channel with a key of its own. Both are out, and with them security's D2 to D5.
