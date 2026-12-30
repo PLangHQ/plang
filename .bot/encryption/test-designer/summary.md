@@ -186,3 +186,8 @@ app goes over the app's signature; `Identity.Sign` in C# replaces it, so build "
 
 One red: `EncryptionTests.TwoSignersWithOneNonce_BothArrive` (the nonce is remembered without its signer; coder's).
 Bob is kept through a store row and sent on (`AFriendsData_KeptInAStoreRowAndSentOn_...`, three green).
+
+### After codeanalyzer v9 (decision 56, wider): a step between an arrival and a save
+Added in `EncryptionTests.List.cs`. Red: the app's own closed file sent in by Eve and then signed, or encrypted and
+decrypted, or a saved run signed, becomes the app's once saved. Green and guarding: Eve's wrapping put where the app
+reads files stays closed; a note set with `.` or `!` drops the signatures and the sender.

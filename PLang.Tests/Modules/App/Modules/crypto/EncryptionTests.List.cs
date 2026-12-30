@@ -654,6 +654,79 @@ public partial class EncryptionTests
         await Resumes("kept", goesOn: false);
     }
 
+    // a step between the arrival and the save makes it no more the app's
+
+    [Test]
+    public async Task TheAppsOwnEncryptedFile_SentInByEve_SignedByAStepAndSaved_StaysClosed()
+    {
+        await OwnFileSentInByEve();
+
+        await Into("got", "signing.sign(Data=%got%)");
+
+        await SavedStaysClosed("got");
+    }
+
+    [Test]
+    public async Task TheAppsOwnEncryptedFile_SentInByEve_EncryptedDecryptedAndSaved_StaysClosed()
+    {
+        await OwnFileSentInByEve();
+
+        await Into("secret2", "crypto.encrypt(Value=%got%)");
+        await Into("back", "crypto.decrypt(Value=%secret2%)");
+
+        await SavedStaysClosed("back");
+    }
+
+    [Test]
+    public async Task TheAppsOwnSavedRun_SentInByEve_SignedByAStepAndSaved_DoesNotGoOn()
+    {
+        await SavedRun();
+        var sent = await SentOnBy(Eve, await Wire("run"));
+        await Arrives(sent);
+
+        await Into("got", "signing.sign(Data=%got%)");
+        await Save("got", "kept.plang");
+        await NextRun();
+        await Load("kept.plang", "kept");
+
+        await Resumes("kept", goesOn: false);
+    }
+
+    // what Eve sends, put where the app reads its files: who sent it is in the file
+    [Test]
+    public async Task EvesWrappingOfTheAppsFile_PutWhereTheAppReadsFiles_StaysClosed()
+    {
+        var sent = await OwnFileSentInByEve();
+
+        System.IO.File.WriteAllBytes(File("dropped.plang"), sent);
+        await NextRun();
+        await Load("dropped.plang", "dropped");
+
+        await Closed("dropped");
+        await DecryptOpens("dropped");
+    }
+
+    // %got%: the file Anna closed for herself, as Eve sends it to her
+    private async Task<byte[]> OwnFileSentInByEve()
+    {
+        At(Anna);
+        await Secret();
+        await Save("secret", "own.plang");
+        var sent = await SentOnBy(Eve, System.IO.File.ReadAllBytes(File("own.plang")));
+        await Arrives(sent);
+        return sent;
+    }
+
+    private async Task SavedStaysClosed(string name)
+    {
+        await Save(name, "kept.plang");
+        await NextRun();
+        await Load("kept.plang", "kept");
+
+        await Closed("kept");
+        await DecryptOpens("kept");
+    }
+
     // a paper is no closed value and no run: Eve, who only sent it back, stands nowhere on it
     [Test]
     public async Task APaperTheAppSigned_SentBackByEveAndSaved_HasNoEveInItsList()
@@ -739,6 +812,28 @@ public partial class EncryptionTests
         await Assert.That(await Signer("back", 0)).IsEqualTo(anna);
         await Assert.That(await Read("back!signature.contract")).IsEqualTo("I accept");
         await Done("signing.verify(Data=%back%, Contract=[\"I accept\"])");
+    }
+
+    // ---- a note set on what came ----
+
+    // a note is a change as a field is: what somebody signed is no longer what is held
+    [Test]
+    [Arguments(".")]
+    [Arguments("!")]
+    public async Task SettingANoteOnWhatCame_DropsItsSignaturesAndItsSender(string on)
+    {
+        At(Bob);
+        await Done(Paper);
+        await Into("order", "signing.sign(Data=%order%)");
+        await Arrives(await Wire("order"));
+        await Assert.That(await Count("got")).IsEqualTo("1");
+        await Assert.That(await Sender("got")).IsNotNull();
+
+        await Done($"variable.set(Name=%got{on}note%, Value=\"x\")");
+
+        await Assert.That(await Read($"got{on}note")).IsEqualTo("x");
+        await NobodySigned("got");
+        await Assert.That(await Read("got!sender")).IsNull();
     }
 
     // ---- through plang's own store, and on ----
