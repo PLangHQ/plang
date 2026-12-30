@@ -152,6 +152,34 @@
           "category": "doc",
           "confidence": "medium",
           "context": "read from the code, nothing run"
+        },
+        {
+          "paths": ["PLang/app/module/crypto/code/ILock.cs", "PLang/app/module/crypto/code/None.cs", "PLang/app/module/crypto/setting/this.cs", "PLang/app/module/code/NamedAttribute.cs", "PLang/app/module/code/this.cs"],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 1: a lock is asked for by name alone; its interface says so, so the registry holds no default for it"
+        },
+        {
+          "paths": ["PLang/app/module/setting/named", "PLang/app/module/identity/setting/this.cs", "PLang/app/module/identity/code/Default.cs"],
+          "type": "move",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 1: what identities and keys share, moved from identity to a base both derive from"
+        },
+        {
+          "paths": ["PLang/app/module/key", "PLang/app/module/crypto/type/encryption/key", "PLang.Tests/Modules/App/Modules/key/KeyFromOutsideTests.cs"],
+          "type": "create",
+          "category": "code",
+          "confidence": "medium",
+          "context": "stage 1: the saved row holds the pair's kind beside the plan's fields, since a later X-Wing draft's keys look the same"
+        },
+        {
+          "paths": ["PLang/app/module/identity/type/identity.cs", "PLang/app/module/identity/serializer/Reader.cs", "os/system/permission/HandlePermissionDenied.goal"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "stage 1: an identity's name is never sent and is dropped on arrival; older tests that say otherwise are left for the architect"
         }
       ]
     }
