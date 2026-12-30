@@ -82,12 +82,22 @@
           "category": "doc",
           "confidence": "medium",
           "context": "rules 21, 26, 28, 33 and decision 21 at ff755cb15: PASS; D1 root-only reader, D2 own = in use and a list of keys, D3 made-here mark fails closed, D4 unsigned signed by an outside key"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v8/design.md",
+            ".bot/encryption/security/v8/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "stage 1 at d39f7147b read plus one probe (the asker's crypto.setting.lock closed the default key; probe file removed): PASS; S1 asker chooses the lock, S2/S3 row needs version and bound public half, S4 text as key name, S5-S7 low"
         }
       ],
       "after": {
-        "status": "pass at v7",
+        "status": "pass at v8",
         "health": "no critical or high open",
-        "notes": "v1 fail, v2 fail, v3-v7 pass; read only"
+        "notes": "v1 fail, v2 fail, v3-v8 pass; v8 two mediums to go in before any row is saved"
       }
     },
     {
@@ -133,49 +143,79 @@
       "plan": ".bot/encryption/architect/plan/start.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/key", "PLang/app/module/crypto/encrypt.cs", "PLang/app/module/crypto/decrypt.cs", "PLang/app/module/crypto/type/encryption/key/this.cs", "PLang.Tests/Wire/App/Surface/surface_golden.txt"],
+          "paths": [
+            "PLang/app/module/key",
+            "PLang/app/module/crypto/encrypt.cs",
+            "PLang/app/module/crypto/decrypt.cs",
+            "PLang/app/module/crypto/type/encryption/key/this.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
           "type": "create",
           "category": "code",
           "confidence": "high",
           "context": "every action refuses with 501; the golden re-pinned in its own commit, naming decisions 20 and 12"
         },
         {
-          "paths": ["PLang/app/goal/step/action/formal/reader.cs", "PLang.Tests/Wire/App/Serialization/FormalReaderTests.cs"],
+          "paths": [
+            "PLang/app/goal/step/action/formal/reader.cs",
+            "PLang.Tests/Wire/App/Serialization/FormalReaderTests.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "the formal reader refused a type with a dot in its name, which the formal writer writes"
         },
         {
-          "paths": [".bot/encryption/coder/trace-1-named-list.md", ".bot/encryption/coder/trace-2-the-root-layer.md"],
+          "paths": [
+            ".bot/encryption/coder/trace-1-named-list.md",
+            ".bot/encryption/coder/trace-2-the-root-layer.md"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "medium",
           "context": "read from the code, nothing run"
         },
         {
-          "paths": ["PLang/app/module/crypto/code/ILock.cs", "PLang/app/module/crypto/code/None.cs", "PLang/app/module/crypto/setting/this.cs", "PLang/app/module/code/NamedAttribute.cs", "PLang/app/module/code/this.cs"],
+          "paths": [
+            "PLang/app/module/crypto/code/ILock.cs",
+            "PLang/app/module/crypto/code/None.cs",
+            "PLang/app/module/crypto/setting/this.cs",
+            "PLang/app/module/code/NamedAttribute.cs",
+            "PLang/app/module/code/this.cs"
+          ],
           "type": "create",
           "category": "code",
           "confidence": "high",
           "context": "stage 1: a lock is asked for by name alone; its interface says so, so the registry holds no default for it"
         },
         {
-          "paths": ["PLang/app/module/setting/named", "PLang/app/module/identity/setting/this.cs", "PLang/app/module/identity/code/Default.cs"],
+          "paths": [
+            "PLang/app/module/setting/named",
+            "PLang/app/module/identity/setting/this.cs",
+            "PLang/app/module/identity/code/Default.cs"
+          ],
           "type": "move",
           "category": "code",
           "confidence": "high",
           "context": "stage 1: what identities and keys share, moved from identity to a base both derive from"
         },
         {
-          "paths": ["PLang/app/module/key", "PLang/app/module/crypto/type/encryption/key", "PLang.Tests/Modules/App/Modules/key/KeyFromOutsideTests.cs"],
+          "paths": [
+            "PLang/app/module/key",
+            "PLang/app/module/crypto/type/encryption/key",
+            "PLang.Tests/Modules/App/Modules/key/KeyFromOutsideTests.cs"
+          ],
           "type": "create",
           "category": "code",
           "confidence": "medium",
           "context": "stage 1: the saved row holds the pair's kind beside the plan's fields, since a later X-Wing draft's keys look the same"
         },
         {
-          "paths": ["PLang/app/module/identity/type/identity.cs", "PLang/app/module/identity/serializer/Reader.cs", "os/system/permission/HandlePermissionDenied.goal"],
+          "paths": [
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/identity/serializer/Reader.cs",
+            "os/system/permission/HandlePermissionDenied.goal"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "medium",
