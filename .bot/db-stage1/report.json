@@ -2006,6 +2006,35 @@
         "health": "three unguarded behaviours",
         "notes": "session entry written at the end, not at the start"
       }
+    },
+    {
+      "id": "2bc66420-0e32-4f2b-8c32-50ab0b6a5fd5",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T05:21:44Z",
+      "timestamp_end": "2026-12-30T05:26:22Z",
+      "intent": "db-stage1 run 4: tests for the three behaviours tester v13 found unguarded",
+      "before": {
+        "assumptions": "the code is right, only tests are missing",
+        "risk": "a test that is green whatever the code does"
+      },
+      "plan": ".bot/db-stage1/coder/v14/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/SetupRunTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/SqlRowsTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "four tests, each seen red under its break; breaks reverted"
+        }
+      ],
+      "after": {
+        "status": "done, back to tester",
+        "health": "gate on 44afba8dc: the same 108 reds in Modules (107 stubs), 0 elsewhere; plang 559 pass, 18 stale",
+        "notes": "no production code changed"
+      }
     }
   ]
 }

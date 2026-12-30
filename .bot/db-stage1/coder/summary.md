@@ -1,4 +1,4 @@
-# db-stage1, coder: v13 (run 4, a program with a database of its own, after the review)
+# db-stage1, coder: v14 (run 4, a program with a database of its own, after the review)
 
 ## What this is
 
@@ -18,6 +18,13 @@ Start
 // an action hands itself on whole; the data source finds its kind of database by name
 public Task<data.@this> Start() => new source.@this(Context).Insert(this);
 ```
+
+## After the tester (v13)
+
+Four tests and no production code: a Setup step with two inserts, one with an insert in a loop, a build that runs no
+Setup, and a connection that goes back with a transaction open. Each goes red when what it guards is broken.
+
+Security v7 passed with one low, left open: rows read ahead have no byte limit.
 
 ## After the reviews (codeanalyzer v10 and v11)
 
@@ -58,7 +65,7 @@ if (_name.TryGetValue(source.App, out var name) && _database.TryGetValue(name, o
 - **Teaching** in `os/system/modules/db/`, ten files. The first decider page and the surface are re-pinned: the `db` module, and `Count` on `row` and `table` (decision 124).
 - **Two new goals:** `setup/SetupAlone` and `setting/EachSaveWaits`. They aren't built, and nothing of `db` has run from a built goal yet. See `builder-handoff.md`.
 
-Gate: `v13/gate-tests.md`.
+Gate: `v14/gate-tests.md`.
 
 ## The numbers (planghost)
 
