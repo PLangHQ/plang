@@ -283,6 +283,10 @@ A provider that really locks the keys. The identity's own key behind the same lo
 
 | Replaced | By | What changed |
 |---|---|---|
+| all `Properties` cross, signed, in a message and in a `.plang` file; 48 and 55 where they say so | 60 | `!` stays in the app, `.` is signed and sent |
+| 59's shape, a response held in the value's history | 60 | not built: what stays in the app can stay where it is |
+| 56's guard, that the one a closed value or a run came in under stays on it | 61 | the app's word stands only over what it closed or took itself |
+| `resume` asks that the first signature asserts no contract | 61 | that the first says the app's word for a run |
 | 12, "no new schema layer" | 15 | encryption is a layer beside `signature` |
 | 16, "what is read from a file needs `decrypt`" | 18 | a file the app encrypted opens at the read, and is encrypted again when it's saved |
 | rule 18, the asker's public key in the permission's question | `identity` 199 | the question stays as it is, by the app's folder |
@@ -622,7 +626,7 @@ A provider that really locks the keys. The identity's own key behind the same lo
 58. There is one sender, the last one, and no history of them. (Ingi, 2026-12-30: "Yes, I agree", to my suggestion to leave it so.) It is as built (56); nothing changes.
     - Why, as told to him: whoever sends a message on could take one out of the history and nobody would know, so it would look like proof without being it; it would show a customer each app a message went through; and it would grow with each of them.
     - Who wants to stay on it signs it before sending it on (`sign %message%, contract 'approved by Bob'`), and stands in `%message!signature.list%` until the message is changed. For the docs, beside who signed and who sent.
-59. What a response was (its status, headers, url, how long it took) is no part of the message it brought. (Ingi, 2026-12-30: "Yeah, of course, we don't want to sign that information.") How it is done waits for 60: with it, http goes on writing them where it does, and the shape below isn't needed.
+59. What a response was (its status, headers, url, how long it took) is no part of the message it brought. (Ingi, 2026-12-30: "Yeah, of course, we don't want to sign that information.") Done by 60: http goes on writing them where it does (`Properties`), and the shape below isn't built.
     - Found by plang-builder's goal `AMessageSentOnSaysWhoWroteItAndWhoSentIt`, red 5 of 5 (`DataHashMismatch`), by reading: `get` writes those in the `Properties` of the Data that arrived, after its signature was checked. Properties are in what is signed, so a message fetched and posted on no longer fits its writer's signature. They also go out with it: whoever gets it next sees the headers and the url it was fetched by. It stood in the backlog since `identity` (K3.2, 2026-12-20).
     - My suggestion: the response is a value of its own, a type of the http module, and `%message!status%` reads it as `%config!path%` reads the file a dict came from. A developer reads the same as today. What changes: it doesn't go along when the message is sent on or saved.
     - By the coder's run: whoever gets the message next has, in its `properties`, the url with its whole query (a token in it too), the method, the request's headers, and the server's, `Set-Cookie` with them. A json or text answer nobody signed carries them the same way. (`set %message!note% = 'x'` drops the signatures as it should; that was my misreading.)
@@ -631,12 +635,15 @@ A provider that really locks the keys. The identity's own key behind the same lo
         - After a change to the value the facts are where a read file's path is.
         - A failed answer holds none of them: no step can read them there today. What a step may want of one (`Retry-After` on a 429) is in the backlog.
         - The cache's key takes url, method and status, never headers and duration: as a file's key takes its place and not when it was changed.
-60. **Open, asked Ingi.** Only what is on the object itself is signed, and only that is sent: `%x.note%` is, `%x!note%` isn't. (His thought, 2026-12-30: "If we should only sign, I think, what's on the object itself. What do you say about that?" Mine on it: what isn't signed isn't sent either, or somebody on the way could change it and be believed.)
-    - It turns round the earlier rule that all `Properties` cross. It changes the wire, the locked core, so it wants his yes.
-    - What it mends, by reading: http's facts (59), an llm answer's whole conversation and cost, a program's path and stderr. Each goes along today when the value is sent on.
-    - Plang's own store and a snapshot keep them; a permission is one, signed in the store's view.
-    - A run behind it (`webserver`'s security v1, F1): a stranger puts `properties` on a value inside a list. The receiver takes the value out and sends it on, and it goes out signed with the receiver's own key, the stranger's properties in it.
-    - What it costs (the coder): a `.plang` file is written as what is sent, so an llm answer saved to one and read in a later run can't be continued (`ConversationInvalid`), and a `%x!note%` of one's own is gone after a save. A file closed with the app's own key is written in the store's view inside, so there they stay. By reading; no test or teaching keeps a conversation in a file today.
+60. **What is about a value, `%x!note%`, stays in the app: it is neither signed nor sent. What is on it, `%x.note%`, is both.** (Ingi, 2026-12-30: "If we should only sign, I think, what's on the object itself", and on the whole rule: "Let's say yes to it, but I'm not fully happy to loose ! in .plang files, but we can look into it later, maybe I'm wrong about it".) It turns round the earlier rule that all `Properties` cross.
+    - **Written** (`properties`) in what plang keeps for itself: its own store, a saved run, and inside a value closed with the app's own key. Not in a message, not in a `.plang` file, not inside what is closed for a friend or with a password. Nested values the same.
+    - **Read** only there too. A `properties` field in anything else is nobody's and is skipped, as an `encryption` field is: it is under no signature, so somebody on the way could put it there and be believed.
+    - Why: http's facts (59), an llm answer's whole conversation and cost, a program's path and stderr each went along when the value was sent on. And by a run (`webserver`'s security v1, F1): a stranger's `properties` on a value inside a list went out signed with the receiver's own key.
+    - Writing `%message!note%` leaves the signatures, since it is under none of them. One made over a form that has it (a store row, a permission, a run) goes, as now.
+    - To send one, it is put on the object: `set %answer.cost% = %answer!cost%`.
+    - What it costs: an llm answer saved to a `.plang` file and read in a later run can't be continued, unless it was saved with `use encryption`; the error says so. A `%x!note%` of one's own is gone after such a save, and nothing says it.
+    - **Ingi isn't at rest with the `.plang` file.** Looked at again later (backlog). Until then nothing is built that makes it harder to turn.
+    - What a step reads in the app is as it was: `%page!status%` after `get`, `%answer!cost%` after a question.
 61. Mine, passed by security (v26); the coder's shape comes before the build. What opens or goes on by itself lies under the app's word that the app made it, and the app gives that word only over what it made.
     - Why: the third way round 56's guard (codeanalyzer v10, by a run). Eve closes the app's stolen file again, for the app's public half; it opens to the old closed value, a goal saves it, and the next run opens it by itself. With no step at all; and through `decrypt %got.form%`, where no sender is on the value. The guard looks for a stranger to keep, and each way loses the stranger somewhere else.
     - The cause: the app signs all it saves, and `Secret.Opens` takes its signature over an encryption for "I closed this", where it says only "I saved this".

@@ -21,3 +21,12 @@ An identity's and an encryption key's `Name` is `[Store]`, never `[Out]`: kept i
 ```
 ; another module's options are its setting class
 ```
+
+## architect — encryption 60 — 2026-12-30
+**Target:** /CLAUDE.md
+**Why:** Ingi decided that what is about a value (`!`) stays in the app, so the wire shape named there is no longer right.
+**Proposed change:** in "Data is not enveloped", in place of `Data IS the wire shape — {name, type, value, properties, signature}`:
+
+```
+Data IS the wire shape: `{type, value, property}`, inside its signatures. What is on the value (`%x.note%`, `property`) is signed and sent. What is about it (`%x!note%`, `properties`) stays in the app: written and read only in plang's own store, a saved run and a value closed with the app's own key; anywhere else a `properties` field is skipped, never believed.
+```
