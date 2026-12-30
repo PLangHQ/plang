@@ -268,6 +268,31 @@
         "health": "see the gate in coder/summary.md",
         "notes": "For the architect: one goal call's lookup is 9.3 KB and 23 us, was 2.2 KB and 4 us"
       }
+    },
+    {
+      "id": "7401de40-fc5e-42db-9ea6-398904478a4a",
+      "bot": "builder",
+      "timestamp_start": "2026-12-30T20:40:26Z",
+      "timestamp_end": "2026-12-30T20:40:26Z",
+      "intent": "Fix what is the builder's in the codeanalyzer's round 1",
+      "before": {
+        "assumptions": "The review names the coder and says nothing is the builder's",
+        "risk": "The coder changed route.static's Path type, which the builder writes"
+      },
+      "plan": ".bot/webserver/builder/v1/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/webserver/codeanalyzer/v1/report.md", ".bot/webserver/coder/v2/result.md", ".bot/webserver/builder/summary.md"],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Both findings are C# and fixed by the coder, who measured the route steps again. No teaching changed"
+        }
+      ],
+      "after": {
+        "status": "nothing to fix",
+        "health": "not run here; the coder's gate on f6bdc7f1e has the baseline's red only"
+      }
     }
   ]
 }

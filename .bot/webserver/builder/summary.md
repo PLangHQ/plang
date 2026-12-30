@@ -28,4 +28,6 @@ before request to /account/**, require signature
 3. `PLang/app/event/on/this.cs:153`: the refusal's fixed example made the writer build `before request` as before every step, with no error. A coder's fix.
 4. Stage 2 has to answer at `%!webserver.request…on.start%`.
 
-**Next:** codeanalyzer and security, as the brief says. The changes are wording and examples, no structure.
+**After the codeanalyzer's round 1** (FAIL, on `8d4dcb7cd`): both findings were C# and the coder fixed them (`coder/v2/result.md`); nothing was the builder's, so no teaching changed. `route.static`'s `Path` is now `list<route.address>`; the coder measured the route and static route steps again, 3 of 3, and `./dev.sh full` on `f6bdc7f1e` has only the baseline's red. Not built or run again here.
+
+**Next:** codeanalyzer round 2, then security. The builder's changes are wording and examples, no structure.
