@@ -201,6 +201,17 @@ A limit for the docs: an older encrypted file put back in place of a newer one o
 
 Another: a goal that decrypts what it was handed, and answers with what was in it, opens other people's messages for whoever hands them in.
 
+v8, on stage 1 as built: PASS. Taken: the pair's kind and a hash of the public half are bound into what a lock closes, so a half swapped in the row fails at the open; the plain bytes of a secret are wiped once it's closed; and for stages 2 and 3, an archived key only opens, a friend's key is checked at its birth (a kind plang knows, its characters, its exact length), and what a step names decides which part closes: a text is one of the app's own keys, a key is a friend's, and never the other way.
+
+Not taken, and why:
+- That the default key made at the first ask is closed by the System's lock, not the asker's. A goal that says `set %!crypto.setting.lock% = 'mylock'` and then encrypts would get a key closed by `none`, and nothing would say so. The one who can say `none` is a step of the app's own. Code from outside is another matter, and it goes with `from-outside`.
+- A version in the row. A row without one is the first form, and the second one can say so.
+- Deriving the public half again at the first open. The bound hash does that with a real lock, and with `none` whoever writes the store reads the secrets in it too.
+- Refusing a key's name that came from outside. It can only pick another of the app's own keys, which closes it no less.
+- A check of libsodium at the start of each run. It comes with the package at one version, so the draft's vectors are a C# test, which goes red when the package moves.
+
+For a real lock, later: it is never asked inside the change of the keys, one that needs a person never serves a first ask, and it can say "needs a person" apart from "wrong".
+
 **Whose key it is** is asked as it is of anything that arrives, and encryption adds nothing for it (decision 17): the key is signed, nobody can sign as Anna, and a goal that must have hers asks `if %key!signature.identity% is %anna%`. `encrypt` refuses a friend's key that holds no signature. The docs show the check in the example of encrypting for a friend.
 
 ## Stages, each reviewed before the next
