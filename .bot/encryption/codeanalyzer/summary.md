@@ -1,15 +1,17 @@
 # codeanalyzer: encryption
 
-**Version:** v12, the v11 rulings on `encryption-shape` (619ee7f26..23cc8140c). **Verdict: PASS**, 2b goes into `encryption`.
+**Version:** v13, decision 60 on `encryption-shape` (23cc8140c..cbfb44c10). **Verdict: PASS.** The decision 64 commits on top are not reviewed.
 
 ## What this is
-The app's signature says "I closed this" or "this is my run" only over what it made itself, and only that opens or goes on.
+`%x!note%` is about a value and stays in the app: neither signed nor sent. `%x.note%` is on it, and is both. Only the store, a saved run and what the app closes for itself hold what is about a value.
 
 ## What was done
-Review only: `v12/report.md`. What a value came encrypted with is under no signature now, so the app's own run goes on after it is encrypted and kept again. One note for the docs: that mark can be taken off a store row without the row failing to verify.
+Review only: `v13/report.md`. No stale signature and no believed outside field found. Open, not blocking: the "view plang keeps" question is restated at five sites; the action reader's guard, `Hop.IsAbout`'s parent condition and the added member's gate have no test; a `!` note on a part is silently lost (older), and fixing that needs `IsAbout` to look at every level.
 
 ## Code example
 ```csharp
-// wire/kind/plang/writer.cs: the hashed record leaves out its name and its mark
-if (!hashed && (View == Snapshot || View == Store) && record.Encryption is { } encryption && ...)
+// write side: the view answers
+if (View.Properties(record) is { } properties) { ... }
+// read side: restated at each reader
+case "properties" when view == View.Snapshot || view == View.Store:
 ```
