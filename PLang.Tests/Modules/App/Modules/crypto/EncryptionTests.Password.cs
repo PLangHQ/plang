@@ -79,7 +79,8 @@ public partial class EncryptionTests
         await Open();
         await Holds("back");
         await Assert.That(await Read("back!encryption")).IsNull();
-        await Assert.That(await Read("back!signature")).IsNull();
+        // the signature inside the encryption: who wrote it
+        await Assert.That(await Read("back!signature.identity")).IsEqualTo(await Me());
     }
 
     [Test]
