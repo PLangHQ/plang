@@ -125,3 +125,4 @@ Asked, not answered: does `ask` open in a dialog unless the step names an elemen
 | 25 | A write to an element replaces its content by default; also `append`, `prepend`, `before`, `after`, `remove`. Appending an element whose id is already there replaces that one where it stands. Where the way is carried on the wire waits on `encryption`'s question about `properties` | "Yes, are append and prepend enough?", then "Yes" (to the set, with the same id replacing in place) |
 
 Next: show, hide, focus, scroll, which are asked of an element, not ways of writing.
+| 26 | `show`, `hide`, `focus`, `scroll` and `remove` are asked of an element: a Data of type call (the element and the verb), the same value an event runs. `remove` moves here from the writes of decision 25 | "Sounds great" |
