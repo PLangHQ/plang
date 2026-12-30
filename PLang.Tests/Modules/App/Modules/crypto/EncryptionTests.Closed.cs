@@ -301,6 +301,49 @@ public partial class EncryptionTests
         await Holds("back");
     }
 
+    // what tells a url from a file is the path's own word for how long a signature on it is good
+    [Test]
+    public async Task TheAppsOwnBytes_FromAUrlStayClosed_AndFromAFileOpen()
+    {
+        await Secret();
+        await Save("secret", "order.plang");
+        var bytes = System.IO.File.ReadAllBytes(File("order.plang"));
+
+        async Task Read(string from, string name)
+        {
+            await NextRun();
+            var read = await _app.type.list.Plang.Decode(bytes, Ctx, global::app.View.Out,
+                origin: global::app.type.item.path.@this.Resolve(from, Ctx));
+            await (read).IsSuccess();
+            await Ctx.Variable.Set(name, read);
+        }
+
+        await Read("https://example.com/order.plang", "sent");
+        await Closed("sent");
+
+        await Read("order.plang", "kept");
+        await Holds("kept");
+    }
+
+    // only the Data's own answer is !encryption: a property of that name that was sent is none
+    [Test]
+    public async Task ASentPropertyNamedEncryption_DoesNotAnswer()
+    {
+        await Done(Order);
+        await Done("variable.set(Name=%order!note%, Value=\"xchacha20-poly1305\")");
+        await Save("order", "order.plang");
+        var record = JsonNode.Parse(System.IO.File.ReadAllText(File("order.plang")))!["value"]!.ToJsonString();
+        var note = "\"note\":";
+        await Assert.That(record).Contains(note);
+        await (await Bare(record, "noted")).IsSuccess();
+        await Assert.That(await Read("noted!note")).IsEqualTo("xchacha20-poly1305");
+
+        await (await Bare(record.Replace(note, "\"encryption\":"))).IsSuccess();
+
+        await Holds("got");
+        await Assert.That(await Read("got!encryption")).IsNull();
+    }
+
     // ---- only the whole of what is read opens (rules 26 and 33) ----
 
     [Test]

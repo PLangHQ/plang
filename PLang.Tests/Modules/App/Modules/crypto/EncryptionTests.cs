@@ -205,6 +205,18 @@ public partial class EncryptionTests : System.IAsyncDisposable
         catch (System.InvalidOperationException refused) { await Assert.That(refused.Message).Contains("Algorithm"); }
     }
 
+    // rule 16: what plang can't write, it can't encrypt, and it says so with the write's own error
+    [Test]
+    public async Task AValueThatCantBeWritten_StopsEncryptWithThatError()
+    {
+        Ctx.Actor!.Channel.Register(new global::app.channel.type.stream.@this(Ctx.Actor.Channel, "audit",
+            new System.IO.MemoryStream()));
+        var saved = await Run("file.save(Path=\"audit.plang\", Value=%!channel.audit%)");
+        await Assert.That(saved.Error?.Key).IsEqualTo("NoWireContract");
+
+        await Fails("crypto.encrypt(Value=%!channel.audit%)", "NoWireContract");
+    }
+
     [Test]
     public async Task WhatWasNeverEncrypted_IsNotDecrypted()
     {
