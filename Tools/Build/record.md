@@ -1557,3 +1557,7 @@ of one goal are 5 rows.
 | 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/crypto/encrypt/AnotherAlgorithmOnTheStep.test.goal | 5 | 0 | 0 | 0 | stage 2b, every step as written |
 | 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/start.goal | 31 | 0 | 0 | 0 | stage 2b, every step as written |
 | 2026-12-30 | encryption-shape | 1885b3d30 | test/plan/encryption/module/crypto/encrypt/AnotherAlgorithmBySetting.test.goal | 6 | 0 | 0 | 0 | stage 2b, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | fa96a8ca1 | test/plan/encryption/module/file/save/UseEncryptionWithAPassword.test.goal | 9 | 0 | 0 | 0 | stage 2b; as written after one retry (see the report to the architect) |
+| 2026-12-30 | encryption-shape | fa96a8ca1 | test/plan/encryption/module/crypto/encrypt/WithAPassword.test.goal | 7 | 0 | 0 | 0 | stage 2b, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | fa96a8ca1 | test/plan/encryption/module/crypto/decrypt/AWrongPassword.test.goal | 8 | 0 | 0 | 0 | stage 2b, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | fa96a8ca1 | test/plan/encryption/module/crypto/decrypt/AfterTheSettingChanged.test.goal | 8 | 0 | 0 | 0 | stage 2b, every step as written at the first answer |
