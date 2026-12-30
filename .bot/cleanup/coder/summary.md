@@ -44,6 +44,12 @@ if (attempt != null) data = await attempt.End(data, context);
 
 The order written decides whether a late result is cached: `timeout …, cache …` keeps it, `cache …, timeout …` doesn't (decision 13).
 
+## After the review (`.bot/cleanup/codeanalyzer/v1/report.md`)
+
+No product bug. Three lines could be taken out with every test green, and one lookup was made twice.
+- `HeldClauseAttemptTests` has a test for each line, seen red with it out: a clause inside a cache that hits never begins; a retry has none of the clauses of the try before; a caller's cancellation while a clause begins goes on up, past `on.error`.
+- `clause/this.cs` asks `module.Actions` for the actions, which is internal now; it asked for each again by its name.
+
 ## State
 
 - Green on 089d5443f: the 128 test classes outside Data that touch events or clauses, with BuiltGoalWalkTests (2,473 tests), the Data suite (978) and SurfaceTests. After it, HeldClauseTests alone (21), for the one row added.
@@ -53,7 +59,4 @@ The order written decides whether a late result is cached: `timeout …, cache �
 
 ## What's left
 
-1. plang-builder: the teaching, the measuring, and the `.pr` of `test/plan/cleanup/`.
-2. The review.
-3. The full run on the last commit, when the architect says.
-4. plang-docs: trace.md, data-internals.md, architecture.md, test-architecture.md, variables.md and bans.md in `Documentation/v0.2/` still name members that are gone.
+The full run on the last commit; its counts go to the architect. The teaching, the `.pr` of `test/plan/cleanup/`, the review and the docs are in.

@@ -133,6 +133,58 @@ public class HeldClauseAttemptTests : NeverSetFixture
         await Assert.That(Ctx.CancellationToken).IsEqualTo(token);
     }
 
+    // the caller's own cancellation, landing while the cache works out its key, is no failure of the action: its on.error
+    // doesn't take it, and it goes on up
+    [Test]
+    public async Task ACallersCancellationWhileACacheBegins_GoesOnUp()
+    {
+        await Goal("Check", "timer.sleep(Duration=\"5s\")");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, "page.json"), "{\"a\": 1}");
+        await (await Run("file.read(Path=\"page.json\"); variable.set(Name=%page%, Value=%!data%)")).IsSuccess();
+        await Bound("goal.call", "on.timeout(After=\"50s\")");
+        await (await Run("on.event(Event=%!app.type.item.on.create%, When=before, Action=goal.call(Name=\"Check\"))")).IsSuccess();
+        var goal = await Goal("Start", "variable.set(Name=%x%, Value=%page%); on.cache(Duration=\"10m\"); on.error(Ignore=true)");
+        using var caller = new System.Threading.CancellationTokenSource(200);
+        Ctx.PushCancellation(caller);
+
+        await Assert.That(async () => await goal.Start(Ctx)).Throws<System.OperationCanceledException>();
+        Ctx.PopCancellation();
+    }
+
+    // a hit answers for what is inside it: the cache after it never begins, so it keeps nothing
+    [Test]
+    public async Task AClauseInsideACacheThatHits_NeverBegins()
+    {
+        await Bound("file.read", "on.cache(Duration=\"10m\", Key=\"outer\")");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, "note.txt"), "first");
+        const string read = "file.read(Path=\"note.txt\"); on.cache(Duration=\"10m\", Key=\"inner\")";
+        await (await Run(read)).IsSuccess();
+        await Assert.That(await App.Cache.GetAsync("step:key:inner")).IsNotNull();
+        await App.Cache.RemoveAsync("step:key:inner");
+
+        await (await Run(read)).IsSuccess();
+
+        await Assert.That(await App.Cache.GetAsync("step:key:inner")).IsNull();
+    }
+
+    // a retry begins its own clauses alone: the recovery took the cache off, so the retry has the timeout and no cache, and
+    // keeps nothing
+    [Test]
+    public async Task ARetry_HasNoneOfTheClausesOfTheTryBefore()
+    {
+        await Bound("file.read", "on.timeout(After=\"50s\")");
+        await (await Run("on.event(Event=%!app.module.file.read.on.start%, When=before, Action=on.cache(Duration=\"10m\", Key=\"k\")); "
+            + "variable.set(Name=%bound%, Value=%!data%)")).IsSuccess();
+
+        var result = await Run("file.read(Path=\"late.txt\"); on.error(Order=\"GoalFirst\", RetryCount=1, "
+            + "Recovery=[file.save(Path=\"late.txt\", Value=\"here\"), on.unbind(Event=%bound%)]); "
+            + "variable.set(Name=%late%, Value=%!data%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("late")).IsEqualTo("here");
+        await Assert.That(await App.Cache.GetAsync("step:key:k")).IsNull();
+    }
+
     // taken off while the action it runs on is running: the attempt that began the deadline still ends it
     [Test]
     public async Task ATimeoutUnboundWhileTheActionRuns_StillEndsItsDeadline()

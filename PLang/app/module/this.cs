@@ -267,8 +267,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>A module stands for each of its actions.</summary>
     internal override bool IsMany => true;
 
-    // The module's actions: its own, then (a layer) those of the module under that none of its own shadows by name.
-    private IEnumerable<global::app.goal.step.action.@this> Actions
+    /// <summary>The module's actions: its own, then (a layer) those of the module under that none of its own shadows by
+    /// name.</summary>
+    internal IEnumerable<global::app.goal.step.action.@this> Actions
         => Under is not { } under ? _action.Values : _action.Values.Concat(under.Actions.Where(action => !_action.ContainsKey(action.Name)));
 
     /// <summary>The module's actions as the NATIVE plang list — step actions and clauses alike (the type

@@ -35,7 +35,7 @@ public class @this : global::app.goal.step.action.@this
     internal override global::app.@event.@this Event(global::app.type.item.@this item, string name, global::app.@event.When when,
         global::app.goal.step.action.@this binder, global::app.actor.@this actor, global::app.@event.Sub sub)
     {
-        if (!actor.App.module.Modules.Any(module => module.ActionNames.Any(action => item.Has(module[action]!))))
+        if (!actor.App.module.Modules.SelectMany(module => module.Actions).Any(item.Has))
             throw new global::app.error.AppException(new global::app.error.@this(
                 $"{Module.Name}.{Name} runs on an action, and what it is held on here is none and stands for none: hold it on an action's {name}",
                 "ClauseNoEvent", 400));
