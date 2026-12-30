@@ -44,16 +44,13 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// app's run. Null for one that was read, whoever wrote it.</summary>
     internal string? Asserted => Arrived ? null : Contract;
 
-    /// <summary>Why this run, held by <paramref name="data"/>, doesn't go on in this app; null when it does. It goes on when
-    /// the first signature on it says it is the app's run, it was signed here or came in under a sender, and everyone who
+    /// <summary>Why this run, held by <paramref name="data"/> under <paramref name="signatures"/>, doesn't go on in this app;
+    /// null when it does. It goes on when the first of them says it is the app's run, it was signed here or came in under a sender, and everyone who
     /// signed it, the sender too, is an identity of the app's in use (a rotated default is; an archived one isn't). Whether
     /// a signature on it is past its end isn't asked.</summary>
     internal async System.Threading.Tasks.Task<global::app.error.@this?> Refusal(global::app.data.@this data,
-        global::app.actor.context.@this context)
+        Signatures signatures, global::app.actor.context.@this context)
     {
-        if (data.Signature is not { } signatures)
-            return new global::app.error.@this($"%{data.Name}% is not signed: a run goes on only from a snapshot this app saved",
-                "SnapshotUnsigned", 403);
         var (identities, missing) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
         var listed = identities == null ? null : await identities.List(context);
         // with no list nobody can say whose run it is, and one that answered nothing gave no error of its own
@@ -84,7 +81,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     internal async System.Threading.Tasks.Task<Signatures?> Under(global::app.data.@this data, Signatures signatures,
         System.Func<Signatures, Signatures?> over, global::app.actor.context.@this context)
     {
-        if (await Refusal(data, context) == null) return signatures;
+        if (await Refusal(data, signatures, context) == null) return signatures;
         if (signatures.First.Contract?.Begins(Contract) != true) return over(signatures);
         var setting = await context.Setting.Get<global::app.module.signing.setting.@this>();
         foreach (var signature in signatures.All)
