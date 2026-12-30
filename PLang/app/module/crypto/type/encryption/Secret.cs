@@ -63,20 +63,27 @@ public sealed class Secret : @this
         writer.Name("salt"); writer.String(Salt);
     }
 
-    /// <summary>Never one that was sent, and only under the signature of the app or of one it trusts.</summary>
-    internal override async System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool sent,
-        actor.context.@this context)
-        => !sent && await (await context.Setting.Get<global::app.module.crypto.setting.@this>()).IsTrusted(signature, context);
+    /// <summary>Never one that was sent, and only when whoever sent it and everyone who signed it closed is the app or one it
+    /// trusts, asserting nothing: with a contract it is for something else.</summary>
+    internal override async System.Threading.Tasks.Task<bool> Opens(Binding data, bool sent)
+    {
+        if (sent || data.Sender is not { } sender) return false;
+        var setting = await data.Context.Setting.Get<global::app.module.crypto.setting.@this>();
+        foreach (var signature in data.Signature!.All.Append(sender))
+            if (!await signature.Asserts(null, data.Context) || !await setting.IsTrusted(signature, data.Context)) return false;
+        return true;
+    }
 
-    /// <summary>By the key it names, asked before any lock is. The signature inside must be the app's own or one it
-    /// trusts.</summary>
+    /// <summary>By the key it names, asked before any lock is. The signature inside must be the app's own, since only the app
+    /// has its key's secret, for this very key.</summary>
     internal override async System.Threading.Tasks.Task<Binding?> Open(key.@this key, actor.context.@this context)
     {
         if (!string.Equals(key.Id, Key, System.StringComparison.Ordinal)) return null;
         if (await key.Decrypt(this, context) is not { } bytes) return null;
         var read = new global::app.data.Wire(global::app.View.Store, context).ReadBuffered(bytes);
-        if (read is not { Success: true, Signature: { } signature } || await signature.Check(read) != null) return null;
+        if (read is not { Success: true, Signature.Top: { } signature } || await signature.Holds(read, context) != null
+            || !key.IsFor(signature)) return null;
         var setting = await context.Setting.Get<global::app.module.crypto.setting.@this>();
-        return await setting.IsTrusted(signature, context) ? read : null;
+        return await setting.IsOwn(signature, context) ? read : null;
     }
 }

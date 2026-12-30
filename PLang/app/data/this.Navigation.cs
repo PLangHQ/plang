@@ -71,7 +71,7 @@ public partial class @this
     }
 
     /// <summary>This Data changed: a signature it held covers content it no longer holds, so it goes, and the Data names
-    /// no signer for what it never signed. A write that lands through a path changed what the root covers; a repoint
+    /// no signer, and no sender, for what they never signed. A write that lands through a path changed what the root covers; a repoint
     /// drops it itself too (<see cref="SetValue"/>). What it came encrypted with stays, but for a closed value that arrived:
     /// that one stands as a layer only under the signature it came with.</summary>
     internal void Changed()

@@ -456,10 +456,9 @@ public sealed partial class @this : global::app.type.item.path.@this
     }
 
     /// <summary>
-    /// Signs the request with PLang's built-in identity via the
-    /// <c>signing.sign</c> action — same mechanism the http module uses — as the
-    /// caller. Adds the <c>X-Signature</c> header. A request that can't be signed doesn't go out: the
-    /// signing failure is answered, and is the request's error.
+    /// Adds the <c>X-Signature</c> header: what the request does, in plang's format, which the app signs as all it
+    /// sends. A request that can't be signed doesn't go out: the signing failure is answered, and is the request's
+    /// error.
     /// </summary>
     private async Task<Error?> Sign(HttpRequestMessage request, string? body, string method, actor.context.@this context)
     {
@@ -469,15 +468,9 @@ public sealed partial class @this : global::app.type.item.path.@this
         // path produces a fresh, destination-specific signature. Path only by
         // design — the recipient validates the host against itself.
         var canonical = $"{method}\n{_uri.PathAndQuery}\n{body ?? ""}";
-        var sign = new module.signing.sign(context)
-        {
-            Data = new data.@this("", canonical, context: context),
-        };
-        var signResult = await new global::app.goal.step.action.composed.@this(sign, context).Start(context);
-        if (!signResult.Success) return signResult.Error!;
-        // The header carries the signed Data as plang writes it on the wire.
         using var wire = new System.IO.MemoryStream();
-        var answer = await context.App.type.list.Mime("application/plang").Encode(wire, signResult, context, global::app.View.Out);
+        var answer = await context.App.type.list.Mime("application/plang").Encode(wire,
+            new data.@this("", canonical, context: context), context, global::app.View.Out);
         if (!answer.Success) return answer.Error!;
         request.Headers.TryAddWithoutValidation("X-Signature", System.Text.Encoding.UTF8.GetString(wire.ToArray()));
         return null;

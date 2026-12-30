@@ -47,19 +47,14 @@ public class Default : ICrypto
         // one that can't be read is saved as it came, or its save says why not
         if (!copy.Success) return value;
         // content that came signed or encrypted and was read here is what is saved, never read a second time (a nonce
-        // counts once), and under the app's own signature, as content nobody had read is; any other is saved as the step
-        // gave it, unread json as it came
-        if (!ReferenceEquals(copy.Signature, signature) || !ReferenceEquals(copy.Encryption, encrypted))
-        {
-            copy.Signature = signature;
-            value = copy;
-        }
+        // counts once); any other is saved as the step gave it, unread json as it came
+        if (!ReferenceEquals(copy.Signature, signature) || !ReferenceEquals(copy.Encryption, encrypted)) value = copy;
         // one never encrypted, and one still closed, is saved as it stands
         if (copy.Encryption == null || held is Encryption) return value;
         // with the app's default key, so the file opens by itself again whatever key or password the setting names
         var again = (setting.encryption.@this)(await context.Setting.Get<setting.@this>()).Encryption.Copy();
         (again.Key, again.Password) = (null, null);
-        return await Encrypt(value, again, context);
+        return await Encrypt(copy, again, context);
     }
 
     // What the step says, laid over the setting: a copy of the setting with each option the step names in place of its own.

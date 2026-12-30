@@ -50,7 +50,7 @@ public partial class resume : IContext
         var snapshot = await Snapshot.Follow(Context);
         // one that isn't there, or can't be read, says so: it isn't one that was never signed
         if (snapshot is { Success: false }) return snapshot;
-        if (snapshot?.Signature is not { } signature)
+        if (snapshot?.Signature?.First is not { } signature)
             return Context.Error(new global::app.error.@this(
                 $"%{Snapshot.Name}% is not signed: a run goes on only from a snapshot this app saved (`save snapshot`), kept in a .plang file or a db row",
                 "SnapshotUnsigned", 403));
@@ -59,6 +59,11 @@ public partial class resume : IContext
             return Context.Error(new global::app.error.@this(
                 $"%{Snapshot.Name}%'s signature has expired: a run goes on only from a snapshot whose signature is still good",
                 "Expired", 403));
+        // one that asserts a contract is for something else: what the app encrypts it signs, whoever's it was
+        if (!await signature.Asserts(null, Context))
+            return Context.Error(new global::app.error.@this(
+                $"%{Snapshot.Name}% is signed with a contract: a run goes on only from a snapshot signed as this app saved it",
+                "SnapshotNotTheApps", 403));
 
         var (identities, missing) = Context.App.Code.Get<global::app.module.identity.code.IIdentity>();
         if (identities == null) return Context.Error(missing!);
@@ -66,9 +71,12 @@ public partial class resume : IContext
         // signed); an archived one's snapshot goes on nowhere
         var listed = await identities.List(Context);
         if (await listed.Value() is not { } list) return listed;
-        if ((await list.Contains(signature.Identity, Context)).Value) return null;
-        return Context.Error(new global::app.error.@this(
-            $"%{Snapshot.Name}% was signed by '{signature.Identity}', which is none of this app's identities: a snapshot goes on only in the app that saved it",
-            "SnapshotNotTheApps", 403));
+        // every one who signed it, and who sent it: what the app saved comes from nobody else, whoever made it
+        foreach (var each in snapshot.Signature.All.Append(snapshot.Sender ?? signature))
+            if (!(await list.Contains(each.Identity, Context)).Value)
+                return Context.Error(new global::app.error.@this(
+                    $"%{Snapshot.Name}% was signed or sent by '{each.Identity}', which is none of this app's identities: a snapshot goes on only in the app that saved it",
+                    "SnapshotNotTheApps", 403));
+        return null;
     }
 }

@@ -12,8 +12,8 @@ public partial class verify : IContext
     [Whole]
     public partial data.@this? Data { get; init; }
 
-    /// <summary>Required contracts for verification.</summary>
-    public partial data.@this<global::app.type.item.list.@this>? Contracts { get; init; }
+    /// <summary>What the signature must assert, one or more.</summary>
+    public partial data.@this<global::app.type.item.list.@this>? Contract { get; init; }
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> Start()
     {
@@ -26,7 +26,7 @@ public partial class verify : IContext
         // a value that is a signature is what is verified, never the signature of what it stands in
         if (value is global::app.type.item.signature.@this kept)
             return await kept.Check(Context) is { } refused ? Context.Error<global::app.type.item.@bool.@this>(refused) : await Asked(kept);
-        if (bearer?.Signature is not { } signature)
+        if (bearer?.Signature?.First is not { } signature)
             return Context.Error<global::app.type.item.@bool.@this>(new global::app.error.ActionError("Data has no signature", "NoSignature", 400));
         // its window is a live fact, asked now
         if ((await signature.Expired(Context)).Value)
@@ -39,16 +39,23 @@ public partial class verify : IContext
     {
         // the contracts asked for are read whole: ones that don't read fail the verify with their own error, never
         // checked as if none were asked for
-        return Contracts is { IsInitialized: true }
-            ? data.@this<global::app.type.item.@bool.@this>.From(await Contracts.Use(async asked =>
+        return Contract is { IsInitialized: true }
+            ? data.@this<global::app.type.item.@bool.@this>.From(await Contract.Use(async asked =>
                 await Asserted(signature, asked)))
             : await Asserted(signature, null);
     }
 
-    // whether the signature asserts the contracts asked for (none: it passes)
+    // whether the signature asserts the contracts asked for; none asked for, one that asserts none passes, and one made
+    // when the value was encrypted for the app itself, told by the key it names and never by its word alone
     private async Task<data.@this<global::app.type.item.@bool.@this>> Asserted(global::app.type.item.signature.@this signature,
         global::app.type.item.list.@this? asked)
-        => await signature.Asserts(asked, Context)
-            ? Context.Ok<global::app.type.item.@bool.@this>(true)
-            : Context.Error<global::app.type.item.@bool.@this>(new global::app.error.ActionError("Contract mismatch", "ContractMismatch", 400));
+    {
+        if (await signature.Asserts(asked, Context)) return Context.Ok<global::app.type.item.@bool.@this>(true);
+        if (asked == null && Context.App.Code.Get<global::app.module.key.code.IEncryption>().Item1 is { } keys)
+        {
+            var known = await keys.IsFor(signature, Context);
+            if (!known.Success || (await known.Value())!.Value) return known;
+        }
+        return Context.Error<global::app.type.item.@bool.@this>(new global::app.error.ActionError("Contract mismatch", "ContractMismatch", 400));
+    }
 }

@@ -71,8 +71,9 @@ public sealed class Default : IPermission
             {
                 // its window is asked now, at each use: a held one sits in the run's memory past its read, and a past
                 // end counts for nothing
-                if (path.Signature is not { } signature || (await signature.Expired(context)).Value
-                    || await path.Value() is not global::app.type.item.path.@this given) return false;
+                // one that asserts a contract is for something else
+                if (path.Signature?.First is not { } signature || (await signature.Expired(context)).Value
+                    || !await signature.Asserts(null, context) || await path.Value() is not global::app.type.item.path.@this given) return false;
                 if (await Permission(path).Value<Permission>() is not { } permission || permission.Run != held) return false;
                 return given.Covers(place) && await permission.Allows(identity, asked.Value, context)
                     && await giver.Compare(signature.Identity, context) == global::app.data.Comparison.Equal;
@@ -87,9 +88,13 @@ public sealed class Default : IPermission
         {
             // a permission counts by its own signature: one with none (held under another's, a snapshot's) is refused,
             // never signed here by the keeper
-            if (given.Signature is null)
+            if (given.Signature?.First is not { } signature)
                 return context.Error(new global::app.error.@this(
                     $"the permission on '{path}' carries no signature of its own to keep", "PermissionUnsigned", 400));
+            // one that asserts a contract is for something else, as one from inside an encryption is
+            if (!await signature.Asserts(null, context))
+                return context.Error(new global::app.error.@this(
+                    $"the permission on '{path}' is signed with a contract, which gives no permission", "ContractMismatch", 400));
             var data = Permission(given);
             if (await data.Value<Permission>() is not { } permission)
                 return context.Error(data.Error ?? new global::app.error.@this(

@@ -113,20 +113,21 @@ public partial class @this
         return null;
     }
 
-    // What is read beside a value and its write can't say: who signed it and what the signature asserts (never its
-    // nonce, times or bytes: they are new each time it is made), what its properties hold unread, and what it came from (the file a dict was read from, the place
-    // that file is).
+    // What is read beside a value and its write can't say: everyone who signed it and what each asserts (never a
+    // nonce, times or bytes: they are new each time one is made), who sent it, what its properties hold unread, and what it
+    // came from (the file a dict was read from, the place that file is).
     private async System.Threading.Tasks.Task<global::app.error.@this?> Beside(global::app.data.@this data,
         global::app.type.item.@this value, Digest digest, actor.context.@this context)
     {
-        if (data.Signature is { } signature)
+        foreach (var signature in data.Signature?.All ?? [])
         {
             // as a verify compares them: a set, case aside
-            var contracts = signature.ContractStrings().Select(contract => contract.ToUpperInvariant())
+            var contract = (signature.Contract?.Text ?? []).Select(contract => contract.ToUpperInvariant())
                 .Distinct().Order(System.StringComparer.Ordinal).ToArray();
-            digest.Add("signed", signature.Identity.PublicKey, contracts.Length.ToString());
-            digest.Add(contracts);
+            digest.Add("signed", signature.Identity.PublicKey, contract.Length.ToString());
+            digest.Add(contract);
         }
+        if (data.Sender is { } sender) digest.Add("sent", sender.Identity.PublicKey);
         if (data.HasProperties)
             foreach (var (name, property) in data.Properties)
                 if (property is global::app.type.item.@this item

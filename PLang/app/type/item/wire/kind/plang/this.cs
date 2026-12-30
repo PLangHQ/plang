@@ -33,29 +33,35 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         try
         {
             (data, view) = await view.Judge(data, context);
-            // Sign-if-missing at the I/O boundary: a Data crossing in a real actor scope rides in ONE signature
-            // layer; skipped with no actor (an internal write) or when it holds one already — a Data its owner signed
-            // goes out with the layer it holds (changed after signing, it is refused where it arrives), never re-signed
-            // here. What the wire signs is this write, not the Data it carries: a copy is signed, so the Data stays
-            // unsigned, a later read of it changes no layer, and each send signs afresh, with its own nonce.
-            if (context.Actor != null && data.Signature == null)
+            // What the app sends is signed by the app at the I/O boundary, over those on the data. What plang keeps (its
+            // store, a snapshot) is written as it is held when the outermost can be read back as the one over it: the one it
+            // came in under, or an only one that isn't over it as it crosses, as its owner signed a row (changed after signing,
+            // it is refused where it is read). Skipped with no actor (an internal write). What the wire signs is this
+            // write, not the Data it carries: a copy is signed, so the Data stays as it was, a later read of it changes no
+            // layer, and each send signs afresh, with its own nonce.
+            var signature = data.Signature?.Under(data.Sender);
+            var held = (view == global::app.View.Store || view == global::app.View.Snapshot) && signature != null
+                       && (signature.Top.Under != null ? ReferenceEquals(signature.Top, data.Sender)
+                           : await signature.Top.Covers(data, view, context) == null
+                             || !signature.Top.IsKept && await signature.Top.Covers(data, global::app.View.Out.Arrived, context) != null);
+            if (context.Actor != null && !held)
             {
                 // signed by the identity the app signs as now, in the view being written: the verifier, re-hashing the
                 // wire-reconstructed bag in the same view, gets matching bytes
                 var copy = data.Copy();
                 var signed = await (await context.App.actor.list.System.Identity(context))
-                    .Use(identity => identity.Sign(copy, view, null, null, context));
+                    .Use(identity => identity.Send(copy, view, context));
                 // A Data that should cross signed and couldn't be is the write's failure — never sent unsigned. A failed
                 // result signs as itself, so what tells is the signature it holds.
                 if (signed.Signature == null) return signed;
-                data = signed;
+                (data, signature) = (signed, signed.Signature);
             }
-            await using var utf8 = new Utf8JsonWriter(stream);
+            await using var utf8 = new Utf8JsonWriter(stream, new JsonWriterOptions { MaxDepth = signature?.Depth ?? 0 });
             var writer = new Writer(utf8, view, context);
             try
             {
-                if (data.Signature is { } layer)
-                    await layer.Over(data).Output(writer);
+                if (signature != null)
+                    await signature.Top.Over(data).Output(writer);
                 else
                     await data.Output(writer, layer: true);
             }
@@ -87,21 +93,23 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             if (raw.Length == 0) return context.Ok();
             // The container IS a Data — the reconstruction itself, never an Ok around it, holding the signature it
             // arrived in.
-            var read = new global::app.data.Wire(view, context: context) { Location = origin }.ReadBuffered(raw);
+            var arrival = new global::app.type.item.signature.@this.Arrival(view, origin);
+            var read = new global::app.data.Wire(view, context: context) { Arrival = arrival }.ReadBuffered(raw);
             if (read == null) return context.Ok();
-            // The signature the read set is checked here, before the read answers: its hash, its signer, its time and,
-            // arrived from another actor, its nonce. One that doesn't hold is the read's failure, and nothing is bound.
-            if (read.Signature is { } signature && await signature.Check(read) is { } refused) return context.Error(refused);
+            // The signatures the read set are checked here, before the read answers: their hashes, their signers, their
+            // times and, arrived from another actor, their nonces. One that doesn't hold is the read's failure, and nothing
+            // is bound.
+            if (read.Sender is { } sender && await sender.Check(read) is { } refused) return context.Error(refused);
 
             // Between actors (the Out view) a Data rides signed — this format signs every one it writes — so
             // content that arrives without a signature is refused. plang's own store (Store) keeps what it wrote.
-            if (view == global::app.View.Out && read.Signature == null)
+            if (view == global::app.View.Out && read.Sender == null)
                 return context.Error(new global::app.error.ServiceError(
                     "plang content arrived unsigned — between actors a Data rides signed", "UnsignedPlang", 403));
             // between actors a Data's name is no part of what crosses (not written, not signed): it is named by its
             // receiver, never by what the wire says
             if (view == global::app.View.Out) read.Name = name;
-            return read.Encryption is { } encryption ? await Opened(read, encryption, view, context, origin) : read;
+            return read.Encryption is { } encryption ? await Opened(read, encryption, arrival, context) : read;
         }
         // what the bytes say a value is, refused by that value (a signature whose hash is of no kind), or a layer no
         // reader reads — the read's answer, its Error whole
@@ -114,28 +122,41 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         }
     }
 
-    // What was read, an encrypted value whole, opened when the value says it opens by itself here: under the signature over
-    // it, and by whether it was sent (a message, a url) or read from where it is kept (plang's own store, or a place a
-    // signature has no end in: a file). The opened Data says what it came encrypted with. Anything else is answered as it was read,
-    // whatever the reason: an encrypted value that stays closed is no failure, as the app may only be passing it on.
+    // What was read, an encrypted value whole, opened when the value says it opens by itself here: by who sent and signed it
+    // closed, and whether it was sent or read from where it is kept. The opened Data says what it came encrypted with and
+    // who sent it, and holds who signed what was in it. One sent that opened, and is past the end a signer named, is an
+    // error, as a message never encrypted is. Anything else is answered as it was read, whatever the reason: an encrypted value
+    // that stays closed is no failure, as the app may only be passing it on.
     private async System.Threading.Tasks.Task<global::app.data.@this> Opened(global::app.data.@this read,
-        global::app.module.crypto.type.encryption.@this encryption, global::app.View view,
-        global::app.actor.context.@this context, global::app.type.item.path.@this? origin)
+        global::app.module.crypto.type.encryption.@this encryption, global::app.type.item.signature.@this.Arrival arrival,
+        global::app.actor.context.@this context)
     {
-        if (read.Signature is not { } signature)
+        if (read.Signature == null)
         {
             // a layer nobody signed is a value like any other
             read.Encryption = null;
             return read;
         }
-        var sent = view != global::app.View.Store
-            && (origin?.Window(await context.Setting.Get<global::app.module.signing.setting.@this>(), context)
-                is not { Success: true } window || !window.Peek().IsNull);
-        if (!await encryption.Opens(signature, sent, context)) return read;
+        var sent = await arrival.Sent(context);
+        if (!await encryption.Opens(read, sent)) return read;
 
         var opened = await encryption.Decrypt(context);
         if (!opened.Success) return read;
-        opened.Encryption = encryption;
+        // of what was sent, the signatures inside are good now. The refusal holds what was opened, so the read's own error
+        // says the same over the value still encrypted
+        if (sent && opened.Signature!.Top.Due(opened) is { } refused)
+        {
+            var closed = read.Copy();
+            closed.Signature = null;
+            return context.Error(new global::app.error.@this(refused.Message, refused.Key, refused.Status)
+            {
+                Data = new global::app.data.@this<global::app.type.item.list.@this>("",
+                    new global::app.type.item.list.@this([closed], context.App.type.list["list"]), context: context)
+            });
+        }
+        opened.Signature = opened.Signature!.From(read.Sender);
+        // what it holds may be closed itself: that one says how it still is
+        opened.Encryption ??= encryption;
         opened.Name = read.Name;
         return opened;
     }

@@ -10,26 +10,29 @@ public partial class sign : IContext
     [IsInitiated, Whole]
     public partial data.@this? Data { get; init; }
 
-    /// <summary>Contracts for this signature. Default: ["C0"].</summary>
-    public partial data.@this<global::app.type.item.list.@this>? Contracts { get; init; }
+    /// <summary>What the signature asserts, one or more; none unless the step says.</summary>
+    public partial data.@this<global::app.type.item.list.@this>? Contract { get; init; }
 
     /// <summary>Optional TTL. If set, signature.Expires = Created + this duration.
     /// Wire form is ISO 8601 (e.g. <c>"PT5M"</c>) via the global TimeSpan converter.</summary>
     public partial data.@this<global::app.type.item.duration.@this>? Expires { get; init; }
 
     /// <summary>Signs as the identity the app signs as now, in the view the data's own type is written in (a snapshot's),
-    /// else what crosses to others.</summary>
+    /// else what crosses to others: over whoever else signed the data, and in place of its own on top.</summary>
     public async Task<data.@this> Start()
     {
         // signing uses the value, so it opens it: a value still held as it arrived (a step's literal, a read not yet
         // parsed) is signed as the value it stands for, the form every later read of it holds
         await Data!.Value();
         var signed = await (await Context.App.actor.list.System.Identity(Context))
-            .Use(identity => identity.Sign(Data!, null, Expires, Contracts, Context));
+            .Use(identity => identity.Sign(Data!, null, Expires, Contract, Context, over: signatures =>
+            {
+                var under = signatures.Without(identity);
+                return under is not { IsFull: true } ? under : throw new global::app.error.AppException(under.TooDeep);
+            }));
         // asked of what was signed: a contract that is a variable may read as another the next time
         const string word = global::app.module.crypto.type.encryption.@this.Contract;
-        if (signed.Signature?.ContractStrings().Any(contract => contract.StartsWith(word, System.StringComparison.OrdinalIgnoreCase)) != true)
-            return signed;
+        if (signed.Signature?.Top.Contract?.Begins(word) != true) return signed;
         return Context.Error(new global::app.error.@this(
             $"A contract that begins with '{word}' says who an encrypted value is for, and only `encrypt` makes one: nothing was signed.",
             "ContractReserved", 400));

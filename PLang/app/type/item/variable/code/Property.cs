@@ -6,7 +6,8 @@ namespace app.type.item.variable.code;
 /// the value's content: what plang says of it (Data's own members, the value's facts, the facts of what
 /// it came from), then its Properties — whether <c>cost</c> is a Property is only known at run, so that
 /// order is this step's own lookup. A name plang has an answer for isn't written. Who signed the value
-/// (<c>!signature</c>) and what it came encrypted with (<c>!encryption</c>) are never a Property's to say.
+/// (<c>!signature</c>), who sent it (<c>!sender</c>) and what it came encrypted with (<c>!encryption</c>) are never a
+/// Property's to say.
 /// </summary>
 public sealed class Property : Hop
 {
@@ -24,6 +25,10 @@ public sealed class Property : Hop
     // Whether it asks who signed the value (`!signature`).
     private bool IsSignature => IsBinding
         && Name.AsSpan(1).Equals(nameof(global::app.data.@this.Signature), System.StringComparison.OrdinalIgnoreCase);
+
+    // Whether it asks who sent the value (`!sender`).
+    private bool IsSender => IsBinding
+        && Name.AsSpan(1).Equals(nameof(global::app.data.@this.Sender), System.StringComparison.OrdinalIgnoreCase);
 
     // Whether it asks what the value came encrypted with (`!encryption`).
     private bool IsEncryption => IsBinding
@@ -52,6 +57,7 @@ public sealed class Property : Hop
         }
 
         if (IsSignature) return await Signature(previous);
+        if (IsSender) return await Sender(previous);
         if (IsEncryption) return await Encryption(previous);
 
         var fact = await Fact(previous);
@@ -102,7 +108,16 @@ public sealed class Property : Hop
     {
         var key = Name[1..];
         if (previous.Signature == null && await previous.Peek().Fact(key, previous) is { } signature) return signature;
-        return new global::app.data.@this(key, previous.Signature, parent: previous);
+        return new global::app.data.@this(key, previous.Signature
+            ?? new global::app.type.item.signature.list.@this(previous.Context.App.type.list["signature"]), parent: previous);
+    }
+
+    // Who sent the value, asked as who signed it is; one made here was sent by nobody.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Sender(global::app.data.@this previous)
+    {
+        var key = Name[1..];
+        if (previous.Sender == null && await previous.Peek().Fact(key, previous) is { } sender) return sender;
+        return new global::app.data.@this(key, previous.Sender, parent: previous);
     }
 
     // What the value came encrypted with, asked as who signed it is; one that is still closed answers itself.
@@ -141,6 +156,9 @@ public sealed class Property : Hop
         if (IsSignature)
             return context.Error(new global::app.error.@this(
                 $"%{parent.Name}!signature% can't be written: only signing a value says who signed it (`sign %{parent.Name}%`)", "VariableNotWritable", 400));
+        if (IsSender)
+            return context.Error(new global::app.error.@this(
+                $"%{parent.Name}!sender% can't be written: only the message or file a value came in says who sent it", "VariableNotWritable", 400));
         if (IsEncryption)
             return context.Error(new global::app.error.@this(
                 $"%{parent.Name}!encryption% can't be written: only encrypting a value encrypts it (`encrypt %{parent.Name}%`)", "VariableNotWritable", 400));

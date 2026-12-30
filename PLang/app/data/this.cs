@@ -74,14 +74,14 @@ public partial class @this
         => to.Convert(this, _context);
 
     /// <summary>
-    /// The signature this Data arrived in — who signed it, read as <c>%x!signature.identity%</c>. Null for a
-    /// Data born here. Never written by <see cref="Output"/>: a forwarded Data does not carry its old signer,
-    /// and a re-sign does not hash it. The read that brought it checked it before it answered; a change to the Data
-    /// drops it (<see cref="Changed"/>), and so does setting none.
+    /// Everyone who signed this Data, the one next to it first — who wrote it, read as <c>%x!signature.identity%</c>, and
+    /// all of them as <c>%x!signature.list%</c>. Null for a Data nobody signed. Never written by <see cref="Output"/>:
+    /// plang's format writes them around it, and the hash of the first is of the Data alone. The read that brought them
+    /// checked them before it answered; a change to the Data drops them (<see cref="Changed"/>), and so does setting none.
     /// </summary>
     [JsonIgnore]
     [LlmIgnore]
-    public global::app.type.item.signature.@this? Signature
+    public global::app.type.item.signature.list.@this? Signature
     {
         get => _signature;
         internal set
@@ -90,10 +90,20 @@ public partial class @this
             else _signature = value;
         }
     }
-    private global::app.type.item.signature.@this? _signature;
+    private global::app.type.item.signature.list.@this? _signature;
+
+    /// <summary>
+    /// The signature the message or file this Data came in was sent under — <c>%x!sender.identity%</c> is who sent it. Null
+    /// for a Data made here. It says nothing of who stands behind the data: that is <see cref="Signature"/>, which one nobody
+    /// had signed takes it as, too. The read that brought it checked it before it answered; a change to the Data drops it
+    /// (<see cref="Changed"/>).
+    /// </summary>
+    [JsonIgnore]
+    [LlmIgnore]
+    public global::app.type.item.signature.@this? Sender => _signature?.Sender;
 
     /// <summary>This binding takes what a read of its value came with: the read's result (a read that succeeds clears the
-    /// last read's failure), the layer it was verified in, what it came encrypted with, its properties, what a program added
+    /// last read's failure), who signed and who sent it, what it came encrypted with, its properties, what a program added
     /// to it, and the value it narrowed to, by the rule its own open keeps one (<see cref="Value()"/>). Asked by content opening (the read and its
     /// layer arrive together) and by a variable's use, which reads its binding through a Data of its own.</summary>
     internal void Carry(@this read)

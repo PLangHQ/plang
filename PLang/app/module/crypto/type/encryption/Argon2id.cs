@@ -104,8 +104,8 @@ public sealed class Argon2id : @this
     }
 
     /// <summary>Never: nobody but a step says the password.</summary>
-    internal override System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool sent,
-        actor.context.@this context) => System.Threading.Tasks.Task.FromResult(false);
+    internal override System.Threading.Tasks.Task<bool> Opens(Binding data, bool sent)
+        => System.Threading.Tasks.Task.FromResult(false);
 
     /// <summary>None of the app's keys does: the step is told that a password is needed, which the layer says to
     /// anyone.</summary>
@@ -121,7 +121,7 @@ public sealed class Argon2id : @this
         if (await key.Decrypt(this, context) is not { } plain) return null;
         if (await plain.Value() is not { } bytes) return plain;
         var read = new global::app.data.Wire(global::app.View.Out, context).ReadBuffered(bytes.Value);
-        if (read is not { Success: true, Signature: { } signature } || await signature.Check(context) != null) return null;
-        return signature.ContractStrings().SequenceEqual([key.Contract]) ? read : null;
+        if (read is not { Success: true, Signature.Top: { } signature } || await signature.Holds(read, context) != null) return null;
+        return key.IsFor(signature) ? read : null;
     }
 }

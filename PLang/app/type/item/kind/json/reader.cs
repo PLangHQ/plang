@@ -52,9 +52,9 @@ public ref struct Reader : IReader
     /// <inheritdoc/>
     public global::app.type.item.source? Source { get; }
 
-    /// <summary>The location the whole content was read off (a file, a url); null for a message. A signature read here
-    /// arrives from it. It says nothing of whose the bytes are: that is <see cref="Source"/>'s.</summary>
-    internal global::app.type.item.path.@this? Location { get; init; }
+    /// <summary>The arrival of the signature over the whole content, taken by the one read here on top; none for content
+    /// from inside something else. It says nothing of whose the bytes are: that is <see cref="Source"/>'s.</summary>
+    internal global::app.type.item.signature.@this.Arrival? Arrival { get; init; }
 
     /// <summary>
     /// The embedded reader, by ref — to copy the advanced position back into the

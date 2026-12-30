@@ -25,7 +25,7 @@ public partial class @this
     /// <summary>
     /// This Data encrypted by <paramref name="key"/> with <paramref name="algorithm"/>: a new Data that holds the closed
     /// value. What is closed is this one whole (its type, value and properties) as the key says it is written, signed by
-    /// the app; its variables are read first. This Data stays as it is, with the signature it had, which doesn't go along.
+    /// the app over whoever signed it; its variables are read first. This Data stays as it is.
     /// An algorithm this machine can't do is never replaced by another, and what is too big to be opened again is refused.
     /// </summary>
     public async System.Threading.Tasks.Task<@this> Encrypt(global::app.module.crypto.type.encryption.key.@this key,
@@ -38,23 +38,23 @@ public partial class @this
         {
             // judged as the step wrote it, before its variables are read: what it names is told by them
             var (data, view) = await key.View.Judge(this, _context);
-            var copy = data.Copy();
-            copy.Signature = null;
-            copy = await copy.Settle();
+            var copy = await data.Copy().Settle();
             if (!copy.Success) return copy;
             // content not read yet (a file) is read: what is closed is the content, not where it was
             await copy.Value();
             if (!copy.Success) return copy;
-            copy.Signature = null;
 
+            // signed as the data crosses, whatever its key writes it as: the signature may go on with the data once it is open
             var signed = await (await _context.App.actor.list.System.Identity(_context))
-                .Use(identity => identity.Sign(copy, view, null, key.Contracts(_context), _context));
+                .Use(identity => identity.Sign(copy, global::app.View.Out.Arrived, null, key.Asserted(_context), _context, over: signatures => signatures));
             if (signed.Signature is not { } signature) return signed;
+            // written under that signature here, since plang's format never sends one from inside an encryption out
             using var bytes = new System.IO.MemoryStream();
-            var written = await _context.App.type.list.Plang.Encode(bytes, signed, _context, view);
-            if (!written.Success) return written;
+            await using (var utf8 = new System.Text.Json.Utf8JsonWriter(bytes,
+                new System.Text.Json.JsonWriterOptions { MaxDepth = signature.Depth }))
+                await signature.Top.Over(signed).Output(new global::app.type.item.wire.kind.plang.Writer(utf8, view, _context));
             var setting = await _context.Setting.Get<global::app.module.crypto.setting.@this>();
-            var closed = await key.Encrypt(bytes.ToArray(), signature.Identity, algorithm, setting, _context);
+            var closed = await key.Encrypt(bytes.ToArray(), signature.Top.Identity, algorithm, setting, _context);
             if (await closed.Value() is not { } encryption) return closed;
             if (encryption.IsOver(setting))
                 return _context.Error(new global::app.error.ActionError(
@@ -78,7 +78,13 @@ public partial class @this
         var copy = (await Settle()).Copy();
         var value = await copy.Value();
         if (!copy.Success) return copy;
-        if (value is Encryption closed) return await closed.Decrypt(_context, key);
+        if (value is Encryption closed)
+        {
+            var opened = await closed.Decrypt(_context, key);
+            // who signed is inside; who sent it is who sent it closed
+            if (opened.Success) opened.Signature = opened.Signature!.From(copy.Sender);
+            return opened;
+        }
         if (copy._encryption == null)
             return _context.Error(new global::app.error.@this("This value was never encrypted, so there is nothing to decrypt.",
                 "NotEncrypted", 400));

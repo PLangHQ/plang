@@ -24,7 +24,8 @@ internal sealed class Reader : global::app.type.reader.ITypeReader
         var json = new global::app.type.item.kind.json.Reader(utf8, raw, reader.View, context, reader.Source);
         var data = global::app.data.schema.@this.Instance.Reader(global::app.type.item.signature.@this.WireSchemaSignature)
             .Read(ref json);
-        var signature = data.Signature!;
+        // the one that was kept is the outermost: it holds those it is over
+        var signature = data.Signature!.Top;
         // a Data that holds a signature was checked by the read that brought it, and this one was not: it holds none
         data.Signature = null;
         return signature;

@@ -39,9 +39,6 @@ public sealed class Password : @this
     /// <summary>That it was closed with a password, whichever it was.</summary>
     internal override string Contract => $"{Encryption.Contract} with password";
 
-    /// <summary>That, whoever closed it.</summary>
-    internal override data.@this<global::app.type.item.list.@this>? Contracts(actor.context.@this context) => Asserted(context);
-
     /// <summary><paramref name="plain"/> closed with a key worked out of the password and a new salt, by the numbers
     /// <paramref name="setting"/> says.</summary>
     internal override async Task<data.@this<Encryption>> Encrypt(byte[] plain, Identity identity, kind.@this algorithm,
