@@ -133,6 +133,10 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 90 | `response.cookie` is an action of its own, since only a cookie has `expires` | | the architect (the coder and the codeanalyzer said it) |
 | 91 | The server is one of the starting actor's tasks; a request's app lives by the server. SIGTERM is taken as Ctrl+C, in stage 2 | | the architect (the coder's run, doubt 6) |
 | 92 | `when a request comes to /video/**, call CheckAccess` is an event, as the builder taught it; `when someone asks for /about, run …` is a route | | the architect |
+| 93 | `port 0` takes a free port, and `%plang.port%` says which | | the architect (the test designer's assumption) |
+| 94 | `after request` reads `%!event!item.path%`, `.status`, `.duration`; the visitor's number is the error's `id` | | the architect (the test designer's assumptions; both are how it is read today) |
+| 95 | `stop` waits for what runs after an answer too, within `stop.wait` | | the architect |
+| 96 | Stage 2 is built in two runs, each reviewed: the server, its addresses and a request's app; then what comes in and goes out | | the architect |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 
@@ -314,7 +318,11 @@ Two rounds of the coder; codeanalyzer and security passed it. One red of about 1
 | security | F1 to F4, F6 to F8, F11 and part C | 76, 80 to 86, 88, 89 |
 | security | F5, F9, F10 | to settle before stages 3, 7 and 3; in the plan under "Stages" |
 
-The coder's proposal for CLAUDE.md (a module's type leaves common words to the program) stands for docs.
+The coder's proposal for CLAUDE.md (a module's type leaves common words to the program) stands for docs. Docs also has: `Documentation/v0.2/building_plang_tests.md` and `docs/modules/error.md` name `%!error.StatusCode%`, which isn't there; it is `%!error.status.code%`.
+
+### The tests of stage 2 (2026-12-30, 3ce24280c)
+
+48 of 48 C# rows and 30 of 30 plang tests. Read whole; four things sent back: `statusCode` in 13 tests, `TwoServers` read a variable never set, `is null`, and a row that depends on the machine being quick.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
