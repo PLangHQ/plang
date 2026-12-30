@@ -7,8 +7,8 @@ namespace app.module.crypto.type.encryption;
 /// <summary>
 /// An encrypted value: closed bytes, and what the one who opens them needs. Its kind is the algorithm, one the app has. It
 /// says how it was closed and nothing of what is in it: no name, no type, no property. Which part of a key closed it is its
-/// class, decided at its birth (<see cref="Secret"/>, <see cref="XWing"/>), and each has fields of its own. It writes itself as its own layer of
-/// plang's format:
+/// class, decided at its birth (<see cref="Secret"/>, <see cref="XWing"/>, <see cref="Argon2id"/>), and each has fields of its
+/// own. It writes itself as its own layer of plang's format:
 /// <code>
 /// { "@schema":"encryption", "v":1, "type":"xchacha20-poly1305", "part":"…", …its part's fields…, "nonce":"…",
 ///   "value":"&lt;the closed bytes&gt;" }
@@ -106,21 +106,20 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
     internal abstract System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool sent,
         actor.context.@this context);
 
-    /// <summary>What was closed, open: its layer taken off, one and no more, by the one of the app's keys that opens it. The
-    /// signature inside was checked and covers the form it was closed in, so the answer holds none; no hash covers a name, so
-    /// one written in there is dropped. Nothing of the answer is kept here. Whatever stops it, the answer is the same
-    /// error.</summary>
-    internal async System.Threading.Tasks.Task<Binding> Decrypt(actor.context.@this context)
+    /// <summary>What was closed, open: its layer taken off, one and no more, by <paramref name="key"/> and no other, or with
+    /// none by the one of the app's keys that opens it. The signature inside was checked and covers the form it was closed in,
+    /// so the answer holds none; no hash covers a name, so one written in there is dropped. Nothing of the answer is kept
+    /// here. Whatever it is that doesn't fit, the answer is the same error; one the step can mend is its own.</summary>
+    internal async System.Threading.Tasks.Task<Binding> Decrypt(actor.context.@this context, key.@this? key = null)
     {
         var failed = context.Error(new global::app.error.@this(
-            "This value can't be decrypted here: none of the app's keys opens it, or it was changed.", "DecryptFailed", 400));
+            $"This value can't be decrypted here: {(key == null ? "none of the app's keys opens it" : "what it was to be opened with doesn't fit")}, or it was changed.",
+            "DecryptFailed", 400));
         try
         {
             if (IsOver(await context.Setting.Get<global::app.module.crypto.setting.@this>())) return failed;
-            var (keys, _) = context.App.Code.Get<IEncryption>();
-            if (keys == null) return failed;
-            var opened = await keys.Decrypt(this, context);
-            if (!opened.Success) return failed;
+            if ((key == null ? await Open(context) : await Open(key, context)) is not { } opened) return failed;
+            if (!opened.Success) return opened;
             opened.Signature = null;
             opened.Name = "";
             return opened;
@@ -129,9 +128,19 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
         catch (System.Text.Json.JsonException) { return failed; }
     }
 
-    /// <summary>What was closed, open by <paramref name="key"/>, holding the signature inside, which was checked; null when
-    /// this one doesn't open it.</summary>
-    internal abstract System.Threading.Tasks.Task<Binding?> Decrypt(key.@this key, actor.context.@this context);
+    /// <summary>As by one key, by the first of the app's keys that opens it.</summary>
+    private protected virtual async System.Threading.Tasks.Task<Binding?> Open(actor.context.@this context)
+    {
+        var (keys, _) = context.App.Code.Get<IEncryption>();
+        if (keys == null) return null;
+        var opened = await keys.Decrypt(this, context);
+        return opened.Success ? opened : null;
+    }
+
+    /// <summary>What was closed, open by <paramref name="key"/>, holding the signature inside, which was checked; a failed one
+    /// when the step is to be told why it stopped; null when this key doesn't open it. A failure somebody closed inside is
+    /// null too, since encrypting never closes one: nobody's words are read as the app's own.</summary>
+    internal abstract System.Threading.Tasks.Task<Binding?> Open(key.@this key, actor.context.@this context);
 
     /// <summary>A structure, not a single-token leaf.</summary>
     public override bool IsLeaf => false;

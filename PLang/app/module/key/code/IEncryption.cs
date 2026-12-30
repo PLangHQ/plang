@@ -1,6 +1,8 @@
 using app.module.code;
+using Binary = global::app.type.item.binary.@this;
 using Encryption = global::app.module.crypto.type.encryption.@this;
-using Key =global::app.module.crypto.type.encryption.key.@this;
+using Key = global::app.module.crypto.type.encryption.key.@this;
+using Number = global::app.type.item.number.@this;
 
 namespace app.module.key.code;
 
@@ -17,6 +19,11 @@ public interface IEncryption : ICode
     /// those in use before the archived, holding the signature inside; the error when none does. No key is made for
     /// it.</summary>
     Task<data.@this> Decrypt(Encryption value, actor.context.@this context);
+
+    /// <summary>The 32 bytes Argon2id (version 1.3, one lane) works out of <paramref name="password"/>'s bytes and
+    /// <paramref name="salt"/>, in <paramref name="memory"/> KiB and <paramref name="passes"/>. No more are worked out at once
+    /// than <c>%!crypto.setting.password.parallel%</c> says: the rest wait. Memory that can't be had is an error.</summary>
+    Task<data.@this<Binary>> Derive(Binary password, Binary salt, Number memory, Number passes, actor.context.@this context);
 
     /// <summary>A new key, its secrets closed by the lock the crypto setting names.</summary>
     Task<data.@this<Key>> Create(Create action);

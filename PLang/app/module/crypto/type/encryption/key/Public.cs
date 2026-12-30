@@ -2,8 +2,6 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using Encryption = global::app.module.crypto.type.encryption.@this;
 using Identity = global::app.module.identity.Identity;
-using List = global::app.type.item.list.@this;
-using Text = global::app.type.item.text.@this;
 
 namespace app.module.crypto.type.encryption.key;
 
@@ -21,14 +19,6 @@ public sealed class Public : @this
 
     /// <summary>A secret the step names goes with its characters; one inside something bigger stops the step.</summary>
     internal override global::app.View View => global::app.View.Send;
-
-    /// <summary>That it was written for this key.</summary>
-    internal override data.@this<List>? Contracts(actor.context.@this context)
-    {
-        var types = context.App.type.list;
-        return context.Ok<List>(new List(System.Collections.Immutable.ImmutableList.Create<object?>(
-            new Text(Contract, types[typeof(Text)])), types["list"]));
-    }
 
     /// <summary><paramref name="plain"/> closed for the one who holds the pair, with a secret X-Wing makes for this one
     /// value.</summary>

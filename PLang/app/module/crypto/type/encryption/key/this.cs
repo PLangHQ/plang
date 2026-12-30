@@ -5,7 +5,9 @@ using app.module.crypto.code;
 using Binary = global::app.type.item.binary.@this;
 using Encryption = global::app.module.crypto.type.encryption.@this;
 using Identity = global::app.module.identity.Identity;
+using List = global::app.type.item.list.@this;
 using Sensitive = global::app.type.item.sensitive.@this;
+using Text = global::app.type.item.text.@this;
 
 namespace app.module.crypto.type.encryption.key;
 
@@ -83,14 +85,21 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
 
     /// <summary>What the signature inside a value closed for this key's public half asserts: that it was written for this
     /// one.</summary>
-    internal string Contract => $"{Encryption.Contract} for {Base64Url.EncodeToString(Hash)}";
+    internal virtual string Contract => $"{Encryption.Contract} for {Base64Url.EncodeToString(Hash)}";
 
     /// <summary>The view a Data closed with this key is written in: what the app keeps for itself is written as its store
     /// writes it.</summary>
     internal virtual global::app.View View => global::app.View.Store;
 
-    /// <summary>What the signature inside asserts; null for nothing.</summary>
-    internal virtual data.@this<global::app.type.item.list.@this>? Contracts(actor.context.@this context) => null;
+    /// <summary>What the signature inside asserts: what is written to leave the app says its <see cref="Contract"/>; null, for
+    /// nothing, when it is the app's own.</summary>
+    internal data.@this<List>? Contracts(actor.context.@this context)
+    {
+        if (View == global::app.View.Store) return null;
+        var types = context.App.type.list;
+        return context.Ok<List>(new List(System.Collections.Immutable.ImmutableList.Create<object?>(
+            new Text(Contract, types[typeof(Text)])), types["list"]));
+    }
 
     /// <summary>This key holding <paramref name="secret"/> and <paramref name="privateKey"/>, each closed by
     /// <paramref name="lock"/>; why, when the lock can't close one. The bytes given are wiped, whatever the answer.</summary>
@@ -150,12 +159,12 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         }));
     }
 
-    /// <summary>What this key's secret closed in <paramref name="value"/>, open; null when it doesn't open: the lock is
-    /// not loaded or refuses, the algorithm is none this app has, or the bytes aren't what this key closed.</summary>
+    /// <summary>What this key's secret closed in <paramref name="value"/>, open; null when it doesn't open: it has no such
+    /// secret, the lock is not loaded or refuses, the algorithm is none this app has, or the bytes aren't what this key closed.</summary>
     internal async Task<byte[]?> Decrypt(Secret value, actor.context.@this context)
     {
-        if (value.Type.kind is not kind.@this { IsSupported: true } algorithm) return null;
-        if (await (await Open(Secret!, "secret", context)).Value() is not { } secret) return null;
+        if (Secret == null || value.Type.kind is not kind.@this { IsSupported: true } algorithm) return null;
+        if (await (await Open(Secret,"secret", context)).Value() is not { } secret) return null;
         var derived = Derived(secret.Value, Base64Url.DecodeFromChars(value.Salt), algorithm.Name);
         CryptographicOperations.ZeroMemory(secret.Value);
         try { return algorithm.Decrypt(derived, Base64Url.DecodeFromChars(value.Nonce), value.Bound, value.Closed); }
@@ -166,8 +175,8 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// doesn't open, as above, or was closed for another pair: its check says so before a closed byte is read.</summary>
     internal async Task<byte[]?> Decrypt(XWing value, actor.context.@this context)
     {
-        if (value.Type.kind is not kind.@this { IsSupported: true } algorithm) return null;
-        if (await (await Open(PrivateKey!, "privateKey", context)).Value() is not { } secret) return null;
+        if (PrivateKey == null || value.Type.kind is not kind.@this { IsSupported: true } algorithm) return null;
+        if (await (await Open(PrivateKey,"privateKey", context)).Value() is not { } secret) return null;
         var shared = new pair.@this([], secret.Value).Decrypt(Base64Url.DecodeFromChars(value.Ciphertext));
         CryptographicOperations.ZeroMemory(secret.Value);
         if (shared == null) return null;
@@ -183,6 +192,11 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             CryptographicOperations.ZeroMemory(derived);
         }
     }
+
+    /// <summary>What was closed in <paramref name="value"/> with a password, open; the error the step is told when it stops
+    /// before that is known; null when this key doesn't open it, as none but a password does.</summary>
+    internal virtual Task<data.@this<Binary>?> Decrypt(Argon2id value, actor.context.@this context)
+        => Task.FromResult<data.@this<Binary>?>(null);
 
     // one of this key's secrets, opened by the lock that closed it
     private async Task<data.@this<Binary>> Open(Sensitive closed, string part, actor.context.@this context)

@@ -70,12 +70,12 @@ public sealed class Secret : @this
 
     /// <summary>By the key it names, asked before any lock is. The signature inside must be the app's own or one it
     /// trusts.</summary>
-    internal override async System.Threading.Tasks.Task<Binding?> Decrypt(key.@this key, actor.context.@this context)
+    internal override async System.Threading.Tasks.Task<Binding?> Open(key.@this key, actor.context.@this context)
     {
         if (!string.Equals(key.Id, Key, System.StringComparison.Ordinal)) return null;
         if (await key.Decrypt(this, context) is not { } bytes) return null;
         var read = new global::app.data.Wire(global::app.View.Store, context).ReadBuffered(bytes);
-        if (read?.Signature is not { } signature || await signature.Check(read) != null) return null;
+        if (read is not { Success: true, Signature: { } signature } || await signature.Check(read) != null) return null;
         var setting = await context.Setting.Get<global::app.module.crypto.setting.@this>();
         return await setting.IsTrusted(signature, context) ? read : null;
     }

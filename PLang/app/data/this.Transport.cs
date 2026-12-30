@@ -67,20 +67,25 @@ public partial class @this
     }
 
     /// <summary>
-    /// This Data with its encryption off: what was closed in the encrypted value it holds, one layer of it, or, when the
-    /// value was opened where it was read, a copy that says nothing of it. This Data stays as it is. One that never was
+    /// This Data with its encryption off: what was closed in the encrypted value it holds, one layer of it, by
+    /// <paramref name="key"/> and no other, or with none by the app's own; or, when the value was opened where it was read, a
+    /// copy that says nothing of it, for which no key can be shown to fit. This Data stays as it is. One that never was
     /// encrypted is refused.
     /// </summary>
-    public async System.Threading.Tasks.Task<@this> Decrypt()
+    public async System.Threading.Tasks.Task<@this> Decrypt(global::app.module.crypto.type.encryption.key.@this? key = null)
     {
         // read as the Data it names: what a value came with is on that one, never on the name
         var copy = (await Settle()).Copy();
         var value = await copy.Value();
         if (!copy.Success) return copy;
-        if (value is Encryption closed) return await closed.Decrypt(_context);
+        if (value is Encryption closed) return await closed.Decrypt(_context, key);
         if (copy._encryption == null)
             return _context.Error(new global::app.error.@this("This value was never encrypted, so there is nothing to decrypt.",
                 "NotEncrypted", 400));
+        if (key != null)
+            return _context.Error(new global::app.error.@this(
+                "This value was opened by the app's own keys where it was read, so nothing says that this would open it.",
+                "DecryptFailed", 400));
         copy._encryption = null;
         return copy;
     }

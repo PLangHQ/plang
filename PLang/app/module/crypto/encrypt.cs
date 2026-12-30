@@ -4,8 +4,8 @@ using Encryption = global::app.module.crypto.type.encryption.@this;
 namespace app.module.crypto;
 
 /// <summary>
-/// Encrypts a value for the app itself, with one of its keys, or for a friend, with theirs. With a password plang can't yet,
-/// and refuses: what it is given never comes back as if it were encrypted.
+/// Encrypts a value for the app itself, with one of its keys; for a friend, with theirs; or with a password, for whoever
+/// knows it.
 /// </summary>
 [Action("encrypt", Cacheable = false)]
 public partial class Encrypt : IContext
@@ -18,7 +18,8 @@ public partial class Encrypt : IContext
     public partial data.@this<global::app.module.crypto.type.encryption.key.@this>? Key { get; init; }
 
     /// <summary>The password to encrypt with, in place of a key.</summary>
-    public partial data.@this<global::app.type.item.text.@this>? Password { get; init; }
+    [Sensitive]
+    public partial data.@this<global::app.type.item.sensitive.@this>? Password { get; init; }
 
     /// <summary>The algorithm to encrypt with. None: the crypto setting's.</summary>
     public partial data.@this<global::app.type.item.choice.@this<global::app.module.crypto.type.encryption.kind.@this>>? Algorithm { get; init; }
@@ -28,14 +29,17 @@ public partial class Encrypt : IContext
 
     public async Task<data.@this<Encryption>> Start()
     {
-        if (Password is { IsInitialized: true })
+        if (Key is { IsInitialized: true } && Password is { IsInitialized: true })
             return Context.Error<Encryption>(new global::app.error.@this(
-                "plang can't encrypt with a password yet: nothing was encrypted", "EncryptNotSupported", 501));
+                "A value is encrypted with a key or with a password, never both: nothing was encrypted.", "KeyAndPassword", 400));
 
         var algorithm = Algorithm is { IsInitialized: true } ? await Algorithm.Value()
             : (await Context.Setting.Get<setting.@this>()).Encryption;
         if (algorithm is null) return data.@this<Encryption>.From(Algorithm!);
 
+        if (Password is { IsInitialized: true })
+            return data.@this<Encryption>.From(await Value.Encrypt(new type.encryption.key.Password(Password,
+                Context.App.type.list[typeof(type.encryption.key.@this)]), algorithm.Value));
         if (Key is not { IsInitialized: true }) return await Closed(await Keys.Default(Context), algorithm.Value);
         return data.@this<Encryption>.From(await Key.Use(async key =>
         {

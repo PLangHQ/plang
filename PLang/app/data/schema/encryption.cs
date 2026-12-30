@@ -1,5 +1,6 @@
 namespace app.data.schema;
 
+using Argon2id = global::app.module.crypto.type.encryption.Argon2id;
 using Data = global::app.data.@this;
 using Encryption = global::app.module.crypto.type.encryption.@this;
 using Secret = global::app.module.crypto.type.encryption.Secret;
@@ -44,7 +45,8 @@ internal sealed class encryption : ISchemaReader
         if (type.kind[algorithm] is global::app.module.crypto.type.encryption.kind.@this known) type = type.Kinded(known.Name);
 
         // each part knows its own fields: those are its set and no others
-        var value = Secret.Read(type, algorithm, field) ?? (Encryption?)XWing.Read(type, algorithm, field) ?? throw Malformed();
+        var value = Secret.Read(type, algorithm, field) ?? (Encryption?)XWing.Read(type, algorithm, field)
+            ?? Argon2id.Read(type, algorithm, field) ?? throw Malformed();
         return new Data("", value, context: context) { Encryption = value };
     }
 

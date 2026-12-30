@@ -50,7 +50,7 @@ public class EveryTypeTests : System.IAsyncDisposable
         "progress", "entity", "app.module.debug", "app.module.debug.setting", "app.module.debug.setting.llm",
         "app.module.debug.setting.length", "hash", "code.dll", "code.dll.loaded", "code.dll.added", "app.module.build",
         "app.module.build.setting", "cursor", "app.module.browser.type.cdp", "app.module.browser.type.cdp.session",
-        "browser", "held", "app.module.archive.setting", "app.module.crypto.setting", "app.module.key.setting", "goal", "step", "action", "app.goal.pattern",
+        "browser", "held", "app.module.archive.setting", "app.module.crypto.setting", "app.module.crypto.setting.password", "app.module.key.setting", "goal", "step", "action", "app.goal.pattern",
         "app.goal.list.setting", "event", "app.event.setting", "on", "app.event.list", "app.event.inherited",
         "app.event.code", "app.event.clause", "app.event.call", "error", "app.error.validation", "channel",
         "app.channel.setting", "app.channel.list", "format", "app.call", "app.call.step", "app.call.setting",

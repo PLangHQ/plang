@@ -83,17 +83,17 @@ public sealed class XWing : @this
     /// again, or one taken out of the app's own files, stays closed.</summary>
     internal override async System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool sent,
         actor.context.@this context)
-        => sent &&Identity.Equals(signature.Identity)
+        => sent && Identity.Equals(signature.Identity)
            && !await (await context.Setting.Get<global::app.module.crypto.setting.@this>()).IsOwn(signature, context);
 
     /// <summary>The key's by its pair. What is inside is from outside, so it is read as what crosses is, and never as the
     /// app's own. It must be signed by the one the layer names, for this very key.</summary>
-    internal override async System.Threading.Tasks.Task<Binding?> Decrypt(key.@this key, actor.context.@this context)
+    internal override async System.Threading.Tasks.Task<Binding?> Open(key.@this key, actor.context.@this context)
     {
         if (await key.Decrypt(this, context) is not { } bytes) return null;
         var read = new global::app.data.Wire(global::app.View.Out, context).ReadBuffered(bytes);
-        if (read?.Signature is not { } signature || await signature.Check(context) != null
-            || !Identity.Equals(signature.Identity)) return null;
+        if (read is not { Success: true, Signature: { } signature } || await signature.Check(context) != null
+            ||!Identity.Equals(signature.Identity)) return null;
         return signature.ContractStrings().SequenceEqual([key.Contract]) ? read : null;
     }
 }

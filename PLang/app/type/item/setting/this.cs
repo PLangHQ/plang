@@ -348,10 +348,15 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
                 prop.SetValue(node, val);
             }
         }
-        // a member the values leave out holds its declared default, made by its type from the app ([Default("iec")] is
-        // the app's iec); one that can't be null and declares none holds the empty value its own class is born as,
-        // holding the app's type for it: an empty list or dict, a nested setting at its defaults, the machine's culture
-        // — which members those are, their defaults and their empty constructors, is the class's, read once per code
+        return Fill(node, context);
+    }
+
+    // A member the values leave out holds its declared default, made by its type from the app ([Default("iec")] is
+    // the app's iec); one that can't be null and declares none holds the empty value its own class is born as,
+    // holding the app's type for it: an empty list or dict, a nested setting at its defaults, the machine's culture
+    // — which members those are, their defaults and their empty constructors, is the class's, read once per code
+    private global::app.data.@this Fill(object node, global::app.actor.context.@this context)
+    {
         foreach (var (member, @default, empty) in Type.Facts(node.GetType()).Defaults)
         {
             if (member.GetValue(node) != null) continue;
@@ -367,7 +372,11 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
                         "TypeConversionFailed", 400));
             }
             else if (empty != null)
-                member.SetValue(node, empty.Invoke([context.App.type.list[member.PropertyType]]));
+            {
+                var born = empty.Invoke([context.App.type.list[member.PropertyType]]);
+                if (born is @this && Fill(born, context) is { Success: false } refused) return refused;
+                member.SetValue(node, born);
+            }
         }
         return context.Ok();
     }

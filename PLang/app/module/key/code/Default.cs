@@ -2,8 +2,11 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using app.error;
 using app.module.crypto.code;
+using NSec.Cryptography;
+using Binary = global::app.type.item.binary.@this;
 using Encryption = global::app.module.crypto.type.encryption.@this;
-using Key =global::app.module.crypto.type.encryption.key.@this;
+using Key = global::app.module.crypto.type.encryption.key.@this;
+using Number = global::app.type.item.number.@this;
 using Pair = global::app.module.crypto.type.encryption.key.pair.@this;
 
 namespace app.module.key.code;
@@ -39,8 +42,44 @@ public sealed class Default : global::app.module.setting.named.code.@this<Key, s
         var (setting, error) = await Setting(context);
         if (error != null) return context.Error(error);
         foreach (var key in setting!.Key.Items().Concat(setting.Archived.Items()))
-            if (await value.Decrypt(key, context) is { } opened) return opened;
+            if (await value.Open(key, context) is { } opened) return opened;
         return context.Error(new ActionError("none of the app's encryption keys opens this value", "DecryptFailed", 400));
+    }
+
+    // the places where passwords are worked out, and how many they are: one app's, and its sub apps' with it
+    private (SemaphoreSlim semaphore, int count)? _place;
+    private readonly object _gate = new();
+
+    // the places as the setting says them now. Another number makes them anew; those at work finish on the ones they took
+    private SemaphoreSlim Place(int count)
+    {
+        lock (_gate)
+        {
+            if (_place is { } place && place.count == count) return place.semaphore;
+            var semaphore = new SemaphoreSlim(count);
+            _place = (semaphore, count);
+            return semaphore;
+        }
+    }
+
+    public async Task<data.@this<Binary>> Derive(Binary password, Binary salt, Number memory, Number passes, actor.context.@this context)
+    {
+        var setting = (await context.Setting.Get<global::app.module.crypto.setting.@this>()).Password;
+        if (setting.NoPlace is { } wrong) return context.Error<Binary>(wrong);
+        var argon = PasswordBasedKeyDerivationAlgorithm.Argon2id(new Argon2Parameters
+        {
+            DegreeOfParallelism = 1, MemorySize = memory.ToInt64(), NumberOfPasses = passes.ToInt64(),
+        });
+
+        var place = Place((int)System.Math.Min(setting.Parallel.ToDouble(), int.MaxValue));
+        await place.WaitAsync(context.CancellationToken);
+        try { return context.Ok<Binary>(await Task.Run(() => argon.DeriveBytes(password.Value, salt.Value, 32))); }
+        catch (CryptographicException)
+        {
+            return context.Error<Binary>(new ActionError(
+                $"This machine couldn't give the {memory} KiB of memory this password takes to work out.", "PasswordNoMemory", 500));
+        }
+        finally { place.Release(); }
     }
 
     public async Task<data.@this<Key>> Create(Create action)

@@ -28,6 +28,9 @@ public sealed class @this : global::app.type.item.setting.module.@this
     [Out, Store, global::app.module.Default("100 MiB")]
     public global::app.type.item.size.@this Max { get; set; } = null!;
 
+    /// <summary>What a password costs to try — <c>%!crypto.setting.password%</c>.</summary>
+    [Out, Store] public password.@this Password { get; set; }
+
     /// <summary>Whose signature over an encrypted value is let through besides the app's own, by their public keys —
     /// <c>%!crypto.setting.trust%</c>; nobody's at first. A value the app encrypted, kept in a file and signed by one of
     /// them, opens by itself where it is read, for good: a file they signed has no end, however old it is.</summary>
