@@ -178,3 +178,11 @@ new tests.
 ## Next
 The coder builds, and changes `.Signature` to `.First` in these files (read that commit). Then the five signing goals go
 to plang-builder, with the late goal's rebuild and `AReadOrderSaysWhoSignedIt`; run all and report.
+
+## Signature layers (decisions 55 to 57): review of 83495f0d7 and what it left open
+`.Signature.First` is the one next to the data, `.Sender` the send's. Only the send's nonce counts, and a message's
+window runs from the send's `created`: a test that takes either from `First` can pass for nothing. A sign step in another
+app goes over the app's signature; `Identity.Sign` in C# replaces it, so build "another signed over it" with the step.
+
+One red: `EncryptionTests.TwoSignersWithOneNonce_BothArrive` (the nonce is remembered without its signer; coder's).
+Bob is kept through a store row and sent on (`AFriendsData_KeptInAStoreRowAndSentOn_...`, three green).
