@@ -310,14 +310,34 @@
           "category": "code",
           "confidence": "high",
           "context": "2a's two reviews: signing drops an arrived layer's mark before the hash, a literal keeps the mark, an unknown algorithm coins no kind"
+        },
+        {
+          "paths": [
+            "PLang/app/module/crypto/type/encryption/this.cs",
+            "PLang/app/module/crypto/type/encryption/Secret.cs",
+            "PLang/app/module/crypto/type/encryption/XWing.cs",
+            "PLang/app/module/crypto/type/encryption/key/Public.cs",
+            "PLang/app/module/crypto/type/encryption/key/this.cs",
+            "PLang/app/module/crypto/type/encryption/key/pair/this.cs",
+            "PLang/app/module/key/code/Default.cs",
+            "PLang/app/data/schema/encryption.cs",
+            "PLang/app/data/this.Transport.cs",
+            "PLang/app/module/crypto/encrypt.cs",
+            "PLang/app/module/signing/sign.cs",
+            "PLang/app/type/item/wire/kind/plang/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 3, for a friend: a class for each part that closes, X-Wing's Encrypt and Decrypt, a contract inside that says which key it is for; bytes the test designer made by hand open"
         }
       ],
       "after": {
-        "status": "stage 2a built, both reviews' findings fixed; 2b waits for Ingi",
-        "health": "full gate at 2ac9c377e: 12,369 C# with the standing root one red, 583 plang with 582 pass and 1 skipped",
-        "notes": "2a does not ship without 2b: a value opened from an encrypted file is saved open"
+        "status": "stage 3 built; 2b waits for Ingi",
+        "health": "full gate at b290288e1: 12,417 C# with the standing root one red, 584 plang with 583 pass and 1 skipped",
+        "notes": "neither 2a nor 3 ships without 2b: an opened value is saved open"
       },
-      "timestamp_end": "2026-12-30T07:19:00Z"
+      "timestamp_end": "2026-12-30T08:54:00Z"
     },
     {
       "id": "6f1d3b92-8c47-4a5e-b0e3-2d9a71c4e8f5",
