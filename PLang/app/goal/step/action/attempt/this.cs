@@ -35,26 +35,27 @@ internal sealed class @this(global::app.goal.step.action.@this action)
             return result;
         }
         catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
-        // a C# fault goes on up, once what began has ended
-        catch
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
         {
-            await End(context.Error(global::app.error.GoalError.Cancelled(context)), context);
-            throw;
+            _cut = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex);
+            return context.Error(global::app.error.@this.FromException(ex));
         }
     }
 
+    // what cut the attempt short, thrown as a clause began or ended: End throws it on, once every clause has ended
+    private System.Runtime.ExceptionServices.ExceptionDispatchInfo? _cut;
+
     /// <summary>Ends each clause that began on <paramref name="result"/>, what the attempt answered; answers the result as
-    /// they leave it. A cut from outside, thrown by one of them, goes on up once all have ended, unless one further out
-    /// answers for it: its own deadline is what cut the attempt.</summary>
+    /// they leave it. A cut from outside, thrown as one of them began or ended, goes on up once all have ended, unless one
+    /// further out answers for it: its own deadline is what cut the attempt.</summary>
     internal async Task<global::app.data.@this> End(global::app.data.@this result, global::app.actor.context.@this context)
     {
-        System.Runtime.ExceptionServices.ExceptionDispatchInfo? cut = null;
         while (_begun.TryPop(out var clause))
         {
             try
             {
                 var answer = await clause.End(result, context);
-                if (!ReferenceEquals(answer, result)) cut = null;
+                if (!ReferenceEquals(answer, result)) _cut = null;
                 result = answer;
             }
             // the clause's own failure: the answer, or one more error of the failure that stands
@@ -65,12 +66,12 @@ internal sealed class @this(global::app.goal.step.action.@this action)
             }
             catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
             {
-                cut = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex);
+                _cut = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex);
                 // what was cut is no answer: the clauses further out end on a failure
-                if (result.Success) result = context.Error(global::app.error.GoalError.Cancelled(context));
+                if (result.Success) result = context.Error(global::app.error.@this.FromException(ex));
             }
         }
-        cut?.Throw();
+        _cut?.Throw();
         return result;
     }
 }
