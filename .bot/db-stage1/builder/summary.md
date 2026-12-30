@@ -3,6 +3,14 @@
 **Version:** v5 (run 4 of stage 1, `architect/plan/brief-run-4.md`, "The second round"). v4 was the first try, blocked
 on a question (`v4/result.md`); v3 covered run 3 (git history).
 
+## v8: after tester v13 (44afba8dc)
+
+Nothing for the builder: the three findings are C# tests, which the coder added. No teaching, goal, `.pr` or production
+code changed since v7, so nothing was rebuilt or rerun (`coder/v14/gate-tests.md`: plang 559 pass, 0 fail).
+
+One note of the tester's is a goal's, and isn't changed since it asks for nothing: `ContainsInWords` looks for lowercase
+words only, so a rebuild writing `instr(lower(name), @part)` would still pass. A step with `contains Apple` would tell.
+
 ## v7: after codeanalyzer v11 (a3566b988)
 
 Nothing for the builder: two C# renames, no teaching, goal or `.pr` change. Nothing was rebuilt or rerun; the coder's
