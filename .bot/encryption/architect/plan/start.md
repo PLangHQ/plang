@@ -642,6 +642,8 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - Writing `%message!note%` leaves the signatures, since it is under none of them. One made over a form that has it (a store row, a permission, a run) goes, as now.
     - To send one, it is put on the object: `set %answer.cost% = %answer!cost%`.
     - What it costs: an llm answer saved to a `.plang` file and read in a later run can't be continued, unless it was saved with `use encryption`; the error says so. A `%x!note%` of one's own is gone after such a save, and nothing says it.
+    - The first of those costs nothing: by the test designer's run an llm answer saved to a `.plang` file doesn't read back at all today (`DataHashMismatch`), encrypted or not. A message's members are tagged `[Store]` and none `[Out]`, so each is `{}` in the signed form. With this rule both should read back (by reading), the encrypted one with its conversation.
+    - The tests: cdf86b74d.
     - **Ingi isn't at rest with the `.plang` file.** Looked at again later (backlog). Until then nothing is built that makes it harder to turn.
     - What a step reads in the app is as it was: `%page!status%` after `get`, `%answer!cost%` after a question.
 61. Mine, passed by security (v26); the coder's shape comes before the build. What opens or goes on by itself lies under the app's word that the app made it, and the app gives that word only over what it made.
