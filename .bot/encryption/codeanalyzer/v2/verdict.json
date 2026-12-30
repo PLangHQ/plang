@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "v1's findings closed; a null publicKey is a NullReferenceException from arrived bytes, and a key held by name is saved and can't be read back." }

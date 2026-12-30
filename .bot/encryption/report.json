@@ -267,6 +267,25 @@
         "health": "identity holds; no half-made key",
         "notes": "coder next: findings 1 and 2"
       }
+    },
+    {
+      "id": "b7a4e1c9-3f02-4d6b-9c5e-81a2f0d7c364",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T05:32:00Z",
+      "timestamp_end": "2026-12-30T05:45:00Z",
+      "intent": "Read the fixes to encryption stage 1",
+      "before": { "assumptions": "not a new full review", "risk": "stage 1 closes on this" },
+      "plan": ".bot/encryption/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/crypto/type/encryption/key", "PLang/app/module/setting/named"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "v1 closed; two new findings on null publicKey and a saved name-only key; a parent-saved identity row reads"
+        }
+      ],
+      "after": { "status": "FAIL", "notes": "coder next" }
     }
   ]
 }
