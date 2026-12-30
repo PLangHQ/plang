@@ -21,8 +21,6 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         if (reader.Peek() != global::app.type.format.TokenKind.Object)
             return new global::app.type.reader.Record("identity").Read(ref reader, kind);
         var record = (global::app.type.item.dict.@this)new global::app.type.item.dict.serializer.Reader().Read(ref reader, null);
-        var identity = Identity.Read(record, reader.Context, reader.View);
-        if (identity.Wrong is { } wrong) throw new global::app.error.DeclinedException(wrong);
-        return identity;
+        return Identity.Read(record, reader.Context, reader.View);
     }
 }

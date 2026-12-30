@@ -28,6 +28,9 @@ public class IdentityFromOutsideTests : variable.NeverSetFixture
     [Arguments("null")]
     [Arguments("\"\"")]
     [Arguments("{}")]
+    [Arguments("5")]
+    [Arguments("true")]
+    [Arguments("[\"a\"]")]
     public async Task OneWithNoPublicKey_IsRefused(string key)
     {
         var arrived = await App.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(
@@ -42,6 +45,7 @@ public class IdentityFromOutsideTests : variable.NeverSetFixture
     [Arguments("{\"publicKey\": null}")]
     [Arguments("{\"publicKey\": \"\"}")]
     [Arguments("{\"publicKey\": {}}")]
+    [Arguments("{\"publicKey\": 5}")]
     [Arguments("{\"name\": \"Ingi\"}")]
     public async Task ARecordAProgramWrote_WithNoPublicKey_IsRefused(string record)
     {

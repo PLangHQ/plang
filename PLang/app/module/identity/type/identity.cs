@@ -219,8 +219,13 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     }
 
     /// <summary>An identity from its <paramref name="record"/>, each member <paramref name="view"/> shows: from the app's
-    /// own store all of it; from anywhere else its public key, so a name or a secret in what arrived is dropped.</summary>
+    /// own store all of it; from anywhere else its public key, so a name or a secret in what arrived is dropped. A record
+    /// no identity can be made of (<see cref="Create(object?, global::app.type.@this)"/>) declines, whoever wrote it.</summary>
     internal static Identity Read(global::app.type.item.dict.@this record, global::app.actor.context.@this context, global::app.View view)
-        => (Identity)((global::app.type.item.kind.reflection.@this)context.App.type.list["item"].kind["*"]!)
-            .Read(record, new Identity(context.App.type.list[typeof(Identity)]), context, view);
+    {
+        var type = context.App.type.list[typeof(Identity)];
+        if (Create(record, type) is null) throw new global::app.error.DeclinedException(new Identity(type).Wrong!);
+        return (Identity)((global::app.type.item.kind.reflection.@this)context.App.type.list["item"].kind["*"]!)
+            .Read(record, new Identity(type), context, view);
+    }
 }
