@@ -2952,20 +2952,49 @@
       "timestamp_start": "2026-12-30T10:05:00Z",
       "timestamp_end": "2026-12-30T10:30:00Z",
       "intent": "Run 6: review the coder's v19 and the builder's v13",
-      "before": { "assumptions": "v18 failed; b4a392e26 answers it", "risk": "a view fix that lets a bad upsert through" },
+      "before": {
+        "assumptions": "v18 failed; b4a392e26 answers it",
+        "risk": "a view fix that lets a bad upsert through"
+      },
       "plan": ".bot/db-stage1/codeanalyzer/v19/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db/code/sqlite/this.Build.cs", "PLang/app/module/db/code/sqlite/schema/this.cs", "PLang/app/module/db/code/sqlite/this.cs", "PLang/app/goal/step/action/list/this.cs"],
+          "paths": [
+            "PLang/app/module/db/code/sqlite/this.Build.cs",
+            "PLang/app/module/db/code/sqlite/schema/this.cs",
+            "PLang/app/module/db/code/sqlite/this.cs",
+            "PLang/app/goal/step/action/list/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "v18's findings fixed; three mutations each turn tests red, reverted"
         },
-        { "paths": ["Tools/Bench/record.md"], "type": "modify", "category": "test", "confidence": "high", "context": "bench rows; same as v18's code" },
-        { "paths": [".bot/db-stage1/codeanalyzer/v19/report.md", ".bot/db-stage1/codeanalyzer/v19/verdict.json"], "type": "decision", "category": "doc", "confidence": "high", "context": "PASS, tester next" }
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "bench rows; same as v18's code"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v19/report.md",
+            ".bot/db-stage1/codeanalyzer/v19/verdict.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "PASS, tester next"
+        }
       ],
-      "after": { "status": "pass", "health": "good", "notes": "join using/natural under-reports in the .pr: the architect's choice" }
+      "after": {
+        "status": "pass",
+        "health": "good",
+        "notes": "join using/natural under-reports in the .pr: the architect's choice"
+      }
     },
     {
       "id": "c4e1b7a2-58d3-4f96-b0c4-7a2e9d15f308",
@@ -2973,19 +3002,75 @@
       "timestamp_start": "2026-12-30T10:12:00Z",
       "timestamp_end": "2026-12-30T10:27:00Z",
       "intent": "Security review of run 6: the build knows the tables",
-      "before": { "assumptions": "Setup SQL from a downloaded app runs at build", "risk": "hang, memory, file access, names into the llm message" },
+      "before": {
+        "assumptions": "Setup SQL from a downloaded app runs at build",
+        "risk": "hang, memory, file access, names into the llm message"
+      },
       "plan": ".bot/db-stage1/security/v10/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db", "PLang/app/module/build", "PLang/app/goal/setup/this.cs", "os/system/builder/llm/templates/properties.template"],
+          "paths": [
+            "PLang/app/module/db",
+            "PLang/app/module/build",
+            "PLang/app/goal/setup/this.cs",
+            "os/system/builder/llm/templates/properties.template"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "medium",
           "context": "read and probed with a temporary test file, removed"
         },
-        { "paths": [".bot/db-stage1/security/v10/verdict.json", ".bot/db-stage1/security-report.json"], "type": "decision", "category": "doc", "confidence": "high", "context": "pass; low 8 and 9" }
+        {
+          "paths": [
+            ".bot/db-stage1/security/v10/verdict.json",
+            ".bot/db-stage1/security-report.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "pass; low 8 and 9"
+        }
       ],
-      "after": { "status": "pass", "notes": "semgrep not installed, scan not run" }
+      "after": {
+        "status": "pass",
+        "notes": "semgrep not installed, scan not run"
+      }
+    },
+    {
+      "id": "626e394b-2554-4106-afb0-b5acecc8f2b4",
+      "bot": "tester",
+      "timestamp_start": "2026-12-30T10:00:00+00:00",
+      "timestamp_end": "2026-12-30T10:38:06+00:00",
+      "intent": "Review the tests of run 6 of db-stage1",
+      "before": {
+        "assumptions": "Coder v19 and builder v13 are done; codeanalyzer and security passed.",
+        "risk": "Tests that answer for the builder themselves."
+      },
+      "plan": ".bot/db-stage1/tester/v19/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db",
+            "PLang/app/module/build"
+          ],
+          "type": "review",
+          "category": "test",
+          "context": "mutations, each reverted; throwaway tests removed",
+          "confidence": "high"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/tester/v19/result.md"
+          ],
+          "type": "create",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "good",
+        "notes": "Four minor gaps. The session's start time is approximate, and the entry was written at its end."
+      }
     }
   ]
 }

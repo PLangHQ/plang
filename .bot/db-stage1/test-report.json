@@ -1,53 +1,72 @@
 {
   "tester": "tester",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T08:30:00Z",
-  "tested_version": "v17",
+  "timestamp": "2026-12-30T10:38:06+00:00",
+  "tested_version": "v19",
   "test_run": {
     "csharp": {
-      "total": 12551,
-      "passed": 12459,
-      "failed": 92,
+      "total": 666,
+      "passed": 596,
+      "failed": 70,
       "skipped": 0,
-      "note": "the coder gate on 74d605da5, not rerun; db tests rerun here: 542, 91 red, all stubs"
+      "scope": "db namespace and TableTypeTests; the 70 are baseline stubs"
     },
     "plang": {
-      "total": 40,
-      "passed": 31,
+      "total": 582,
+      "passed": 573,
       "failed": 0,
-      "skipped": 0,
-      "stale": 9,
-      "note": "plan/db only; whole suite from the gate: 572 pass, 0 fail"
+      "skipped": 1,
+      "stale": 8
     }
   },
   "coverage": {
-    "changed_files_covered": 39,
-    "changed_files_total": 39,
+    "changed_files_covered": 17,
+    "changed_files_total": 17,
     "uncovered_files": [],
-    "note": "db tests only; 3 interfaces have no lines to measure; tester/v17/coverage.json"
+    "details": "tester/v19/coverage.json (db tests only)"
   },
   "findings": [
     {
       "id": 1,
       "severity": "minor",
       "type": "missing-coverage",
-      "test_file": "PLang.Tests/Modules/App/Modules/db/SetupChangeTests.cs",
-      "code_file": "PLang/app/module/db/code/sqlite/schema/this.cs",
-      "issue": "nothing drops a table with a foreign key to itself",
-      "impact": "Pointing could name the dropped table as still pointing to it, unseen",
-      "suggestion": "drop a self-pointing table and assert no warning"
+      "test_file": "PLang.Tests/Modules/App/Modules/db/Built.cs",
+      "code_file": "os/system/builder/BuildGoal/Properties.goal",
+      "issue": "The tests call build.table and set %tables% themselves; none runs or reads Properties.goal.",
+      "impact": "The builder could stop showing the tables to the writer with all tests green.",
+      "suggestion": "A test that holds the goal's handoff."
     },
     {
       "id": 2,
       "severity": "minor",
-      "type": "missing-plang-test",
-      "test_file": "test/plan/db/module/db/insert/ListAndForm.test.goal",
-      "code_file": "os/system/modules/db/insert.notes.md",
-      "issue": "no plang step writes the ids of a list insert, or the id of a form insert, to a variable",
-      "impact": "two lines of the brief's 'What the developer sees' are not shown to build from words",
-      "suggestion": "add 'write to %ids%' and 'write to %id%' with asserts when the goal is next built"
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Modules/App/Modules/db/BuildDatabaseTests.cs",
+      "code_file": "PLang/app/module/build/code/Default.cs",
+      "issue": "No test of the changed-Setup warning with build.setting.cache=skip.",
+      "impact": "The warning is lost under cache=skip.",
+      "suggestion": "tester/v19/result.md"
+    },
+    {
+      "id": 3,
+      "severity": "minor",
+      "type": "edge-case",
+      "test_file": "PLang.Tests/Modules/App/Modules/db/BuildStepTests.cs",
+      "code_file": "PLang/app/module/db/code/sqlite/schema/this.cs",
+      "issue": "No test of a unique index on an expression.",
+      "impact": "A right upsert is refused.",
+      "suggestion": "tester/v19/result.md"
+    },
+    {
+      "id": 4,
+      "severity": "minor",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Modules/App/Modules/db/BuildDatabaseTests.cs",
+      "code_file": "PLang/app/module/db/source/this.Build.cs",
+      "issue": "Only names are tested as left out, not a column's type.",
+      "impact": "A type with a line break goes into the llm message.",
+      "suggestion": "tester/v19/result.md"
     }
   ],
   "verdict": "approved",
-  "summary": "Run 5's numbered points each go red when broken; db C# 542 with 91 stub reds, plan/db 31 pass, 0 fail, 9 stale. Two minor gaps: the drop warning for a self-pointing table, and two write-to answers with no plang test."
+  "summary": "Run 6's points go red when broken (9 is SQLite's own behaviour, 26 can't be seen by a test). No new red test. Four minor gaps, none a bug today."
 }
