@@ -142,12 +142,22 @@
           "category": "doc",
           "confidence": "medium",
           "context": "stage 3 as built: PASS; probes run on the real app (test file removed); six forged-layer tests red because Sent() signs (S1); saved-open and DllNotFound lows"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v14/design.md",
+            ".bot/encryption/security/v14/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "stage 4 password layer, design only (decision 37): PASS with P1-P6"
         }
       ],
       "after": {
-        "status": "pass at v13",
+        "status": "pass at v14",
         "health": "no critical or high open",
-        "notes": "v1 fail, v2 fail, v3-v13 pass"
+        "notes": "v1 fail, v2 fail, v3-v14 pass"
       }
     },
     {
@@ -554,23 +564,33 @@
       "timestamp_start": "2026-12-30T07:50:00Z",
       "timestamp_end": "2026-12-30T08:50:00Z",
       "intent": "Write encryption stage 3 (for a friend) tests and show each can go red",
-      "before": { "assumptions": "decisions 34-36 fix the friend layer", "risk": "refusals that cannot fail" },
+      "before": {
+        "assumptions": "decisions 34-36 fix the friend layer",
+        "risk": "refusals that cannot fail"
+      },
       "plan": ".bot/encryption/architect/plan/start.md",
       "actions": [
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/crypto", "test/plan/encryption"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "test/plan/encryption"
+          ],
           "type": "create",
           "category": "test",
           "context": "friend, refusals, forged layers, one goal; kept orders made anew for part secret"
         },
         {
-          "paths": ["PLang/app"],
+          "paths": [
+            "PLang/app"
+          ],
           "type": "review",
           "category": "test",
           "context": "mutation batches on the runtime, each reverted, none committed"
         }
       ],
-      "after": { "status": "169/169 C# in the two encryption classes; full suite not run by me" }
+      "after": {
+        "status": "169/169 C# in the two encryption classes; full suite not run by me"
+      }
     }
   ]
 }
