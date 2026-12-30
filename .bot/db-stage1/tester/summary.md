@@ -1,24 +1,20 @@
 # db-stage1 — tester summary
 
-**Version:** v9 (run 3 of stage 1, on 23baf8041)
+**Version:** v13 (run 4 of stage 1, on aebbc4418)
 
 ## What this is
-Run 3 of the db plan: a table's row is a type of its own, `row`, over `dict`, and a table keeps each row as an array of
-its values. This judges its tests by breaking each point.
+Run 4 gives a program a database: `Setup`, `create`, `insert`, `select`. This judges its tests by breaking each point.
 
 ## What was done
-**PASS.** No red name outside the baseline; plang 550 pass, 0 fail. Each point the brief names goes red when broken, and
-four row goals go red against broken code. Two minor gaps: a csv with two headers of one name has no test, and no test
-runs a foreach over a table (one test's name says it does). Details: `v9/result.md`, `../test-report.json`.
+**FAIL, tests only, fix: coder.** No new red name; `plan/db` 18 pass, 0 fail; the built `.pr` files are right. Nearly
+every numbered point goes red when broken. Three don't: which action marks a Setup step (major), that a build runs no
+Setup, and that a returned connection undoes its transaction. Details: `v13/result.md`, `../test-report.json`.
 
 ## Code example
-The missing test, on the code that places a csv field:
+The missing test for the first:
 ```
-read "a,A,b\n1,2,3" as a table  ->  columns a (= 2) and b (= 3)
+Setup step: insert a, insert b   ->  users has a and b   (with `Ends => action != null` only a)
 ```
-
-## After review (v8 → v9)
-v8 passed with nothing open.
 
 ## Next
-The architect. The two gaps are for the coder whenever the files are next open.
+The coder adds the three tests. Then security, which passed v7 before this review.

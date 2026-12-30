@@ -1,0 +1,1 @@
+{"status": "fail", "fix": "coder", "hash": "aebbc4418e707cd684ac788b6119977dc9e3b9aa", "summary": "Tests only: nothing goes red when any db action may mark a Setup step (a second insert in one step is then skipped silently), when a build runs Setup, or when a returned connection keeps its transaction. No new red names; the built goals are right."}

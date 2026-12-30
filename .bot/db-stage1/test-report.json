@@ -1,11 +1,24 @@
 {
   "tester": "tester",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T02:55:00Z",
-  "tested_version": "v9",
+  "timestamp": "2026-12-30T05:21:13Z",
+  "tested_version": "v13",
   "test_run": {
-    "csharp": { "total": 12330, "passed": 12184, "failed": 146, "skipped": 0, "note": "146 all in Modules, all baseline names" },
-    "plang": { "total": 576, "passed": 550, "failed": 0, "skipped": 1, "stale": 25 }
+    "csharp": {
+      "total": 12386,
+      "passed": 12278,
+      "failed": 108,
+      "skipped": 0,
+      "note": "the coder gate on a3566b988, not rerun; db classes rerun here, 13 red, all baseline"
+    },
+    "plang": {
+      "total": 36,
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0,
+      "stale": 18,
+      "note": "plan/db only; whole suite from the gate: 559 pass, 0 fail"
+    }
   },
   "coverage": {
     "changed_files_covered": null,
@@ -16,25 +29,35 @@
   "findings": [
     {
       "id": 1,
-      "severity": "minor",
+      "severity": "major",
       "type": "missing-coverage",
-      "test_file": "PLang.Tests/Modules/App/Modules/list/RowTests.cs",
-      "code_file": "PLang/app/type/table/serializer/csv.cs",
-      "issue": "A csv with two headers of one name is untested; row[c] in place of row[place[c]] leaves the table tests green",
-      "impact": "Fields silently land under the wrong column",
-      "suggestion": "Read a,A,b / 1,2,3 and expect a=2, b=3"
+      "test_file": "PLang.Tests/Modules/App/Modules/db/SetupRunTests.cs",
+      "code_file": "PLang/app/goal/setup/run/this.cs",
+      "issue": "Ends => action != null leaves all green",
+      "impact": "a second db action in a Setup step, or later turns of a loop in its body, skipped silently",
+      "suggestion": "a Setup step with two inserts; a db action in a step body that runs twice"
     },
     {
       "id": 2,
       "severity": "minor",
       "type": "missing-coverage",
-      "test_file": "PLang.Tests/Modules/App/Modules/list/RowTests.cs",
-      "code_file": "PLang/app/module/loop/foreach.cs",
-      "issue": "AForeach_AWhereAndASort_ReadANewColumn runs no foreach, and no test runs one over a table",
-      "impact": "That foreach takes a row is held only indirectly",
-      "suggestion": "Add a foreach over a table, or take Foreach out of the name"
+      "test_file": "PLang.Tests/Modules/App/Modules/db/SetupRunTests.cs",
+      "code_file": "PLang/app/this.cs",
+      "issue": "a build that runs Setup leaves all green",
+      "impact": "a build would change the developer database",
+      "suggestion": "start with build on, no database file"
+    },
+    {
+      "id": 3,
+      "severity": "minor",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Modules/App/Modules/db/SqlRowsTests.cs",
+      "code_file": "PLang/app/module/db/code/sqlite/connection/handle/this.cs",
+      "issue": "Release without Undo leaves all green",
+      "impact": "a pooled connection could keep a transaction and the place to write",
+      "suggestion": "begin and insert under the everything list, dispose, take again: no row"
     }
   ],
-  "verdict": "approved",
-  "summary": "Run 3's points are guarded and there is no new red name; two minor gaps."
+  "verdict": "needs-fixes",
+  "summary": "Run 4 behaves and its built goals are right; three behaviours have no test that goes red."
 }
