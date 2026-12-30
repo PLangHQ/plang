@@ -1,4 +1,5 @@
-/ Bob signs an order with a contract and an end, then posts it. Both arrive, in the one signature of Bob's.
+/ Bob signs an order with a contract and an end, then posts it. Both arrive on the order, and posting it adds no
+/ signature to those who signed it.
 ASignStepsContractAndEndArrive
 - run terminal './mail.py', keep running, on output call Play, write to %server%
 - wait for %server%, write to %exitCode%
@@ -8,6 +9,7 @@ ASignStepsContractAndEndArrive
 - assert %order!signature.expires% is not empty
 - assert %order!signature.expired% is false
 - assert %order!signature.list.count% equals 1
+- assert %order!sender.identity% equals %bob%
 
 Play
 - set %url% = "http://127.0.0.1:%!data%"

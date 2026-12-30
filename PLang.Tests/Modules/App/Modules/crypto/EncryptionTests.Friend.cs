@@ -70,7 +70,14 @@ public partial class EncryptionTests
     }
 
     private static JsonObject LayerIn(byte[] message)
-        => (JsonObject)JsonNode.Parse(message)!["value"]!.DeepClone();
+        => (JsonObject)Unsigned(JsonNode.Parse(message)!).DeepClone();
+
+    // what lies under the signatures, however many there are
+    private static JsonNode Unsigned(JsonNode node)
+    {
+        while (node["@schema"]?.GetValue<string>() == "signature") node = node["value"]!;
+        return node;
+    }
 
     private async Task Opens(string name)
     {
@@ -108,7 +115,7 @@ public partial class EncryptionTests
         await Assert.That(await Read("got!encryption.identity.publicKey")).IsEqualTo(bob);
         // who wrote it, and who sent it
         await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
-        await Assert.That(await Read("got!signature.list.last.identity")).IsEqualTo(bob);
+        await Assert.That(await Sender("got")).IsEqualTo(bob);
     }
 
     [Test]
@@ -133,7 +140,7 @@ public partial class EncryptionTests
 
         await Assert.That(sent["identity"]!.GetValue<string>()).IsEqualTo(await Me());
         await Assert.That(sent["value"]!["identity"]!.GetValue<string>()).IsEqualTo(bob);
-        // the one that lay over the encryption doesn't go along
+        // the one it came under doesn't go along
         await Assert.That(sent["value"]!["value"]!["@schema"]!.GetValue<string>()).IsNotEqualTo("signature");
     }
 

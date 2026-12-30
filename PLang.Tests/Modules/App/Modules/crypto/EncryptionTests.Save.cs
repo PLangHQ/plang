@@ -440,7 +440,7 @@ public partial class EncryptionTests
         await Done("variable.set(Name=%plain%, Value={\"total\": 42, \"buyer\": \"" + Content + "\"})");
         await Save("plain", "plain.plang");
         var root = JsonNode.Parse(System.IO.File.ReadAllText(File("plain.plang")))!.AsObject();
-        root["value"]!["encryption"] = mark!.DeepClone();
+        Unsigned(root)["encryption"] = mark!.DeepClone();
         System.IO.File.WriteAllText(File("plain.plang"), root.ToJsonString());
         await NextRun();
 

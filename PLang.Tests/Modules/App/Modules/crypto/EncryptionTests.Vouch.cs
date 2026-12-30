@@ -113,8 +113,8 @@ public partial class EncryptionTests
         await NextRun();
 
         var setting = await _app.actor.list.System.Setting.Get(address);
-        var read = await setting.Peek().Get(setting, "enabled");
 
-        await Assert.That(read.Success).IsEqualTo(!word).Because($"{read.Error?.Key}: {read.Error?.Message}");
+        await setting.Value();
+        await Assert.That(setting.Success).IsEqualTo(!word).Because($"{setting.Error?.Key}: {setting.Error?.Message}");
     }
 }

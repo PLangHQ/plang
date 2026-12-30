@@ -52,7 +52,7 @@ public partial class EncryptionTests
 
         await Opens("got");
         await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
-        await Assert.That(await Read("got!signature.list.last.identity")).IsEqualTo(sender);
+        await Assert.That(await Sender("got")).IsEqualTo(sender);
     }
 
     // the nonce is the message's: one that has opened is open to the goal as often as it looks
@@ -147,7 +147,7 @@ public partial class EncryptionTests
         await Arrives(again, name: "second");
 
         await Opens("second");
-        await Assert.That(await Read("second!signature.list.last.identity")).IsEqualTo(sender);
+        await Assert.That(await Sender("second")).IsEqualTo(sender);
     }
 
     // the one inside is never counted from a file, before it arrives or after; each delivery here has its own on top
@@ -301,6 +301,9 @@ public partial class EncryptionTests
         var read = await Run($"http.request(Url=\"{url}\")");
         await Assert.That(read.Error?.Key).IsEqualTo(key).Because(read.Error?.Message ?? "it was read");
         await Assert.That(read.Error!.ToString()).DoesNotContain(Content);
+
+        // one past the end its signer named has spent the nonces over that signature, so the next read is of another
+        if (how == "ended") url = await Refusable(server, how);
 
         await Step($"http.request(Url=\"{url}\"); on.error(Key=\"{key}\", Recovery=[variable.set(Name=%caught%, Value=%!error%)])");
 

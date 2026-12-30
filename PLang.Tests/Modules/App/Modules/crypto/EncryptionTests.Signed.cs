@@ -17,7 +17,7 @@ public partial class EncryptionTests
     [Arguments("signing.sign(Data=%got%); signing.verify(Data=%signed%)")]
     public async Task AnArrivedValue_SignedByTheAppAndSaved_ReadsAndStaysClosed(string steps)
     {
-        await Arrived();
+        var sender = await Arrived();
         // its content read, so it holds the signature it came with
         await (await Ctx.Variable.Get("got")).Value();
         foreach (var step in steps.Split("; ")) await Into(step.StartsWith("signing.sign") ? "signed" : "verified", step);
@@ -25,12 +25,13 @@ public partial class EncryptionTests
 
         await Save("signed", "again.plang");
 
-        await Assert.That(JsonNode.Parse(System.IO.File.ReadAllText(File("again.plang")))!["value"]!["@schema"]!.GetValue<string>())
-            .IsEqualTo("data");
+        await GoesAsItCameOrAsAValue(System.IO.File.ReadAllText(File("again.plang")), sender);
         await NextRun();
         await Load("again.plang", "kept");
         await Closed("kept");
-        await Assert.That(await Read("kept!signature.identity")).IsEqualTo(me);
+        // who it came from stays on it, and the app's own stands over that one
+        await Assert.That(await Read("kept!signature.identity")).IsEqualTo(sender);
+        await Assert.That(await Read("kept!signature.list.last.identity")).IsEqualTo(me);
         var read = await Ctx.Variable.Get("kept");
         await read.Value();
         await read.IsSuccess();

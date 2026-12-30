@@ -131,7 +131,7 @@ public partial class EncryptionTests
         await Done(Message);
 
         // what was signed, with the signature taken off
-        var bare = JsonNode.Parse(await Wire("message"))!["value"]!.ToJsonString();
+        var bare = Unsigned(JsonNode.Parse(await Wire("message"))!).ToJsonString();
 
         await NotOpened(Encoding.UTF8.GetBytes(bare));
         await NotOpened(Encoding.UTF8.GetBytes(signed.Replace(Content, "Anna Secretsen")));

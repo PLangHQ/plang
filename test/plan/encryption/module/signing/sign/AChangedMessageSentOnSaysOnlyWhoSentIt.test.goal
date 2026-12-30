@@ -6,6 +6,7 @@ AChangedMessageSentOnSaysOnlyWhoSentIt
 - assert %exitCode% equals 0
 - assert %message.total% equals 43
 - assert %message!signature.identity% equals %carol%
+- assert %message!sender.identity% equals %carol%
 - assert %message!signature.list.count% equals 1
 
 Play

@@ -109,7 +109,7 @@ public partial class EncryptionTests : System.IAsyncDisposable
     {
         var root = JsonNode.Parse(System.IO.File.ReadAllText(File(file)))!.AsObject();
         if (root["@schema"]!.GetValue<string>() != "signature") throw new System.InvalidOperationException($"no signature around {root}");
-        var layer = root["value"]!.AsObject();
+        var layer = Unsigned(root).AsObject();
         if (layer["@schema"]!.GetValue<string>() != "encryption") throw new System.InvalidOperationException($"no encryption layer: {layer}");
         return (JsonObject)layer.DeepClone();
     }
@@ -314,12 +314,12 @@ public partial class EncryptionTests : System.IAsyncDisposable
     {
         await Done(Order);
         await Into("order", "signing.sign(Data=%order%)");
-        async Task<string> Signature() => JsonNode.Parse(await Written("order", global::app.View.Out))!["nonce"]!.GetValue<string>();
-        var signed = await Signature();
+        // asked of the value, not of a write: each send signs anew. A signing over again would say a new time
+        var signed = await Read("order!signature.created");
 
         await Encrypt("order");
 
-        await Assert.That(await Signature()).IsEqualTo(signed);
+        await Assert.That(await Read("order!signature.created")).IsEqualTo(signed);
         await Holds("order");
     }
 
@@ -634,7 +634,7 @@ public partial class EncryptionTests : System.IAsyncDisposable
         await Done(Order);
         await Save("order", "order.plang");
         var root = JsonNode.Parse(System.IO.File.ReadAllText(File("order.plang")))!.AsObject();
-        root["value"]!["encryption"] = JsonNode.Parse("{\"@schema\":\"encryption\",\"type\":\"xchacha20-poly1305\"}");
+        Unsigned(root)["encryption"] = JsonNode.Parse("{\"@schema\":\"encryption\",\"type\":\"xchacha20-poly1305\"}");
         System.IO.File.WriteAllText(File("order.plang"), root.ToJsonString());
         await NextRun();
 

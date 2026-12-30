@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Identity = global::app.module.identity.Identity;
 
 namespace PLang.Tests.App.Modules.encrypting;
 
@@ -7,17 +6,13 @@ namespace PLang.Tests.App.Modules.encrypting;
 /// there, or with the one error when nothing opens it.</summary>
 public partial class EncryptionTests
 {
-    // %secret% of the app steps run in, under who's signature: what somebody who caught it can send
+    // %secret% of the app steps run in, as somebody who caught it sends it: it reaches who, who sends it on
     private async Task<byte[]> Under(string who)
     {
         var writer = _app;
-        At(who);
-        var identity = (Identity)(await (await _app.actor.list.System.Identity(_app.actor.list.System.Context)).Value())!;
+        var onward = await SentOnBy(who, await Wire("secret"));
         _app = writer;
-        var signed = await identity.Sign(await Ctx.Variable.Get("secret"), null, null, null, Ctx);
-        await signed.IsSuccess();
-        await Ctx.Variable.Set("taken", signed);
-        return await Wire("taken");
+        return onward;
     }
 
     // the trust setting lets through files the app encrypted, and nothing a friend closed

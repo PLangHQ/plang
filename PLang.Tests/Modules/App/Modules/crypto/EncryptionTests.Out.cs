@@ -23,6 +23,7 @@ public partial class EncryptionTests
         await Assert.That(await Read("arrived!signature.identity")).IsEqualTo(bob);
         await Assert.That(await Count("arrived")).IsEqualTo("2");
         await Assert.That(await Read("arrived!signature.list.last.identity")).IsEqualTo(anna);
+        await Assert.That(await Sender("arrived")).IsEqualTo(anna);
         return (await Read("arrived!signature.list.last.contract"))!;
     }
 
@@ -110,7 +111,7 @@ public partial class EncryptionTests
         await Arrives(fromEve, Anna, "message");
         await Step(asked);
 
-        await Assert.That(await Read("out!signature.identity")).IsEqualTo(eve);
+        await Assert.That(await Sender("out")).IsEqualTo(eve);
     }
 
     // ---- one kept alone ----

@@ -331,7 +331,7 @@ public partial class EncryptionTests
         await Done(Order);
         await Done("variable.set(Name=%order!note%, Value=\"xchacha20-poly1305\")");
         await Save("order", "order.plang");
-        var record = JsonNode.Parse(System.IO.File.ReadAllText(File("order.plang")))!["value"]!.ToJsonString();
+        var record = Unsigned(JsonNode.Parse(System.IO.File.ReadAllText(File("order.plang")))!).ToJsonString();
         var note = "\"note\":";
         await Assert.That(record).Contains(note);
         await (await Bare(record, "noted")).IsSuccess();

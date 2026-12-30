@@ -4,13 +4,13 @@ using System.Text.Json.Nodes;
 namespace PLang.Tests.App.Modules.encrypting;
 
 /// <summary>
-/// All who signed a value stand in one list (decisions 53 to 55): <c>%x!signature%</c> the one next to the data,
-/// <c>%x!signature.list%</c> all of them from there outwards. A signature of somebody else's is kept and the app's goes
-/// over it; its own is replaced, with what a sign step said.
+/// Signing data and sending it are two things (decisions 53 to 56). Who signed stand in one list,
+/// <c>%x!signature.list%</c>, from the data outwards, <c>%x!signature%</c> the first; who sent it is
+/// <c>%x!sender%</c>. A send puts one of the app's on top and leaves those on the data as they are.
 /// </summary>
 public partial class EncryptionTests
 {
-    // how many may lie over each other (decision 55)
+    // how many may sign the data over each other (decision 55)
     private const int Limit = 256;
 
     private const string Paper = "variable.set(Name=%order%, Value={\"total\": 42})";
@@ -18,6 +18,8 @@ public partial class EncryptionTests
     private async Task<string> Count(string name) => (await Read(name + "!signature.list.count"))!;
 
     private Task<string?> Signer(string name, int at) => Read($"{name}!signature.list[{at}].identity");
+
+    private Task<string?> Sender(string name) => Read($"{name}!sender.identity");
 
     // nothing signed it, as a goal sees it: the list is empty, and a foreach over it runs nothing
     private async Task NobodySigned(string name)
@@ -52,7 +54,7 @@ public partial class EncryptionTests
         return await Wire("passing");
     }
 
-    // %order% as Bob sends it, his signature ending an hour from now
+    // %order% as Bob sends it, his own signature on it ending an hour from now
     private async Task<byte[]> FromBobSignedWithAnEnd()
     {
         At(Bob);
@@ -85,6 +87,7 @@ public partial class EncryptionTests
         await Assert.That(await Signer("order", 1)).IsEqualTo(home);
         await Assert.That(await Read("order!signature.identity")).IsEqualTo(work);
         await Assert.That(await Read("order!signature.list.last.identity")).IsEqualTo(home);
+        await Assert.That(await Read("order!sender")).IsNull();
     }
 
     [Test]
@@ -115,8 +118,44 @@ public partial class EncryptionTests
 
     // ---- a send ----
 
+    // nobody signed it by a step: the one signature there is says both who wrote it and who sent it
     [Test]
-    public async Task OneSignedAsAnotherIdentity_IsSentUnderTheOneSignedAsNow()
+    public async Task OneOnlySent_TheSendersIsAlsoTheWriters()
+    {
+        var bob = await PublicKey(Bob);
+        At(Bob);
+        await Done(Paper);
+
+        await Arrives(await Wire("order"), Carol);
+
+        await Assert.That(await Count("got")).IsEqualTo("1");
+        await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Sender("got")).IsEqualTo(bob);
+    }
+
+    // Bob's, sent on by Carol and then by Eve: Carol, who only sent it, is nowhere
+    [Test]
+    public async Task SentOnAgain_TheMiddleSenderIsGone()
+    {
+        var bob = await PublicKey(Bob);
+        var carol = await PublicKey(Carol);
+        var eve = await PublicKey(Eve);
+        At(Bob);
+        await Done(Paper);
+        var fromCarol = await SentOnBy(Carol, await Wire("order"));
+        var fromEve = await SentOnBy(Eve, fromCarol);
+
+        await Arrives(fromEve);
+
+        await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Sender("got")).IsEqualTo(eve);
+        await Assert.That(await Count("got")).IsEqualTo("1");
+        await Assert.That(System.Text.Encoding.UTF8.GetString(fromEve)).DoesNotContain(carol);
+    }
+
+    // the send asks nothing about whose are on the data: its own as another identity goes over the one before
+    [Test]
+    public async Task OneSignedAsAnotherIdentity_IsSentUnderTheOneUsedNow_WhichIsNotInTheList()
     {
         var work = await NewIdentity("work");
         var home = await NewIdentity("home");
@@ -126,14 +165,15 @@ public partial class EncryptionTests
 
         await Arrives(await Wire("order"), Carol);
 
-        await Assert.That(await Count("got")).IsEqualTo("2");
+        await Assert.That(await Count("got")).IsEqualTo("1");
         await Assert.That(await Signer("got", 0)).IsEqualTo(work);
-        await Assert.That(await Signer("got", 1)).IsEqualTo(home);
+        await Assert.That(await Sender("got")).IsEqualTo(home);
     }
 
     [Test]
-    public async Task ASignStepBeforeASend_ItsContractAndEndArrive_InOneSignature()
+    public async Task ASignStepBeforeASend_ItsContractAndEndStandOnTheData()
     {
+        var me = await Me();
         await Done(Paper);
         await Into("order", "signing.sign(Data=%order%, Contract=[\"I accept\"], Expires=\"1h\")");
 
@@ -142,19 +182,23 @@ public partial class EncryptionTests
         await Assert.That(await Count("got")).IsEqualTo("1");
         await Assert.That(await Read("got!signature.contract")).IsEqualTo("I accept");
         await Assert.That(await Read("got!signature.expires")).IsNotNull();
+        await Assert.That(await Sender("got")).IsEqualTo(me);
+        await Assert.That(await Read("got!sender.contract")).IsNull();
     }
 
+    // the send opens nothing of the step's: it goes, and is refused by who reads it
     [Test]
-    public async Task PastTheEndASignStepSaid_NothingIsSent()
+    public async Task PastTheEndASignStepSaid_ItIsSent_AndExpiredWhereItArrives()
     {
         await Done(Paper);
         await Into("order", "signing.sign(Data=%order%, Expires=\"1s\")");
         await Task.Delay(1500);
+        var message = await Wire("order");
 
-        var (error, written) = await Sending("order");
+        At(Carol);
+        var read = await _app.type.list.Plang.Decode(message, Ctx, global::app.View.Out, origin: null);
 
-        await Assert.That(error?.Key).IsEqualTo("Expired").Because(error?.Message ?? "it was sent");
-        await Assert.That(written).IsEqualTo(0);
+        await Assert.That(read.Error?.Key).IsEqualTo("Expired").Because(read.Error?.Message ?? "it was read");
     }
 
     [Test]
@@ -174,6 +218,8 @@ public partial class EncryptionTests
     [Test]
     public async Task OneSignedWithNoEnd_SentOnLongAfter_Arrives()
     {
+        var bob = await PublicKey(Bob);
+        var anna = await PublicKey(Anna);
         At(Bob);
         await Done(Paper);
         var bytes = await Wire("order");
@@ -186,7 +232,8 @@ public partial class EncryptionTests
 
         await Arrives(onward, Carol);
 
-        await Assert.That(await Count("got")).IsEqualTo("2");
+        await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Sender("got")).IsEqualTo(anna);
     }
 
     [Test]
@@ -209,27 +256,30 @@ public partial class EncryptionTests
     // ---- nonces, from the outside in ----
 
     // refused for the one on top, it has spent nothing that lies under it. A file counts the top one and not the
-    // one inside, so reading the file first leaves the top seen and the inner not
+    // one on the data, so reading the file first leaves the top seen and the other not
     [Test]
     public async Task RefusedForTheOneOnTop_ItSpendsNoneUnderIt()
     {
+        var eve = await PublicKey(Eve);
+        var carol = await PublicKey(Carol);
         var bytes = await FromBobSignedWithAnEnd();
         var underEve = await SentOnBy(Eve, bytes);
         var underCarol = await SentOnBy(Carol, bytes);
         At(Anna);
         System.IO.File.WriteAllBytes(File("message.plang"), underEve);
         await Load("message.plang", "kept");
-        await Assert.That(await Count("kept")).IsEqualTo("2");
+        await Assert.That(await Sender("kept")).IsEqualTo(eve);
         await ArrivesRefused(underEve, "NonceReplay");
 
         await Arrives(underCarol);
 
-        await Assert.That(await Count("got")).IsEqualTo("2");
+        await Assert.That(await Sender("got")).IsEqualTo(carol);
     }
 
     [Test]
     public async Task ARepeatedOneUnderIsRefused_AndTheSameDataSignedAnewArrives()
     {
+        var eve = await PublicKey(Eve);
         var bytes = await FromBobSignedWithAnEnd();
         var underEve = await SentOnBy(Eve, bytes);
         await Arrives(bytes);
@@ -238,7 +288,7 @@ public partial class EncryptionTests
 
         var anew = await SentOnBy(Eve, await FromBobSignedWithAnEnd());
         await Arrives(anew);
-        await Assert.That(await Count("got")).IsEqualTo("2");
+        await Assert.That(await Sender("got")).IsEqualTo(eve);
     }
 
     [Test]
@@ -259,10 +309,11 @@ public partial class EncryptionTests
         await Arrives(underEve);
     }
 
-    // sent on and saved twice by who got it, both files read: the one inside isn't counted from a file
+    // sent on and saved twice by who got it, both files read: the one on the data isn't counted from a file
     [Test]
     public async Task SavedTwiceByWhoGotIt_BothFilesRead()
     {
+        var bob = await PublicKey(Bob);
         await Arrives(await FromBobSignedWithAnEnd());
         await Save("got", "one.plang");
         await Save("got", "two.plang");
@@ -270,7 +321,9 @@ public partial class EncryptionTests
         await Load("one.plang", "one");
         await Load("two.plang", "two");
 
-        await Assert.That(await Count("two")).IsEqualTo("2");
+        await Assert.That(await Count("two")).IsEqualTo("1");
+        await Assert.That(await Read("two!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Sender("two")).IsEqualTo(await PublicKey(Anna));
     }
 
     // ---- how many ----
@@ -290,25 +343,26 @@ public partial class EncryptionTests
     private async Task Deep(int levels)
         => await Done($"variable.set(Name=%deep%, Value={string.Concat(Enumerable.Repeat("{\"in\": ", levels))}42{new string('}', levels)})");
 
+    // the sender's lies over them and isn't counted
     [Test]
     public async Task AsManyAsTheLimit_WithAValueSixtyDeep_AreSentAndRead()
     {
         // a dict in a dict is two levels of the wire: thirty of them are about sixty
         await Deep(30);
-        await SignedBy(Limit - 1);
+        await SignedBy(Limit);
+        var sender = await Me();
 
         await Arrives(await Wire("order"), Carol);
 
         await Assert.That(await Count("got")).IsEqualTo(Limit.ToString());
+        await Assert.That(await Sender("got")).IsEqualTo(sender);
     }
 
-    // the app that saves is the last on it, so its save adds none over the limit
     [Test]
     public async Task AsManyAsTheLimit_WithAValueSixtyDeep_AreSavedAndReadBack()
     {
         await Deep(30);
-        await SignedBy(Limit - 1);
-        await SignAs("sender");
+        await SignedBy(Limit);
 
         await Save("order", "order.plang");
         await Load("order.plang", "kept");
@@ -317,10 +371,40 @@ public partial class EncryptionTests
     }
 
     [Test]
+    public async Task AFullPaper_IsSentOnByWhoGotIt()
+    {
+        var carol = await PublicKey(Carol);
+        At(Anna);
+        await Deep(1);
+        await SignedBy(Limit);
+
+        await Arrives(await SentOnBy(Carol, await Wire("order")), Eve);
+
+        await Assert.That(await Count("got")).IsEqualTo(Limit.ToString());
+        await Assert.That(await Sender("got")).IsEqualTo(carol);
+    }
+
+    // encrypt's own lies over them and isn't counted either, and comes off when it has opened
+    [Test]
+    public async Task AFullPaper_EncryptedForAFriendAndSent_OpensByItself()
+    {
+        await Friend(Bob, Anna);
+        At(Anna);
+        await Deep(1);
+        await SignedBy(Limit);
+        await Into("secret", "crypto.encrypt(Value=%order%, Encryption={key: %key%})");
+
+        await Arrives(await Wire("secret"), Bob);
+
+        await Assert.That(await Read("got.in")).IsEqualTo("42");
+        await Assert.That(await Count("got")).IsEqualTo(Limit.ToString());
+    }
+
+    [Test]
     public async Task OneMoreThanTheLimit_IsRefusedAtTheSend()
     {
         await Deep(1);
-        await SignedBy(Limit);
+        await SignedBy(Limit + 1);
 
         var (error, written) = await Sending("order");
 
@@ -337,50 +421,18 @@ public partial class EncryptionTests
         return System.Text.Encoding.UTF8.GetBytes(top.ToJsonString()[..^1] + ",\"value\":" + text + "}");
     }
 
+    // a full paper as sent holds the limit and the sender's: one more is over
     [Test]
     public async Task OneMoreThanTheLimit_IsRefusedAsItArrives()
     {
         await Deep(1);
-        await SignedBy(Limit - 1);
+        await SignedBy(Limit);
         var message = await Wire("order");
 
         At(Carol);
         var read = await _app.type.list.Plang.Decode(OneMore(message), Ctx, global::app.View.Out, origin: null);
 
         await Assert.That(read.Error?.Key).IsEqualTo("SignatureTooDeep").Because(read.Error?.Message ?? "it was read");
-    }
-
-    // those inside an encryption and those over it are counted each by itself: the limit inside (the last of them
-    // encrypt's own) and one more over it are read
-    [Test]
-    public async Task AsManyAsTheLimitInside_EncryptedForAFriendAndSent_OpensByItself()
-    {
-        await Friend(Bob, Anna);
-        At(Anna);
-        await Deep(1);
-        await SignedBy(Limit - 1);
-        await Into("secret", "crypto.encrypt(Value=%order%, Encryption={key: %key%})");
-
-        await Arrives(await Wire("secret"), Bob);
-
-        await Assert.That(await Read("got.in")).IsEqualTo("42");
-        await Assert.That(await Count("got")).IsEqualTo((Limit + 1).ToString());
-    }
-
-    // encrypt's own signature counts as any does
-    [Test]
-    public async Task APaperAtTheLimit_IsRefusedAtTheEncrypt_AndStaysAsItWas()
-    {
-        await Friend(Bob, Anna);
-        At(Anna);
-        await Deep(1);
-        await SignedBy(Limit);
-
-        var made = await Run("crypto.encrypt(Value=%order%, Encryption={key: %key%})");
-
-        await Assert.That(made.Error?.Key).IsEqualTo("SignatureTooDeep").Because(made.Error?.Message ?? "it was encrypted");
-        await Assert.That(made.Peek().IsNull).IsTrue();
-        await Assert.That(await Count("order")).IsEqualTo(Limit.ToString());
     }
 
     // ---- verify, and resume ----
@@ -461,7 +513,7 @@ public partial class EncryptionTests
         await Resumes("run", goesOn: false);
     }
 
-    // encrypted by the app, sent in by another and decrypted by a step: the list still says who sent it
+    // encrypted by the app, sent in by another and decrypted by a step: it still says who sent it
     [Test]
     public async Task ASavedRunSentInEncrypted_AndDecrypted_DoesNotGoOn()
     {
@@ -474,18 +526,121 @@ public partial class EncryptionTests
         await Resumes("back", goesOn: false);
     }
 
+    // ---- what Eve sends in stays Eve's, though a goal saves it ----
+
+    [Test]
+    public async Task TheAppsOwnEncryptedFile_SentInByEveAndSavedByAGoal_StaysClosed()
+    {
+        var eve = await PublicKey(Eve);
+        At(Anna);
+        await Secret();
+        await Save("secret", "own.plang");
+        var sent = await SentOnBy(Eve, System.IO.File.ReadAllBytes(File("own.plang")));
+        await Arrives(sent);
+
+        await Save("got", "kept.plang");
+        await NextRun();
+        await Load("kept.plang", "kept");
+
+        await Closed("kept");
+        await DecryptOpens("kept");
+    }
+
+    [Test]
+    public async Task TheAppsOwnSavedRun_SentInByEveAndSavedByAGoal_DoesNotGoOn()
+    {
+        await SavedRun();
+        var sent = await SentOnBy(Eve, await Wire("run"));
+        await Arrives(sent);
+
+        await Save("got", "kept.plang");
+        await NextRun();
+        await Load("kept.plang", "kept");
+
+        await Resumes("kept", goesOn: false);
+    }
+
+    // a paper is no closed value and no run: Eve, who only sent it back, stands nowhere on it
+    [Test]
+    public async Task APaperTheAppSigned_SentBackByEveAndSaved_HasNoEveInItsList()
+    {
+        var anna = await PublicKey(Anna);
+        At(Anna);
+        await Done(Paper);
+        await Into("order", "signing.sign(Data=%order%)");
+        var sent = await SentOnBy(Eve, await Wire("order"));
+        await Arrives(sent);
+
+        await Save("got", "kept.plang");
+        await NextRun();
+        await Load("kept.plang", "kept");
+
+        await Assert.That(await Count("kept")).IsEqualTo("1");
+        await Assert.That(await Signer("kept", 0)).IsEqualTo(anna);
+        await Assert.That(await Sender("kept")).IsEqualTo(anna);
+    }
+
+    // ---- who closed it, apart from who signed it ----
+
+    // Anna's signed paper, as what lies inside a layer for Carol that says Anna closed it: as it is, and with a
+    // contract for Carol's pair that somebody else put over it
+    [Test]
+    public async Task AnnasSignedPaper_ClosedForAnotherInAnnasName_DoesNotOpen()
+    {
+        var carols = await Half(Carol);
+        var anna = (await Signer(Anna)).PublicKey;
+        var paper = await Inner(Anna);
+
+        await Refused(Forge(paper, carols, anna), Carol, Eve);
+
+        var eves = await Signer(Eve);
+        await Done("variable.set(Name=%contracts%, Value=[\"" + For(carols) + "\"])");
+        await Arrives(paper, Eve, "paper");
+        var over = await eves.Sign(await Ctx.Variable.Get("paper"), global::app.View.Out, null,
+            new global::app.data.@this<global::app.type.item.list.@this>("Contracts",
+                global::PLang.Tests.Shared.Make.List(new List<string> { For(carols) }, Ctx), context: Ctx), Ctx);
+        await over.IsSuccess();
+        await Ctx.Variable.Set("over", over);
+
+        await Refused(Forge(await Wire("over"), carols, anna), Carol, Eve);
+    }
+
+    // closed by Bob in his own name it opens: Bob closed it, Anna signed it
+    [Test]
+    public async Task AnnasSignedPaper_ClosedByBob_SaysBobClosedIt_AndAnnaSigned()
+    {
+        var anna = await PublicKey(Anna);
+        var bob = await PublicKey(Bob);
+        await Friend(Carol, Bob);
+        At(Anna);
+        await Done(Paper);
+        await Into("order", "signing.sign(Data=%order%)");
+        await Arrives(await Wire("order"), Bob);
+        await Into("secret", "crypto.encrypt(Value=%got%, Encryption={key: %key%})");
+
+        await Arrives(await Wire("secret"), Carol);
+
+        await Assert.That(await Read("got.total")).IsEqualTo("42");
+        await Assert.That(await Read("got!encryption.identity.publicKey")).IsEqualTo(bob);
+        await Assert.That(await Read("got!signature.identity")).IsEqualTo(anna);
+        await Assert.That(await Count("got")).IsEqualTo("1");
+        await Assert.That(await Sender("got")).IsEqualTo(bob);
+    }
+
     // ---- what empties it ----
 
     [Test]
-    public async Task AChangedValue_HasNoSignatureLeft()
+    public async Task AChangedValue_HasNoSignatureLeft_AndNoSender()
     {
         At(Bob);
         await Done(Paper);
         await Arrives(await Wire("order"));
         await Assert.That(await Count("got")).IsEqualTo("1");
+        await Assert.That(await Sender("got")).IsNotNull();
 
         await Done("variable.set(Name=%got.total%, Value=43)");
 
         await NobodySigned("got");
+        await Assert.That(await Read("got!sender")).IsNull();
     }
 }

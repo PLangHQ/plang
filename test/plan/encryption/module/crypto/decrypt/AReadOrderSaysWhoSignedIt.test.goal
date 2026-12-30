@@ -6,5 +6,5 @@ AReadOrderSaysWhoSignedIt
 - read 'signed.plang', write to %back%
 - assert %back.total% is 42
 - assert %back!signature.identity% equals %MyIdentity%
-- assert %back!signature.list.last.identity% equals %MyIdentity%
+- assert %back!sender.identity% equals %MyIdentity%
 - delete file 'signed.plang'
