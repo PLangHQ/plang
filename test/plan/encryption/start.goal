@@ -4,6 +4,7 @@ Start
 - call Stage1
 - call Stage2a
 - call Stage3
+- call Stage4
 
 Stage1
 / a created key is listed under its name
@@ -44,3 +45,11 @@ Stage2a
 Stage3
 / encrypted for a key, and decrypted by who holds its other half
 - call /plan/encryption/module/crypto/encrypt/ForAKey
+
+Stage4
+/ encrypted with a password, and decrypted with it
+- call /plan/encryption/module/crypto/encrypt/WithAPassword
+/ a wrong password opens nothing
+- call /plan/encryption/module/crypto/decrypt/AWrongPassword
+/ it opens after the app's setting has changed
+- call /plan/encryption/module/crypto/decrypt/AfterTheSettingChanged
