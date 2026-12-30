@@ -1,4 +1,4 @@
-# db-stage1, coder: v11 (run 4, a program with a database of its own, second round)
+# db-stage1, coder: v12 (run 4, a program with a database of its own, after the review)
 
 ## What this is
 
@@ -18,6 +18,20 @@ Start
 // an action hands itself on whole; the data source finds its kind of database by name
 public Task<data.@this> Start() => new source.@this(Context).Insert(this);
 ```
+
+## After the review (codeanalyzer v10)
+
+- **Setup is found in any case.** `Setup/Setup.goal` never ran on Linux, because `Find` asked for two spellings while `goal.IsSetup` ignores case. Now `Find` looks among the folders and files there are, as a call does. Two setups that differ in case alone stop the start with `SetupTwice`.
+- **An insert that adds no row answers empty** instead of an id no row has: `insert or ignore`, `on conflict do nothing`, and an `insert … select` that finds nothing. SQLite is asked how many rows it added. In Setup such a step is still marked, since it ran. `insert.notes.md` says it; no golden moved.
+- **Names:** `hasNoSource`, `context` for `asker`, the class `entry` for `held`. In `handle`, a transaction has `Begin`; an answer has `Open`, `End` (read to its end) and `Drop` (the rows left are thrown away).
+- `setup` and `schema` ask a value's `Letters` instead of `ToString()`.
+
+```csharp
+if (!answer.Success) return answer;
+return connection.Changed > 0 ? context.Ok(id.Peek()) : context.Ok();
+```
+
+**For the architect, from the review, not touched:** the root app's bytes against run 3 (birth 2,147 to 2,198 KB, request 3,611 to 3,665 KB), a second list in a select that isn't read with `json_each`, and `create`'s warning when it can't be written.
 
 ## The second round
 
@@ -42,7 +56,7 @@ if (_name.TryGetValue(source.App, out var name) && _database.TryGetValue(name, o
 - **Teaching** in `os/system/modules/db/`, ten files. The first decider page and the surface are re-pinned: the `db` module, and `Count` on `row` and `table` (decision 124).
 - **Two new goals:** `setup/SetupAlone` and `setting/EachSaveWaits`. They aren't built, and nothing of `db` has run from a built goal yet. See `builder-handoff.md`.
 
-Gate: `v11/gate-tests.md`.
+Gate: `v12/gate-tests.md`.
 
 ## The numbers (planghost)
 
@@ -101,5 +115,5 @@ the action. I ruled out reading, judging and storing the values, then the hour w
 
 ## What's left
 
-- The builder builds the nine goals. After that, the reviews of run 4.
+- The reviews of run 4 go on. The builder has built the nine goals.
 - The 7 us above, and the dict's 41 us (backlog).
