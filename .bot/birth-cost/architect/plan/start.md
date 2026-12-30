@@ -37,12 +37,14 @@ Each is a private change in a class. No member comes or goes on a locked surface
 
 Loading one goal asks about its `.pr` four times (`goal/list/this.cs`): is it there (`Unbuilt`), what are its size and time (`Decode`), the same again inside `path.Read`, and then the bytes.
 
-What it becomes, two asks: one for size and time, which also says whether it's there, and one for the bytes.
+What it becomes, two asks of the gate: one for size and time, which also says whether it's there, and one for the bytes. The filesystem itself sees 4 stats and 1 read today, and 2 and 1 after, as `Bytes` looks once more before it opens the file (see "Not in this branch").
 
 - The one stat is the goal's stamp, and it is from before the bytes, as now: a file changed while it's read is read again at the next use.
 - A `.goal` with no `.pr` still answers `GoalNotBuilt`, and what is bound before a goal loads still doesn't run for it.
 - `path.Read` stays as it is: a step that reads a file gets what it gets today. Only the loader stops asking what it knows.
-- The event folders (`event/list/this.cs`, `Files`): the listing itself says that a folder isn't there, so nobody asks that first. A folder that can't be listed is passed over, as now.
+- The one stat comes before what is bound before a goal loads, as it is also what says `GoalNotBuilt`. If such an event changes the `.pr`, the goal is read once more at its next use.
+- A stat that is refused, or whose question waits, is the load's answer as it is, as in `path.Read`.
+- The event folders (`event/list/this.cs`, `Files`), and the folder beside a caller (`goal/list/this.cs`, `Beside`): the listing itself says that a folder isn't there, so nobody asks that first. A folder that can't be listed is passed over, as now.
 
 A root request makes 30 asks today. After: about 18.
 
@@ -77,7 +79,7 @@ Bytes, in `BirthTests` and in its way: what one birth or one ask allocates, with
 6. asking a type with no kind for its aliases, whether it is internal, and whether it is nested makes no kind; `integer` still finds number's int
 
 Asks, with a filesystem that counts (as `RealPathGateTests.Counting`):
-7. a goal loaded once: its `.pr` is asked about twice, one stat of it and one read, and no more
+7. a goal loaded once: the filesystem sees 2 stats of its `.pr` and 1 read (4 and 1 today)
 8. loaded again, unchanged: one stat, no read; changed on disk between: read again, once
 9. changed while it is being read: the next load reads it again
 10. no `.pr`: `GoalNotBuilt`, and what is bound before a goal loads hasn't run
@@ -93,3 +95,4 @@ The tests are green, the bench shows a root request, a root start and a sub app'
 
 1. The branch holds the plain ones (Ingi's yes, 2026-12-26) and the loader's asks (Ingi, 2026-12-30: "Yes" to starting it). What was to be looked at closer first stays out.
 2. The loader goes to two asks, not one: one ask would need a new member on `path`, which is locked, for the last few KB.
+3. After the coder's reading (2026-12-30): the numbers in test 7 are the filesystem's; a refused stat is the load's answer; `Beside` goes with `Files`; the child steps' type is kept in a private field of the action.
