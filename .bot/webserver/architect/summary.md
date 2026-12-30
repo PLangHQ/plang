@@ -32,6 +32,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | the architect's suggestion: the open connection is its own plan, after this one | 48 | Ingi designed it here |
 | the architect's suggestion: `ask` on the web waits for encryption, since the whole snapshot would be readable in the page | 52 | No snapshot goes to the page: only the place and what the developer names |
 | the architect's suggestion: `keep` on the web comes with the encryption branch | 53 | The plan takes it as working |
+| the architect's suggestions: v0.1's plang.js is brought over and changed; plang 2 checks P-256 on this branch | 66, 67 | It doesn't follow OBP; other algorithms come with it |
 
 ### Decisions
 
@@ -102,6 +103,8 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 63 | The layout is set once, `set layout "/ui/layout.html"`, in the goal `on start` calls | "Yes to all" | Ingi (the architect's suggestion, listed for him 2026-12-30) |
 | 64 | `%Identity%` is always the caller, in a goal that runs as System too; `%MyIdentity%` stays the app's | "Yes to all" | Ingi (the architect's suggestion, listed for him 2026-12-30) |
 | 65 | What a visitor sends is kept as they wrote it, and is made safe when it goes into a page. `clean`, for html a user wrote, is in the backlog | "Yes, just add it to backlog, it's not really webserver concern" | Ingi |
+| 66 | plang.js is a branch of its own: a full rework, as OBP | "The plang js framework will need full rework , it doesn't follow Obp, so it's a special branch" | Ingi |
+| 67 | This branch takes Ed25519 as the browser's key. Other signing algorithms come with plang.js | "Plang needs to learn other signing algos, but this comes with Plang js do let's assume ed25519" | Ingi |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 
@@ -230,7 +233,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 35 against 48 | A goal has 30 s and a turn, the open connection has neither | The connection is no goal: its request's app is gone, only the answer is open |
 | 24 against 65 and forms | A POST needs a signature, a plain html form can't make one | plang.js sends every form; a sender without it needs `no signature` on its route (61) |
 
-### Found while checking, asked 2026-12-30
+### Found while checking (settled by 66 and 67)
 
 - **The browser's key and plang 2's are of two kinds.** v0.1's client signs with ECDSA P-256 (`js/plang/src/crypto/ECDSASigner.ts` on `main`); plang 2 checks Ed25519 only (`module/signing/code/Ed25519.cs`). So today nothing a browser signs can be checked, and 18, 21, 24, 48 and 52 stand on it.
   - Ed25519 in the browser: Chrome 137 (May 2025), Firefox 129, Safari 17 and later (caniuse); Samsung Internet's is listed as not supported or not listed, and older phones have none.
