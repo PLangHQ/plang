@@ -261,6 +261,9 @@ public partial class EncryptionTests
     {
         var (next, _) = await ContinuedFromAFile("");
 
+        // the answer itself is right there; only its conversation isn't
+        await Assert.That(await Read("kept")).IsEqualTo("answer");
+        await NotThere("kept!Messages");
         await Assert.That(next.Success).IsFalse();
         await Assert.That(next.Error!.Message).Contains("%kept%").And.Contains("use encryption");
     }
