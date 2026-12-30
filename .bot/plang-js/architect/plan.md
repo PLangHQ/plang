@@ -111,3 +111,6 @@ Parked with it: v0.1 visitors hold P-256 keys; with P-384 they become new visito
 The architect's, not confirmed: a returning visitor keeps the key they have; v0.1's P-256 keys are left behind, so those visitors are new when a site moves.
 | 18 | v0.1's P-256 keys are left behind (confirms the note under 17) | "Yes left behind" |
 | 19 | The web server serves plang.js itself: it puts the script tag on every full page, serves the service worker at the root, and the script's address changes with the version. Nothing is copied into an app; a setting turns it off | "Yes" (to "Should the web server put plang.js on every page by itself?") |
+| 20 | The server writes the script line before `</head>` in full pages only; a layout is split once, by its first asker, so there is no search per request; a whole document without a layout is searched up to `</head>`. The code is the architect's sketch, nothing built | "Ok" (to "Is this cheap enough?") |
+
+Asked, not answered: the long poll. The app has a setting, and the server tells the page to open the channel with a Data of type channel.
