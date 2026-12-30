@@ -1,6 +1,6 @@
 # encryption: coder's summary
 
-**Version:** 2b, who signed and who sent it, on top of stage 4 (a password), 2a and 3. The plan is `.bot/encryption/architect/plan/start.md` (stage 3 is decisions 34 to 36, stage 4 is 37 to 39); how it was traced is `trace-4-the-layer.md`, `trace-5-a-friend.md` and `trace-6-a-password.md`.
+**Version:** 2b, who signed, who sent it and what is about a value (decisions 51 to 57, 60 and 64), on top of stage 4 (a password), 2a and 3. The plan is `.bot/encryption/architect/plan/start.md` (stage 3 is decisions 34 to 36, stage 4 is 37 to 39); how it was traced is `trace-4-the-layer.md`, `trace-5-a-friend.md` and `trace-6-a-password.md`.
 
 ## What this is
 
@@ -20,7 +20,7 @@
 - **A closed value that arrived** is a layer only under the signature it came with. A change, a new signature by the app or a literal makes it a value inside a `data`, which never opens by itself.
 - **`sign`** refuses a contract that begins with `plang encryption` (`ContractReserved`).
 
-## Who signed, and who sent it (2b, decisions 51 to 57; branch `encryption-shape`)
+## Who signed, and who sent it (2b, decisions 51 to 57, 60 and 64; branch `encryption-shape`)
 
 ```
 %x!signature%        who wrote the data: the signature next to it
@@ -32,11 +32,14 @@
 - **A send, and a save to `.plang`** (`identity.Send`), puts one of the app's on top and changes none of those on the data. The last sender's goes, except where it is the only one and somebody else's, or lies over an encrypted value or a snapshot: those open and go on only when the app itself hands them in.
 - **`encrypt`** signs over what is there. Its own comes off once `Open` has checked it, and stays as the writer's when nobody else signed.
 - **A read** checks the count, the times, the hashes from the data outwards, the outermost's math, its nonce, then the math of the rest. Only the outermost's nonce counts.
-- **The form a signature is over** (`Arrival.Signed`): the data as it crosses, inside an encryption for every key. Only the one on top of a row of plang's own store is over the store's form (`IsKept`), and it goes no further than the row. The store's form changes once a value is read, so it can't be hashed again to find out.
+- **The form a signature is over**: the data as it crosses. One made for a row of plang's own store is over the store's form, and goes no further than the row; one over a run is over the run's own form.
+- **What is about a value** (`%x!note%`, a Data's `Properties`; decision 60) is neither signed nor sent. It is kept in plang's own store, in a saved run and in what the app encrypts for itself. The view says so (`View.Keeps`, asked by `View.Properties`, the readers and the writer), and anywhere else a `properties` field is skipped. To send one it is put on the value (`set %answer.cost% = %answer!cost%`).
+- **A write through `!`** keeps the signatures it isn't under, by the path it took (`Hop.IsAbout`), with no hash. A `.` write drops them.
+- **What is encrypted is signed in the form it reads back in** (`View.Signed`; decision 64): for the app's own key every part is read first, so no message in a value can keep the rest from opening. Where somebody else's signature isn't over the data in that form, the encrypting stops (`SignedFormNotKept`), whoever the key is for.
 - **A contract** makes a signature about something else: it gives no permission, resumes no snapshot and is no setting's row.
 - What was signed before no longer verifies.
 
-`./dev.sh full` at 13d8322db: C# 12,665 with two red (the standing root one, and `NoBuiltGoalIsRefused`, for two goals the builder rebuilds); plang 601, 592 pass, 0 fail, 1 skipped, 8 stale, waiting for the builder.
+`./dev.sh full` at 3f7af5bb1: C# 12,843 with one red (the standing root one); plang 600 pass, 1 skipped, 0 fail. The live llm run was not done.
 
 ## What proves it
 
@@ -47,7 +50,9 @@
 
 ## What is left
 
-- **2b** is built on `encryption-shape` and waits for its review, for the builder's teaching and for its plang tests to be built. Neither 2a nor 3 ships without it.
+- **2b** is built on `encryption-shape`. Decision 60 passed its review (v13); a short review of decision 64 and the last two commits comes before the merge into `encryption`. After that: docs, teaching and the merge into runtime2.
+- A message whose signer wrote it another way than plang does (a field plang doesn't know) can't be kept as it came: its row or open file is refused where it is read. That is decision 62, a signature over the bytes.
+- In the backlog: a `!` note on a part of a value (`set %box.form!note%`) is dropped silently, and a list or dict literal drops the note of what is put in it. When the first is fixed, `Hop.IsAbout` has to ask about a run between the signed value and the noted one.
 - When a friend wrote a value can't be asked yet (decision 35, last point): in before the merge.
 - Security's S3 (`security/v13`), low: on a machine with no libsodium the open throws instead of leaving the value closed. For the architect to place.
 - For the docs: lowering the password setting may stop the app opening its older files; a container's memory limit may kill the process rather than answer `PasswordNoMemory`; a password in quotes stands in the `.goal`, the `.pr` and what `--debug` prints.

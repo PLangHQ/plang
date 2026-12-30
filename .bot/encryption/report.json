@@ -416,14 +416,29 @@
           "category": "code",
           "confidence": "high",
           "context": "decisions 51 to 57 on encryption-shape (f52efbafe, tests 83495f0d7, golden 13d8322db): who signed and who sent it are two questions; a signature is over the data as it crosses, and only the top of a store row is over the store's form"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/data",
+            "PLang/app/type/item/signature",
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/type/item/wire/kind/plang",
+            "PLang/app/module/llm/code/OpenAi.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.About.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decision 60 (2ee8c04ef, d4c2ac90c, da559f137): what is about a value is neither signed nor sent; decision 64 (42b4fe413, 7df189773): what is encrypted is signed in the form it reads back in"
         }
       ],
       "after": {
-        "status": "2b is built and pushed on encryption-shape; its review, the builder's teaching and 8 goals to build are left",
-        "health": "full gate at 13d8322db: 12,665 C# with 2 red (the standing root one, and two goals to rebuild); 601 plang, 592 pass, 0 fail, 1 skipped, 8 stale",
+        "status": "2b is built on encryption-shape, decisions 60 and 64 with it; a short review of 64 comes before the merge into encryption",
+        "health": "full gate at 3f7af5bb1: 12,843 C# with 1 red (the standing root one); plang 600 pass, 1 skipped, 0 fail; the live llm run not done",
         "notes": "what was signed before no longer verifies"
       },
-      "timestamp_end": "2026-12-30T16:38:24Z"
+      "timestamp_end": "2026-12-30T23:56:46Z"
     },
     {
       "id": "6f1d3b92-8c47-4a5e-b0e3-2d9a71c4e8f5",
