@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "e7d62bc44fa91cdafcdb5f342137e4a53e1d104e", "summary": "Run 5's numbered points each go red when broken; no regression. Two minor gaps: a self-pointing table's drop warning is unguarded, and the list's %ids% and the form's %id% have no plang test."}

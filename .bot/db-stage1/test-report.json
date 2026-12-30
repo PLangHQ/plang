@@ -1,43 +1,53 @@
 {
   "tester": "tester",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T05:49:00Z",
-  "tested_version": "v14",
+  "timestamp": "2026-12-30T08:30:00Z",
+  "tested_version": "v17",
   "test_run": {
     "csharp": {
-      "total": 12390,
-      "passed": 12282,
-      "failed": 108,
+      "total": 12551,
+      "passed": 12459,
+      "failed": 92,
       "skipped": 0,
-      "note": "the coder gate on 44afba8dc, not rerun; db classes rerun here: 381, 107 red, all baseline"
+      "note": "the coder gate on 74d605da5, not rerun; db tests rerun here: 542, 91 red, all stubs"
     },
     "plang": {
-      "total": 36,
-      "passed": 18,
+      "total": 40,
+      "passed": 31,
       "failed": 0,
       "skipped": 0,
-      "stale": 18,
-      "note": "plan/db only; whole suite from the gate: 559 pass, 0 fail"
+      "stale": 9,
+      "note": "plan/db only; whole suite from the gate: 572 pass, 0 fail"
     }
   },
   "coverage": {
-    "changed_files_covered": null,
-    "changed_files_total": null,
+    "changed_files_covered": 39,
+    "changed_files_total": 39,
     "uncovered_files": [],
-    "note": "not run; each point was broken instead"
+    "note": "db tests only; 3 interfaces have no lines to measure; tester/v17/coverage.json"
   },
   "findings": [
     {
       "id": 1,
       "severity": "minor",
-      "type": "weak-assertion",
-      "test_file": "test/plan/db/module/db/select/ContainsInWords.test.goal",
-      "code_file": "os/system/modules/db/select.notes.md",
-      "issue": "looks for lowercase words only",
-      "impact": "a rebuild without lower() on the value would still pass",
-      "suggestion": "add a step with contains Apple when the goal is next rebuilt"
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Modules/App/Modules/db/SetupChangeTests.cs",
+      "code_file": "PLang/app/module/db/code/sqlite/schema/this.cs",
+      "issue": "nothing drops a table with a foreign key to itself",
+      "impact": "Pointing could name the dropped table as still pointing to it, unseen",
+      "suggestion": "drop a self-pointing table and assert no warning"
+    },
+    {
+      "id": 2,
+      "severity": "minor",
+      "type": "missing-plang-test",
+      "test_file": "test/plan/db/module/db/insert/ListAndForm.test.goal",
+      "code_file": "os/system/modules/db/insert.notes.md",
+      "issue": "no plang step writes the ids of a list insert, or the id of a form insert, to a variable",
+      "impact": "two lines of the brief's 'What the developer sees' are not shown to build from words",
+      "suggestion": "add 'write to %ids%' and 'write to %id%' with asserts when the goal is next built"
     }
   ],
   "verdict": "approved",
-  "summary": "The three behaviours v13 found unguarded now each have a test that goes red. No new red names."
+  "summary": "Run 5's numbered points each go red when broken; db C# 542 with 91 stub reds, plan/db 31 pass, 0 fail, 9 stale. Two minor gaps: the drop warning for a self-pointing table, and two write-to answers with no plang test."
 }

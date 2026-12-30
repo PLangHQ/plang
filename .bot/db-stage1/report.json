@@ -2619,23 +2619,70 @@
       "timestamp_start": "2026-12-30T08:21:10Z",
       "timestamp_end": "2026-12-30T08:21:10Z",
       "intent": "Security review of run 5 of stage 1",
-      "before": { "assumptions": "run 4 passed; run 5 adds seven actions and lists", "risk": "write actions and sent rows" },
+      "before": {
+        "assumptions": "run 4 passed; run 5 adds seven actions and lists",
+        "risk": "write actions and sent rows"
+      },
       "plan": ".bot/db-stage1/security/v9/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db"],
+          "paths": [
+            "PLang/app/module/db"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "allow lists, connection, statement, rows; probed with a throwaway test, deleted"
         },
         {
-          "paths": [".bot/db-stage1/security/v9/result.md", ".bot/db-stage1/security-report.json"],
+          "paths": [
+            ".bot/db-stage1/security/v9/result.md",
+            ".bot/db-stage1/security-report.json"
+          ],
           "type": "modify",
           "category": "doc"
         }
       ],
-      "after": { "status": "PASS", "notes": "low: 2, 5, 6, 7. Entry written at the end of the session, so both times are the end." }
+      "after": {
+        "status": "PASS",
+        "notes": "low: 2, 5, 6, 7. Entry written at the end of the session, so both times are the end."
+      }
+    },
+    {
+      "id": "6ae30628-80a1-4c95-8364-c45f32126a38",
+      "bot": "tester",
+      "timestamp_start": "2026-12-30T08:00:00Z",
+      "timestamp_end": "2026-12-30T08:31:00Z",
+      "intent": "Judge whether the tests of db-stage1 run 5 are honest",
+      "before": {
+        "assumptions": "coder gate on 74d605da5 stands",
+        "risk": "unguarded points of the brief"
+      },
+      "plan": ".bot/db-stage1/tester/v17/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "broke the numbered points in batches, reverted each; nothing committed"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/tester/v17/result.md",
+            ".bot/db-stage1/test-report.json"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "Run 5's numbered points each go red when broken; db C# 542 with 91 stub reds, plan/db 31 pass, 0 fail, 9 stale. Two minor gaps: the drop warning for a self-pointing table, and two write-to answers with no plang test. Session entry written at the end, start time approximate."
+      }
     }
   ]
 }
