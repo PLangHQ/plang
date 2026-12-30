@@ -1,9 +1,29 @@
-# db-stage1, coder: v22 (run 7, data sources in a running program, after codeanalyzer's v21)
+# db-stage1, coder: v23 (run 7, data sources in a running program, after security's v11)
 
-Code: a270da138, and for the reviews 10df24512 and 28f5741fd. The gate: `v22/gate-tests.md`. The brief:
+Code: a270da138, and for the reviews 10df24512, 28f5741fd and e3472c457. The gate: `v23/gate-tests.md`. The brief:
 `../architect/plan/brief-run-7.md`.
 
-## For the architect: three things to look at
+## For the architect: five things to look at
+
+**A. Not built: what happens when a user's folder is deleted while the program runs** (security 11, medium). The next write says
+it went well and the row is lost; the next read gives the deleted user's rows. Neither the plan nor the brief decides it, and
+security says it is yours or Ingi's. Its proposal: before a step, a database whose file is gone is closed; a write then makes it
+and sets it up anew, and a read finds nothing. It means the disk is asked at each step on such a database. I haven't measured that.
+
+**B. How an action asks the db module for its data source** (security 10, high, fixed; it left the way to you). The key of a kept
+answer now holds the data source's name and values:
+
+```plang
+- set data source users/%user.id%
+- select one product from orders, cache 5 minutes, write to %rows%   / user 6 got user 5's row
+```
+
+`action.Fingerprint` asks `app.goal.list.Setup.source.Part(action, context)`, the list the db actions ask when they run. It is
+internal, and nothing on the locked core has changed. Two things follow:
+- Every step with `cache` under a set data source is kept for each one, also one that reads no database (an `http.get`). It asks
+  more often than it must, and never gives one user another's.
+- A cached `call` whose goal itself reads a variable it wasn't passed is still not told apart (`set data source
+  users/%user.id%` inside the goal, or `where id=%id%`). That is older than the branch, by reading, and in the backlog.
 
 **1. A third thing now lies on a frame: the data source a step wrote in.** The brief's line for the reviewer names two, `set` and
 the setup's run. Without it an event's goal can write in another user's database, which point 15 forbids:
@@ -65,7 +85,17 @@ AddOrder
 
 It is C# alone. What the build says of it, the teaching and the plang tests are run 8.
 
-## What the last review (v21) found, and what was done
+## What the last reviews (security v11, codeanalyzer v22) found, and what was done
+
+| Finding | Done |
+|---|---|
+| security 10. A kept answer is given to another user | Fixed, B above. Four ways, red before: said in the step, `set`, a setting (found here), a cached `call` |
+| security 11. A deleted folder | Not built, A above |
+| security 12, 13. A read runs the setup each time; one big row | In the backlog |
+| codeanalyzer: an event's catch took every error | Only values that can't be told are caught. A before-event of a step on a data source nobody made now stops with `DataSourceNotFound`; its goal wrote in `data` |
+| codeanalyzer: a retry whose name can't be told kept the first try's | It takes it away |
+
+And from v21:
 
 | Finding | Done |
 |---|---|
@@ -163,13 +193,13 @@ New names from the reviews, all private or internal, in `source/list`: `Event`, 
 - The 256 MB is counted for each answer, and may be passed by one row.
 - Whoever holds the place to write for more than five seconds gives the others `DatabaseBusy`.
 - **When a user's folder is deleted while the program runs,** connections that are open go on writing to the file that is gone, and
-  nothing says so. It isn't decided; the brief asks security to look at it.
+  nothing says so (A at the top).
 
 **In a test** a data source with no setup goal is never there: a test keeps nothing on disk, and plang makes none.
 
 ## What's left
 
-- The architect's yes to the three at the top.
+- The architect's word on the five at the top, A first: it is the one that loses data.
 - `run.sh` writes the rows for the part `source` now; codeanalyzer ran it whole.
 - **`scratchdb/`** is where it was, not opened and not deleted. `NoBuiltGoalIsRefused` is red for it, here only.
 - Run 8: the build's part. The 18 stubs in `BuildCheckTests` are its, and the 2 in `SelectReadingTests` are stage 3's.

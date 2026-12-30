@@ -3425,6 +3425,60 @@
         "health": "one high open",
         "notes": "Findings 10 to 13. Report written at the end of the session; its two timestamps are the report's time."
       }
+    },
+    {
+      "id": "ff6341c4-d93b-4ac8-bc14-953d37cca4e9",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T13:44:30Z",
+      "timestamp_end": "2026-12-30T13:51:53Z",
+      "intent": "Run 7 of stage 1 after security's v11: a kept answer is its data source's own",
+      "before": {
+        "assumptions": "the key of a kept answer doesn't know the data source",
+        "risk": "one user gets another's rows from the cache"
+      },
+      "plan": ".bot/db-stage1/coder/v23/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/goal/step/action/this.Fingerprint.cs",
+            "PLang/app/module/db/source/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the fingerprint adds the data source's name and values, asked of the app's data sources; an unknown data source in an event is an error; a retry with no name takes away the first try's"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/DataSourceStackTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "six cases, all red before"
+        },
+        {
+          "paths": [
+            ".bot/architect/backlog.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "context": "one big row; what a cached call's key doesn't know"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/coder/v23/plan.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "context": "security's 11 (a deleted folder) is left for the architect"
+        }
+      ],
+      "after": {
+        "status": "done; security again",
+        "health": "see v23/gate-tests.md",
+        "notes": "The entry was written at the end of the session; its start is the time of security's report."
+      }
     }
   ]
 }
