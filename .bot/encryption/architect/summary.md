@@ -24,7 +24,7 @@ For Ingi, one at a time, before stage 2b:
 
 3. One more thing in the locked core: plang's format is told where it writes, as it is told today where it reads from. It has to know a file (encrypt again) from a message (goes open). My suggestion is yes; the other way is that the file channel and the store each do the encrypting.
 
-4. A message Anna encrypted for you opens by itself, and `%message!signature%` is then empty, where a message that wasn't encrypted says Anna. May a signature remember which form it covers, so it can stay and still never go out under her name? One small internal member on `signature` (decision 30). My suggestion is yes. Until then `%message!encryption.identity%` says who wrote it.
+4. A message Anna encrypted for you opens by itself, and `%message!signature%` is then empty, where a message that wasn't encrypted says Anna. May a signature remember which form it covers, so it can stay and still never go out under her name? One small internal member on `signature` (decision 30). My suggestion is yes. Until then `%message!encryption.identity%` says who wrote it. When it was written can't be asked until this is answered; with a no it is built another way (decision 35).
 
 With the webserver, not now: who signs for a visitor with no key, and whether bytes saved to a `.plang` name are written as a value.
 
