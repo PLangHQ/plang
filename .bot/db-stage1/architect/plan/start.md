@@ -120,7 +120,7 @@ CheckAdmin
 **The id** (Ingi, 2026-12-28: "when you define a table in the setup, you never really need to define the ID column. ID column is always there"):
 
 - Every table made in setup has `id`, a whole number and its primary key, also when the table has a key of its own (which is then unique). The llm sees the column, and no step has to name it.
-- **plang makes the id, before the insert:** a snowflake: the time, a number the program takes by chance when it starts, and a counter, much as v0.1's `IdHelper` does (174). So rows in two databases don't have the same id, and they can be put together. Two programs that each make a row in the same millisecond have the same one about once in two million; in one database that stops the insert, and nothing is overwritten. The history of every change will stand on it later; the history itself waits.
+- **plang makes the id, before the insert:** a snowflake: the time, and a number that starts by chance in each new millisecond and counts up from there (176). So rows in two databases don't have the same id, and they can be put together. Two programs that each make a row in the same millisecond have the same one about once in two million; in one database that stops the insert, or the upsert (177), and nothing is overwritten. The history of every change will stand on it later; the history itself waits.
 - Each row of a list, and each row of an `insert … select`, gets its own: in the second the SQL asks for it with `snowflake()`, a function the provider gives SQLite (133). `upsert` on a row that is there keeps that row's id and answers it (132).
 - `insert into users, id=%id%, …` keeps the id the step gives.
 - In somebody else's database a table has the key it has.
@@ -148,10 +148,10 @@ CheckAdmin
   - **It says none, and its table is in more than one: the build warns and names them.** Otherwise a check of `permissions`, meant for the main database, would quietly read a table the user can write in (security). `in data source …` in the step ends the warning. It isn't a stop, since a goal meant for two data sources (row 16d) couldn't be built then.
   - The saved SQL of a goal that isn't built again is checked too, on every build, since a table may have come or gone in `Setup` meanwhile. The build checks saved steps already (`goal.Reopen`), so it's the action's own check that has to ask.
   - At run a table the data source doesn't have stops the step, and the error names the one that has it. It's never looked for in another.
-- **Where it lies** (Ingi): its name is its folder under `.data/.db/`, so `users/%user.id%` is `.data/.db/users/5/`. A path can be given instead, and goes through the permission gate as any path does: `create data source archive, path /archive/old.sqlite`.
+- **Where it lies** (Ingi): its name is its folder under `.data/.db/`, so `users/%user.id%` is `.data/.db/users/5/`. A path can be given instead, and goes through the permission gate as any path does: `create data source archive, path /archive/old.sqlite`. One path is one database, so a name with a variable takes none (178, from security).
 - **Every `create data source` is in `Setup`, and names the goal that makes its tables** (Ingi, 2026-12-29: "we can define the goal that creates all the tables and columns and such"). One anywhere else stops the build, which says to move it.
   - The goal has any name and lies anywhere (Ingi: "we can call the other goals whatever we like"). Its name is written in the step, never in a variable, so the build can run it. One that isn't there stops the build.
-  - A data source without one has its tables already: somebody else's database. plang never makes its file, so when it isn't there a step on it stops, whether it reads or writes (159).
+  - A data source without one has its tables already: somebody else's database. The build doesn't know its tables, so it checks what can be known and warns that the rest wasn't checked (180). plang never makes its file, so when it isn't there a step on it stops, whether it reads or writes (159).
   - Being named there is what makes it a setup goal, so the folder `/setup/` says nothing any more, apart from `/setup/Setup.goal` (`goal.IsSetup` asks for the folder today). `create`, `alter` and `drop` run only as `Setup`'s own steps, and as a setup goal's own steps while it sets up its database, so an ordinary `call UserTables` stops at its first `create table` (the architect's). A goal that an event runs meanwhile can't do it either. Both the action and SQLite's authorizer refuse it, never a mark on the frame alone (security).
   - One goal can be the setup goal of two data sources. The build checks it on both.
 - Its name can hold variables: `users/%user.id%`. A step finds it by the parts that are written: `users/%id%` and `users/5` in a step are the `users/%user.id%` of `Setup`, and `users/5/x` is not. A variable is a part of its own between slashes, never `user-%id%` (154), and what a step has in its place is a value, also when it's written out: `users/aB` is aB's. Two data sources whose names have the same written parts stop the build, and so does `create data source users/5` beside `users/%user.id%`: they'd be two with one file (security).
@@ -258,7 +258,7 @@ CheckAdmin
 - **A database's error is plang's own,** by the database's code for it (a value that is there already, one that is missing), since some databases put the row's values in their text. The database's own words go to debug.
 - A value that goes into a database leaves the program, so it asks `View.Send` as any other does (`Documentation/v0.2/sensitive.md`). It comes back as plain text; a column of the type secret comes later.
 
-**Stage 1 is built in eight runs** (92, 101, 109, 111, 153), each reviewed before the next one stands on it:
+**Stage 1 is built in ten runs** (92, 101, 109, 111, 153, 175, 182), each reviewed before the next one stands on it:
 
 1. The `table` type, and SQLite opened with its list of what a statement may do. Done 2026-12-29 (029762a96).
 2. SQLite gives rows, fast: values in and out, statements that are kept, rows read when they're asked for, and the bench. No action yet, all of it in C#. Done 2026-12-30 (1255de5a5).
@@ -266,8 +266,10 @@ CheckAdmin
 4. A program with a database of its own: `Setup`, `create`, `insert` of one row and `select`, on `data`. Done 2026-12-30 (316740750).
 5. The other actions, and a whole list or a form at once. Done 2026-12-30 (9b277ef6f).
 6. The build: the writer is shown the tables, the SQL is checked, and the `.pr` says which tables and columns a step touches. Done 2026-12-30 (05887d55b).
-7. Data sources in a running program.
-8. The build on data sources: its checks and warnings, what the llm is taught, and the plang tests.
+7. Data sources in a running program. Done 2026-12-30 (1e0bf3532).
+8. Row ids, how many databases are open, and `delete data source`. Done 2026-12-30 (810b25ad1; its last production code is 329460e34).
+9. The build knows the data sources: its checks and warnings, all in C# (`brief-run-9.md`).
+10. The words: what the llm is taught of data sources, `starts with` and the like, and the plang tests.
 
 ## Events on tables, built right after stage 1
 
@@ -487,7 +489,7 @@ MoveOrder
 | 21b | `create data source Shop`; a path with a capital letter; `Old.sqlite` there and no `old.sqlite` | `shop`; lower case; stops, says to rename it, and nothing is made |
 | 22 | an id that is empty, never set, a secret, a yes/no, a date, a list, a dict | stops, and no folder is made |
 | 23 | a user's folder that is a link to another's, before the first use and swapped while in use | refused |
-| 18b | `create data source` outside `Setup`; a setup goal that isn't there; one whose name is a variable; both `/Setup.goal` and `/setup/Setup.goal`; two data sources whose names have the same written parts; `create data source users/5` beside `users/%user.id%` | the build stops each time, and says what to do |
+| 18b | `create data source` outside `Setup`; a setup goal that isn't there; one whose name is a variable; both `/Setup.goal` and `/setup/Setup.goal`; two data sources whose names have the same written parts; `create data source users/5` beside `users/%user.id%`; `users/%user.id%` with a path | the build stops each time, and says what to do |
 | 18c | in the setup goal of `users/%user.id%`: a step that isn't a db step; `%user.role%`; a step that names `data`; `set data source`. The first and the last two in the setup goal of `archive` too | the build stops |
 | 18d | an ordinary `call UserTables`; an event on each step whose goal says `drop table`, while a database is being set up; a goal named `Setup` that is sent to the app | stops at its first `create table`, and nothing is made; refused; never runs |
 | 18e | one goal that sets up two data sources, and a step in it that fits only one of them | the build stops and names the other |
@@ -509,6 +511,7 @@ MoveOrder
 | 31 | a whole list with no column named; a column the table lacks; a row without a field the table needs, as the third of five | stops, and the build warned; the build stops; stops, and no row is saved |
 | 31b | `where id in %ids%` with 40,000 of them; a list given to a `select` that says `in (@ids)` | they are found; refused, and says how it's written (117) |
 | 32 | 100,000 ids from eight threads; a list and an `insert … select` | no two the same |
+| 32b | an insert, and an upsert, whose new id another program's row has; an upsert that says that id itself | both stop with `ValueExists`, and that row is as it was; the row is changed |
 | 33 | a secret as a value, by itself and inside a dict | saved whole; stops, and names it |
 | 34 | 200 steps that write to one database at once | all saved, and no thread stands waiting |
 | 35 | a provider that isn't SQLite (a small one in the test) | the actions ask only it, no action knows which one it is, and a SQLite data source in the same app still goes to SQLite. When it can't say which columns a statement touches, the build says so and nothing is made up; when it can't say what a statement does, the step is refused |

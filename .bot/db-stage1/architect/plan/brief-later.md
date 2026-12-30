@@ -1,14 +1,12 @@
-# What run 9 and the events must not forget
+# What run 10 and the events must not forget
 
-Notes for the briefs, not a brief. Run 8 has its own, `brief-run-8.md`: row ids, how many databases are open, and `db.remove` in C#.
+Notes for the briefs, not a brief. Run 9 has its own, `brief-run-9.md`: what the build knows of data sources, in C#, and what runs 6 and 8 left.
 
-**Run 9, the build on data sources (175):**
+**Run 10, the words and the plang tests (182),** with the builder:
 
-- What the build says about them (62, and rows 17 to 18e in `start.md`): the 18 stubs in `BuildCheckTests`. The build's database is `Setup`'s own today, one for each `Setup` (143, 144). Now there is one for each data source too, and a goal that says none is judged against all of them.
-- The notes and examples for `db.source`, `db.set` and `in data source …`, measured in English and Icelandic. The writer is shown each data source's tables, by its name (151).
+- The notes and examples for `db.source`, `db.set` and `in data source …`, measured in English and Icelandic. The writer is shown each data source's tables, by its name (151, run 9). Measure too that the writer writes `in data source` only where the step says it, and takes the tables of the one its goal has set.
 - The plang tests in `test/plan/db/module/db/source/`, and the two in `setup/` that use `UserTables`. They are the 8 stale ones today.
 
-- **`like '%apple%'` stops the build** (164). In a db step's own words, a variable in quotes right after `like`, whether it is set or not. The error gives the three ways: `like '\%apple\%'`, `contains apple`, `contains %apple%`. Today the builder can't write the word there, since `Cover` refuses an answer without the step's variable, and at run the step stops with `VariableNotFound`, or searches for whatever the variable holds (read in the code, not run). A variable in quotes anywhere else (`name='%name%'`) is the variable, as now.
 - **`starts with`, `ends with`, and `does not contain`, `does not start with`, `does not end with`** (166), beside `contains` in the notes of `select`, and wherever a `where` is taught (`update`, `delete`, `execute`). SQL that answers as `if` does (`StartsWith`, `EndsWith` and `Negated` in `data/Operator.cs`), run in Python on names with a `%`, an empty value, a value longer than the name and a row with no name:
   - starts with: `instr(lower(name), lower(@part)) = 1`
   - ends with: `substr(lower(name), length(name) - length(@part) + 1) = lower(@part)`
@@ -25,20 +23,13 @@ Notes for the briefs, not a brief. Run 8 has its own, `brief-run-8.md`: row ids,
 
 **About the rounds,** in every brief from run 8 on: a finding that changes no production code and hides no fault goes in the report with a pass.
 
-**Left from run 6,** all in the build:
+**From run 8:** the words for an upsert stay as they are, with no column named after `on conflict` (132): that a new id never changes another's row is the provider's to see to (177).
 
-- A join with `using (…)` or `natural` is refused, and the error says to write `on` (162). In a `create view` too, since a select from it would have the same hole.
-- The first read of `%goal.IsCached%` judges the goal's saved steps and opens them again (`goal/this.Item.cs`): a member found by its name, and a flag beside it, while C#'s own `IsCached` answers something else. One question, one answer (pattern 12): a member that is awaited, asks the steps itself, and needs no flag, since a step that is open already isn't opened twice.
-- `Within(action)` in `goal/step/action/list/this.cs` is the action's own member (codeanalyzer, v19).
-- "Is this an upsert?" is asked by `ReferenceEquals(write, _database._upsert)` in `sqlite/this.Build.cs`. The writer can say itself whether it has to find a row that is there.
-- A table with a column named `plang_none` gets no check that an upsert finds its row (codeanalyzer, v19). It wants a name no program can have.
-- The tester's three tests, written out in `../../tester/v19/result.md`: `SetupChanged` under `cache=skip`, an upsert by a unique expression, a column type with a line break.
-- No test runs `BuildGoal/Properties.goal`, so the call to `build.table` could go from it and all stay green (tester, v19). One that runs the builder's own goal as far as its message.
-- What a step touches is written to the `.pr` as json made by hand (`db/touch/this.cs`, `Written`), and nothing reads it back as what it is. When something does (events), it's a type that writes and reads itself by its tags (pattern 1).
+**Before events:** what a step touches is written to the `.pr` as json made by hand (`db/touch/this.cs`, `Written`), and nothing reads it back as what it is. When something does, it's a type that writes and reads itself by its tags (pattern 1).
 
 **A place for throwaway apps:** `/workspace/plang/scratch/`, which git leaves out and where a bot may delete what it made (Ingi, 2026-12-30, through `host`). It's on planghost since the same day; nobody has tried a delete there yet. **Stand outside a folder when you delete it:** Claude Code asks for a yes when the shell stands in it, and in a chain nobody is there to give one. That is what stopped the delete of `scratchdb/` in run 6 (`host`), and no rule of ours. `scratchdb/` goes the same way if it's still there: Ingi has said yes to that. `NoBuiltGoalIsRefused` calls every `.pr` outside `os/` and `test/` an error, so `scratch` goes in its list, `Apart` in `BuiltGoalWalkTests`; until that is merged, a built app there is deleted before the full test run.
 
-**After run 9** stage 1 is done: the auditor, docs and the merge into runtime2.
+**After run 10** stage 1 is done: the auditor, docs and the merge into runtime2.
 
 **For docs, the db module's page for developers** (`os/system/modules/db/start.md`, which isn't there yet). Besides each "the docs say so" in `start.md` beside this file, a part with what surprises people, and first in it (Ingi, 2026-12-30: "just one of those gotchas that we need to write down for the developer"):
 
@@ -51,7 +42,7 @@ Notes for the briefs, not a brief. Run 8 has its own, `brief-run-8.md`: row ids,
 >
 > `lower(name)` in the SQL doesn't do it: that is SQLite's own, and it leaves `É` as it is.
 
-Only what a test has shown goes on the page: row 9e in `start.md` is this example, in run 9. Two more for the page: a database is replaced, or a backup put back, with its programs stopped (`cp` over an open one isn't seen, and two programs on one folder can lose a row then; codeanalyzer v24, security 14); and `%!db.setting.open.max%`, when a server is shared.
+Only what a test has shown goes on the page: row 9e in `start.md` is this example, in run 10. Two more for the page: a database is replaced, or a backup put back, with its programs stopped (`cp` over an open one isn't seen, and two programs on one folder can lose a row then; codeanalyzer v24, security 14); and `%!db.setting.open.max%`, when a server is shared.
 
 **Events on tables:** a table keeps a row as its values alone, so a property put on a row's data is gone when the row is in a table (123). An event hands over a table of the rows that changed, and `%user!old%` is read on each. So the old rows have to be the table's to give, not something put on a row. And before plang has a temporary table of its own on a connection: a read that names no column names no database either (`select count(*) from …`), and the list takes it as the program's own (security, finding 2). The same for `pragma table_info(x)` with no database named, which answers a temporary table. What an event matches is 141's `table`: `after select` has to settle whether an `update` whose `where` reads the column counts, since `read` says both.
 
