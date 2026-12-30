@@ -46,19 +46,35 @@ public sealed class Default : global::app.module.setting.named.code.@this<Key, s
         return context.Error(new ActionError("none of the app's encryption keys opens this value", "DecryptFailed", 400));
     }
 
-    // the places where passwords are worked out, and how many they are: one app's, and its sub apps' with it
-    private (SemaphoreSlim semaphore, int count)? _place;
+    // how many passwords are being worked out now, for the app and its sub apps, and what says that one is done
+    private int _working;
+    private TaskCompletionSource _left = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly object _gate = new();
 
-    // the places as the setting says them now. Another number makes them anew; those at work finish on the ones they took
-    private SemaphoreSlim Place(int count)
+    // Waits until fewer are at work than parallel, the asker's own number, and is one of them then. Two askers may say
+    // two numbers, so it is the count that is shared, and not places. A wait that is cancelled was never one of them
+    private async Task Enter(Number parallel, CancellationToken cancellation)
+    {
+        while (true)
+        {
+            Task left;
+            lock (_gate)
+            {
+                if (_working < parallel) { _working++; return; }
+                left = _left.Task;
+            }
+            await left.WaitAsync(cancellation);
+        }
+    }
+
+    // One less at work: all who wait look again, each by its own number
+    private void Leave()
     {
         lock (_gate)
         {
-            if (_place is { } place && place.count == count) return place.semaphore;
-            var semaphore = new SemaphoreSlim(count);
-            _place = (semaphore, count);
-            return semaphore;
+            _working--;
+            _left.SetResult();
+            _left = new(TaskCreationOptions.RunContinuationsAsynchronously);
         }
     }
 
@@ -71,15 +87,14 @@ public sealed class Default : global::app.module.setting.named.code.@this<Key, s
             DegreeOfParallelism = 1, MemorySize = memory.ToInt64(), NumberOfPasses = passes.ToInt64(),
         });
 
-        var place = Place((int)System.Math.Min(setting.Parallel.ToDouble(), int.MaxValue));
-        await place.WaitAsync(context.CancellationToken);
+        await Enter(setting.Parallel, context.CancellationToken);
         try { return context.Ok<Binary>(await Task.Run(() => argon.DeriveBytes(password.Value, salt.Value, 32))); }
         catch (CryptographicException)
         {
             return context.Error<Binary>(new ActionError(
                 $"This machine couldn't give the {memory} KiB of memory this password takes to work out.", "PasswordNoMemory", 500));
         }
-        finally { place.Release(); }
+        finally { Leave(); }
     }
 
     public async Task<data.@this<Key>> Create(Create action)

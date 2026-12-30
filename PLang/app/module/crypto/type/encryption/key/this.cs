@@ -91,11 +91,12 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// writes it.</summary>
     internal virtual global::app.View View => global::app.View.Store;
 
-    /// <summary>What the signature inside asserts: what is written to leave the app says its <see cref="Contract"/>; null, for
-    /// nothing, when it is the app's own.</summary>
-    internal data.@this<List>? Contracts(actor.context.@this context)
+    /// <summary>What the signature inside asserts; null for nothing.</summary>
+    internal virtual data.@this<List>? Contracts(actor.context.@this context) => null;
+
+    /// <summary>Its <see cref="Contract"/> and no other, for a signature to assert.</summary>
+    private protected data.@this<List> Asserted(actor.context.@this context)
     {
-        if (View == global::app.View.Store) return null;
         var types = context.App.type.list;
         return context.Ok<List>(new List(System.Collections.Immutable.ImmutableList.Create<object?>(
             new Text(Contract, types[typeof(Text)])), types["list"]));

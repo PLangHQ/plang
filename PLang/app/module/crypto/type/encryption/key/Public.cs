@@ -20,6 +20,9 @@ public sealed class Public : @this
     /// <summary>A secret the step names goes with its characters; one inside something bigger stops the step.</summary>
     internal override global::app.View View => global::app.View.Send;
 
+    /// <summary>That it was written for this key.</summary>
+    internal override data.@this<global::app.type.item.list.@this>? Contracts(actor.context.@this context) => Asserted(context);
+
     /// <summary><paramref name="plain"/> closed for the one who holds the pair, with a secret X-Wing makes for this one
     /// value.</summary>
     internal override Task<data.@this<Encryption>> Encrypt(byte[] plain, Identity identity, kind.@this algorithm,
