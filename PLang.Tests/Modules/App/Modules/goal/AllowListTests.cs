@@ -415,7 +415,7 @@ public class AllowListTests : variable.NeverSetFixture
         [
             "window", "app.module.window.type.window.list", "process", "screen", "element",
             "app.module.screen.type.element.list", "app.module.browser.type.cdp", "app.module.browser.type.cdp.session",
-            "browser", "cursor", "permission", "ask", "tool.call", "limit", "exchange", "query", "identity", "encryption.key", "redirect",
+            "browser", "cursor", "permission", "ask", "tool.call", "limit", "exchange", "query", "identity", "encryption", "encryption.key", "redirect",
             "progress", "entity", "held", "input", "modifier", "app.type.item.input.modifier.list", "signature",
         ]),
         ("a goal is what may name one: see AGoalInsteadOfAName_HasToBeOneOnTheListItself", ["goal", "app.goal.pattern"]),

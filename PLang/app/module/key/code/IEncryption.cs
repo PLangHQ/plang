@@ -9,6 +9,10 @@ public interface IEncryption : ICode
     /// <summary>The public half of the key named, or of the default when none is.</summary>
     Task<data.@this<Key>> Get(Get action);
 
+    /// <summary>The app's key that <paramref name="key"/> names, whole, in use or archived: by its name when it holds one,
+    /// else by its id.</summary>
+    Task<data.@this<Key>> Get(Key key, actor.context.@this context);
+
     /// <summary>A new key, its secrets closed by the lock the crypto setting names.</summary>
     Task<data.@this<Key>> Create(Create action);
 

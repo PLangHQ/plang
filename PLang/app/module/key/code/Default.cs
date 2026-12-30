@@ -24,6 +24,14 @@ public sealed class Default : global::app.module.setting.named.code.@this<Key, s
         return action.Context.Ok<Key>(key.Public);
     }
 
+    public async Task<data.@this<Key>> Get(Key key, actor.context.@this context)
+    {
+        var (setting, error) = await Setting(context);
+        if (error != null) return context.Error<Key>(error);
+        if ((key.Name.Length > 0 ? setting!.Get(key.Name) : setting!.Of(key.Id)) is { } found) return context.Ok<Key>(found);
+        return context.Error<Key>(setting.Missing(key.Name.Length > 0 ? key.Name : key.Id));
+    }
+
     public async Task<data.@this<Key>> Create(Create action)
     {
         var context = action.Context;

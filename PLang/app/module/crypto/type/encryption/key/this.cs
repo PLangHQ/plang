@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using app.Attributes;
 using app.module.crypto.code;
 using Binary = global::app.type.item.binary.@this;
+using Encryption = global::app.module.crypto.type.encryption.@this;
 using Sensitive = global::app.type.item.sensitive.@this;
 
 namespace app.module.crypto.type.encryption.key;
@@ -91,21 +92,79 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     }
 
     // what a lock binds a secret to: the lock's name, this key's id, its pair's kind, the SHA-256 of its public half as it
-    // is kept, and which of its secrets it is, each after its length, so no two sets of them are ever the same bytes. The
-    // first is the form's version. A public half swapped in the saved row opens neither secret
+    // is kept, and which of its secrets it is. A public half swapped in the saved row opens neither secret
     private Binary Bound(string part)
     {
         var utf8 = System.Text.Encoding.UTF8;
-        using var bytes = new System.IO.MemoryStream();
-        foreach (var field in (byte[][])[utf8.GetBytes("plang encryption.key 1"), utf8.GetBytes(Lock), utf8.GetBytes(Id),
-            utf8.GetBytes(Algorithm), SHA256.HashData(utf8.GetBytes(PublicKey)), utf8.GetBytes(part)])
+        return new bound.@this("plang encryption.key 1", utf8.GetBytes(Lock), utf8.GetBytes(Id), utf8.GetBytes(Algorithm),
+            SHA256.HashData(utf8.GetBytes(PublicKey)), utf8.GetBytes(part)).Bytes;
+    }
+
+    /// <summary><paramref name="plain"/> closed with this key's own part by <paramref name="algorithm"/>, for the app
+    /// itself. A key that is archived, or whose lock isn't the one the crypto setting names, only opens; an algorithm this
+    /// machine can't do is never replaced by another; what is too big to be opened again is never closed.</summary>
+    internal async Task<data.@this<Encryption>> Encrypt(byte[] plain, kind.@this algorithm, actor.context.@this context)
+    {
+        var setting = await context.Setting.Get<global::app.module.crypto.setting.@this>();
+        var keys = await context.App.actor.list.System.Setting.Get<global::app.module.key.setting.@this>();
+        if (keys.IsArchived(this))
+            return context.Error<Encryption>(new global::app.error.ActionError(
+                $"The encryption key '{Name}' is archived: it decrypts what it encrypted, and encrypts nothing new.", "ArchivedKey", 400));
+        if (!string.Equals(Lock, setting.Lock.ToString(), System.StringComparison.OrdinalIgnoreCase))
+            return context.Error<Encryption>(new global::app.error.ActionError(
+                $"The encryption key '{Name}' is closed by the lock '{Lock}', and %!crypto.setting.lock% names '{setting.Lock}': "
+                + "it decrypts what it encrypted, and encrypts nothing new. Make another key.", "KeyLockNotInUse", 400));
+        if (!algorithm.IsSupported)
+            return context.Error<Encryption>(new global::app.error.ActionError(
+                $"This machine can't do {algorithm.Name}: nothing was encrypted.", "AlgorithmNotSupported", 400));
+
+        return data.@this<Encryption>.From(await (await Open(context)).Use(secret =>
         {
-            var length = new byte[4];
-            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(length, field.Length);
-            bytes.Write(length);
-            bytes.Write(field);
-        }
-        return bytes.ToArray();
+            var salt = RandomNumberGenerator.GetBytes(Encryption.SaltLength);
+            var nonce = RandomNumberGenerator.GetBytes(algorithm.Nonce);
+            var derived = Derived(secret.Value, salt, algorithm.Name);
+            CryptographicOperations.ZeroMemory(secret.Value);
+            var type = context.App.type.list[typeof(Encryption)].Kinded(algorithm.Name);
+            var closed = new Encryption(type, Id, salt, nonce, value => algorithm.Encrypt(derived, nonce, value.Bound, plain));
+            CryptographicOperations.ZeroMemory(derived);
+            return Task.FromResult<data.@this>(closed.IsOver(setting)
+                ? context.Error<Encryption>(new global::app.error.ActionError(
+                    $"Encrypted, the value is bigger than %!crypto.setting.max% ({setting.Max}), so it could never be decrypted: nothing was encrypted.",
+                    "EncryptionTooBig", 400))
+                : context.Ok<Encryption>(closed));
+        }));
+    }
+
+    /// <summary>What this key's own part closed in <paramref name="value"/>, open; null when it doesn't open: the lock is
+    /// not loaded or refuses, the algorithm is none this app has, or the bytes aren't what this key closed.</summary>
+    internal async Task<byte[]?> Decrypt(Encryption value, actor.context.@this context)
+    {
+        if (value.Type.kind is not kind.@this { IsSupported: true } algorithm) return null;
+        var nonce = Base64Url.DecodeFromChars(value.Nonce);
+        if (nonce.Length != algorithm.Nonce) return null;
+        if (await (await Open(context)).Value() is not { } secret) return null;
+        var derived = Derived(secret.Value, Base64Url.DecodeFromChars(value.Salt), algorithm.Name);
+        CryptographicOperations.ZeroMemory(secret.Value);
+        try { return algorithm.Decrypt(derived, nonce, value.Bound, value.Closed); }
+        finally { CryptographicOperations.ZeroMemory(derived); }
+    }
+
+    // this key's own part, opened by the lock that closed it
+    private async Task<data.@this<Binary>> Open(actor.context.@this context)
+    {
+        var (@lock, missing) = context.App.Code.Get<ILock>(Lock);
+        if (@lock == null)
+            return context.Error<Binary>(new global::app.error.ActionError(
+                $"no lock named '{Lock}' is loaded, and only it opens the encryption key '{Name}'", "LockNotLoaded", 404) { list = [missing!] });
+        return await @lock.Open(Base64Url.DecodeFromChars(Secret!.Characters), Bound("secret"), context);
+    }
+
+    // a key for one value alone: the secret is never used as it is, so no two algorithms or uses share one
+    private byte[] Derived(byte[] secret, byte[] salt, string algorithm)
+    {
+        var utf8 = System.Text.Encoding.UTF8;
+        var info = new bound.@this("plang encryption key 1", utf8.GetBytes(algorithm), utf8.GetBytes(Encryption.Own));
+        return HKDF.DeriveKey(HashAlgorithmName.SHA256, secret, 32, salt, info.Bytes);
     }
 
     // closed bytes as the key keeps them

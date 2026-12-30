@@ -37,7 +37,7 @@ public class EveryTypeTests : System.IAsyncDisposable
     private static readonly string[] Structures =
     [
         "app", "warning", "type", "node", "app.type.node.root", "item", "wire", "variable",
-        "app.type.item.size.setting", "signature", "setting", "app.type.item.setting.module",
+        "app.type.item.size.setting", "signature", "encryption", "setting", "app.type.item.setting.module",
         "app.type.item.setting.action", "parallel", "app.type.item.note",
         "app.type.item.note.line", "app.type.item.kind.json.setting", "input", "modifier",
         "app.type.item.input.modifier.list", "app.type.item.duration.setting", "key", "content", "clipboard",
