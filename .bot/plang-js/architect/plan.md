@@ -116,7 +116,7 @@ The heavier way, a review after each stage: it signs, and it takes what comes fr
 | 3 | **From the server.** Verbs and events sent, customizing, `ask` in its simple form | a page plang steers |
 | 4 | **Held open.** `subscribe to website` and `to page` | pushed messages |
 
-Waits on: stage 1 on the signature branch; stage 2 on `webserver` 3 and 5; stage 4 and `ask` on their `webserver` branches, `ask` on `encryption` too.
+Waits on: stage 1 can be written now, and only its proof against plang (and P-384 there) waits on the signature branch; stage 2 on `webserver` 3 and 5; stage 4 and `ask` on their `webserver` branches, `ask` on `encryption` too.
 
 **Later, each its own branch:** the whole of `ask` (23), the debug bar and the on-screen notes (24), a WebSocket channel.
 
