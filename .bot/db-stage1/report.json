@@ -1255,6 +1255,20 @@
         "health": "good",
         "notes": "no findings; next is the architect"
       }
+    },
+    {
+      "id": "f1ddfc2c-81c6-4c6e-9af9-6583e133bdbd",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T01:55:11Z",
+      "timestamp_end": null,
+      "intent": "Run 3: row, a plang type of its own, made when it's asked for; a table keeps its rows as arrays of values",
+      "before": {
+        "assumptions": "item's Fields and Rows are enough for a table to lay out what is put in it; dict loses only the word sealed",
+        "risk": "an array that gets out of a table; a sort or a where that is slower for laying its rows out again"
+      },
+      "plan": ".bot/db-stage1/coder/v9/plan.md",
+      "actions": [],
+      "after": {}
     }
   ]
 }

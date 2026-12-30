@@ -75,8 +75,8 @@ Each number is plang's / SQLite's alone, in one process, a database in memory (`
 row take a connection and give it back; the loop is 10,000 inserts on one. The rows are 100,000 of five columns. The last
 two have no SQLite in them.
 
-| Date | Branch | Commit | Load | Insert | One by id | 10,000 inserts | First of the rows | All the rows | What they weigh | csv, 20,000 rows | `where` on it |
-|---|---|---|---|---|---|---|---|---|---|---|---|
+| Date | Branch | Commit | Load | Insert | One by id | 10,000 inserts | First of the rows | All the rows | What they weigh | csv, 20,000 rows | `where` on it | Each row once more | csv sorted |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- db rows -->
 | 2026-12-30 | db-stage1 | 75ab9b1e3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v7) | 1.87 | 3.6 us, 1.0 KB / 2.1 us, 64 B | 4.4 us, 1.7 KB / 1.2 us, 264 B | 35.4 ms, 9.8 MB / 21.2 ms, 625.3 KB | 25.2 us, 5.8 KB / 1.1 us, 256 B | 169.9 ms, 50.1 MB / 96.4 ms, 27.2 MB | 48.1 MB / 26.2 MB | 17.6 ms, 7.9 MB | 15.6 ms, 14.1 MB |
 | 2026-12-30 | db-stage1 | 42b6bb0f9 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, run 2 after its review) | 2.47 | 3.6 us, 1.0 KB / 2.1 us, 64 B | 4.5 us, 1.7 KB / 1.1 us, 264 B | 35.1 ms, 9.8 MB / 20.4 ms, 625.3 KB | 25.5 us, 5.8 KB / 1.0 us, 256 B | 167.3 ms, 50.1 MB / 91.2 ms, 27.2 MB | 48.1 MB / 26.2 MB | 22.9 ms, 7.9 MB | 16.3 ms, 14.1 MB |

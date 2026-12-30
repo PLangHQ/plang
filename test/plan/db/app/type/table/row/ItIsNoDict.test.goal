@@ -1,0 +1,11 @@
+/ a row of a table is a row, not a dict
+ItIsNoDict
+- save "name,price\nLamp,20\n" to 'itisnodict.csv'
+- read 'itisnodict.csv', write to %products%
+- set %row% = %products[0]%
+- set %isDict% = false
+- if %row% is dict, set %isDict% = true
+- assert %isDict% is false
+- set %isRow% = false
+- if %row% is row, set %isRow% = true
+- assert %isRow% is true

@@ -3291,6 +3291,14 @@ class app.type.table.column.this : app.type.item.this [PlangType]
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   static Internal : System.Boolean { get; }
 
+class app.type.table.row.this : app.type.item.dict.this, app.type.item.ICreate<app.type.table.row.this> [PlangType]
+  override Copy() : app.type.item.this
+  override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
+  override Set(System.String key, System.Boolean isIndex, System.Object value, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.this>
+  protected override Clone() : app.type.item.this
+  static Alias : System.Collections.Generic.IReadOnlyList<System.String> { get; }
+  static Create(System.Object value, app.type.this type, app.data.this data) : app.type.table.row.this
+
 class app.type.table.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
   Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
@@ -3303,8 +3311,6 @@ class app.type.table.this : app.type.item.list.this, app.type.item.ICreate<app.t
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override Get(app.data.this parent, System.String key, System.Boolean isIndex) : System.Threading.Tasks.ValueTask<app.data.this>
   override Set(System.String key, System.Boolean isIndex, System.Object value, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.this>
-  protected override Admit(System.Object slot) : System.Void
-  protected override Admit(app.type.item.list.this other) : System.Void
   protected override Write(app.type.item.wire.kind.plang.Writer writer) : System.Threading.Tasks.ValueTask
   static Alias : System.Collections.Generic.IReadOnlyList<System.String> { get; }
   static Create(System.Object value, app.type.this type, app.data.this data) : app.type.table.this
@@ -3893,6 +3899,9 @@ type progress
 type query
 
 type redirect
+
+type row
+  .count : number
 
 type screen
   .title : text

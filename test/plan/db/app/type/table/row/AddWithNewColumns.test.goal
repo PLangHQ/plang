@@ -1,0 +1,11 @@
+/ a dict added to a table is a row of it, and a name the table hasn't is a new column, empty in the other rows
+AddWithNewColumns
+- save "name,price\nMug,8\n" to 'addwithnewcolumns.csv'
+- read 'addwithnewcolumns.csv', write to %products%
+- add {name: "Lamp", weight: 3} to %products%
+- assert %products[1].name% equals "Lamp"
+- assert %products[1].weight% equals 3
+- if %products[1].price% is empty, set %noPrice% = true
+- assert %noPrice% is true
+- if %products[0].weight% is empty, set %noWeight% = true
+- assert %noWeight% is true

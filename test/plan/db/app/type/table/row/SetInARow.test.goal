@@ -1,0 +1,12 @@
+/ a new column set in a row is in that row alone, still a row: the table it came from is as it was
+SetInARow
+- save "name,price\nLamp,20\nMug,8\n" to 'setinarow.csv'
+- read 'setinarow.csv', write to %products%
+- set %row% = %products[0]%
+- set %row.total% = 5
+- assert %row.total% equals 5
+- assert %row.name% equals "Lamp"
+- if %row% is row, set %isRow% = true
+- assert %isRow% is true
+- set %columns% = %products!column.list%
+- assert %columns!count% equals 2

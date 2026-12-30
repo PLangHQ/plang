@@ -49,13 +49,13 @@ public class SqlRowsTests
         await using var opened = await Opened.Memory();
         using var connection = await opened.Database.connection.Take();
         var rows = await opened.Rows(connection, Endless + " limit 1000");
-        var third = rows.At(2, opened.User)!.Peek();
+        var third = X(rows.At(2, opened.User));
 
         await Assert.That(rows.CountRaw).IsEqualTo(1000);
         await Assert.That(rows.CountRaw).IsEqualTo(1000);
         await Assert.That(X(rows.Last(opened.User))).IsEqualTo(1000L);
         await Assert.That(rows.At(1000, opened.User)).IsNull();
-        await Assert.That(ReferenceEquals(rows.At(2, opened.User)!.Peek(), third)).IsTrue();
+        await Assert.That(X(rows.At(2, opened.User))).IsEqualTo(third);
     }
 
     // a change takes the rows as a list that shares them, and from then on that is where they are
@@ -102,7 +102,7 @@ public class SqlRowsTests
             table => Said(table.Copy()),
             table => Said(table.RemoveAt(3)),
             table => Said(table.SetAt(0, table.At(5, context)!)),
-            table => Said(table.Add(table)),
+            table => Answered(table.Add(context.Ok(table), -1, context)),
             table => Said(table.Insert(2, table.At(7, context)!)),
             table => Answered(table.Sort("x", true, context)),
             table => Answered(table.Where("x", new(">"), new("", 5, context: context), context)),
@@ -116,7 +116,7 @@ public class SqlRowsTests
         {
             var rows = await opened.Rows(connection, Endless + " limit 10");
             var there = new table(rows.Column, System.Collections.Immutable.ImmutableList.CreateRange(
-                Enumerable.Range(1, 10).Select(x => (object?)opened.Values(("x", (long)x)))), type);
+                Enumerable.Range(1, 10).Select(x => (object?)new object?[] { (long)x })), type);
 
             var said = await asks[i](rows);
             await Assert.That(said).IsEqualTo(await asks[i](there)).Because($"ask {i}");
@@ -132,18 +132,18 @@ public class SqlRowsTests
         }
     }
 
-    // many who ask at once share the one reading: each gets every row, and the same ones
+    // many who ask at once share the one reading: each gets every row once, in order
     [Test] public async Task ManyWhoAskAtOnce_ShareTheReading()
     {
         await using var opened = await Opened.Memory();
         using var connection = await opened.Database.connection.Take();
         var rows = await opened.Rows(connection, Endless + " limit 20000");
 
-        var seen = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => rows.Items(opened.User).Select(row => (object)row.Peek()).ToArray())));
+        var seen = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => rows.Items(opened.User).Select(X).ToArray())));
 
         await Assert.That(seen[0].Length).IsEqualTo(20000);
         foreach (var other in seen)
-            await Assert.That(other.SequenceEqual(seen[0], ReferenceEqualityComparer.Instance)).IsTrue();
+            await Assert.That(other.SequenceEqual(Enumerable.Range(1, 20000).Select(x => (long)x))).IsTrue();
         await Assert.That(X(rows.Last(opened.User))).IsEqualTo(20000L);
     }
 
@@ -200,6 +200,27 @@ public class SqlRowsTests
         await Assert.That($"{changed.Stored("x")} {changed.Stored("price")}").IsEqualTo("20 7");
         await Assert.That(rows.Items(opened.User).Any(other => ((dict)other.Peek()).Has("price"))).IsFalse();
         await Assert.That(rows.Items(opened.User).Sum(X)).IsEqualTo(6L);
+    }
+
+    // a new column in a table most of whose rows nobody has read: each has its values where they were, and who had the table
+    // before reads on
+    [Test] public async Task ANewColumn_InATableStillBeingRead()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        var rows = await opened.Rows(connection, Opened.Numbers + " select x, x * 2 as twice from n limit 1000");
+        await Assert.That(X(rows.First(opened.User))).IsEqualTo(1L);
+
+        var changed = rows.SetAt(1, opened.User.Ok(opened.Values(("total", 5L), ("x", 2L))));
+
+        await Assert.That(string.Join(",", ((table)changed).Column.Select(column => column.Name))).IsEqualTo("x,twice,total");
+        var said = changed.Items(opened.User).Select(row => (dict)row.Peek())
+            .Select(row => $"{row.Stored("x")} {row.Stored("twice") ?? "-"} {row.Stored("total") ?? "-"}").ToArray();
+        await Assert.That(string.Join(",", said.Take(4))).IsEqualTo("1 2 -,2 - 5,3 6 -,4 8 -");
+        await Assert.That(said.Length).IsEqualTo(1000);
+        await Assert.That(said[^1]).IsEqualTo("1000 2000 -");
+        await Assert.That(string.Join(",", rows.Column.Select(column => column.Name))).IsEqualTo("x,twice");
+        await Assert.That(rows.Items(opened.User).Any(row => ((dict)row.Peek()).Has("total"))).IsFalse();
     }
 
     // given back with rows nobody read, and used by the next one: they are all there, and the next one waits for none
@@ -321,9 +342,10 @@ public class SqlRowsTests
     {
         await using var opened = await Opened.Memory();
         var user = opened.App.actor.list.User;
-        List<object?> tables = [], dicts = [];
+        List<object?> tables = [], dicts = [], ones = [];
         await On("table", tables);
         await On("dict", dicts);
+        await On("row", ones);
         using var connection = await opened.Database.connection.Take();
 
         var rows = await opened.Rows(connection, Endless + " limit 100");
@@ -331,7 +353,7 @@ public class SqlRowsTests
 
         await Assert.That(tables.Count).IsEqualTo(1);
         await Assert.That(ReferenceEquals(tables[0], rows)).IsTrue();
-        await Assert.That(dicts.Count).IsEqualTo(0);
+        await Assert.That(dicts.Count + ones.Count).IsEqualTo(0);
 
         async Task On(string type, List<object?> born) => await user.@event.Add(new global::app.@event.code.@this(opened.App.type.list[type],
             "create", global::app.@event.When.after, (_, data, _) => { born.Add(data.Peek()); return Task.FromResult(data); }, user, global::app.@event.code.@this.Always));
@@ -339,13 +361,13 @@ public class SqlRowsTests
 
     // ---- what they weigh (19f)
 
-    // the rows of a select, and of a csv, share their names and where each stands. All a row weighs is made on the thread that
-    // asks for it, so it weighs no more than what that thread makes, which no other test and no collection changes: about
-    // 540 B a row, and 1,100 when each row has places of its own. The bound lies halfway between the two.
+    // a table keeps a row as its values in an array, and nothing beside them. All a row weighs is made on the thread that asks
+    // for it, so it weighs no more than what that thread makes, which no other test and no collection changes: 230 to 270 B a
+    // row, and 540 when the row itself is kept. The bound lies halfway between the two.
     [Test]
     [Arguments("select")]
     [Arguments("csv")]
-    public async Task TenThousandRowsOfFiveColumns_ShareTheirNames(string from)
+    public async Task TenThousandRowsOfFiveColumns_AreKeptAsTheirValues(string from)
     {
         const int Rows = 10_000;
         await using var opened = await Opened.Memory();
@@ -361,7 +383,7 @@ public class SqlRowsTests
         Console.WriteLine($"{from}: {row} B a row");
         await Assert.That(rows.CountRaw).IsEqualTo(Rows);
         // its values alone are more than the floor, so a measure of nothing is red
-        await Assert.That(row).IsBetween(200, 820);
+        await Assert.That(row).IsBetween(150, 400);
 
         table Made()
         {

@@ -1,52 +1,72 @@
 using System.Collections.Immutable;
+using Data = global::app.data.@this;
 
 namespace app.type.table.row;
 
 /// <summary>
-/// How a table's rows are made: a value is put in each column, and the row is a dict of them. All of them share the
-/// columns' names and where each stands, so what is a row's own is its values. For one maker at a time.
+/// PLang <c>row</c> value — a row of a table: a dict whose names are the table's columns. It has the columns, never the
+/// table, whose other rows would be held for as long as it is.
+///
+/// <para>A dot is always a column: <c>%order.count%</c> is the column named count, and a name that is no column is an error
+/// that names the ones there are. What is the row's own is read with <c>!</c>: <c>%order!count%</c>, <c>%order!key%</c>.
+/// Setting a name that is no column gives this row alone a column more.</para>
 /// </summary>
-internal sealed class @this
+[global::app.Attributes.PlangType("row")]
+public sealed class @this : global::app.type.item.dict.@this, global::app.type.item.ICreate<@this>
 {
-    private readonly global::app.type.@this _type;
-    private readonly ImmutableDictionary<string, int> _index;
-    // the row being filled, and where in it each column's value goes
-    private readonly KeyValuePair<string, object?>[] _entry;
-    private readonly int[] _place;
+    /// <summary>It goes by no other name: <c>map</c> is the dict's.</summary>
+    public static new IReadOnlyList<string> Alias { get; } = [];
 
-    /// <summary>For rows of the columns <paramref name="name"/>, each row born holding <paramref name="type"/>, the app's
-    /// dict. A column whose name another has too, capitals aside, is that one's: the last value put there is the row's.</summary>
-    internal @this(IReadOnlyList<string> name, global::app.type.@this type)
+    private readonly column.list.@this _column;
+
+    /// <summary>The row of <paramref name="column"/>, which makes it: a value in each, as <paramref name="entry"/> has them,
+    /// each standing where <paramref name="index"/> says. Born holding <paramref name="type"/>, the app's <c>row</c>.</summary>
+    internal @this(column.list.@this column, ImmutableList<KeyValuePair<string, object?>> entry,
+        ImmutableDictionary<string, int> index, global::app.type.@this type) : base(entry, index, type) => _column = column;
+
+    /// <summary>A row passes; nothing else is made one, since only a table's row has columns.</summary>
+    public static new @this? Create(object? value, global::app.type.@this? type, Data data)
     {
-        _type = type;
-        _place = new int[name.Count];
-        var index = ImmutableDictionary.CreateBuilder<string, int>(StringComparer.OrdinalIgnoreCase);
-        var entry = new List<KeyValuePair<string, object?>>(name.Count);
-        for (var i = 0; i < name.Count; i++)
-        {
-            if (!index.TryGetValue(name[i], out _place[i]))
-            {
-                index.Add(name[i], _place[i] = entry.Count);
-                entry.Add(new(name[i], null));
-            }
-        }
-        _index = index.ToImmutable();
-        _entry = entry.ToArray();
+        if (value is @this row) return row;
+        data.Fail(new global::app.error.@this(
+            $"%{data.Name}% holds a {(value as global::app.type.item.@this)?.Type.Name ?? value?.GetType().Name ?? "null"}, and a row is not made from it: "
+            + "a row is what a table has", "CreateItemDeclined", 400));
+        return null;
     }
 
-    /// <summary>What the row has in the column at <paramref name="column"/>.</summary>
-    internal object? this[int column]
+    /// <summary>A row no other holder's change reaches. O(columns).</summary>
+    public override global::app.type.item.@this Copy() => Again(Copied);
+
+    /// <summary>A clone of each value, each through its own Clone. O(columns).</summary>
+    protected internal override global::app.type.item.@this Clone() => Again(Cloned);
+
+    // The row of what `each` answers for each of its values.
+    private @this Again(Func<object?, object?> each) => _column.Row([.. KeyNames.Select(name => each(Stored(name)))]);
+
+    /// <summary>The column <paramref name="key"/>; any other name is an error that names the columns, and says how the row's
+    /// own is read.</summary>
+    public override ValueTask<Data> Get(Data parent, string key)
     {
-        set => _entry[_place[column]] = new(_entry[_place[column]].Key, value);
+        var context = parent.Context;
+        if (Get(key, context) is { } value) return new(value);
+        var hint = IsKey(key) || Listed(key, context) != null
+            ? $" What is the row's own is written with !: %{parent.Name}!{key.ToLowerInvariant()}%." : "";
+        return new(context.Error(new global::app.error.@this(
+            $"%{parent.Name}% (a row) has no column '{key}'. {_column.Sentence}{hint}", "VariableNotFound", 404)));
     }
 
-    /// <summary>Nothing in any column: for a row that may not be given a value in each, and so that nothing of the row before
-    /// is held.</summary>
-    internal void Clear()
-    {
-        for (var i = 0; i < _entry.Length; i++) _entry[i] = new(_entry[i].Key, null);
-    }
+    /// <summary>What is the row's own, read with <c>!</c>: <c>key</c>, and what a dict answers of itself (<c>count</c>).</summary>
+    internal override ValueTask<Data?> Fact(string key, Data parent) => IsKey(key) ? base.Fact(key, parent) : Member(parent, key);
 
-    /// <summary>The row as it's filled now.</summary>
-    internal dict Make() => new(ImmutableList.Create<KeyValuePair<string, object?>>(_entry.AsSpan()), _index, _type);
+    private static bool IsKey(string key) => string.Equals(key, "key", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The row with <paramref name="value"/> in the column <paramref name="key"/>; a name that is no column is one
+    /// more, last, in the row that is answered. O(columns).</summary>
+    public override ValueTask<Data> Set(string key, bool isIndex, object? value, global::app.actor.context.@this context)
+    {
+        // the dict's own change, with what it refuses
+        var changed = Set(key, value);
+        return new(context.Ok((_column.At(key) == null ? _column.Add(changed.Get(key, context)!) : _column)
+            .Row([.. changed.KeyNames.Select(changed.Stored)])));
+    }
 }

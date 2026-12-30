@@ -19,9 +19,9 @@ internal sealed class Plang : global::app.type.reader.ITypeReader
             throw new global::app.error.DeclinedException(new global::app.error.@this(
                 "a table is read from its headers and its rows", "CreateItemDeclined", 400));
 
-        var column = new global::app.type.property.list.@this();
+        var column = new column.list.@this([], context.App.type.list["row"]);
         var rows = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
-        var dict = new global::app.type.item.dict.serializer.Reader();
+        var row = new global::app.type.table.row.serializer.Reader();
         reader.BeginObject();
         while (reader.NextName(out var name))
         {
@@ -31,18 +31,13 @@ internal sealed class Plang : global::app.type.reader.ITypeReader
                     reader.BeginArray();
                     // the names are all that is written of a column, so what is in one may be any
                     while (reader.NextElement())
-                        column.Add(new global::app.type.property.@this { Name = reader.String(), Type = context.App.type.list["item"] });
+                        if (reader.String() is var header && column.At(header) == null)
+                            column = column.Add(new global::app.type.property.@this { Name = header, Type = context.App.type.list["item"] });
                     reader.EndArray();
                     break;
                 case "rows":
                     reader.BeginArray();
-                    while (reader.NextElement())
-                    {
-                        var row = new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
-                        if (dict.Read(ref reader, null) is global::app.type.item.dict.@this cells)
-                            foreach (var cell in cells.Entries(context)) row[cell.Name] = cell;
-                        rows.Add(row);
-                    }
+                    while (reader.NextElement()) rows.Add(row.Cells(ref reader, ref column));
                     reader.EndArray();
                     break;
                 default:

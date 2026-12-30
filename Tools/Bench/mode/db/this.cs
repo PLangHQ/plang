@@ -7,8 +7,8 @@ namespace Bench.mode.db;
 /// <summary>What a database costs, each number beside the same work done by SQLite alone in this process
 /// (<see cref="alone"/>): an insert and a select of one row by its id (a connection taken and given back each time), 10,000
 /// inserts in a loop on one connection, and 100,000 rows of five columns, the first of them and all; time and bytes, the
-/// median of 9 rounds after 5 warm ones and half a second, and what all the rows weigh once read. Then what SQLite has no part in: a csv of
-/// 20,000 rows, and a <c>where</c> on it.</summary>
+/// median of 9 rounds after 5 warm ones and half a second, and what all the rows weigh once read. Then what SQLite has no part in: a walk
+/// over those rows, a csv of 20,000 rows, a <c>where</c> on it, and a sort of it.</summary>
 internal sealed class @this(setting.@this setting) : mode.@this(setting)
 {
     /// <summary>The rows there are to read, and the inserts in a loop.</summary>
@@ -28,15 +28,15 @@ internal sealed class @this(setting.@this setting) : mode.@this(setting)
     private readonly everything _all = new();
     private int _id;
     private global::app.actor.context.@this _context = null!;
-    // makes the values a statement is given, as cheaply as a dict is made: how an action comes by its values isn't measured
-    private global::app.type.table.row.@this _sale = null!, _product = null!;
+    // make the values a statement is given, as cheaply as a dict is made: how an action comes by its values isn't measured
+    private global::app.type.table.column.list.@this _sale = null!, _product = null!;
 
     internal override async Task<int> Run()
     {
         await using var app = Born.Request();
         _context = app.actor.list.User.Context;
-        _sale = new(["id", "name", "price", "sold", "created"], app.type.list["dict"]);
-        _product = new(["id"], app.type.list["dict"]);
+        _sale = Column("id", "name", "price", "sold", "created");
+        _product = Column("id");
         using var database = new database(_context);
         using var alone = new alone.@this(Table);
 
@@ -59,6 +59,11 @@ internal sealed class @this(setting.@this setting) : mode.@this(setting)
         var weight = await Weighed(async () => { var rows = await Select(connection); _ = rows.CountRaw; return rows; });
         Say($"weigh={weight:F1}_MB/{await Weighed(() => Task.FromResult<object>(alone.All())):F1}_MB");
 
+        // every row asked for and one of its columns read, as each foreach over them does
+        var read = await Select(connection);
+        _ = read.CountRaw;
+        Said("each", await Each(1, async () => { foreach (var row in read.Items(_context)) await (await row.Get("name")).Value(); }));
+
         // a csv read, and those of its rows a field holds in: a ninth of them
         const string price = "7.25";
         var context = _context;
@@ -70,24 +75,30 @@ internal sealed class @this(setting.@this setting) : mode.@this(setting)
             var kept = await table.Where("price", new("=="), new("", price, context: context), context);
             if (!kept.Success) throw new InvalidOperationException(kept.Error!.Message);
         }));
+        Said("sort", await Each(1, async () =>
+        {
+            var sorted = await table.Sort("name", false, context);
+            if (!sorted.Success) throw new InvalidOperationException(sorted.Error!.Message);
+        }));
         return 0;
+    }
+
+    private global::app.type.table.column.list.@this Column(params string[] name)
+    {
+        var type = _context.App.type.list;
+        return new(name.Select(each => new global::app.type.property.@this { Name = each, Type = type["item"] }), type["row"]);
     }
 
     private Task Insert(connection connection)
     {
         long id = ++_id;
-        _sale[0] = id;
-        _sale[1] = $"product number {id}";
-        _sale[2] = id * 0.25;
-        _sale[3] = id % 2;
-        _sale[4] = "2026-12-29 10:00:00";
-        return Do(connection, "insert into sale values (@id, @name, @price, @sold, @created)", _sale.Make());
+        return Do(connection, "insert into sale values (@id, @name, @price, @sold, @created)",
+            _sale.Row([id, $"product number {id}", id * 0.25, id % 2, "2026-12-29 10:00:00"]));
     }
 
     private async Task One(connection connection)
     {
-        _product[0] = (long)(_id++ % Rows + 1);
-        var answer = await Do(connection, "select * from product where id = @id", _product.Make());
+        var answer = await Do(connection, "select * from product where id = @id", _product.Row([(long)(_id++ % Rows + 1)]));
         if (((global::app.type.table.@this)answer.Peek()).First(_context) == null) throw new InvalidOperationException("no such row");
     }
 

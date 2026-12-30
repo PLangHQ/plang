@@ -153,10 +153,11 @@ public class TableStepTests
         await Assert.That((await (await answer.Get("name")).Value())!.ToString()).IsEqualTo("Grace");
     }
 
-    // a table's rows have its columns: a dict with fewer joins, anything else would leave a table that can't say what it holds
+    // a row is a dict: with fewer columns it is empty in the rest, with more the table has them too; anything else is refused
     [Test]
     [Arguments("{name: \"Eve\"}", null)]
-    [Arguments("{name: \"Eve\", age: 3}", "age")]
+    [Arguments("{name: \"Eve\", age: 3}", null)]
+    [Arguments("\"Eve\"", "dict")]
     [Arguments("5", "dict")]
     public async Task ARowThatIsntOne_IsRefused(string row, string? why)
     {
@@ -190,9 +191,8 @@ public class TableStepTests
 
     // one of its rows that isn't one, and none of them joins
     [Test]
-    [Arguments("[{name: \"Eve\"}, {name: \"Fay\", age: 3}]", "", "age")]
-    [Arguments("[{name: \"Eve\"}, {name: \"Fay\", age: 3}]", ", At=1", "age")]
-    [Arguments("[{name: \"Eve\"}, 5]", "", "dict")]
+    [Arguments("[{name: \"Eve\", age: 3}, 5]", "", "dict")]
+    [Arguments("[{name: \"Eve\", age: 3}, 5]", ", At=1", "dict")]
     public async Task AListWithARowThatIsntOne_IsRefused_AndNoneJoins(string rows, string at, string why)
     {
         var answer = await Run($"list.add(ListName=%t%, Value={rows}{at})");
