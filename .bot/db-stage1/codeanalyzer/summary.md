@@ -1,6 +1,6 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v32 (run 9, round 2). **Status: PASS → tester.** Code `7724b6c6f`, HEAD `bfdca5d9f`. Report: `v32/report.md`.
+**Version:** v33 (run 9, round 3). **Status: PASS → tester.** Code `9eab2335b`, HEAD `0a9c47596`. Report: `v33/report.md`.
 
 ## What this is
 
@@ -9,16 +9,18 @@ what run 8 left.
 
 ## What was done
 
-v31 failed: goals were ordered by the words of Setup's steps. v32 checks the fix (`build/goal/list` answers the order when
-asked, after Setup is built) and the four small ones. All fixed. Probed with throwaway C# tests, deleted.
+v31 failed (goals ordered by the words of Setup's steps), v32 passed the fix. The tester then failed on tests only, and
+coder v33 added them. v33 reviews that: the tests, and one production line set (a setup goal is a file's own goal, as in
+the run), which was my carried finding. Changed db test classes green; one announced test mutation, reverted.
 
-Carried, small: the build finds a setup goal that is a sub-goal of another file, the run doesn't (from `c864e310e`,
-missed in v31); two names (`_build`, `its`). For the architect: point 23's surface yes, request bytes grown earlier on
-the branch, `SetupChanged`'s advice for `create data source`.
+Left, small: `build/setup/this.cs` `Order`, the local `all` holds the Setups. For the architect: point 23's surface yes,
+request bytes grown earlier on the branch, `SetupChanged`'s advice for `create data source`, security 17 and 18.
 
 ## Code example
 
 ```csharp
-// build/setup/this.cs: the candidates include sub-goals, which the run's lookup doesn't take from another file
-app.goal.list.Find(name, setup, _goal.Values)   // → _goal.Values.Where(goal => goal.Parent == null)
+// build/setup/this.cs: the build looks among the same goals the run does
+private IEnumerable<Goal> Top => _goal.Values.Where(goal => goal.Parent == null);
+...
+if (goals.Find(name, setup, Top) is { } goal) return context.Ok(Built(goal));
 ```

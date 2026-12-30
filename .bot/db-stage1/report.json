@@ -4682,25 +4682,67 @@
       "timestamp_start": "2026-12-30T23:02:00Z",
       "timestamp_end": "2026-12-30T23:17:12Z",
       "intent": "Fix tester v32: eight things no test guarded, two tests that hang on the clock, and the codeanalyzer's carried fault.",
-      "before": { "assumptions": "no production fault, as the tester says", "risk": "a new test that is green for another reason than its own" },
+      "before": {
+        "assumptions": "no production fault, as the tester says",
+        "risk": "a new test that is green for another reason than its own"
+      },
       "plan": ".bot/db-stage1/coder/v33/plan.md",
       "actions": [
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/db"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "high",
           "context": "the tester's eight, each seen red with its line broken; two timing tests wait for each other"
         },
         {
-          "paths": ["PLang/app/module/build/setup/this.cs", "PLang/app/module/build/goal/list/this.cs"],
+          "paths": [
+            "PLang/app/module/build/setup/this.cs",
+            "PLang/app/module/build/goal/list/this.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "a setup goal is a file's own goal, as the run finds it; two names"
         }
       ],
-      "after": { "status": "DONE", "health": "good", "notes": "gate in v33/gate-tests.md" }
+      "after": {
+        "status": "DONE",
+        "health": "good",
+        "notes": "gate in v33/gate-tests.md"
+      }
+    },
+    {
+      "id": "9661e1cf-db53-44b9-a85a-8d95507e92de",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T23:20:17Z",
+      "timestamp_end": "2026-12-30T23:20:17Z",
+      "intent": "Review run 9 round 3: coder v33, the tester's missing tests and a setup goal as a file's own goal",
+      "before": {
+        "assumptions": "v32 passed with one small finding carried; the tester failed on tests only.",
+        "risk": "The build's setup goal lookup differs from the run's."
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v33/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/build/setup/this.cs",
+            "PLang/app/module/build/goal/list/this.cs",
+            "PLang.Tests/Modules/App/Modules/db"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Lookup matches the run's. Changed test classes green. One announced mutation of a test, reverted."
+        }
+      ],
+      "after": {
+        "status": "PASS, next: tester",
+        "health": "good",
+        "notes": "One name left (Order's local `all`), not worth a round."
+      }
     }
   ]
 }
