@@ -369,3 +369,17 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - A public half alone is the class `Public`, where it was `Half`: a key's member that answers it is `Public` already.
     - What tells a file from a message is `sent`, never `kept`.
     - `%order!encryption.algorithm%` can be read, as `.key` and `.identity` can: "tells us that it was encrypted in x way" (Ingi, decision 18).
+37. Mine, for stage 4, proposed to security and not fixed until it has read it. The password's layer, its exact set:
+    ```
+    {"@schema":"encryption", "v":1, "type":"xchacha20-poly1305", "part":"argon2id", "memory":65536, "passes":3, "salt":"…",
+     "check":"…", "nonce":"…", "value":"<the closed bytes>"}
+    ```
+    - `part` is what makes the key from the password, as `xwing-11` is for a friend. `memory` is in KiB and with `passes` a whole number, bound as 4 bytes, big-endian; one lane, always. The salt is 16 bytes, Argon2id's own in NSec.
+    - A value that asks for more than 1 GiB (1,048,576) or 10 passes, or for less than Argon2id takes, is malformed, so nothing is worked out for it.
+    - **A password's bytes** are its characters in Unicode's composed form (NFC), as UTF-8, and nothing else is done to it: no trimming, no case. The same `ð` or `á` typed on two machines can be two different runs of bytes, and a file closed on one would never open on the other. It can't be changed once a file is saved.
+    - The value's key and `check` are made as a friend's are (`plang encryption key 1`, `plang encryption check 1`), from what Argon2id gives, with `type` and `part`. `check` is 32 bytes here and not 16: a password is guessed, and somebody who knows many may try to make one value that opens under two of them.
+    - The inner signature asserts one contract, `plang encryption with password`, and exactly that. Without it, whoever knows the password could take what Anna closed, signed by her and saying nothing of where it was, and hand it on as a plain message of hers.
+    - It never opens by itself (rule 21). It is read in the view of what crosses, its writer is asked by nobody, and `!encryption` says no writer.
+    - A wrong password, a changed value and a value closed with a key are one error, `DecryptFailed`. `decrypt` with no password of a value that needs one is `DecryptFailed` as well.
+    - The password is a key saved nowhere, so `encrypt` asks it what it asks of any other: its view (`Send`) and its contract. `Data.Decrypt` takes a key, none for the app's own; that is `Decrypt` getting its work (decision 20).
+    - `%!crypto.setting.password%` holds the two numbers for new values, and how many are worked out at once in an app: 2, so 128 MiB as it ships.
