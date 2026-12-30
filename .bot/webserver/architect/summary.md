@@ -26,6 +26,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | the architect's suggestion: the row from the table goes under the user, `%!user.profile%` | 32 | Ingi: "I don't like the profile solution because the table is users, so the user should be those data or those columns" |
 | the architect's suggestion: one `%user%`, the app's columns by a dot and plang's facts by `!` (`%user!identity%`) | 32 | It mixes two people when an admin loads somebody else's row, and it reserves a name in every program, so a `%user%` nobody set is no longer told |
 | the architect's suggestion: a step `restart webserver` takes a new version of the goals | 39 | Goal files reload by themselves, so no step is needed for it |
+| the architect's suggestion: v0.1's count of requests and times is left out, an app counts from its own table | 41 | A table costs an insert for each request, and a percentile there has to sort them all |
 
 ### Decisions
 
@@ -70,6 +71,8 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 37 | The caller's address is on the user, `%!user.ip%`, not on the data they sent, and is an object: `.ip4`, `.ip6` and `.proxy` | "%!user.data!ip% should %!user!ip% I think, maybe the ip should be object, so we can have ip4, ip6 property, forwarder, etc."; then "yes" to the dot and the names | Ingi |
 | 38 | The browser asks each time whether a static file changed, unless its route says `cache 30 days`; one file can have its own, by a route of its own | "Yes, let's do that. Would it be possible to also cache individual files?" | Ingi |
 | 39 | Any goal file reloads by itself while the server runs; a restart is only for when the runtime changes. A new process taking over the port without a gap is in the backlog | "Yeah, we only need to restart the web server if the runtime changes. Any goal file should hot reload. Yes, let's keep the first version like that." | Ingi |
+| 40 | The server writes only problems by itself, to the `error` channel; saving each request is an event the app adds, `after request, call SaveRequest` | "Yes, I think that's the correct way to do it." | Ingi |
+| 41 | The server counts its requests' times itself, in C#, and answers P50, P90, P95 and so on | "we should plan for having like P50, P90, P95 and so on. Because I think that needs to be in the C# code, so it doesn't cost us much" | Ingi; what it answers is asked |
 
 ### Leaning, not settled
 
@@ -125,7 +128,16 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - The next request asks whether the files changed, as a goal's load does already; no watcher on the folder.
   - A request keeps the goals it has loaded. While files are being copied, one that comes in just then can meet a new goal and an old one.
   - The start step itself (host, port) and a DLL need the process restarted.
-- **What the server writes** (the architect's suggestion): runtime2 has the channels `output`, `error`, `input` and `debug`, and no log, so what the server has to say by itself (a certificate that can't be read, port 80 not opened, a route's size gone over, a runtime error with its `Id`, 29) goes to `error`; an app points it elsewhere as any channel, `set error channel as SaveError`. One line for each request isn't written, except with `--debug`; an app that wants it binds `after request, call SaveRequest`, which runs when the answer has been sent, so nobody waits for it. It needs the answer's status and the time it took, whose names are the plan's. v0.1 writes two lines a request at its information level and counts them (`GetRequestMetrics`); the count is left out of the first version. Asked 2026-12-30.
+- **How 40 is met** (the architect's): runtime2 has the channels `output`, `error`, `input` and `debug`, and no log, so what the server has to say by itself (a certificate that can't be read, port 80 not opened, a route's size gone over, a runtime error with its `Id`, 29) goes to `error`; an app points it elsewhere as any channel, `set error channel as SaveError`. One line for each request isn't written, except with `--debug`; an app that wants it binds `after request, call SaveRequest`, which runs when the answer has been sent, so nobody waits for it. It needs the answer's status and the time it took, whose names are the plan's. v0.1 writes two lines a request at its information level.
+- **How 41 is met** (the architect's suggestion): `get request metrics for the last hour, write to %metrics%` answers `count`, `error` (the 500s), `p50`, `p90`, `p95`, `p99` and `max` in ms, and `route`, each route with the same.
+  - **Kept from v0.1** (`RequestMetrics` on `main`): no time is kept, only a count in one of 51 slots, each 25% wider than the one before, so a request costs a few additions and an answer adds up slots, never sorts. It's close, not exact (within its slot). By minute for 24 hours, and by route for each hour, at most 200 routes; about 2 MB when full, by calculation.
+  - **Changed: static files are counted apart from goals.** v0.1 puts them in one total, so a page's 30 files, each a millisecond, pull P50 down and hide a slow goal.
+  - **Added:** P90; v0.1 has P50, P95, P99 and max.
+  - A route is counted by its own path as written (`/product/%id%`), never by what was asked, and all 404s in one, or anybody could fill the memory by asking for made-up addresses.
+  - A route counts its own requests and the server its total (OBP: the element the question is about), in place of v0.1's static class.
+  - The time runs from when the request came in until its answer was sent, the wait for a turn (35) with it.
+  - Kept in memory: a goal file's reload keeps them, a restart starts over. An app that wants them longer saves them from a goal on a timer; hours' P95s can't be averaged into a day's.
+  - Asked 2026-12-30.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
@@ -138,7 +150,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 7. Limits: 35.
 8. Other sites and proxies: 36, 37. Left: a browser's safety headers.
 9. Static files: 38.
-10. Running: 39. What the server writes, asked.
+10. Running: 39, 40, 41.
 11. The open connection to the page, and forms that ask the user (parked).
 
 ### Parked
