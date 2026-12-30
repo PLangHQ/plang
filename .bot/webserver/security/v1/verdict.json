@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "82d686cfdfc2329484b3e16e1672817521b32d5d",
+  "summary": "Stage 1 exposes nothing (all actions NotBuiltYet). For the plan before stages 2-3: with method and address in properties a server can be made to sign a stranger's request (run); path values named Identity/user, the unsigned %Identity%, live path types from a signed body, and unsigned POSTs in stage 2 need rules (security/v1/result.md)."
+}
