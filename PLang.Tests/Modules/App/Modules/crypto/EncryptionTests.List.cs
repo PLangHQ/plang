@@ -727,6 +727,58 @@ public partial class EncryptionTests
         await DecryptOpens("kept");
     }
 
+    // the ordinary things a goal does with what came in: what it takes into a new variable is Eve's as what came was
+
+    [Test]
+    [Arguments("a list")]
+    [Arguments("a dict")]
+    [Arguments("a goal")]
+    [Arguments("a foreach")]
+    public async Task TheAppsOwnEncryptedFile_SentInByEve_TakenIntoANewVariableAndSaved_StaysClosed(string through)
+    {
+        await OwnFileSentInByEve();
+
+        switch (through)
+        {
+            case "a list":
+                await Done("variable.set(Name=%list%, Value=[%got%])");
+                await Done("variable.set(Name=%back%, Value=%list[0]%)");
+                break;
+            case "a dict":
+                await Done("variable.set(Name=%dict%, Value={\"form\": %got%})");
+                await Done("variable.set(Name=%back%, Value=%dict.form%)");
+                break;
+            case "a goal":
+                await Goal("Back", "goal.return(Data=%form%)");
+                await Into("back", "goal.call(Name=\"Back\", Parameter=[{form: %got%}])");
+                break;
+            default:
+                await Done("variable.set(Name=%list%, Value=[%got%])");
+                await Step("loop.foreach(Collection=%list%, Item=%each%); variable.set(Name=%back%, Value=%each%)");
+                break;
+        }
+
+        await SavedStaysClosed("back");
+    }
+
+    // saved while still inside, and taken out in the next run
+    [Test]
+    [Arguments("[%got%]", "kept[0]")]
+    [Arguments("{\"form\": %got%}", "kept.form")]
+    public async Task TheAppsOwnEncryptedFile_SentInByEve_SavedInsideAnother_StaysClosed(string holds, string inside)
+    {
+        await OwnFileSentInByEve();
+        await Done($"variable.set(Name=%holds%, Value={holds})");
+
+        await Save("holds", "kept.plang");
+        await NextRun();
+        await Load("kept.plang", "kept");
+        await Done($"variable.set(Name=%one%, Value=%{inside}%)");
+
+        await Closed("one");
+        await DecryptOpens("one");
+    }
+
     // a paper is no closed value and no run: Eve, who only sent it back, stands nowhere on it
     [Test]
     public async Task APaperTheAppSigned_SentBackByEveAndSaved_HasNoEveInItsList()

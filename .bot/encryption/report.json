@@ -1071,14 +1071,43 @@
       "plan": ".bot/encryption/codeanalyzer/v10/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/identity/type/identity.cs", "PLang/app/type/item/signature", "PLang/app/data/this.Transport.cs"],
+          "paths": [
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/type/item/signature",
+            "PLang/app/data/this.Transport.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "probes and two mutations, all reverted; the fix direction for finding 1 not tried"
         }
       ],
-      "after": { "status": "FAIL, coder next", "notes": "v10/report.md" }
+      "after": {
+        "status": "FAIL, coder next",
+        "notes": "v10/report.md"
+      }
+    },
+    {
+      "id": "3ff56ef3-242f-4f06-bfb5-b54b3b051509",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T18:17:26.640870+00:00",
+      "timestamp_end": "2026-12-30T18:17:26.640870+00:00",
+      "intent": "Tests for a step between arrival and save, and for decision 61 (v25 to v27)",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "PLang.Tests/Modules/App/Modules/snapshot/SignedSnapshotTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "guard in Identity.Signed mutated once, reverted: only the goal case of the taken-into-a-variable tests depends on it"
+        }
+      ],
+      "after": {
+        "status": "16 red until decision 61 is built",
+        "health": "EncryptionTests and SignedSnapshotTests run, no full run"
+      }
     }
   ]
 }

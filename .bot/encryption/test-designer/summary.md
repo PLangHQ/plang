@@ -194,3 +194,10 @@ reads files stays closed; a note set with `.` or `!` drops the signatures and th
 
 Turned for the coder's v9 build: a nonce is cached as `nonce:<signer's public key>:<nonce>`, and a run another signed over
 holds 4 signatures (the one it came in under stays below a sign step's too, decision 56).
+
+### Decision 61 (the app's word that it made a thing): tests written, red until built
+`EncryptionTests.ClosedAgain.cs` (the stolen file and run closed again by Eve; what must go on opening) and the saved-run
+block in `SignedSnapshotTests` (what goes on, what is refused). Today a run Eve wrote, unsigned inside her signed dict,
+goes on after a save or a sign step. A test of an Eve whose run restores needs a provider of the same name and another
+key (`new Keys("test-identity")`): under another name resume fails with ProviderNotFound and proves nothing.
+Not ruled: a plain save of a value out of a store row, read from an encrypted file, writes it open.

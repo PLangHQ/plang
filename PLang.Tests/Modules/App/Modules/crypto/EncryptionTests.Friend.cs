@@ -292,6 +292,8 @@ public partial class EncryptionTests
     [Arguments("plang encryption for abc")]
     [Arguments("Plang Encryption for abc")]
     [Arguments("PLANG ENCRYPTION")]
+    [Arguments("plang snapshot")]
+    [Arguments("Plang Snapshot")]
     public async Task ASignWithPlangsOwnContractWord_IsRefused(string contract)
     {
         await Done(Message);
@@ -300,6 +302,35 @@ public partial class EncryptionTests
         var signed = await Run($"signing.sign(Data=%message%, Contract=[\"{contract}\"])");
 
         await Assert.That(signed.Error?.Key).IsEqualTo("ContractReserved").Because($"'{contract}' was signed");
+        await Assert.That(signed.Peek().IsNull).IsTrue();
+    }
+
+    // the words are plang's two, not every one that begins as they do
+    [Test]
+    public async Task ASignWithAContractThatOnlyBeginsWithPlang_IsSigned()
+    {
+        await Done(Message);
+
+        await Done("signing.sign(Data=%message%, Contract=[\"plang meetup\"])");
+    }
+
+    // nor when the word is what a variable holds, alone, as the list, or as a row in one
+    [Test]
+    [Arguments("[%word%]", "plang encryption for abc")]
+    [Arguments("%words%", "plang encryption for abc")]
+    [Arguments("[\"I accept\", %word%]", "plang encryption for abc")]
+    [Arguments("[%word%]", "plang snapshot")]
+    [Arguments("%words%", "plang snapshot")]
+    [Arguments("[\"I accept\", %word%]", "plang snapshot")]
+    public async Task ASignWithPlangsOwnContractWord_OutOfAVariable_IsRefused(string contract, string word)
+    {
+        await Done(Message);
+        await Done($"variable.set(Name=%word%, Value=\"{word}\")");
+        await Done("variable.set(Name=%words%, Value=[%word%])");
+
+        var signed = await Run($"signing.sign(Data=%message%, Contract={contract})");
+
+        await Assert.That(signed.Error?.Key).IsEqualTo("ContractReserved").Because(signed.Error?.Message ?? "it was signed");
         await Assert.That(signed.Peek().IsNull).IsTrue();
     }
 
