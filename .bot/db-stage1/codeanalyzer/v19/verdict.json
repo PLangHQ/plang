@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "95f9c3f1a50b180d5d3d79d20834cd20431ad6de",
+  "summary": "v18's findings are fixed and their tests go red without the fixes; bench unchanged from v18's code. Two small notes, and join using/natural leaving names out of the .pr is the architect's to decide."
+}
