@@ -2966,6 +2966,26 @@
         { "paths": [".bot/db-stage1/codeanalyzer/v19/report.md", ".bot/db-stage1/codeanalyzer/v19/verdict.json"], "type": "decision", "category": "doc", "confidence": "high", "context": "PASS, tester next" }
       ],
       "after": { "status": "pass", "health": "good", "notes": "join using/natural under-reports in the .pr: the architect's choice" }
+    },
+    {
+      "id": "c4e1b7a2-58d3-4f96-b0c4-7a2e9d15f308",
+      "bot": "security",
+      "timestamp_start": "2026-12-30T10:12:00Z",
+      "timestamp_end": "2026-12-30T10:27:00Z",
+      "intent": "Security review of run 6: the build knows the tables",
+      "before": { "assumptions": "Setup SQL from a downloaded app runs at build", "risk": "hang, memory, file access, names into the llm message" },
+      "plan": ".bot/db-stage1/security/v10/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/db", "PLang/app/module/build", "PLang/app/goal/setup/this.cs", "os/system/builder/llm/templates/properties.template"],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "read and probed with a temporary test file, removed"
+        },
+        { "paths": [".bot/db-stage1/security/v10/verdict.json", ".bot/db-stage1/security-report.json"], "type": "decision", "category": "doc", "confidence": "high", "context": "pass; low 8 and 9" }
+      ],
+      "after": { "status": "pass", "notes": "semgrep not installed, scan not run" }
     }
   ]
 }

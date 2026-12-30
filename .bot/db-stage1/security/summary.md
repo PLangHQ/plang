@@ -1,17 +1,20 @@
 # security summary: db-stage1
 
-**Version:** v9 (run 5 of stage 1, 50ffd8f04). v1 and v2 read the plan; v3 to v8 runs 1 to 4.
+**Version:** v10 (run 6 of stage 1, 27dadf418). v1 and v2 read the plan; v3 to v9 runs 1 to 5.
 
-**What this is:** plang's database module. Run 5 adds `update`, `delete`, `upsert`, `query`, `execute`, `alter` and
-`drop`, and a whole list or a form in `insert`, `update` and `upsert`.
+**What this is:** plang's database module. Run 6: a build makes the app's tables in memory from `Setup`, checks every db
+step's SQL on them, shows them to the writer, and writes in the `.pr` what a step touches.
 
-**What was done:** read the run's C#, ran hostile SQL and rows through it, ran the db test classes. **PASS.** Open, all
-low: 2 (unqualified pragma on a temp table), 5 (rows read ahead have no byte limit, run 7), 6 (REPLACE deletes and
-cascades unseen), 7 (a sender chooses form or list). Details: `v9/result.md`, `../security-report.json`.
+**What was done:** read the run's C#, probed the build's database with hostile `Setup` SQL, probed the
+double-quoted-text setting on an old file, ran `BuildDatabaseTests` and `BuildCheckTests`. **PASS.** Open, all low:
+2 (unqualified pragma on a temp table), 5 (rows read ahead have no byte limit, run 7), 6 (REPLACE deletes unseen),
+7 (a sender chooses form or list), 8 (nested views make a build slow), 9 (`.pr` `table` incomplete for join using).
+Details: `v10/result.md`, `../security-report.json`.
 
-**Next:** tester. The architect has 6 and 7. At run 7: a byte limit, and triggers in a given file.
+**Next:** tester. The architect has 9: settle it before anything decides from `table`. At run 7: other data sources in a
+build (whose tables are shown to whom), and a byte limit.
 
 ```plang
-- update users with %form% where id=%id%, name=fullName
+- select name from users where phone = @phone
+/ .pr: {"table": {"users": {"read": ["name", "phone"]}}}, which describes the step and grants nothing
 ```
-The field names and SQL are the step's; what is sent is only bound as values.

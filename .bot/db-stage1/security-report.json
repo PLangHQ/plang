@@ -157,7 +157,36 @@
       "exploit_sketch": "form = [{\"name\":\"a\"},{\"name\":\"b\"}, ...]",
       "proposed_fix": "architect's call: say it in the guide, bound what a request sends at the web server's stage, or let a step say it expects one row",
       "status": "open"
+    },
+    {
+      "id": 8,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "Run 6. Views over views in Setup: preparing expands them, and the progress handler's 5 s limit covers only stepping",
+      "preconditions": "building an app whose Setup is hostile",
+      "impact": "a slow build: 3.8 s at 19 views, 17.8 s at 25; a select from the last stops at SQLite's 65,535 references. A run costs the same work",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/this.Build.cs",
+        "PLang/app/module/db/code/sqlite/connection/handle/this.cs"
+      ],
+      "exploit_sketch": "create view vb as select * from va union all select * from va, repeated 24 times, then a step that selects from the last",
+      "proposed_fix": "none needed now; if wanted, a time budget around the whole build of the tables",
+      "status": "open"
+    },
+    {
+      "id": 9,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "Run 6. The .pr's 'table' leaves out columns or a table for a join with using or natural (coder's note, not re-tried)",
+      "preconditions": "something or somebody relies on 'table' to say what a step reaches",
+      "impact": "a step reaches more than the .pr says; nothing decides from it today",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/this.Build.cs"
+      ],
+      "exploit_sketch": "select name from users join orders using (id)",
+      "proposed_fix": "architect: make it complete, or say it can't tell, before anything decides from it (in the backlog)",
+      "status": "open"
     }
   ],
-  "summary": "Run 5 passes at 50ffd8f04. No critical or high. plang_setup, other verbs' writes and variables from a sent row were not reached; REPLACE (6) is the one unseen write. 2 (now only an unqualified pragma on a temp table), 5, 6 and 7 are low and open. semgrep not run (not installed)."
+  "summary": "Run 6 passes at 27dadf418. No critical or high. The build's database runs no query and holds no row. Open, all low: 2, 5, 6, 7, 8, 9. semgrep not run (not installed)."
 }
