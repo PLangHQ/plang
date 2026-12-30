@@ -84,7 +84,8 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 47 | Each `write out` goes straight to the browser as it happens | "yes, we should stream straight to the browser. So we flush each time the write out happens." | Ingi |
 | 48 | The open connection is in this version. A step writes to one identity, to everyone connected, or to everyone on a page; a page is subscribed to by a step in its goal | "find that identity in the dictionary and write the message out just like we do with write out … We would also need to have the ability to push to all connected users … I would like to then have a step there that says subscribe to page … everybody on this specific page send them the new price." | Ingi; to the steps: "I think this is pretty close to being correct" |
 | 49 | The open connection is v0.1's: one request the server keeps writing to, no WebSocket | "I'm okay to use the long poll. Let's keep that." | Ingi |
-| 50 | Subscribing to a page: the server signs it in its answer, the client sends that back to subscribe, and the client unsubscribes when the user leaves the page | "we need to get signed message from the server that then the client sends back to the server and says, I want to subscribe to this. We also need to have the client unsubscribe from it, because when he leaves the page, we don't want to send him information." | Ingi; the page's key is asked |
+| 50 | Subscribing to a page: the server signs it in its answer, the client sends that back to subscribe, and the client unsubscribes when the user leaves the page | "we need to get signed message from the server that then the client sends back to the server and says, I want to subscribe to this. We also need to have the client unsubscribe from it, because when he leaves the page, we don't want to send him information." | Ingi |
+| 51 | `subscribe to page` takes the page's path as its key, or a key of one's own | "Yes, the page path is the right key, and with the option of sending my own key. So subscribe to page is perfect." | Ingi |
 
 ### Leaning, not settled
 
@@ -176,8 +177,15 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - One message does both: plang.js sends the notes of the page as it is now, and they take the place of those the connection had. A page with none is the unsubscribe. A part of a page changing (`to #cart`) changes nothing. A closed tab is a closed connection, so it's gone with it. No step for it.
   - Nothing is on the server until a note comes back, so a crawler leaves nothing. After a lost connection or a restart of the server plang.js sends the notes again, so no subscription is lost.
   - A note is good for a day; after that plang.js loads the page again, so somebody who lost their access stops getting it. It's sent more than once by design, so it's signed as something kept, not as a message that counts once (the backlog's "A kept snapshot" asks the same of signing).
-  - **The key** (Ingi: "We would have to have some maybe ID with that, so we know which, or some key"; the architect's suggestion): the page's own path when none is said, `/product/5`, so the id is in it. A key of one's own, `subscribe to page, key "product-%id%"`, when the path doesn't say it, or when several pages show the same thing: the product's page, the search and the cart all take the new price from one `write out`. A goal can subscribe to several. The sender says the same key, `to everyone on page "product-%id%"`. Asked 2026-12-30.
+  - **The key** (51): the page's own path when none is said, `/product/5`, so the id is in it. A key of one's own, `subscribe to page, key "product-%id%"`, when the path doesn't say it, or when several pages show the same thing: the product's page, the search and the cart all take the new price from one `write out`. A goal can subscribe to several. The sender says the same key, `to everyone on page "product-%id%"`.
 - **The transport** (Ingi, 2026-12-30: "It's also a question now if long poll is the solution or if we should have WebSocket, but that's a technical decision we just have to make together"). Decided: 49. Why: v0.1's way is one signed request whose answer stays open and the server keeps writing to. What's needed is from the server to the page; from the page there are requests already, signed, with routes, events and limits, and a socket would be a second way in that needs all of that again. A browser's `WebSocket` can't send headers, so it couldn't be signed as a request is. plang.js reads this format already. A cost: on http/1.1 a browser has six connections to a site and each tab takes one; over https it's http/2, where they share one, so it's met on one's own machine only. A socket is better where the page sends a lot, quickly: a game, writing in one document together. The steps are the same either way, so it can be changed under them.
+- **Forms, and `ask` on the web** (the architect's suggestion): a form that posts to a route works with what is decided (24, 18). `ask "What is your email?", write to %email%` in a goal the server calls waits for encryption, which is a branch of its own.
+  - On a channel that can't wait, `ask` ends the request and the answer goes on from a signed snapshot of the run (`docs/modules/output.md`; `channel/type/message` says "Web extends Message (when shipped)"). Signed isn't hidden: a snapshot in the page shows the visitor every variable the goal has (`snapshots.md`), a price paid to a supplier or somebody else's row.
+  - On the server instead: each unanswered form holds a snapshot, and a crawler that opens the page a thousand times leaves a thousand, so it needs a limit, a time and a store.
+  - Encrypted in the page, with a key only the app has, the server keeps nothing and a restart loses nothing. That is `encrypt` for the app itself, the encryption branch's first version (backlog).
+  - Until then an `ask` in a goal the server calls is refused, and the error says so; it never sends a readable snapshot.
+  - v0.1 puts a signed callback in the form (`CallbackHelper` on `main`).
+  - Asked 2026-12-30.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
@@ -191,8 +199,8 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 8. Other sites and proxies: 36, 37, 46.
 9. Static files: 38.
 10. Running: 39 to 42.
-11. What a goal writes while it runs, and the open connection: 47 to 50. The key of a page, asked. Forms that ask the user (parked).
+11. What a goal writes while it runs, and the open connection: 47 to 51. Forms that ask the user, asked.
 
 ### Parked
 
-Two servers on one port, told apart by host: with the websites in the backlog (17). Forms that ask the user.
+Two servers on one port, told apart by host: with the websites in the backlog (17).
