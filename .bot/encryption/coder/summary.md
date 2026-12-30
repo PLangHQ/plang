@@ -29,7 +29,7 @@
 
 ## What is left
 
-- **2b, which waits for Ingi:** closing a value again when it is saved. Until it is in, an opened value is saved open, a friend's too, under the app's signature. Neither 2a nor 3 ships without it.
+- **2b, settled in decision 42, traced next:** `save` gets an encryption option, the setting class `crypto.setting.encryption`. Until it is in, an opened value is saved open, a friend's too, under the app's signature. Neither 2a nor 3 ships without it.
 - When a friend wrote a value can't be asked yet (decision 35, last point): in before the merge.
 - Security's S3 (`security/v13`), low: on a machine with no libsodium the open throws instead of leaving the value closed. For the architect to place.
 - For the docs: lowering the password setting may stop the app opening its older files; a container's memory limit may kill the process rather than answer `PasswordNoMemory`; a password in quotes stands in the `.goal`, the `.pr` and what `--debug` prints.
