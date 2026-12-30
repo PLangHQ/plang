@@ -79,7 +79,7 @@ public sealed class @this : IDisposable
         var context = action.Context;
         var sql = await action.Sql.Value();
         var value = await Value(action.Value);
-        var id = value?.Get("id", context) is { } row && await row.Value() is { IsNull: false } item
+        var id = value?.Get("id", context) is { } entry && await entry.Value() is { IsNull: false } item
             ? new data.@this("id", item, context: context) : new data.@this("id", next, context: context);
         await Make(context);
         using var connection = await Take(context);

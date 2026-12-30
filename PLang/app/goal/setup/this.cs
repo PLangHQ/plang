@@ -53,18 +53,18 @@ public sealed class @this
     private async Task<data.@this> Find()
     {
         var context = _app.actor.list.System.Context;
-        var name = At("/setup/Setup.goal");
+        var path = At("/setup/Setup.goal");
         var root = At("/");
         var folders = await root.List("*", recursive: false, context, Entry.folder);
         if (!folders.Success || folders.Exits) return folders;
-        List<Path> folder = [root, .. (await folders.Value())!.Items().Where(each => each.Name.Equals(name.Parent.Name))];
+        List<Path> folder = [root, .. (await folders.Value())!.Items().Where(each => each.Name.Equals(path.Parent.Name))];
 
         var file = new List<File>();
         foreach (var each in folder)
         {
             var files = await each.List("*.goal", recursive: false, context);
             if (!files.Success || files.Exits) return files;
-            file.AddRange((await files.Value())!.Items().Where(goal => goal.Name.Equals(name.Name)).Cast<File>());
+            file.AddRange((await files.Value())!.Items().Where(goal => goal.Name.Equals(path.Name)).Cast<File>());
         }
         // an app may come without its .goal files, and then its .pr says it has one
         var hasNoSource = file.Count == 0;
