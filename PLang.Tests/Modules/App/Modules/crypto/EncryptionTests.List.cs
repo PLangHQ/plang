@@ -10,8 +10,8 @@ namespace PLang.Tests.App.Modules.encrypting;
 /// </summary>
 public partial class EncryptionTests
 {
-    // how many may lie over each other: the coder's measure says (decision 55 has 1,000 if it holds)
-    private const int Limit = 1000;
+    // how many may lie over each other (decision 55)
+    private const int Limit = 256;
 
     private const string Paper = "variable.set(Name=%order%, Value={\"total\": 42})";
 
@@ -334,6 +334,23 @@ public partial class EncryptionTests
         var read = await _app.type.list.Plang.Decode(OneMore(message), Ctx, global::app.View.Out, origin: null);
 
         await Assert.That(read.Error?.Key).IsEqualTo("SignatureTooDeep").Because(read.Error?.Message ?? "it was read");
+    }
+
+    // those inside an encryption and those over it are counted each by itself: the limit inside (the last of them
+    // encrypt's own) and one more over it are read
+    [Test]
+    public async Task AsManyAsTheLimitInside_EncryptedForAFriendAndSent_OpensByItself()
+    {
+        await Friend(Bob, Anna);
+        At(Anna);
+        await Deep(1);
+        await SignedBy(Limit - 1);
+        await Into("secret", "crypto.encrypt(Value=%order%, Encryption={key: %key%})");
+
+        await Arrives(await Wire("secret"), Bob);
+
+        await Assert.That(await Read("got.in")).IsEqualTo("42");
+        await Assert.That(await Count("got")).IsEqualTo((Limit + 1).ToString());
     }
 
     // ---- verify, and resume ----
