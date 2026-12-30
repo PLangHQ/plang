@@ -18,6 +18,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 6, in part: the `on start` goal is handed the server as `%webserver%` | 13 | It isn't handed a variable: the server in play is known, as `%!event%` is the event in play (`event/list/this.cs:41`) and `%!screen%` the screen |
 | the architect's suggestions: a server's root is for static files only, a static route can have a root of its own, and a root may lie outside the app's folder | 14 | The root is the request app's folder. A sub app is made in its maker's folder or under it (`OutsideItsMaker`), so a root lies there too |
 | 14, 15, 16: a server's root, an app of its own, and its `on start` goal named from there | 17 | Set aside with the websites (`.bot/architect/backlog.md`, "Many websites under one root"). The architect's `add website` step isn't what Ingi had in mind |
+| the architect's suggestion: `%request%` with `.body`, `.query` and `.files`, as in v0.1 | 18 | Ingi had said `%!user.data%` before (app-systems 348 and 354, and the backlog's schema entry) |
 
 ### Decisions
 
@@ -40,6 +41,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 15 | **Set aside by 17.** A server's root is an app of its own: its own `.data`, so its own key, settings and stores. It follows that two servers with one root are one app and share its data, and a server with no root is the starting app's | "Yeah, app is better" | Ingi |
 | 16 | **Set aside by 17.** The `on start` goal is the site's own, named as seen from the root: `root /plang.is, on start call Configure` is `plang.is/Configure.goal` | "I don't think you would need /plang.is/, that is already the working dir" | Ingi |
 | 17 | Many websites under one root is in the backlog, and a server has no working dir: it serves the app that starts it. The talk goes on with what one web server must be able to do | "Let's take this multiple website thing and let's just put that in the backlog … we're just complicating the web server at this early stage. So let's skip this and let's skip the working directory" | Ingi |
+| 18 | What the caller sends is `%!user.data%`, wrapped in Data, and who the caller is, `%!user.identity%`; `%Identity%` is a shortcut to that one. The same as app-systems 348 and 354: the user's incoming data, whatever it came in on (the console's line, an answered ask, a web request) | "we have a variable exclamation user, and this is kind of the user that we have running now … user.identity, and that would be the same as the identity variable we have today … if we want the data that the user submits, it would be exclamation user.data … all information coming in from the website is wrapped in data" | Ingi |
 
 ### Leaning, not settled
 
@@ -49,9 +51,16 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 - **Wildcards are plang's own** (the path glob): `*` stops at a folder, `**` goes into the folders under it. A check on `/video/*` doesn't cover `/video/2026/film.mp4`; `/video/**` does.
 - **13 holds for a page's goal too** (the architect's suggestion): the server that called it is the one the request came to, so an admin page writes `add route "/summer", call /page/Summer`. A page on another server names the one it means by its host: `to webserver plang.is`. With no server calling and none named, the step is refused; it never picks one, as v0.1 does (`default`, else the first). Asked 2026-12-29.
 
+- **How 18 is met** (the architect's suggestions):
+  - `%!user%` is a shortcut goal, as `%!event%` is: `return %!app.actor["user"]%`. `data` on the actor is new on the locked core, and it is Ingi's own.
+  - It mirrors what `http.request` answers: `.` is what was sent, `!` how it came (`%!user.data!headers%`, `!method`, `!path`, `!ip`), and the body isn't read until it's used. A file in a form is a field of it. A signed request's signature is the Data's own, so `%!user.identity%` is who signed `%!user.data%`.
+  - **The query, asked 2026-12-30:** never mixed into the body. `/search?q=shoes` has no body, so the query is the data; with a body, the body is the data and the query is `%!user.data!query%`. Mixed, a url could add a field to a body the caller signed or a program checked.
+  - `%Identity%` today is the asker's actor's, so in a goal run as System it's the app's own (`code-modules.md`). As a shortcut to `%!user.identity%` it is the caller's there too, and `%MyIdentity%` stays the app's. To confirm.
+  - Agreed earlier with Ingi (backlog, the schema entry): `set %form% = %!user.data% as createUser.schema.json`, and an empty input from a form is null. `docs/modules/variable.md` and `schema.md` still say `%request%`: for the docs pass.
+
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
-1. The request: what a route's goal gets. Asked first: `%request%` as in v0.1 (`.body`, `.query`, `.files`), and only what the route names in its path is a variable of its own, so a caller can't set one the goal didn't name.
+1. The request: `%!user.data%` (18). The query is asked, see "How 18 is met".
 2. Routes: methods, values in the path (`/product/%id%`), a route's own limits.
 3. The answer: a page or json, status, headers, a cookie, a redirect, a file.
 4. Errors: what the caller sees on a 404 and a 500, pages of the app's own; no goal names in an answer.
