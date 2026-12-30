@@ -29,6 +29,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | the architect's suggestion: v0.1's count of requests and times is left out, an app counts from its own table | 41 | A table costs an insert for each request, and a percentile there has to sort them all |
 | the architect's suggestions: a step `get request metrics`, then `%!webserver.time.hour%` | 42 | They are read by their path, and `count` and `error` aren't times: `time` alone reads like a clock |
 | the architect's leaning: headers, method, path and cookies as `!` facts of the data (`%!user.data!headers%`) | 43 | The user didn't submit them, the browser sends them along |
+| the architect's suggestion: the open connection is its own plan, after this one | 48 | Ingi designed it here |
 
 ### Decisions
 
@@ -80,6 +81,8 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 44 | The answer's status and headers are steps: `set response status 201`, `set response header "X-Robots-Tag" to "noindex"`, and a cookie the same way | "I think those set statements are correct. Set response status and set response header." | Ingi (he named two; the cookie's step was in the same sketch) |
 | 45 | The page they asked for is `%!user.path%`, an object: alone it is the path, and more is behind a dot, the query string and so on | "Yes, that path is correct. I'm wondering if that path is an object with more detail in it. And if we just do dot path, we just get path. But then if we do maybe dot path dot query string and so on."; then to `query` and `url` in it: "Yes, that structure looks good." | Ingi |
 | 46 | A browser's safety headers are on by default: no other website shows a page inside its own, the browser never guesses a file's type, and https at once for 30 days. A page changes them with `set response header` | "Looks good" | Ingi |
+| 47 | Each `write out` goes straight to the browser as it happens | "yes, we should stream straight to the browser. So we flush each time the write out happens." | Ingi |
+| 48 | The open connection is in this version. A step writes to one identity, to everyone connected, or to everyone on a page; a page is subscribed to by a step in its goal | "find that identity in the dictionary and write the message out just like we do with write out … We would also need to have the ability to push to all connected users … I would like to then have a step there that says subscribe to page … everybody on this specific page send them the new price." | Ingi; the wording and the transport are asked |
 
 ### Leaning, not settled
 
@@ -156,11 +159,18 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - With a certificate, the browser is told to use https at once for the next 30 days (`Strict-Transport-Security`), so the first unsafe `http://` step (34) happens once. Not a year, as many have it: it can't be taken back from a browser that has it.
   - Left out: which scripts a page may run (the rest of `Content-Security-Policy`). It depends on what a page loads and breaks many when it's wrong, so it's the app's, by `set response header`.
 - **How 44 is met** (the architect's): three steps of the module, `set response status 201`, `set response header "X-Robots-Tag" to "noindex"`, `set cookie "theme" to "dark", expires in 30 days` (and `delete cookie "theme"`; read as `%!user.cookie.theme%`, 43). Not options on `write out`: that writes to any channel, the console too, which has no status. With none said it's 200, and an error's own status when one is thrown (29). A cookie is for this site only, over https, and a script on the page can't read it, as in v0.1 (`HttpOnly`, `Secure`). They go before the page, so a step that comes after `write out` has begun to send fails and says so; v0.1 has the cookie set by plang.js then, and nothing for a browser without it. Who somebody is never comes from a cookie: that's `%!user.identity%`. The words are to be measured with the builder, since `set …` is `variable.set`'s.
-- **What a goal writes is sent as it writes it; the open connection is its own plan, after this one** (the architect's suggestion):
-  - **In the first version:** a goal can `write out` several times in one request, and plang.js shows each as it comes, so a long goal says how far it is and an llm's answer is seen as it's made. Within the route's time (35).
-  - **After it:** the server sending to a page nobody asked from (a chat message from someone else, an order that changed), on a connection plang.js keeps open. v0.1 has it, a request that stays open (`?plang.poll=1`), with the goals `on poll start` and `on poll refresh` (`Documentation/Webserver.md` on `main`). It needs a design of its own: a request's app is gone when its answer is sent (so who holds the connection, and how a step names somebody who isn't the caller), and such a connection must hold neither a turn nor the 30 s (35).
-  - **What v0.1 also uses it for, and this version meets another way:** a page that came unsigned to somebody who has a key (a hard reload goes past the service worker) shows them as a stranger, and v0.1's open connection fills in their parts. Here plang.js asks for the page again, signed, when it has a key and the page was made without one.
-  - Asked 2026-12-30.
+- **How 47 is met** (the architect's): plang.js shows each part as it comes, within the route's time (35). Status and headers go before the first (44).
+- **How 48 is met** (the architect's):
+  - `write out %message% to #chat, to identity %friend.identity%`; `…, to everyone`; `…, to everyone on page "/product/%id%"`; `subscribe to page` in the page's goal. In C# it's `output.write` as it is, on another channel: the server's connections answer the channel for an identity, for all or for a page. The words are to be measured with the builder.
+  - **The server holds a list of connections, each with its identity and its page,** never a dictionary with one for each identity. v0.1 has one: a second tab's connection finds the first there and keeps that one, so only the first tab gets the message, and when it closes the identity is taken out though the second is still open (`HandlePlangPoll`, `DoPoll` on `main`; by reading).
+  - **Why `subscribe to page` is a step, and the page isn't taken from what the browser says:** anybody could say they are on `/admin/orders` and get what's sent there. The step runs in the page's goal, after its events let the caller through (21).
+  - A page is opened before its connection is, so `subscribe to page` puts a note signed by the server in the answer, and plang.js opens the connection with it. A crawler, which opens none, leaves nothing on the server. Another page's answer takes the place of the subscription, also when it subscribes to nothing.
+  - What is sent is made once, with the sender's variables: everyone gets the same, and a template with `%user.name%` would show the sender's name to all. For the docs.
+  - Somebody who isn't connected doesn't get it, and nothing is kept: an app that needs it saves it too.
+  - A connection holds no request's turn and has no 30 s limit (35), and no app: the request's app is gone, only the answer stays open. A ping each 20 s, as in v0.1.
+  - Not asked for, left out: goals that run when somebody connects or leaves (v0.1's `on poll start`).
+  - A hard reload's page comes unsigned to somebody who has a key, and v0.1's `on poll start` fills in their parts: here plang.js asks for the page again, signed.
+- **The transport** (Ingi, 2026-12-30: "It's also a question now if long poll is the solution or if we should have WebSocket, but that's a technical decision we just have to make together"). The architect's suggestion: v0.1's way, one signed request whose answer stays open and the server keeps writing to. What's needed is from the server to the page; from the page there are requests already, signed, with routes, events and limits, and a socket would be a second way in that needs all of that again. A browser's `WebSocket` can't send headers, so it couldn't be signed as a request is. plang.js reads this format already. A cost: on http/1.1 a browser has six connections to a site and each tab takes one; over https it's http/2, where they share one, so it's met on one's own machine only. A socket is better where the page sends a lot, quickly: a game, writing in one document together. The steps are the same either way, so it can be changed under them. Asked 2026-12-30.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
@@ -174,7 +184,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 8. Other sites and proxies: 36, 37, 46.
 9. Static files: 38.
 10. Running: 39 to 42.
-11. What a goal writes while it runs, and the open connection to the page, asked. Forms that ask the user (parked).
+11. What a goal writes while it runs, and the open connection: 47, 48. The transport, asked. Forms that ask the user (parked).
 
 ### Parked
 
