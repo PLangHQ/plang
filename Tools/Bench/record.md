@@ -74,6 +74,7 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-30 | webserver | 8d4dcb7cd (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, ws1-review) | 57.80 | 0.14 ms, 35 KB | 23.65 ms, 2042 KB | 1.27 ms, 192 KB | 15.48 ms, 3130 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
 | 2026-12-30 | birth-cost | 6760dd8fb (codeanalyzer box, Intel Core i7-8665U, birth-cost) | 2.85 | 0.10 ms, 35 KB | 15.97 ms, 2018 KB | 1.21 ms, 173 KB | 26.94 ms, 3106 KB | 1.4 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 1.9 → 1.9 | - | - | - | - |
 | 2026-12-30 | birth-cost base | 13682d2fa (codeanalyzer box, Intel Core i7-8665U, birth-cost base) | 2.46 | 0.13 ms, 37 KB | 16.87 ms, 2090 KB | 1.66 ms, 207 KB | 25.02 ms, 3427 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
 | 2026-12-30 | cleanup | 450fdc40c (codeanalyzer box, Intel Core i7-8665U, cleanup, load high) | 18.11 | 0.16 ms, 37 KB | 22.09 ms, 2085 KB | 1.24 ms, 203 KB | 47.36 ms, 3435 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |

@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "hash": "8d4dcb7cd94853d49201126f7ad294d193b07997",
+  "summary": "A held goal whose .pr is gone answers GoalNotBuilt for good although a built one exists (goal/list/this.cs Find); route.static reads %name% as a variable where route.add/remove keep it. Nothing for the builder.",
+  "fix": "coder"
+}
