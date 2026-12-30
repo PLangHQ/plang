@@ -107,10 +107,27 @@ public class DatabaseMovedTests
         await Assert.That(await Restarted(program, "data", All)).IsEqualTo("after");
     }
 
-    // it was closed before its file went, since more of the users' are open than may be: it stops all the same
-    [Test] public async Task TheProgramsOwnFileIsGone_AfterItWasClosed_AWriteStops()
+    // Setup runs again in the same process, as a second start of the app does: it makes what is gone from its first step
+    [Test] public async Task TheProgramsOwnFileIsGone_SetupMakesItAgain_InTheSameApp()
     {
         await using var program = await Started();
+        Delete(program, "data");
+
+        await (await program.App.Start()).IsSuccess();
+        await (await program.Run(Order("after"))).IsSuccess();
+
+        await Assert.That(await Restarted(program, "data", All)).IsEqualTo("after");
+    }
+
+    // it was closed before its file went, since more of the users' are open than may be: it stops all the same, also when
+    // nothing but Setup, which found all of it done, was on it
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task TheProgramsOwnFileIsGone_AfterItWasClosed_AWriteStops(bool isStartedAgain)
+    {
+        await using var program = await Started();
+        if (isStartedAgain) await (await program.Start()).IsSuccess();
         for (var id = 100; id < 170; id++) await (await program.Run(In($"users/{id}", Order("x")))).IsSuccess();
         Delete(program, "data");
 
@@ -186,6 +203,42 @@ public class DatabaseMovedTests
         await Assert.That((await run.Variable.Get("many")).Peek().ToString()).IsEqualTo("6");
         await Assert.That(program.Ask("users/5", "select count(*) from orders where product like 'next%'")).IsEqualTo("20");
         if (isReplaced) await Assert.That(program.Ask("users/5", "select count(*) from orders")).IsEqualTo("21");
+    }
+
+    // a select that reads the orders, and takes a second or so
+    private static readonly Func<Program, Make.StepDef> _long = In("users/5", One("long",
+        "with recursive n(x) as (select 1 union all select x + 1 from n limit 4000000) select count(*) + (select count(*) from orders) from n"));
+
+    // the one connection there is runs a statement when another file is put there: whoever comes meanwhile is never on the old
+    // one, nor on the new one beside the old one's journal
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AnotherFileIsThere_WhileAStatementRuns_WhoComesIsOnIt(bool isWriting)
+    {
+        await using var program = await Started();
+        var running = Task.Run(() => Beside(program, _long));
+        await Task.Delay(150);
+        Replace(program, "users/5", isAlone: true);
+
+        await (await program.Run([.. isWriting ? new[] { In("users/5", Order("next")) } : [], In("users/5", One("seen", All))])).IsSuccess();
+
+        await Assert.That(await program.Has("seen")).IsEqualTo(isWriting ? "backup,next" : "backup");
+        await (await running).IsSuccess();
+        await Assert.That(await Restarted(program, "users/5", All)).IsEqualTo(isWriting ? "backup,next" : "backup");
+    }
+
+    // nothing moved: who comes gets a connection beside the one that is busy, and doesn't wait for it
+    [Test] public async Task AStatementRuns_AndTheFileIsWhereItWas_NobodyWaits()
+    {
+        await using var program = await Started();
+        var running = Task.Run(() => Beside(program, _long));
+        await Task.Delay(100);
+
+        await (await Beside(program, In("users/5", Order("next")), In("users/5", One("seen", All)))).IsSuccess();
+
+        await Assert.That(running.IsCompleted).IsFalse();
+        await (await running).IsSuccess();
     }
 
     // the file goes while others write: each that began after it was gone has its row in the one that is there
@@ -264,6 +317,24 @@ public class DatabaseMovedTests
         await (await program.Run(In("users/5", Each("insert", null, "insert into orders(id, product) values (@id, @product)", rows, "product=product")))).IsSuccess();
 
         await Assert.That(await Restarted(program, "users/5", "select count(*) from orders")).IsEqualTo(200L);
+    }
+
+    // it was gone before a transaction began: none of its work is done, a setup goal's steps among it
+    [Test] public async Task ItIsGone_BeforeATransaction_NoneOfItsWorkIsDone()
+    {
+        await using var opened = await Opened.File();
+        using var connection = await opened.Database.connection.Take(opened.User);
+        System.IO.Directory.Delete(opened.At("sub"), true);
+        var isDone = false;
+
+        var answer = await connection.Write(() =>
+        {
+            isDone = true;
+            return Task.FromResult<global::app.data.@this>(opened.User.Ok());
+        }, opened.User);
+
+        await Assert.That(answer.Error!.Key).IsEqualTo("DatabaseMissing");
+        await Assert.That(isDone).IsFalse();
     }
 
     // it goes between the first row and the save: nothing is said to be saved

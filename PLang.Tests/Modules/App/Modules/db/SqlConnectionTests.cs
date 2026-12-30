@@ -116,9 +116,14 @@ public class SqlConnectionTests
 
         opened.Database.Dispose();
         await Assert.That(System.IO.File.Exists(opened.At("sub/shop.sqlite-wal"))).IsTrue();
+        await Assert.That(Witness()).IsNotNull();
         connection.Dispose();
 
         await Assert.That(System.IO.File.Exists(opened.At("sub/shop.sqlite-wal"))).IsFalse();
+        // and with the last of them the one that is only asked about the file
+        await Assert.That(Witness()).IsNull();
+
+        object? Witness() => Opened.Field(Opened.Field(opened.Database, "_medium")!, "_witness");
     }
 
     // what the connection shuts out it shuts out of a file too

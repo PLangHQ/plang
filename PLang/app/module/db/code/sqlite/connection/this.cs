@@ -129,7 +129,7 @@ public sealed class @this : IDisposable
     }
 
     /// <summary>Why nothing is saved through it: the file it has open isn't the one at its name any more. Null when it is.</summary>
-    internal fault.@this? Lost => _pool.Lost(_handle);
+    internal fault.@this? Lost => _pool.Lost;
 
     // ---- a transaction
 

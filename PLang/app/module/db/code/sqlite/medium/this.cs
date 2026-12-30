@@ -22,8 +22,15 @@ internal abstract class @this
     /// <summary>Whether there is a database.</summary>
     internal abstract ValueTask<bool> IsThere(actor.context.@this context);
 
-    /// <summary>Whether it was there once and isn't now.</summary>
-    internal virtual ValueTask<bool> IsGone(actor.context.@this context) => new(false);
+    /// <summary>Whether what the connections have open isn't what is at the database's name any more. Memory has nowhere else to
+    /// be.</summary>
+    internal virtual bool IsMoved => false;
+
+    /// <summary>Why nobody gets a connection then.</summary>
+    internal Error Moved => new("The file of the database was deleted, or another put in its place, since it was opened.", "DatabaseMissing", 404);
+
+    /// <summary>Every connection to it is closed, and no more are opened.</summary>
+    internal virtual void Close() { }
 
     /// <summary>Makes the database when it isn't there. Nothing else does: opening one that isn't there is an error.</summary>
     internal abstract Task Make(actor.context.@this context);

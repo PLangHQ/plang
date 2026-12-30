@@ -223,30 +223,15 @@ internal sealed class @this
         lock (_gate)
         {
             _statement.Clear();
-            // SQLite leaves the journal of a file that isn't at its name any more, and would read it into the one that is there
-            // now. What is in it is saved in the file it is of, wherever that is, and it is emptied.
-            if (IsMoved(TimeSpan.Zero) == true) raw.sqlite3_wal_checkpoint_v2(_handle, null, raw.SQLITE_CHECKPOINT_TRUNCATE, out _, out _);
             raw.sqlite3_close_v2(_handle);
         }
     }
 
-    // ---- its file
-
-    // SQLite's number (SQLITE_FCNTL_HAS_MOVED) for the question whether the file it has open isn't the one at that name any
-    // more. The package that brings SQLite has no method that asks it.
-    private const int HasMoved = 20;
-
-    [System.Runtime.InteropServices.DllImport("e_sqlite3")]
-    private static extern int sqlite3_file_control(sqlite3 handle, [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string database, int code, out int answer);
-
-    /// <summary>Whether the file it has open was deleted, or has another in its place. Null when a statement is running on it
-    /// for longer than <paramref name="wait"/>. SQLite doesn't know the question where it isn't in a file, and where a file that
-    /// is open can't be moved: then it hasn't.</summary>
-    internal bool? IsMoved(TimeSpan wait)
+    /// <summary>What is in the journal is saved in the file the journal is of, wherever that is now, and the journal is
+    /// emptied, when nobody else is on it. The pool's to call, when nobody has this one.</summary>
+    internal void Checkpoint()
     {
-        if (!_gate.TryEnter(wait)) return null;
-        try { return sqlite3_file_control(_handle, "main", HasMoved, out var isMoved) == raw.SQLITE_OK && isMoved != 0; }
-        finally { _gate.Exit(); }
+        lock (_gate) raw.sqlite3_wal_checkpoint_v2(_handle, null, raw.SQLITE_CHECKPOINT_TRUNCATE, out _, out _);
     }
 
     // ---- its statements

@@ -178,10 +178,10 @@ public sealed class @this
         for (var frame = context.call.Current; frame != null && !Holds(frame); frame = frame.Caller)
         {
             var isStep = frame.Action == null && frame.Step != null;
-            if (isStep || ReferenceEquals(frame.Action, action))
-                if (source != null) frame.SetItem(source);
-                // a frame has no other way to be rid of an item; it answers null for it then, as for one it never had
-                else if (frame.GetItem<Source>() != null) frame.SetItem<Source>(null!);
+            var isIts = isStep || ReferenceEquals(frame.Action, action);
+            if (isIts && source != null) frame.SetItem(source);
+            // a frame has no other way to be rid of an item; it answers null for it then, as for one it never had
+            else if (isIts && frame.GetItem<Source>() != null) frame.SetItem<Source>(null!);
             if (isStep) return;
         }
     }

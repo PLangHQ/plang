@@ -65,8 +65,15 @@ public sealed partial class @this : IDisposable
     /// <summary>Whether what it holds is kept when it is closed: one in memory is gone then.</summary>
     internal bool IsKept => _medium.IsKept;
 
-    /// <summary>Whether it is known to be there.</summary>
+    /// <summary>Whether it is known to be there, or to have been.</summary>
     internal bool IsKnown => _medium.IsKnown;
+
+    /// <summary>Whether it is the program's own, in a file: Setup makes it, as the program starts, and nothing else does once it
+    /// was there.</summary>
+    internal bool IsProgram { get; init; }
+
+    /// <summary>Whether its file was there earlier in this program, when somebody else had it open; it may be gone since.</summary>
+    internal bool IsAgain { get; set; }
 
     /// <summary>Whether it is another's, whose one connection is lent to whoever comes to this one.</summary>
     internal bool IsLent { get; private init; }
