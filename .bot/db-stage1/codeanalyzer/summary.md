@@ -1,7 +1,7 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v21 (run 7, data sources in a running program, after v20). **Verdict: FAIL, coder next.** Code `24be3a3cb`.
-Report: `v21/report.md`.
+**Version:** v22 (run 7, data sources in a running program, after v21). **Verdict: PASS, security then tester next.** Code
+`4e8c00e37` (production `28f5741fd`). Report: `v22/report.md`.
 
 ## What this is
 
@@ -10,23 +10,21 @@ stack, and a user's database is made and set up by the first write to it.
 
 ## What was done
 
-v20's two bugs (an event after a step writing for another user; `Setup` failing from the second start) are fixed.
+v21's blocking finding (a before-event deciding which database the step writes to) is fixed. A retry now works the name
+out again; that replaces my v21 advice, which was wrong. Both new guards go red when broken. Bench `db` part: no change.
 
-1. **Blocking:** a before-event resolves the step's data source name before the step runs and the step takes that answer. A
-   step that sets the variable and then writes, with any logging event bound before it, writes into the earlier user's
-   database. Run. The idea was mine (v20). Fix: only the action lays the answer; an event reads it, or resolves for itself
-   and stores nothing.
-- For the architect: a retried step keeps its first database; a `Setup` step with a variable in its name now runs once per
-  app; the third thing on a frame; 2 us on a `data` step to accept.
-- For the coder: root request +24 KB over run 6 (band ±3), unexplained.
+- Small: the catch at `source/list:194` takes every `AppException`; an earlier try's item stays when a retry can't tell its
+  name.
+- For the architect: the third thing on a frame, the before-event and retry rules, `Setup` once per app, and a written
+  reason for +24 KB per root request and +2 us on a `data` step.
 
 ## Code example
 
 ```
 / %user% is user 1; an event before each step only logs
-- set %user% = %other%, insert into orders in data source users/%user.id%    -> lands in users/1
+- set %user% = %other%, insert into orders in data source users/%user.id%    -> the row in users/2, the log in users/1
 ```
 
 ## Next
 
-Architect: what a before-event is on. Then coder. At re-review: the table in finding 1, and root request KB.
+Security (brief-run-7), then the tester. Architect: the list above.

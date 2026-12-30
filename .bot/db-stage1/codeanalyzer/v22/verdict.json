@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "4e8c00e37e504a15ae33c34417d13625d0a41ccc",
+  "summary": "v21's blocking finding is fixed: only the action decides which database the step writes to; DataSourceStackTests 32/32, both new guards go red when broken. Two small, not blocking. Architect to confirm the before-event and retry rules, Setup once per app, and write the +24 KB per root request into the decisions."
+}
