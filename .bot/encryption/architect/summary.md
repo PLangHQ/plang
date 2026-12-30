@@ -6,7 +6,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 
 | Stage | What | Status |
 |---|---|---|
-| 0 | security's answers, the wordings measured | security passes the layer if nothing opens by itself at a read (rule 21, asked of Ingi) |
+| 0 | security's answers, the wordings measured | security passed the layer; what arrives over the wire opens by itself (Ingi, decision 16), and its rules 25 to 27 are with security |
 | 1 | keys | pending |
 | 2 | encrypt and decrypt for the app itself | pending |
 | 3 | for a friend | pending |
