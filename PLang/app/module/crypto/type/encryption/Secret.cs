@@ -18,8 +18,19 @@ public sealed class Secret : @this
     /// <summary>How many bytes its salt is.</summary>
     internal const int SaltLength = 32;
 
-    /// <summary>One as its layer's fields say.</summary>
-    internal Secret(global::app.type.@this type, string algorithm, string key, string salt, string nonce, string closed)
+    /// <summary>One as its layer's <paramref name="field"/>s say; null when they aren't its set, each as long as it
+    /// is.</summary>
+    internal static Secret? Read(global::app.type.@this type, string algorithm, System.Collections.Generic.Dictionary<string, object> field)
+    {
+        if (field.Count != 5 || field.GetValueOrDefault("part") is not Word
+            || field.GetValueOrDefault("key") is not string key || field.GetValueOrDefault("salt") is not string salt
+            || field.GetValueOrDefault("nonce") is not string nonce || field.GetValueOrDefault("value") is not string closed) return null;
+        var value = new Secret(type, algorithm, key, salt, nonce, closed);
+        return value.IsWritten((key, encryption.key.@this.IdLength), (salt, SaltLength)) ? value : null;
+    }
+
+    // one that arrived
+    private Secret(global::app.type.@this type, string algorithm, string key, string salt, string nonce, string closed)
         : base(type, algorithm, nonce, closed, arrived: true)
     {
         Key = key;

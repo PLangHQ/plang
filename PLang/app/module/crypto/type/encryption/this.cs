@@ -64,6 +64,31 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
     /// <summary>The closed bytes.</summary>
     internal byte[] Closed => Base64Url.DecodeFromChars(Value);
 
+    /// <summary>Whether it is written as an encrypted value is: its nonce as long as its algorithm's (one this app doesn't
+    /// have says nothing of it), and each <paramref name="field"/> of its part base64url of that many bytes. Told without
+    /// decoding one.</summary>
+    private protected bool IsWritten(params (string text, int length)[] field)
+        => IsBase64Url(Nonce) && IsBase64Url(Value)
+           && (Type.kind is not kind.@this algorithm || Base64Url.GetMaxDecodedLength(Nonce.Length) == algorithm.Nonce)
+           && field.All(each => IsBase64Url(each.text) && Base64Url.GetMaxDecodedLength(each.text.Length) == each.length);
+
+    /// <summary>Whether <paramref name="text"/> is written as base64url writes it: its own characters alone, and in the last
+    /// group none that stands for bits no byte has.</summary>
+    private protected bool IsBase64Url(string text)
+    {
+        if (text.Length == 0) return false;
+        foreach (var c in text)
+            if (!char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_')) return false;
+        return (text.Length % 4) switch
+        {
+            0 => true,
+            // two characters are one byte and four bits more, three are two bytes and two bits more: those are zero
+            2 => text[^1] is 'A' or 'Q' or 'g' or 'w',
+            3 => "AEIMQUYcgkosw048".Contains(text[^1]),
+            _ => false,
+        };
+    }
+
     /// <summary>The fields of its part, as they are bound.</summary>
     private protected abstract byte[][] Bytes { get; }
 

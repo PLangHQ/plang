@@ -26,10 +26,14 @@ public partial class @this
     /// This Data encrypted by <paramref name="key"/> with <paramref name="algorithm"/>: a new Data that holds the closed
     /// value. What is closed is this one whole (its type, value and properties) as the key says it is written, signed by
     /// the app; its variables are read first. This Data stays as it is, with the signature it had, which doesn't go along.
+    /// An algorithm this machine can't do is never replaced by another, and what is too big to be opened again is refused.
     /// </summary>
     public async System.Threading.Tasks.Task<@this> Encrypt(global::app.module.crypto.type.encryption.key.@this key,
         global::app.module.crypto.type.encryption.kind.@this algorithm)
     {
+        if (!algorithm.IsSupported)
+            return _context.Error(new global::app.error.ActionError(
+                $"This machine can't do {algorithm.Name}: nothing was encrypted.", "AlgorithmNotSupported", 400));
         try
         {
             // judged as the step wrote it, before its variables are read: what it names is told by them
@@ -49,8 +53,14 @@ public partial class @this
             using var bytes = new System.IO.MemoryStream();
             var written = await _context.App.type.list.Plang.Encode(bytes, signed, _context, view);
             if (!written.Success) return written;
-            var closed = await key.Encrypt(bytes.ToArray(), signature.Identity, algorithm, _context);
-            closed._encryption = await closed.Value();
+            var setting = await _context.Setting.Get<global::app.module.crypto.setting.@this>();
+            var closed = await key.Encrypt(bytes.ToArray(), signature.Identity, algorithm, setting, _context);
+            if (await closed.Value() is not { } encryption) return closed;
+            if (encryption.IsOver(setting))
+                return _context.Error(new global::app.error.ActionError(
+                    $"Encrypted, the value is bigger than %!crypto.setting.max% ({setting.Max}), so it could never be decrypted: nothing was encrypted.",
+                    "EncryptionTooBig", 400));
+            closed._encryption = encryption;
             return closed;
         }
         catch (global::app.error.AppException ex) { return _context.Error(ex.Error); }

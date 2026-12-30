@@ -118,28 +118,12 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             SHA256.HashData(utf8.GetBytes(PublicKey)), utf8.GetBytes(part)).Bytes;
     }
 
-    /// <summary><paramref name="plain"/>, signed by <paramref name="identity"/>, closed with this key by
-    /// <paramref name="algorithm"/>. An algorithm this machine can't do is never replaced by another; what is too big to be
-    /// opened again is never closed.</summary>
-    internal async Task<data.@this<Encryption>> Encrypt(byte[] plain, Identity identity, kind.@this algorithm, actor.context.@this context)
+    /// <summary><paramref name="plain"/>, signed by <paramref name="identity"/>, closed by <paramref name="algorithm"/> with
+    /// this key's secret, for the app itself, as <paramref name="setting"/> says. A key that is archived, or whose lock
+    /// isn't the one the setting names, only opens.</summary>
+    internal virtual async Task<data.@this<Encryption>> Encrypt(byte[] plain, Identity identity, kind.@this algorithm,
+        global::app.module.crypto.setting.@this setting, actor.context.@this context)
     {
-        if (!algorithm.IsSupported)
-            return context.Error<Encryption>(new global::app.error.ActionError(
-                $"This machine can't do {algorithm.Name}: nothing was encrypted.", "AlgorithmNotSupported", 400));
-        var closed = await Closed(plain, identity, algorithm, context);
-        if (await closed.Value() is not { } encryption) return closed;
-        var setting = await context.Setting.Get<global::app.module.crypto.setting.@this>();
-        return !encryption.IsOver(setting) ? closed : context.Error<Encryption>(new global::app.error.ActionError(
-            $"Encrypted, the value is bigger than %!crypto.setting.max% ({setting.Max}), so it could never be decrypted: nothing was encrypted.",
-            "EncryptionTooBig", 400));
-    }
-
-    /// <summary><paramref name="plain"/> closed with this key's secret, for the app itself. A key that is archived, or
-    /// whose lock isn't the one the crypto setting names, only opens.</summary>
-    private protected virtual async Task<data.@this<Encryption>> Closed(byte[] plain, Identity identity, kind.@this algorithm,
-        actor.context.@this context)
-    {
-        var setting = await context.Setting.Get<global::app.module.crypto.setting.@this>();
         var keys = await context.App.actor.list.System.Setting.Get<global::app.module.key.setting.@this>();
         if (keys.IsArchived(this))
             return context.Error<Encryption>(new global::app.error.ActionError(

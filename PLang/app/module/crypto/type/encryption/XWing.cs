@@ -24,8 +24,21 @@ public sealed class XWing : @this
     /// length of their own.</summary>
     internal const int IdentityLength = 4096;
 
-    /// <summary>One as its layer's fields say.</summary>
-    internal XWing(global::app.type.@this type, string algorithm, Identity identity, string ciphertext, string check, string nonce,
+    /// <summary>One as its layer's <paramref name="field"/>s say; null when they aren't its set, each as long as it
+    /// is.</summary>
+    internal static XWing? Read(global::app.type.@this type, string algorithm, System.Collections.Generic.Dictionary<string, object> field)
+    {
+        if (field.Count != 6 || field.GetValueOrDefault("part") is not Word
+            || field.GetValueOrDefault("identity") is not string { Length: <= IdentityLength } identity
+            || field.GetValueOrDefault("ciphertext") is not string ciphertext || field.GetValueOrDefault("check") is not string check
+            || field.GetValueOrDefault("nonce") is not string nonce || field.GetValueOrDefault("value") is not string closed) return null;
+        var value = new XWing(type, algorithm, Identity.Create(identity, type.Types![typeof(Identity)])!, ciphertext, check, nonce, closed);
+        return value.IsBase64Url(identity) && value.IsWritten((ciphertext, key.pair.@this.CiphertextLength), (check, CheckLength))
+            ? value : null;
+    }
+
+    // one that arrived
+    private XWing(global::app.type.@this type, string algorithm, Identity identity, string ciphertext, string check, string nonce,
         string closed) : base(type, algorithm, nonce, closed, arrived: true)
     {
         Identity = identity;

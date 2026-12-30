@@ -32,8 +32,8 @@ public sealed class Public : @this
 
     /// <summary><paramref name="plain"/> closed for the one who holds the pair, with a secret X-Wing makes for this one
     /// value.</summary>
-    private protected override Task<data.@this<Encryption>> Closed(byte[] plain, Identity identity, kind.@this algorithm,
-        actor.context.@this context)
+    internal override Task<data.@this<Encryption>> Encrypt(byte[] plain, Identity identity, kind.@this algorithm,
+        global::app.module.crypto.setting.@this setting, actor.context.@this context)
     {
         if (new pair.@this(Base64Url.DecodeFromChars(PublicKey), []).Encrypt() is not var (ciphertext, shared))
             return Task.FromResult(context.Error<Encryption>(new global::app.error.ActionError(
