@@ -1,10 +1,10 @@
 # db: the log
 
-The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stage1`, cut from runtime2 c8e643a0e; the plan and this log came from the branch `db` (6a95b9625) and live here now. Built on planghost.
+The plan is `plan/start.md`. Stage 1 is worked on `db-stage1`, cut from runtime2 c8e643a0e; the plan and this log came from the branch `db` (6a95b9625) and live here now. Built on planghost.
 
 | Stage | Status |
 |---|---|
-| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in seven runs (92, 101, 109, 111). Run 1 passed its reviews 2026-12-29 (029762a96), run 2 2026-12-30 (1255de5a5; its production code is 42b6bb0f9) and is read by the architect; run 3 (`row`) the same day (a75c28436) and is read too. Run 4 has its brief, `plan/brief-run-4.md` |
+| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in seven runs (92, 101, 109, 111). Run 1 passed its reviews 2026-12-29 (029762a96), run 2 2026-12-30 (1255de5a5; its production code is 42b6bb0f9) and is read by the architect; run 3 (`row`) the same day (a75c28436) and is read too. Run 4 (`Setup`, `insert`, `select`: a program with a database) passed the same day too (316740750; its production code is a3566b988) and is read. Next is the codeanalyzer's bench (`plan/brief-bench.md`), then run 5 |
 | Events on tables, after 1 | gone through with Ingi 2026-12-29 (70 to 74, 81, 85); passed by security |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
@@ -141,6 +141,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 127 | `Sql` on the db actions is `[Implied]`: the build doesn't refuse SQL because the step says it in other words. The coder adds it, and run 6's check, which prepares the SQL, looks for a value written inside it | the builder's question; the architect |
 | 128 | `return 1` writes `limit 1` in the SQL too, so the database looks for one row only (with an `order by` on 100,000 rows 4 ms instead of 29, Python) | the builder; the architect |
 | 129 | A variable set in `Setup` stays in `Setup`: its step runs once, so the next start wouldn't have it | the coder; the architect |
+| 130 | An `insert` that adds no row (`insert or ignore` on a taken name, an `insert … select` that finds nothing) answers empty, never an id that no row has. In `Setup` the step is marked, since it ran | the codeanalyzer; the coder; the architect |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 

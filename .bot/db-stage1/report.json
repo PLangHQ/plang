@@ -126,6 +126,17 @@
           "category": "doc",
           "confidence": "high",
           "context": "Decisions 110 to 129: row inherits dict, stage 1 in seven runs, half-read rows, a list as its json, the save setting, the codeanalyzer's bench, [Implied] on Sql, limit 1 with return 1. Run 4's first round read against its brief: it stands; a second round for the build check, the action's own cost and a test that guards nothing."
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/architect/summary.md",
+            ".bot/db-stage1/architect/plan/brief-bench.md",
+            ".bot/db-stage1/architect/plan/brief-later.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Run 4 passed (316740750). All its production changes since 53f29d877 read: they do what the brief says. Decision 130. For run 5: two lists in one step, create's lost warning, insert or replace. For run 7: the provider remembers a database by the app alone, and rows read ahead have no byte limit. The bench also breaks down the 48 KB a root app's birth has grown since run 3; the branch isn't merged before that."
         }
       ],
       "after": null

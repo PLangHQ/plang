@@ -4,8 +4,13 @@ Notes for the briefs, not briefs.
 
 **Run 5, the other actions:** `update`, `delete`, `upsert`, `query`, `execute`, `alter`, `drop`; a whole list or a form in `insert` and `update`.
 
-- How many rows a change touched isn't answered yet.
+- How many rows a change touched isn't answered yet. `connection.Changed` has it since run 4.
+- `ContainsInWords` looks for lowercase words only, so SQL without `lower(@part)` would pass (tester v13, v14). The builder adds a step with `contains Apple`.
 - A `delete` that is given a list and never reads `json_each` is refused as a `select` is (117): `in (@ids)` would delete nothing and say nothing.
+- **Two lists in one step** (codeanalyzer v10): the check from 117 is for the whole statement, so `a in (select value from json_each(@x)) and b in (@y)` passes, and `@y` finds nothing and says nothing. Each value that is a list must be read by `json_each`, in `select` too. Read in the code, not run: the test comes first.
+- `create`'s warning is lost when it can't be written (`code/sqlite/this.cs`, what `WriteText` answers): the step answers that error.
+- `insert or replace` deletes the row that was there, and SQLite doesn't name the delete to the list (87; security's finding 6). `upsert` comes in this run, so look at whether `insert` still needs `or replace`.
+- `alter table users rename to plang_setup` isn't named by SQLite, so `alter` refuses it itself.
 - All rows of a list are saved or none.
 - `alter` in `Setup`: a column that is there already is a warning. SQLite's authorizer names neither the table nor the column when it is.
 - Each row of an `insert … select` gets its own id.
@@ -21,6 +26,8 @@ Notes for the briefs, not briefs.
 **Run 7, data sources:**
 
 - The provider keeps every database it has opened for as long as the root app lives. With one for each user that must end: what isn't used is closed.
+- **The provider remembers an app's database by the app alone** (`_name` in `code/Sqlite.cs`, from run 4). With a second data source the app would get the first one's database. It must be remembered by the app and the data source, and a test with two sources in one app goes red without it.
+- Rows read ahead have a time limit and no byte limit (security v7, finding 5: 3 GB in 708 ms from an endless view with large values). It's low now and medium once others' data sources are read.
 - `main` and `temp` are refused as names.
 - The test `AGoalCalledOnAnotherActor_HasItsCallers` holds the old answer: a goal on another actor is on `data` (69). Its name changes too.
 - An open answer is found by its data source, so a goal can have one on each (112).
