@@ -431,35 +431,52 @@
       "plan": ".bot/webserver/coder/v3/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/origin/request.cs", "PLang/app/actor", "PLang/app/actor/setting/this.cs", "os/system/shortcut/user.goal"],
+          "paths": [
+            "PLang/app/origin/request.cs",
+            "PLang/app/actor",
+            "PLang/app/actor/setting/this.cs",
+            "os/system/shortcut/user.goal"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "Decision 68: a request as a third origin, an actor's read-only identity, a sub app's missing setting read from its maker"
         },
         {
-          "paths": ["PLang/app/module/webserver", "PLang/app/module/route", "PLang/app/channel/type/request/this.cs"],
+          "paths": [
+            "PLang/app/module/webserver",
+            "PLang/app/module/route",
+            "PLang/app/channel/type/request/this.cs"
+          ],
           "type": "create",
           "category": "code",
           "confidence": "high",
           "context": "The server, its routes and its answers; Kestrel only behind [Code]"
         },
         {
-          "paths": ["PLang/app/goal/list/this.cs", "PlangConsole/Program.cs"],
+          "paths": [
+            "PLang/app/goal/list/this.cs",
+            "PlangConsole/Program.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "A held goal asks the disk once a second (78), a goal not built is refused (79), SIGTERM ends a run as Ctrl+C does (91)"
         },
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/webserver", "PLang.Tests/Runtime/App/Context/CallCostSecurityProbeTests.cs"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver",
+            "PLang.Tests/Runtime/App/Context/CallCostSecurityProbeTests.cs"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "high",
           "context": "Run 1's stub bodies and OutTests; probe S2 now expects the maker's setting (68), for security to look at"
         },
         {
-          "paths": ["PLang/app/module/webserver/type/request"],
+          "paths": [
+            "PLang/app/module/webserver/type/request"
+          ],
           "type": "decision",
           "category": "code",
           "confidence": "medium",
@@ -485,14 +502,18 @@
       "plan": ".bot/webserver/builder/v2/plan.md",
       "actions": [
         {
-          "paths": ["test/plan/webserver"],
+          "paths": [
+            "test/plan/webserver"
+          ],
           "type": "create",
           "category": "test",
           "confidence": "high",
           "context": "14 .pr files, built in a throwaway app at the same paths since test/.data doesn't verify, copied unedited; all pass"
         },
         {
-          "paths": ["os/system/modules/webserver/start.notes.md"],
+          "paths": [
+            "os/system/modules/webserver/start.notes.md"
+          ],
           "type": "modify",
           "category": "config",
           "confidence": "high",
@@ -504,6 +525,18 @@
         "health": "dev.sh full on e149d8559: the coder's 70 reds and no other; plang 580 pass, 16 stale, 1 skipped",
         "notes": "test/.data and os/.data don't verify; no database module"
       }
+    },
+    {
+      "id": "4fce5c2f-3df8-4bc3-a36b-7517ce936c41",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T22:42:00Z",
+      "intent": "Review webserver stage 2 run 1 (coder and builder)",
+      "before": {
+        "assumptions": "Run 1 only: server, addresses, a request app; run 2 stubs stay red",
+        "risk": "New server code over sockets, lifetimes of three apps, locked-core additions"
+      },
+      "plan": ".bot/webserver/codeanalyzer/v3/plan.md",
+      "actions": []
     }
   ]
 }

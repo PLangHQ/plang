@@ -1,18 +1,21 @@
 # webserver, codeanalyzer
 
-**Version:** v2. **Verdict: PASS, next: tester.** Details in `v2/report.md`.
+**Version:** v3, stage 2 run 1. **Verdict: FAIL, next: coder** (builder has nothing to fix). Details in `v3/report.md`.
 
-**What this is.** Stage 1 of the web server: eight actions that answer `NotBuiltYet`, their teaching, and seven doubts tried. One runtime change: a called goal is read again when its file changed, and let go when its `.pr` is gone.
+**What this is.** A web server that starts, answers a GET by running a goal, and stops.
 
-**What was done.** v1 failed on two things: a gone `.pr` hid a built goal, and `route.static` read `%name%`. Both fixed; the new tests go red without the fixes. Bench birth and request flat.
+**What was done.** Read the run's code, built `.pr` files and tests; probed with throwaway C# tests; ran the bench
+(build, birth, request, with rests) and added its row to `Tools/Bench/record.md`.
 
 **Open**
-- Architect: an address from a variable. `add route %path%` registers the literal `%path%`; `add static route %files%` reads the list.
-- Stage 2: read a static route's addresses by rows, not the typed `Items()` (it throws on a list given by a variable).
+- Coder: `on start` parameters; U+FFFE address 500; `%!user.path%` as json; `stop` in `on start`; the request
+  channel out of the core; break down the bench growth; the smaller list.
+- Architect: `app.Settle` and `origin.server` as core additions; route parameters read per request; `.query` in no
+  run's brief.
 
 **Example**
 
-```
-add route %address%, call X      →  a route at the text "%address%", no error
-add static route %files%         →  the addresses in %files%
+```plang
+- set %size% = 7
+- start webserver, port 8080, on start call Configure size=%size%     →  "Variable %size% is not set"
 ```

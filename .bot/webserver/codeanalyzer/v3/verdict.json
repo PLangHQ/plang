@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "cb3df2a4ba482765aa6bcc706a2968d6fa58883d",
+  "summary": "`on start call X size=%size%` fails (the caller's parameters are never passed); a U+FFFE address is a 500; %!user.path% is sent as json; stop in on start is ignored; the request channel is in the locked core; bench root birth +51 KB and root request +68 KB are unexplained. Builder has nothing to fix."
+}

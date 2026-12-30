@@ -74,6 +74,7 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-30 | webserver | cb3df2a4b (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, ws2-review) | 2.69 | 0.06 ms, 35 KB | 9.84 ms, 2091 KB | 0.67 ms, 180 KB | 14.71 ms, 3194 KB | 1.5 → 2.0 → 2.1 → 2.1 → 1.9 | 0.1 → 2.0 → 2.0 → 2.0 → 1.2 | - | - | 22.7 s | 7.3 s |
 | 2026-12-30 | webserver | a53873144 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, webserver-ca-v2) | 2.21 | 0.07 ms, 35 KB | 10.23 ms, 2040 KB | 0.73 ms, 194 KB | 14.36 ms, 3126 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 1.9 | - | - | - | - |
 | 2026-12-30 | webserver | 8d4dcb7cd (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, ws1-review) | 57.80 | 0.14 ms, 35 KB | 23.65 ms, 2042 KB | 1.27 ms, 192 KB | 15.48 ms, 3130 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
 | 2026-12-30 | birth-cost | 6760dd8fb (codeanalyzer box, Intel Core i7-8665U, birth-cost) | 2.85 | 0.10 ms, 35 KB | 15.97 ms, 2018 KB | 1.21 ms, 173 KB | 26.94 ms, 3106 KB | 1.4 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 1.9 → 1.9 | - | - | - | - |
