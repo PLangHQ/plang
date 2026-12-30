@@ -1,24 +1,28 @@
 # db-stage1 — tester summary
 
-**Version:** v7 (run 2 of stage 1, on 1ee9c210e; code 42b6bb0f9)
+**Version:** v8 (run 2 of stage 1, on e1778a620; code 42b6bb0f9)
 
 ## What this is
 Run 2 of the db plan: SQLite gives rows (one holder a connection, a database in a file, values, kept statements, rows
 read when asked for, stopping, one writer). This judges its tests by breaking each point.
 
 ## What was done
-**FAIL, tests only.** No production fault found. The weight pin of row 19f measures 0 B, and the "isn't made by a read"
-test can't fail. No test holds: the progress handler over `interrupt`, `begin`/`rollback` reading what is open, the
-writer's turn, a csv's short record and lone `\r`. Details and fixes: `v7/result.md`; probe tests, seen red and green:
-`v7/ProbeTests.cs.txt`, `v7/MoreProbes.cs.txt`; `../test-report.json`.
+**PASS.** v7 failed on the tests: two false greens and unguarded behaviours. All nine findings are closed, each red with
+its break put in again. The points v7 hadn't broken are red too. No production fault, no new red name. Coverage, the
+full run and the bench weren't run here. Details: `v8/result.md`, `../test-report.json`.
 
 ## Code example
+A break that changes nothing proves nothing: `CreateRange` over an `ImmutableDictionary` hands back the same one.
 ```csharp
-// reads 0: the turn before's rows are freed between the two readings
-var before = GC.GetTotalMemory(true); var rows = make(); least = Math.Min(least, GC.GetTotalMemory(true) - before);
-// reads 494: every one made is kept, and the bound has a floor
-kept.Add(Made()); ... await Assert.That(each).IsBetween(200, 710);
+// no break: the rows still share it
+ImmutableDictionary.CreateRange(StringComparer.OrdinalIgnoreCase, _index)
+// a break: a copy a row
+_index.Aggregate(ImmutableDictionary.Create<string, int>(StringComparer.OrdinalIgnoreCase), (own, at) => own.Add(at.Key, at.Value))
 ```
 
+## After review (v7 → v8)
+The coder measures a row by what the test's thread makes (was: the whole process's memory, which read 0), made the
+folder before "never made by a read", and added a test each for the stop, the rollback, the writer's turn and the csv.
+
 ## Next
-Coder: findings 1–6. 7–9 are minor. Then tester again, on those only.
+The architect. Nothing open for the coder from the tester; codeanalyzer v8's naming nit stands for its next change there.
