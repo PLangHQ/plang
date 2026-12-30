@@ -92,12 +92,22 @@
           "category": "doc",
           "confidence": "medium",
           "context": "stage 1 at d39f7147b read plus one probe (the asker's crypto.setting.lock closed the default key; probe file removed): PASS; S1 asker chooses the lock, S2/S3 row needs version and bound public half, S4 text as key name, S5-S7 low"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v9/design.md",
+            ".bot/encryption/security/v9/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "2a layer fields and bound bytes (trace 4): PASS; own part needs no check value; no path from outside says no end; mark must follow the signature in every place it goes"
         }
       ],
       "after": {
-        "status": "pass at v8",
+        "status": "pass at v9",
         "health": "no critical or high open",
-        "notes": "v1 fail, v2 fail, v3-v8 pass; v8 two mediums to go in before any row is saved"
+        "notes": "v1 fail, v2 fail, v3-v9 pass; read only"
       }
     },
     {
@@ -248,14 +258,21 @@
       "plan": ".bot/encryption/codeanalyzer/v1/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/key", "PLang/app/module/setting/named", "PLang/app/module/crypto/type/encryption/key", "PLang/app/module/identity"],
+          "paths": [
+            "PLang/app/module/key",
+            "PLang/app/module/setting/named",
+            "PLang/app/module/crypto/type/encryption/key",
+            "PLang/app/module/identity"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "two failing findings on the key's way in; bench parent and branch A B A B"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high",
@@ -274,18 +291,27 @@
       "timestamp_start": "2026-12-30T05:32:00Z",
       "timestamp_end": "2026-12-30T05:45:00Z",
       "intent": "Read the fixes to encryption stage 1",
-      "before": { "assumptions": "not a new full review", "risk": "stage 1 closes on this" },
+      "before": {
+        "assumptions": "not a new full review",
+        "risk": "stage 1 closes on this"
+      },
       "plan": ".bot/encryption/codeanalyzer/v2/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/crypto/type/encryption/key", "PLang/app/module/setting/named"],
+          "paths": [
+            "PLang/app/module/crypto/type/encryption/key",
+            "PLang/app/module/setting/named"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "v1 closed; two new findings on null publicKey and a saved name-only key; a parent-saved identity row reads"
         }
       ],
-      "after": { "status": "FAIL", "notes": "coder next" }
+      "after": {
+        "status": "FAIL",
+        "notes": "coder next"
+      }
     },
     {
       "id": "c2f8d610-7a4b-4e19-8d35-0b9c6e1f2a47",
@@ -293,18 +319,27 @@
       "timestamp_start": "2026-12-30T06:00:00Z",
       "timestamp_end": "2026-12-30T06:15:00Z",
       "intent": "Read f1011ef9b, the second round of fixes to encryption stage 1",
-      "before": { "assumptions": "the diff alone", "risk": "stage 1 closes on this" },
+      "before": {
+        "assumptions": "the diff alone",
+        "risk": "stage 1 closes on this"
+      },
       "plan": ".bot/encryption/codeanalyzer/v3/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/crypto/type/encryption/key", "PLang/app/module/identity"],
+          "paths": [
+            "PLang/app/module/crypto/type/encryption/key",
+            "PLang/app/module/identity"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "the commit holds; identity's program door differs from its reader"
         }
       ],
-      "after": { "status": "FAIL", "notes": "one small finding" }
+      "after": {
+        "status": "FAIL",
+        "notes": "one small finding"
+      }
     }
   ]
 }
