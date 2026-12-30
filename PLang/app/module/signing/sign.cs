@@ -28,7 +28,8 @@ public partial class sign : IContext
             .Use(identity => identity.Sign(Data!, null, Expires, Contract, Context, over: signatures =>
             {
                 var under = signatures.Without(identity);
-                return under?.Refusal(more: 1) is { } refused ? throw new global::app.error.AppException(refused) : under;
+                return under != null && global::app.type.item.signature.list.@this.Refusal(under.All.Length + 1) is { } refused
+                    ? throw new global::app.error.AppException(refused) : under;
             }));
         // asked of what was signed: a contract that is a variable may read as another the next time
         const string word = global::app.module.crypto.type.encryption.@this.Contract;

@@ -38,7 +38,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             // is this write, not the Data it carries: a copy is signed, so the Data stays as it was, a later read of it changes
             // no layer, and each send signs afresh, with its own nonce.
             var signature = data.Signature?.Outermost;
-            if (context.Actor != null && (data.Signature == null || await data.Signature.Stored(data, view, context) == null))
+            if (context.Actor != null && (data.Signature == null || await data.Signature.Reuse(data, view, context) == null))
             {
                 // signed by the identity the app signs as now, in the view being written: the verifier, re-hashing the
                 // wire-reconstructed bag in the same view, gets matching bytes

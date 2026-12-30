@@ -56,23 +56,25 @@ public sealed class @this : global::app.type.item.@this
     /// <summary>All of them, from the data outwards.</summary>
     internal signature.@this[] All => _top?.Chain ?? [];
 
-    /// <summary>Why they and <paramref name="more"/> can't stand on the data together; null when they can.</summary>
-    internal global::app.error.@this? Refusal(int more = 0)
-        => All.Length + more is var count && count <= Max ? null : new global::app.error.ActionError(
+    /// <summary>Why <paramref name="count"/> of them can't lie over each other on data; null when they can.</summary>
+    internal static global::app.error.@this? Refusal(int count)
+        => count <= Max ? null : new global::app.error.ActionError(
             $"no more than {Max} signatures can lie over each other on data, and these would be {count}", "SignatureTooDeep", 400);
 
-    /// <summary>The one <paramref name="data"/>, which these are on, is kept under in <paramref name="view"/> as it is, null
+    /// <summary>The one <paramref name="data"/>, which these are on, is written under again in <paramref name="view"/>, null
     /// when the app signs it anew: what is sent always is, and what plang keeps (its store, a snapshot) unless the outermost
     /// can be read back as the one over it. That is the one it came in under, or an only one that isn't over it as it
-    /// crosses, as its owner signed a row: changed after signing, it is refused where it is read.</summary>
-    internal async System.Threading.Tasks.Task<signature.@this?> Stored(global::app.data.@this data, global::app.View view,
+    /// crosses, as its owner signed a row: changed after signing, it is refused where it is read. An encrypted value that was
+    /// read is always signed anew, since the one it came in under may say that the app closed it.</summary>
+    internal async System.Threading.Tasks.Task<signature.@this?> Reuse(global::app.data.@this data, global::app.View view,
         global::app.actor.context.@this context)
     {
         if (view != global::app.View.Store && view != global::app.View.Snapshot) return null;
+        if (data.Peek() is global::app.module.crypto.type.encryption.@this { Arrived: true }) return null;
         var outermost = Outermost;
         if (outermost.Under != null) return ReferenceEquals(outermost, Sender) ? outermost : null;
         if (await outermost.Covers(data, view, context) == null) return outermost;
-        return !outermost.IsStored && await outermost.Covers(data, global::app.View.Out.Arrived, context) != null ? outermost : null;
+        return !outermost.IsRow && await outermost.Covers(data, global::app.View.Out.Arrived, context) != null ? outermost : null;
     }
 
     /// <summary>Those but the ones <paramref name="identity"/> made on top, up to the first of somebody else's, which one

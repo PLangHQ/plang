@@ -1,5 +1,6 @@
 using app;
 using app.Attributes;
+using Encryption = global::app.module.crypto.type.encryption.@this;
 using Signatures = global::app.type.item.signature.list.@this;
 
 namespace app.module.identity;
@@ -85,23 +86,26 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
             }
             catch (global::app.error.AppException exception) { return context.Error(exception.Error); }
 
-            return await Signed(data, view, context, hash, lasts, words, over);
+            return await Signed(data, view, context, hash, lasts, _ => words, over);
         }
     }
 
     /// <summary><paramref name="data"/> under the signature the app sends or saves it with, settled in
     /// <paramref name="view"/>: over those on the data, whoever made them, and in place of the one it came in under. That one
-    /// stays when it is the only one there is and somebody else's, since it says who wrote the data.</summary>
+    /// stays when it is the only one there is and somebody else's, since it says who wrote the data. Over an encrypted value
+    /// it asserts what that one says: that the app closed it for itself.</summary>
     internal System.Threading.Tasks.Task<global::app.data.@this> Send(global::app.data.@this data, global::app.View view,
         global::app.actor.context.@this context)
-        => Signed(data, view, context, null, null, null, signatures =>
+        => Signed(data, view, context, null, null, value => value is Encryption { Asserted: { } asserted } ? [asserted] : null, signatures =>
             signatures.Sender is { } sender && sender.Identity.Equals(this) && ReferenceEquals(sender, signatures.Top) ? null : signatures);
 
-    // the data signed: until it has lasted as long as it says (none: for good), asserting the contracts, and over what
-    // `over` answers of the signatures on it. No `over`: it covers the data alone, and those the data held go
+    // the data signed: until it has lasted as long as it says (none: for good), asserting what `asserted` answers of the
+    // value it holds, and over what `over` answers of the signatures on it. No `over`: it covers the data alone, and those
+    // the data held go
     private async System.Threading.Tasks.Task<global::app.data.@this> Signed(global::app.data.@this data, global::app.View? view,
         global::app.actor.context.@this context, global::app.module.crypto.type.hash.kind.@this? hash,
-        global::app.type.item.duration.@this? lasts, System.Collections.Generic.IEnumerable<string>? asserted,
+        global::app.type.item.duration.@this? lasts,
+        System.Func<global::app.type.item.@this, System.Collections.Generic.IEnumerable<string>?> asserted,
         System.Func<Signatures, Signatures?>? over)
     {
         if (Secret is not { } secret)
@@ -131,17 +135,16 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 if (!settled.Success) return context.Error(settled.Error!);
             }
             var signatures = settled.Signature;
-            // an encrypted value and a snapshot open and go on only when the app itself hands them in, so the one they came
-            // in under stays on them when it is somebody else's: nothing the app signs makes them its own
-            if (signatures?.Sender is { } sender && !sender.Identity.Equals(this)
-                && (settled.Type?.View != null || settled.Encryption is { } encryption && ReferenceEquals(encryption, settled.Peek())))
+            // a snapshot goes on only when the app itself hands it in, so the one it came in under stays on it when it is
+            // somebody else's: nothing the app signs makes it its own
+            if (signatures?.Sender is { } sender && !sender.Identity.Equals(this) && settled.Type?.View != null)
                 signatures = new Signatures(signatures.Outermost, sender);
             under = signatures == null ? null : over?.Invoke(signatures);
             // as many as may stand on the data can be sent and encrypted: the signature of that lies over them, uncounted
-            if (under?.Refusal() is { } refused) return context.Error(refused);
+            if (under != null && Signatures.Refusal(under.All.Length) is { } refused) return context.Error(refused);
             // one that came off a row of plang's store is over it as the store wrote it: where the data crosses in another
             // form, it goes no further
-            if (under?.First is { IsStored: true } stored && await stored.Covers(settled, global::app.View.Out.Arrived, context) != null)
+            if (under?.First is { IsRow: true } row && await row.Covers(settled, global::app.View.Out.Arrived, context) != null)
                 under = settled.Signature = null;
             // the signatures it held are not this one's to cover, and an encrypted value that arrived in them is a value now:
             // both go before the hash is made of what will be written
@@ -179,7 +182,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary),
                     new global::app.type.item.text.@this(secret.Characters, text)),
                 lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
-                asserted == null ? null : new global::app.type.item.signature.contract.@this(asserted,
+                asserted(settled.Peek()) is not { } contract ? null : new global::app.type.item.signature.contract.@this(contract,
                     context.App.type.list[typeof(global::app.type.item.signature.contract.@this)]),
                 under?.Top);
             settled.Signature = new Signatures(signature, settled.Sender);

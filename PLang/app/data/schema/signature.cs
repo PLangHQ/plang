@@ -25,9 +25,7 @@ public sealed class signature : ISchemaReader
     {
         var context = reader.Context;
         // the signatures over each other, the outermost first, read in a loop: the stack stays as it is however many there are
-        var layers = new System.Collections.Generic.List<Fields> { new(context) };
-        var none = new list(context.App.type.list["signature"]);
-        // The inner data is born with the read's context (the data reader does the same) — the
+        var layers = new System.Collections.Generic.List<Fields> { new(context) };        // The inner data is born with the read's context (the data reader does the same) — the
         // verify re-hashes it through the wire, which needs the actor context.
         Data inner = context.Ok((object?)null);
 
@@ -59,7 +57,7 @@ public sealed class signature : ISchemaReader
                     }
                     // told before any of them is hashed: each costs its reader work, and whoever sends them chooses how many
                     // on the data, and the one it was sent or encrypted under over them
-                    if (none.Refusal(more: layers.Count) is { } refused) throw new global::app.error.DeclinedException(refused);
+                    if (list.Refusal(layers.Count) is { } refused) throw new global::app.error.DeclinedException(refused);
                     reader.BeginObject();
                     layers.Add(new(context));
                     open++;

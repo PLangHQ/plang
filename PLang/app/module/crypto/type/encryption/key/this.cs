@@ -154,7 +154,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             var type = context.App.type.list[typeof(Encryption)].Kinded(algorithm.Name);
             try
             {
-                return Task.FromResult<data.@this>(context.Ok<Encryption>(new Secret(type, Id, salt, nonce,
+                return Task.FromResult<data.@this>(context.Ok<Encryption>(new Secret(type, Id, Contract, salt, nonce,
                     value => algorithm.Encrypt(derived, nonce, value.Bound, plain))));
             }
             finally { CryptographicOperations.ZeroMemory(derived); }

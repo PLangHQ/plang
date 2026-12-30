@@ -82,7 +82,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     internal global::app.View View => _arrival?.Over ?? global::app.View.Use;
 
     /// <summary>Whether it came off a row of plang's own store, over it as the store wrote it.</summary>
-    internal bool IsStored => ReferenceEquals(View, global::app.View.Store);
+    internal bool IsRow => ReferenceEquals(View, global::app.View.Store);
 
     /// <summary>This one and those under it, from the data outwards.</summary>
     internal @this[] Chain

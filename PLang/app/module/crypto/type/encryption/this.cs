@@ -61,6 +61,11 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
     /// <summary>It was read as the layer it is, so it stands as one only under the signature it came with.</summary>
     internal bool Arrived { get; }
 
+    /// <summary>What the app's signature asserts when it sends or saves this one: that the app closed it for itself. Null for
+    /// any other, one that was read among them, whoever closed it; and for one closed for somebody else, since the
+    /// signature is readable and would tell who that is.</summary>
+    internal virtual string? Asserted => null;
+
     /// <summary>The closed bytes.</summary>
     internal byte[] Closed => Base64Url.DecodeFromChars(Value);
 

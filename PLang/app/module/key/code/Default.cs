@@ -46,12 +46,13 @@ public sealed class Default : global::app.module.setting.named.code.@this<Key, s
         return context.Error(new ActionError("none of the app's encryption keys opens this value", "DecryptFailed", 400));
     }
 
-    public async Task<data.@this<global::app.type.item.@bool.@this>> IsFor(global::app.type.item.signature.@this signature, actor.context.@this context)
+    public async Task<data.@this<global::app.type.item.@bool.@this>> IsFor(global::app.type.item.signature.@this signature, actor.context.@this context,
+        string? id = null)
     {
         var (setting, error) = await Setting(context);
         if (error != null) return context.Error<global::app.type.item.@bool.@this>(error);
         return context.Ok<global::app.type.item.@bool.@this>(
-            setting!.Key.Items().Concat(setting.Archived.Items()).Any(key => key.IsFor(signature)));
+            setting!.Key.Items().Concat(setting.Archived.Items()).Any(key => (id == null || key.Id == id) && key.IsFor(signature)));
     }
 
     // how many passwords are being worked out now, for the app and its sub apps, and what says that one is done
