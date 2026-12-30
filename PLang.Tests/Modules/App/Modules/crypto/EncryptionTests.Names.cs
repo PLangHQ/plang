@@ -65,4 +65,16 @@ public partial class EncryptionTests
 
         await Assert.That(read.Error?.Key).IsEqualTo(reads ? null : "EncryptionInvalid").Because(read.Error?.Message ?? "it was read");
     }
+
+    // how a value was encrypted is read off it, by name
+    [Test]
+    public async Task HowItWasEncrypted_IsReadThroughAVariable()
+    {
+        var layer = await LayerOfSecret();
+        await Assert.That(await Read("secret!encryption.algorithm")).IsEqualTo(layer["type"]!.GetValue<string>());
+        await Assert.That(await Read("secret!encryption.key")).IsEqualTo(layer["key"]!.GetValue<string>());
+
+        await FromBob();
+        await Assert.That(await Read("secret!encryption.identity.publicKey")).IsEqualTo(await PublicKey(Bob));
+    }
 }

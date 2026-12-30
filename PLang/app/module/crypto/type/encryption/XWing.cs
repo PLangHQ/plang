@@ -68,9 +68,9 @@ public sealed class XWing : @this
 
     /// <summary>Only what is sent, by the one who wrote it, and never by the app itself: a value somebody caught and sent in
     /// again, or one taken out of the app's own files, stays closed.</summary>
-    internal override async System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool kept,
+    internal override async System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool sent,
         actor.context.@this context)
-        => !kept && Identity.Equals(signature.Identity)
+        => sent &&Identity.Equals(signature.Identity)
            && !await (await context.Setting.Get<global::app.module.crypto.setting.@this>()).IsOwn(signature, context);
 
     /// <summary>The key's by its pair. What is inside is from outside, so it is read as what crosses is, and never as the

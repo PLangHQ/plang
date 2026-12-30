@@ -4,22 +4,22 @@ using Binding = global::app.data.@this;
 namespace app.module.crypto.type.encryption;
 
 /// <summary>
-/// A value closed by a key's own part, for what the app keeps for itself. It names its key by id:
+/// A value closed with a key's secret, for what the app keeps for itself. It names its key by id:
 /// <code>
-/// { "@schema":"encryption", "v":1, "type":"xchacha20-poly1305", "part":"own", "key":"…", "salt":"…", "nonce":"…",
+/// { "@schema":"encryption", "v":1, "type":"xchacha20-poly1305", "part":"secret", "key":"…", "salt":"…", "nonce":"…",
 ///   "value":"&lt;the closed bytes&gt;" }
 /// </code>
 /// </summary>
-public sealed class Own : @this
+public sealed class Secret : @this
 {
     /// <summary>The part's word in the layer.</summary>
-    internal const string Word = "own";
+    internal const string Word = "secret";
 
     /// <summary>How many bytes its salt is.</summary>
     internal const int SaltLength = 32;
 
     /// <summary>One as its layer's fields say.</summary>
-    internal Own(global::app.type.@this type, string algorithm, string key, string salt, string nonce, string closed)
+    internal Secret(global::app.type.@this type, string algorithm, string key, string salt, string nonce, string closed)
         : base(type, algorithm, nonce, closed, arrived: true)
     {
         Key = key;
@@ -28,7 +28,7 @@ public sealed class Own : @this
 
     /// <summary>One closed now: <paramref name="close"/> is the key's math over the bound bytes of the fields it is born
     /// with.</summary>
-    internal Own(global::app.type.@this type, string key, byte[] salt, byte[] nonce, System.Func<@this, byte[]> close)
+    internal Secret(global::app.type.@this type, string key, byte[] salt, byte[] nonce, System.Func<@this, byte[]> close)
         : base(type, type.kind.Name, Base64Url.EncodeToString(nonce), "", arrived: false)
     {
         Key = key;
@@ -52,12 +52,12 @@ public sealed class Own : @this
         writer.Name("salt"); writer.String(Salt);
     }
 
-    /// <summary>Only what is kept, under the signature of the app or of one it trusts.</summary>
-    internal override async System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool kept,
+    /// <summary>Never one that was sent, and only under the signature of the app or of one it trusts.</summary>
+    internal override async System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool sent,
         actor.context.@this context)
-        => kept && await (await context.Setting.Get<global::app.module.crypto.setting.@this>()).IsTrusted(signature, context);
+        => !sent && await (await context.Setting.Get<global::app.module.crypto.setting.@this>()).IsTrusted(signature, context);
 
-    /// <summary>The key's own by its id, asked before any lock is. The signature inside must be the app's own or one it
+    /// <summary>By the key it names, asked before any lock is. The signature inside must be the app's own or one it
     /// trusts.</summary>
     internal override async System.Threading.Tasks.Task<Binding?> Decrypt(key.@this key, actor.context.@this context)
     {

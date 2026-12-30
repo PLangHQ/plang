@@ -7,7 +7,7 @@ namespace app.module.crypto.type.encryption;
 /// <summary>
 /// An encrypted value: closed bytes, and what the one who opens them needs. Its kind is the algorithm, one the app has. It
 /// says how it was closed and nothing of what is in it: no name, no type, no property. Which part of a key closed it is its
-/// class, decided at its birth (<see cref="Own"/>, <see cref="XWing"/>), and each has fields of its own. It writes itself as its own layer of
+/// class, decided at its birth (<see cref="Secret"/>, <see cref="XWing"/>), and each has fields of its own. It writes itself as its own layer of
 /// plang's format:
 /// <code>
 /// { "@schema":"encryption", "v":1, "type":"xchacha20-poly1305", "part":"…", …its part's fields…, "nonce":"…",
@@ -47,7 +47,7 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
     private protected void Close(System.Func<@this, byte[]> close) => Value = Base64Url.EncodeToString(close(this));
 
     /// <summary>The algorithm's name.</summary>
-    public string Algorithm { get; }
+    [LlmBuilder] public string Algorithm { get; }
 
     /// <summary>Which part of a key closed it.</summary>
     public abstract string Part { get; }
@@ -76,9 +76,9 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
     internal bool IsOver(global::app.module.crypto.setting.@this setting) => Value.Length > setting.Max.Value;
 
     /// <summary>Whether it opens by itself where it is read: <paramref name="signature"/> is the one over it, which holds, and
-    /// <paramref name="kept"/> is whether it was read from where things are kept (a file, plang's own store) and not
-    /// sent. No secret is used to tell.</summary>
-    internal abstract System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool kept,
+    /// <paramref name="sent"/> is whether it came to the app (a message, a url) and was not read from where things are
+    /// kept (a file, plang's own store). No secret is used to tell.</summary>
+    internal abstract System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool sent,
         actor.context.@this context);
 
     /// <summary>What was closed, open: its layer taken off, one and no more, by the one of the app's keys that opens it. The

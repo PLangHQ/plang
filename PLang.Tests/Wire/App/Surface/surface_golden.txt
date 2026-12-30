@@ -3723,6 +3723,7 @@ type element
   .selector : text
 
 type encryption
+  .algorithm : text
 
 type encryption.key
   .name : text

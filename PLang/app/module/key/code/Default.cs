@@ -72,7 +72,7 @@ public sealed class Default : global::app.module.setting.named.code.@this<Key, s
 
     private protected override Task<data.@this<Key>> First(actor.context.@this asker) => Make(asker, "default");
 
-    // A new key named name, its id, its own part and its pair from the machine's randomness, closed by the lock the
+    // A new key named name, its id, its secret and its pair from the machine's randomness, closed by the lock the
     // asker's crypto setting names. A lock that isn't loaded stops it: nothing is closed by another in its place.
     private async Task<data.@this<Key>> Make(actor.context.@this context, string name)
     {

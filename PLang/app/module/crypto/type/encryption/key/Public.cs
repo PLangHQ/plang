@@ -11,13 +11,13 @@ namespace app.module.crypto.type.encryption.key;
 /// The public half of a key alone, a friend's: it closes for the one who holds the pair, and opens nothing. What it closes
 /// leaves the app, so it is written as what a step sends is, and the signature inside says who it is for.
 /// </summary>
-public sealed class Half : @this
+public sealed class Public : @this
 {
     /// <summary>A public half, born holding <paramref name="type"/> — the app's.</summary>
-    internal Half(global::app.type.@this type) : base(type) { }
+    internal Public(global::app.type.@this type) : base(type) { }
 
     /// <summary>The public half <paramref name="key"/> was read as.</summary>
-    internal Half(@this key) : base(key, key.Name, null, null) { }
+    internal Public(@this key) : base(key, key.Name, null, null) { }
 
     /// <summary>A secret the step names goes with its characters; one inside something bigger stops the step.</summary>
     internal override global::app.View View => global::app.View.Send;
