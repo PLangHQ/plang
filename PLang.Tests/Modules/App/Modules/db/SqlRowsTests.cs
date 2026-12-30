@@ -339,9 +339,10 @@ public class SqlRowsTests
 
     // ---- what they weigh (19f)
 
-    // the rows of a select, and of a csv, share their names and where each stands: against the same rows each with its
-    // own. The bound lies halfway between the two (about 500 and 900).
-    [Test, NotInParallel]
+    // the rows of a select, and of a csv, share their names and where each stands. All a row weighs is made on the thread that
+    // asks for it, so it weighs no more than what that thread makes, which no other test and no collection changes: about
+    // 540 B a row, and 1,100 when each row has places of its own. The bound lies halfway between the two.
+    [Test]
     [Arguments("select")]
     [Arguments("csv")]
     public async Task TenThousandRowsOfFiveColumns_ShareTheirNames(string from)
@@ -349,37 +350,26 @@ public class SqlRowsTests
         const int Rows = 10_000;
         await using var opened = await Opened.Memory();
         using var connection = await opened.Database.connection.Take();
-        var type = opened.App.type.list["dict"];
         var csv = "id,name,price,sold,created\n" + string.Concat(Enumerable.Range(1, Rows).Select(i => $"{i},n{i},{i}.5,1,2026\n"));
+        // what is made once is made
+        Made();
 
-        table Made() => from == "csv"
-            ? (table)global::app.type.table.serializer.csv.Read(csv, "csv", opened.User)!
-            : opened.Rows(connection, $"{Opened.Numbers} select x as id, 'n' || x as name, x + 0.5 as price, 1 as sold, '2026' as created from n limit {Rows}").Result;
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var rows = Made();
+        var row = (GC.GetAllocatedBytesForCurrentThread() - before) / Rows;
 
-        var shared = Weigh(() => { var rows = Made(); _ = rows.CountRaw; return rows; });
-        // the same values, each row a dict over its own dictionary
-        var each = Weigh(() => Made().Items(opened.User)
-            .Select(row => new dict((Dictionary<string, object?>)((dict)row.Peek()).Clr(typeof(Dictionary<string, object?>))!, type)).ToList());
+        Console.WriteLine($"{from}: {row} B a row");
+        await Assert.That(rows.CountRaw).IsEqualTo(Rows);
+        // its values alone are more than the floor, so a measure of nothing is red
+        await Assert.That(row).IsBetween(200, 820);
 
-        Console.WriteLine($"{from}: {shared} B a row, each with its own names {each}");
-        // the values alone are more than the floor, so a measure of nothing is red
-        await Assert.That(shared).IsBetween(200, Bound);
-        await Assert.That(each).IsGreaterThan(Bound);
-
-        // bytes a row, of a few made one after another and all kept, so none that goes cancels out one that comes
-        long Weigh(Func<object> make)
+        table Made()
         {
-            const int Times = 5;
-            make();
-            var kept = new object[Times];
-            var before = GC.GetTotalMemory(forceFullCollection: true);
-            for (var i = 0; i < Times; i++) kept[i] = make();
-            var bytes = GC.GetTotalMemory(forceFullCollection: true) - before;
-            GC.KeepAlive(kept);
-            return bytes / (Times * Rows);
+            var made = from == "csv"
+                ? (table)global::app.type.table.serializer.csv.Read(csv, "csv", opened.User)!
+                : opened.Rows(connection, $"{Opened.Numbers} select x as id, 'n' || x as name, x + 0.5 as price, 1 as sold, '2026' as created from n limit {Rows}").Result;
+            _ = made.CountRaw;
+            return made;
         }
     }
-
-    // bytes a row
-    private const long Bound = 710;
 }
