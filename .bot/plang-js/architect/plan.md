@@ -101,3 +101,5 @@ The architect's, not confirmed: the server's own `to #x` wins over `data-target`
 Decision 15 is to be built in its own small branch from runtime2, after `encryption`, planned by `ph-architect-webserver`; `webserver` stage 3 and plang.js take it from runtime2. Their finding (read, not run): plang's store writes a record's name while the hash leaves it out, so for a kept file to be the signed bytes the name must stand on the signature layer beside the record.
 
 Asked, not answered: the browser's key, a) P-256 always (suggested), b) Ed25519 only, c) Ed25519 else P-256.
+
+From `ph-architect-webserver`: a signed request's method and address go in the signature's `contracts`, not in `properties` (`js.md` is corrected after stage 1). Whether `properties` is signed and sent at all is open with Ingi on `encryption` (question 60), so which element a server write goes to, and replace or add, must not be placed there until it is answered.
