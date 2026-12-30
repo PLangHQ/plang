@@ -1539,3 +1539,7 @@ of one goal are 5 rows.
 | 2026-12-30 | encryption | 0a74f17fb | test/plan/encryption/start.goal | 18 | 0 | 0 | 0 | stage 2a, every step as written at the first answer |
 | 2026-12-30 | encryption | 5467f8611 | test/plan/encryption/module/crypto/encrypt/ForAKey.test.goal | 9 | 0 | 0 | 0 | stage 3, every step as written at the first answer |
 | 2026-12-30 | encryption | 5467f8611 | test/plan/encryption/start.goal | 20 | 0 | 0 | 0 | stage 3, every step as written at the first answer |
+| 2026-12-30 | encryption | 2d906339b | test/plan/encryption/module/crypto/encrypt/WithAPassword.test.goal | 7 | 0 | 0 | 0 | stage 4, every step as written at the first answer |
+| 2026-12-30 | encryption | 2d906339b | test/plan/encryption/module/crypto/decrypt/AWrongPassword.test.goal | 8 | 0 | 0 | 0 | stage 4, every step as written at the first answer |
+| 2026-12-30 | encryption | 2d906339b | test/plan/encryption/module/crypto/decrypt/AfterTheSettingChanged.test.goal | 8 | 0 | 0 | 0 | stage 4, every step as written at the first answer |
+| 2026-12-30 | encryption | 2d906339b | test/plan/encryption/start.goal | 24 | 0 | 0 | 0 | stage 4, every step as written at the first answer |
