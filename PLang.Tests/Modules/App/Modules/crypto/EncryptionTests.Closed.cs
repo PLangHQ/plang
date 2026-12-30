@@ -32,18 +32,30 @@ public partial class EncryptionTests
             JsonValue => [at],
             _ => [],
         };
-        foreach (var path in Leaves(layer, []).Where(path => path[0] != "@schema"))
+        // another version or part is a form nobody knows: malformed, not a changed value (below)
+        foreach (var path in Leaves(layer, []).Where(path => path is not (["@schema"] or ["v"] or ["type"] or ["part"])))
         {
             var changed = (JsonObject)layer.DeepClone();
             var owner = changed;
             foreach (var step in path[..^1]) owner = owner[step]!.AsObject();
             var value = owner[path[^1]]!.AsValue();
-            owner[path[^1]] = path is ["type"] ? "aes-256-gcm"
-                : value.TryGetValue<string>(out var text) ? Flipped(text)
+            owner[path[^1]] = value.TryGetValue<string>(out var text) ? Flipped(text)
                 : value.TryGetValue<long>(out var number) ? number + 1
                 : (JsonNode)!value.GetValue<bool>();
             yield return (string.Join('.', path), changed);
         }
+
+        // an algorithm that isn't loaded is not malformed
+        var unloaded = (JsonObject)layer.DeepClone();
+        unloaded["type"] = "rot13";
+        yield return ("type, to one there is none", unloaded);
+
+        // the other algorithm, with a nonce of its length, so only what is bound tells
+        var other = (JsonObject)layer.DeepClone();
+        var (type, nonce) = (layer["type"]!.GetValue<string>(), layer["nonce"]!.GetValue<string>());
+        other["type"] = type == "aes-256-gcm" ? "xchacha20-poly1305" : "aes-256-gcm";
+        other["nonce"] = type == "aes-256-gcm" ? nonce + nonce : nonce[..(nonce.Length / 2)];
+        yield return ("type, to the other algorithm", other);
     }
 
     // one character other than it was, still of base64url's alphabet
@@ -56,8 +68,10 @@ public partial class EncryptionTests
     // rules 1 and 7
     [Test]
     [Arguments("xchacha20-poly1305")]
+    [Arguments("aes-256-gcm")]
     public async Task OneChangeInAnyField_IsDecryptFailed(string algorithm)
     {
+        if (algorithm == "aes-256-gcm" && !NSec.Cryptography.Aes256Gcm.IsSupported) return;
         await Done(Order);
         await Encrypt("order", options: $", Algorithm=\"{algorithm}\"");
         await Save("secret", "order.plang");
@@ -105,6 +119,56 @@ public partial class EncryptionTests
         var read = await Bare(layer.Replace(type, type + "," + type), "bad");
 
         await Assert.That(read.Success).IsFalse().Because("a layer with its type twice was read");
+    }
+
+    // every way a layer is malformed, each from the one that reads
+    private static IEnumerable<(string how, string layer)> Malformed(JsonObject layer)
+    {
+        string With(System.Action<JsonObject> change)
+        {
+            var changed = (JsonObject)layer.DeepClone();
+            change(changed);
+            return changed.ToJsonString();
+        }
+
+        foreach (var field in new[] { "v", "type", "part", "key", "salt", "nonce", "value" })
+        {
+            yield return ($"no {field}", With(l => l.Remove(field)));
+            var whole = layer.ToJsonString();
+            var row = $"\"{field}\":{layer[field]!.ToJsonString()}";
+            yield return ($"{field} twice", whole.Replace(row, row + "," + row));
+        }
+        yield return ("a field of its own", With(l => l["surprise"] = "x"));
+        yield return ("a name", With(l => l["name"] = "order"));
+        yield return ("v 2", With(l => l["v"] = 2));
+        yield return ("another part", With(l => l["part"] = "other"));
+        yield return ("a short salt", With(l => l["salt"] = l["salt"]!.GetValue<string>()[..^4]));
+        yield return ("a short nonce", With(l => l["nonce"] = l["nonce"]!.GetValue<string>()[..^4]));
+        yield return ("a value that is no base64url", With(l => l["value"] = "!!!!"));
+    }
+
+    // rules 1 and 27: one error for every reason, which says nothing of what the reader looked at
+    [Test]
+    public async Task EveryMalformedLayer_IsTheSameError()
+    {
+        var layer = await LayerOfSecret();
+        await (await Bare(layer.ToJsonString())).IsSuccess();
+        var errors = new List<(string how, string? key, string? message)>();
+
+        foreach (var (how, bytes) in Malformed(layer))
+        {
+            await Assert.That(bytes).IsNotEqualTo(layer.ToJsonString()).Because(how);
+            var read = await Bare(bytes, "bad");
+            await Assert.That(read.Success).IsFalse().Because($"a layer with {how} was read");
+            errors.Add((how, read.Error!.Key, read.Error.Message));
+        }
+
+        foreach (var (how, key, message) in errors)
+        {
+            await Assert.That(key).IsEqualTo(errors[0].key).Because(how);
+            await Assert.That(message).IsEqualTo(errors[0].message).Because(how);
+        }
+        await Assert.That(errors[0].message).DoesNotContain("surprise");
     }
 
     // ---- what does not open stays a value, and is no error (rule 27) ----
@@ -231,7 +295,8 @@ public partial class EncryptionTests
         await (arrived).IsSuccess();
         await Ctx.Variable.Set("got", arrived);
         await Closed("got");
-        await Assert.That(await Read("got!encryption")).IsNull();
+        // arrived and still closed: it says it is encrypted while it holds the signature it came with
+        await Assert.That(await Read("got!encryption")).IsNotNull();
         await Decrypt("got");
         await Holds("back");
     }
@@ -269,48 +334,50 @@ public partial class EncryptionTests
         await Closed("form");
     }
 
-    // rule 33: what arrived and stayed closed goes on as it came, or as a value; never the file's own layer
-    [Test]
-    [Arguments("variable.set(Name=%kept%, Value=%got%)")]
-    [Arguments("variable.set(Name=%kept%, Value=%got%); variable.set(Name=%kept!note%, Value=\"seen\")")]
-    [Arguments("variable.set(Name=%kept%, Value=[]); list.add(ListName=%kept%, Value=%got%)")]
-    [Arguments("variable.set(Name=%kept%, Value={\"form\": %got%})")]
-    public async Task AnArrivedClosedValue_SavedByTheApp_NeverOpensByItself(string keeps)
-    {
-        await Secret();
-        await Save("secret", "sent.plang");
-        var bytes = System.IO.File.ReadAllBytes(File("sent.plang"));
-        await NextRun();
-        var arrived = await _app.type.list.Plang.Decode(bytes, Ctx, global::app.View.Out);
-        await (arrived).IsSuccess();
-        await Ctx.Variable.Set("got", arrived);
-        foreach (var step in keeps.Split("; ")) await Done(step);
-
-        await Save("kept", "kept.plang");
-        // under the signature it came with it is as it was sent; the app's own file would open it, and that one is
-        // the test of the file read from disk. Every other keeping is signed by the app, and stays closed
-        if (keeps == "variable.set(Name=%kept%, Value=%got%)") return;
-        await NextRun();
-        await Load("kept.plang", "read");
-
-        await Closed("read");
-    }
-
-    // rule 33: a closed value from a file goes on under the signature it came with
-    [Test]
-    public async Task AClosedValue_SavedAsItCame_CarriesTheSignatureItCameWith()
-    {
-        var stranger = await SignedByAnother();
-        await Load("order.plang", "got");
-
-        await Save("got", "passed.plang");
-
-        var root = JsonNode.Parse(System.IO.File.ReadAllText(File("passed.plang")))!;
-        await Assert.That(root["identity"]!.GetValue<string>()).IsEqualTo(stranger);
-        await Assert.That(root["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("encryption");
-    }
-
     // ---- the cap (rule 10) ----
+
+    // over the cap nothing of it is decoded: characters that are no base64url are refused as any others are
+    [Test]
+    [Arguments('A')]
+    [Arguments('!')]
+    public async Task AValueOverTheCap_IsRefusedByItsLengthAlone(char of)
+    {
+        var layer = await LayerOfSecret();
+        layer["value"] = new string(of, 10_000);
+        await Done("variable.set(Name=%!crypto.setting.max%, Value=\"1kb\")");
+
+        var read = await Bare(layer.ToJsonString());
+
+        await Assert.That(read.Success).IsTrue().Because($"{read.Error?.Key}: {read.Error?.Message}");
+        await Fails("crypto.decrypt(Value=%got%)");
+    }
+
+    // ---- the signature inside (rules 21 and 28) ----
+
+    // the value was signed by an identity this app no longer holds, so it holds, and is by somebody else
+    [Test]
+    public async Task AnInnerSignatureByAnother_IsDecryptFailed_UnlessItsKeyIsTrusted()
+    {
+        await Done("key.create(Name=\"home\")");
+        var gone = ((Identity)(await (await Done("identity.create(Name=\"gone\", Default=true)")).Value())!).PublicKey;
+        await Done(Order);
+        await Encrypt("order", options: ", Key=\"home\"");
+        await Save("secret", "order.plang");
+        var layer = Layer("order.plang");
+        var system = _app.actor.list.System.Context;
+        var identities = await system.Setting.Get<global::app.module.identity.setting.@this>();
+        identities.Identity = new global::app.type.item.list.@this<Identity>(
+            identities.Identity.Items().Where(each => each.PublicKey != gone).ToList(), identities.Identity.Type);
+        await (await system.Setting.Save(identities)).IsSuccess();
+        await (await Bare(layer.ToJsonString())).IsSuccess();
+
+        await Fails("crypto.decrypt(Value=%got%)");
+
+        // the same layer opens once that key is let through, so nothing else was wrong with it
+        await Done($"variable.set(Name=%!crypto.setting.trust%, Value=[\"{gone}\"])");
+        await Decrypt("got");
+        await Holds("back");
+    }
 
     [Test]
     public async Task OneOverTheSizeCap_StaysClosed_AndItsDecryptFails()

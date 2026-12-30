@@ -35,5 +35,7 @@ Stage2a
 - call /plan/encryption/module/crypto/decrypt/SavedAndReadBackOpen
 / a read value says it came encrypted
 - call /plan/encryption/module/crypto/decrypt/AReadValueSaysItWasEncrypted
+/ an answer from a goal says it too
+- call /plan/encryption/module/crypto/decrypt/AnAnswerFromAGoalSaysSo
 / saved to json it is plain
 - call /plan/encryption/module/crypto/decrypt/SavedToJsonItIsPlain
