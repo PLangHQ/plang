@@ -103,6 +103,9 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         try
         {
             settled = await data.Settle(view ?? global::app.View.Use);
+            // the signature it held is not this one's to cover, and an encrypted value that arrived in it is a value now:
+            // both go before the hash is made of what will be written
+            settled.Signature = null;
             digest = await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Use,
                 hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value, context);
         }

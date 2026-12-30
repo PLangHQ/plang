@@ -675,12 +675,17 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         if (Type.Template == null) return this;
         var rows = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
-        foreach (var row in Items(data.Context))
+        foreach (var item in Items(data.Context))
         {
-            var value = await row.Value();
+            // what a variable's value came encrypted with is on the Data it names, and stays with it, as in a dict
+            var element = item.IsVariable ? await item.Settle() : item;
+            var value = await element.Value();
             // an element that can't be read (a %variable% not set) fails the list, as reading it anywhere fails
-            if (!row.Success) { data.Fail(row.Error!); return data.Empty; }
-            rows.Add(value);
+            if (!element.Success) { data.Fail(element.Error!); return data.Empty; }
+            var row = element.Encryption is { } encryption
+                ? new Data("", value, context: data.Context) { Encryption = encryption } : null;
+            row?.Changed();
+            rows.Add(row?.Encryption != null ? row : value);
         }
         return new @this(rows.ToImmutable(), data.Context.App.type.list["list"]);
     }
