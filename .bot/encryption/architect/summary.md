@@ -14,7 +14,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 | 1 | names from outside, keys | done; the last fix is 9717507ea; f1011ef9b's gate is green but for the standing root one |
 | 2a | encrypt and decrypt for the app itself, and a file opening where it's read | **done** (551ffb10e): security PASS (v11), the review's findings fixed, the full run green but for the standing root one (C# 12,381, plang 582 of 583, one skipped). Not run: the llm tests live |
 | 2b | closing it again when it's saved | waits for Ingi (1 and 3 below) |
-| 3 | for a friend | the layer is fixed (decision 34, security v12) and the trace ruled on (35); tests being written, the coder has started |
+| 3 | for a friend | built (771f50eec), and a layer made by hand from the plan opens; names being put right (decision 36), a test helper, one goal to build, then the gate and both reviews |
 | 4 | with a password | pending |
 
 For Ingi, one at a time, before stage 2b:
