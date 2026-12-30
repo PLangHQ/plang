@@ -291,7 +291,7 @@ A provider that really locks the keys. The identity's own key behind the same lo
 | 29, a value holding something that came encrypted is closed whole | 42 | only the value's own `!encryption` is asked; anything else is encrypted when the step says so |
 | 37 and 38, the name `%!crypto.setting.password%` for what a password costs to try | 44 | `%!crypto.setting.argon2id%` |
 | 12, `encrypt` with an option of its own for the key, one for the password, one for the algorithm | 43 | one option, the setting class, on `encrypt` and on `save` |
-| 30 and 35's "the opened value holds no signature" | 48 | it keeps the top one, the one it arrived in, as `!signature` |
+| 30 and 35's "the opened value holds no signature" | 48 | it keeps the one next to the data as `!signature`; the top one is `!encryption!signature` |
 | 38, one semaphore for the passwords worked out at once, made anew for another number | 41 | one count of those at work, and each asker waits for its own number |
 
 1. An encrypted value gives back the same value. (Ingi, 2026-12-30: "Yes")
@@ -355,7 +355,7 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - Who it is for (rule 3) is a contract of the inner signature that holds that same hash after a word of plang's own. Exactly one is there, and it is the hash of the pair that opened. The `sign` action refuses that word from a program.
     - The order when it opens: what costs nothing first (the fields, the size, for one that opens by itself the outer signer against `identity`), then each pair by `check`, then the value, then the inner signature: it holds, its signer is `identity`, and its contract fits.
     - **The inner signature is checked as a value's is** (`signature.Check(context)`, there today): its hash, its signer, the end its signer named, and neither a window nor a nonce. Those two are the outer signature's, which is by the same one where it opens by itself (rule 25). So a message encrypted today and sent tomorrow opens, and a friend's file is decrypted in every run.
-    - (Replaced by 48: it keeps the one it arrived in, and the write signs anew, which is what the danger named here asks for.) **The opened value holds no signature**, as in 2a. With the inner one kept, Bob who sends Anna's message on would write it to Carol under Anna's own signature, for five minutes in a message and for good in a file (security, v12). Who wrote it is `%message!encryption.identity%`, which the layer names and the opening has checked. `%message!signature%` comes with decision 30, if Ingi says yes.
+    - (Replaced by 48: it keeps the inner one, and the write signs anew, which is what the danger named here asks for.) **The opened value holds no signature**, as in 2a. With the inner one kept, Bob who sends Anna's message on would write it to Carol under Anna's own signature, for five minutes in a message and for good in a file (security, v12). Who wrote it is `%message!encryption.identity%`, which the layer names and the opening has checked. `%message!signature%` comes with decision 30, if Ingi says yes.
     - For the docs: what `decrypt` opens was written by Anna at some time, for this app, and never "sent by Anna now". Who handed it in is on the encrypted value itself: `%got!signature.identity%`.
 
     Not taken from v12:
@@ -465,12 +465,18 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - So an option is always the record the step wrote, with a variable in it or not, and the setting is made from it at the run. One way instead of two; the setting is as it was, and shows its password nowhere.
     - To be seen in a test, through a saved `.pr` and a run of it: the password a step writes in quotes is in the `.pr`, and it is what closes the value. Lost there, the value would be closed by the app's own key without a word.
     - `AnotherAlgorithmBySetting` sets `%!crypto.setting.encryption.algorithm%` now (43).
-48. An opened value keeps the signature it arrived in, as `%message!signature%`. (Ingi, 2026-12-30: "When we send a message, there's always going to be signature at the top layer ... that's going to tell us which user it is ... incoming message is always going to be wrapped with a signature. The value of that inside of that signature might be encrypted", and "So we should not strip it. It should be added to the property of the object of the variable, the exclamation signature")
+48. A signature is asked of what it signs, and opening strips none. (Ingi, 2026-12-30: "So we should not strip it. It should be added to the property of the object of the variable, the exclamation signature", and on my having the two swapped: "Who sent it? That's actually on the encryption, because that's the top layer. The message signature ... that's actually the one that lives next to the data")
+
+    | Layer | Read as |
+    |---|---|
+    | signature, the top one: who sent it | `%message!encryption!signature%` |
+    | encryption | `%message!encryption%` |
+    | signature, next to the data: who wrote it | `%message!signature%` |
+    | data | `%message%` |
+
+    - A message that wasn't encrypted has one signature, next to its data: `%message!signature%`. So a goal asks who wrote a message the same way for both.
     - My question to him was wrong: I had said that the signature couldn't be there. The top one is checked before anything is opened, the one inside is checked too, and the code then takes both off.
-    - So `!signature` on what opened by itself is the top one: who sent it and when, the same as on a message that wasn't encrypted. On a file the app encrypted for itself it is the app's own. A change to the value drops it, as always.
-    - What it is written with is another matter, and stays as it is: the top one covers the encrypted form, so an opened value that is sent on or saved is signed anew by the app, and never goes out under the signature it came with (security, v12). By reading, the signature holds what it was made over (`signature.Data`, the closed value), so the write can tell without a new member in the locked core. If it can't, it goes to Ingi.
-    - Mine, following from it, and to be traced first: what `decrypt` opens keeps the signature that was inside, so who wrote it and when can be asked after a password too (35 and 37 left that open). It covers the very value it is on, so how the write tells that it isn't to go out under it has to be found.
-49. The signature inside the encryption is `%message!encryption!signature%`; the top one is `%message!signature%`. (Ingi, 2026-12-30: "I think we should have message exclamation encryption exclamation signature to access the signature of the encrypted data") The path goes through the layers from the outside in.
-    - By reading: two `!` in one path are read today (`%!event!item.name%`), and `!signature` on a value whose Data holds none asks the value itself (`Fact`), so `encryption`, the crypto module's own type, answers it. Nothing is added to the locked core.
-    - Mine: it answers for a value that has been opened. On one that is still closed it is empty: a signature holds what it was made over (`signature.data`), so answering would hand out what `decrypt` alone may open (rule 26). Security reads this.
-    - Mine: after `decrypt %secret%, write to %order%` the encryption is off, so the one that was inside is the top one, `%order!signature%` (48's last point, traced first).
+    - What `decrypt` opens keeps the one inside in the same way, so who wrote it and when can be asked after a password too (35 and 37 left that open). It needs no rule of its own.
+    - A change to the value drops `!signature`, as always, and leaves `!encryption!signature`, as it leaves `!encryption`.
+    - What it is written with stays as it is: an opened value sent on or saved is signed anew by the app, and never goes out under the signature it came with (security, v12). The one inside covers the very value it is on, so how the write tells is to be traced first. If that takes a member on something locked, it goes to Ingi.
+49. How `%message!encryption!signature%` is answered. By reading: two `!` in one path are read today (`%!event!item.name%`), and `!signature` on a value whose Data holds none asks the value itself (`Fact`), so `encryption`, the crypto module's own type, answers with the signature it came under, whether it is closed or has been opened. It gives nothing of the content away: that one is over the closed form.

@@ -90,7 +90,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - List chunk/row model and `IListLeaf` — rows under the hood, flattened on read → `type-system.md`
 - `@schema:"data"` marker — Data self-identifies on the wire → `wire-serialization.md`
 - OBP Naming Principle / Smell Checklist / Variant Design → `obp-smells.md`
-- What arrives always has a signature as its top layer, which says who sent it; an encrypted value lies under it, and may hold another signature inside. Opening takes off the encryption, never the top signature: it stays as `%x!signature%` → `wire-serialization.md`
+- A signature is asked of what it signs: `%x!signature%` is the one next to the data (who wrote it), `%x!encryption!signature%` the one over the encryption, the top layer of what arrives (who sent it). Opening strips neither → `wire-serialization.md`
 - A read checks the signature it brings, before it answers; what plang reads from its own store has no window and no nonce count → `wire-serialization.md`
 - Templates — only what is marked renders: a value renders `%var%` only when its type carries `template`; the marker is born at build (the formal reader), never guessed from content at read; "holds a variable?" is asked of the marker → `wire-serialization.md`
 - Born-typed variable decline — `Variable.Create` fails if input is not already a `variable.@this` → `variables.md`
