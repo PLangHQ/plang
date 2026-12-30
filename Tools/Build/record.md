@@ -1516,3 +1516,11 @@ of one goal are 5 rows.
 | 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/start.goal | 8 | 0 | 0 | 0 | new build, every step as written |
 | 2026-12-30 | cleanup | 16da9baba | test/plan/cleanup/module/on/cache/EveryReadIsCached.test.goal | 10 | 0 | 0 | 0 | rewritten test, every step as written |
 | 2026-12-30 | cleanup | 16da9baba | test/plan/cleanup/module/on/unbind/AnUnboundCacheReadsTheDisk.test.goal | 13 | 0 | 0 | 0 | rewritten test, every step as written |
+| 2026-12-30 | encryption | 682d9f129 | test/plan/encryption/module/key/archive/AnArchivedKeyIsNotListed.test.goal | 6 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | encryption | 682d9f129 | test/plan/encryption/module/key/create/AKeyIsCreatedUnderItsName.test.goal | 4 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | encryption | 682d9f129 | test/plan/encryption/module/key/get/MyKeySavedForAFriend.test.goal | 6 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | encryption | 682d9f129 | test/plan/encryption/module/key/list/TheAppsKeysAreListed.test.goal | 6 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | encryption | 682d9f129 | test/plan/encryption/module/key/rename/ARenamedKeyIsTheSameKey.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | encryption | 682d9f129 | test/plan/encryption/module/key/setDefault/TheKeySetIsTheDefault.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | encryption | 682d9f129 | test/plan/encryption/module/key/unarchive/AnUnarchivedKeyIsListedAgain.test.goal | 7 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | encryption | 682d9f129 | test/plan/encryption/start.goal | 8 | 0 | 0 | 0 | new build, every step as written |
