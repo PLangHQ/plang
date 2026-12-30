@@ -51,7 +51,7 @@
       "id": "3ec07b38-debe-4929-bc00-0db903f99c47",
       "bot": "coder",
       "timestamp_start": "2026-12-29T22:35:00Z",
-      "timestamp_end": "2026-12-30T00:46:00Z",
+      "timestamp_end": "2026-12-30T01:47:00Z",
       "intent": "The plan's C#: a held cache or timeout runs whole, the build's two causes of refused counting, and the code nobody calls.",
       "before": {
         "assumptions": "The plan's lists of what production doesn't call hold; each is grepped before it goes. The start time is approximate.",
@@ -130,8 +130,8 @@
         }
       ],
       "after": {
-        "status": "code done; waiting on plang-builder's teaching and .pr, the review, and the architect's word for the full run",
-        "health": "Green on 089d5443f: 2,473 tests in the event and clause classes, Data 978, the surface. The full run and the plang tests not run.",
+        "status": "done; the review's three missing tests are in",
+        "health": "Full run on 49eb9d87b: two red in Modules, one from running as root, one a test of Data.Parent, which went with the member after it. plang --test 567, 0 failed. Modules again on 89f293cbd: 7,231, only the root one red.",
         "notes": ".bot/cleanup/coder/summary.md"
       }
     },
