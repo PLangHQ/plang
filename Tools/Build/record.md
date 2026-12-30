@@ -1568,3 +1568,4 @@ of one goal are 5 rows.
 | 2026-12-30 | encryption-shape | af950caf1 | test/plan/encryption/module/crypto/decrypt/latebob/Send.goal | 5 | 0 | 0 | 0 | arrival tests, every step as written at the first answer |
 | 2026-12-30 | encryption-shape | 2c97629c2 | test/plan/encryption/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError.test.goal | 22 | 0 | 0 | 0 | arrival test rebuilt, asserts moved; every step as written at the first answer |
 | 2026-12-30 | encryption-shape | 2c97629c2 | test/plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError.test.goal | 22 | 0 | 0 | 0 | arrival test rebuilt, asserts moved; every step as written at the first answer |
+| 2026-12-30 | encryption-shape | 17b0ddcd5 | test/plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError.test.goal | 22 | 0 | 0 | 0 | the expiry written as "2s"; every step as written at the first answer |

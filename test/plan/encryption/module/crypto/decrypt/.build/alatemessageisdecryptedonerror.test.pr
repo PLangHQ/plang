@@ -309,7 +309,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 3 uses terminal.wait, which the decider was not sure of (0.75)"
+          "message": "step 3 uses terminal.wait, which the decider was not sure of (0.78)"
         }
       ]
     },
@@ -992,7 +992,7 @@
         },
         {
           "index": 2,
-          "text": "set %!signing.setting.expiry% = \"2 seconds\"",
+          "text": "set %!signing.setting.expiry% = \"2s\"",
           "line": {
             "number": 23,
             "indent": 0
@@ -1030,7 +1030,7 @@
                   "type": {
                     "name": "text"
                   },
-                  "value": "2 seconds"
+                  "value": "2s"
                 }
               ],
               "default": [
@@ -1046,8 +1046,8 @@
           ],
           "warning": [
             {
-              "key": "Unsure",
-              "message": "step 2 uses variable.set, which the decider was not sure of (0.58)"
+              "key": "Popular",
+              "message": "step 2 uses variable.set from the decider's popular-action choice (0.97): unsure"
             }
           ]
         },
@@ -1354,7 +1354,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "0d0c8f0dd55aabdac4d3f23c1b911f000a91f5bd67f2f4bd35a397488a743476"
+      "hash": "45042d67e6594c0c71fa56c380bb773678dfc51d0b8c29da2ed69d3c3016f2a8"
     },
     {
       "name": "Open",
