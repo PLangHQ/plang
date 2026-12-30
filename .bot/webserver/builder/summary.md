@@ -1,33 +1,28 @@
 # webserver, builder
 
-**Version:** v1, stage 1 (`architect/plan/brief-stage-1.md`, "Builder").
+**Version:** v2, stage 2 run 1 (`architect/plan/brief-stage-2.md`, "Builder").
 
-**What this is.** Plang is to answer on the web. Before the server is built, the builder has to map the plan's words to the new actions.
+**What this is.** Plang now answers on the web: a server starts, answers a GET by running a goal, and stops. The builder's part is the `.pr` files of run 1's plang tests, and the words that couldn't be measured before.
 
-**What was done**
+**What was done** (`v2/result.md`)
 
-- Every step measured three times, live, before and after teaching: `v1/result.md`.
-- Taught: request events (`before request …` and other ways of saying it), `set layout`, a route's `timeout`, `return status 201`, `on start call` with a port alone. Teaching and `decider.json` only; no words of the plan changed, no C#.
-- Every step of the brief's table now builds 3 of 3, except `set user as developer`: there is no `%!user%` yet.
-- Unsteady among the rephrasings: `only take signed requests under /admin/**` (2 of 3) and `listen …, then call Configure` (7 of 9).
-- `./dev.sh full` on `d37b14926`: one red, the baseline's; plang 566 pass, 1 skipped.
-- No `test/` goals added: the plan's tests (`start.goal`) are the test designer's, and most need a server.
+- The 14 tests of run 1 are built (`test/plan/webserver/**/.build/`), right on the first pass, and all pass.
+- The `%!user…%` steps, `set user as developer`, `port 0` and `%server.port%`: 3 of 3.
+- One teaching line: `any free port` is `port 0` (it built with no port).
+- `./dev.sh full` on `e149d8559`: the coder's 70 reds and no other; plang 580 pass, 16 stale (run 2's), 1 skipped.
+- Stage 1's teaching is as it was (`v1/result.md`).
 
-**Example** (`os/system/modules/on/event.examples.md`)
+**Open**
 
+- `test/.data` and `os/.data` don't verify here, so nothing can be built in them; built in a throwaway app at the same paths and copied.
+- `select …` still has no database module.
+- Run 2: 16 tests to build, after its brief.
+
+**Example**
+
+```plang
+- start webserver, port 0, on start call ConfigureNumbered, write to %server%
+→ webserver.start(Port=0, OnStart=goal.call(Name="ConfigureNumbered")); variable.set(Name=%server%, Value=%!data%)
 ```
-before request to /account/**, require signature
-→ on.event(Event=%!webserver.request["/account/**"].on.start%, When="before",
-           Action=goal.call(Name="/system/webserver/RequireSignature"))
-```
 
-**For the architect** (details in `v1/result.md`)
-
-1. No database module exists, so the plan's `LoadUser` step can't build.
-2. `%!user%` steps wait for the shortcut; measure them again then.
-3. `PLang/app/event/on/this.cs:153`: the refusal's fixed example made the writer build `before request` as before every step, with no error. A coder's fix.
-4. Stage 2 has to answer at `%!webserver.request…on.start%`.
-
-**After the codeanalyzer's round 1** (FAIL, on `8d4dcb7cd`): both findings were C# and the coder fixed them (`coder/v2/result.md`); nothing was the builder's, so no teaching changed. `route.static`'s `Path` is now `list<route.address>`; the coder measured the route and static route steps again, 3 of 3, and `./dev.sh full` on `f6bdc7f1e` has only the baseline's red. Not built or run again here.
-
-**Next:** codeanalyzer round 2, then security. The builder's changes are wording and examples, no structure.
+**Next:** codeanalyzer and security.

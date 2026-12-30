@@ -471,6 +471,39 @@
         "health": "gate on 5d6c8113a: Modules 70 red (68 run 2 stubs, 1 waiting for route.static, 1 red in the baseline), the other suites green, plang 566 pass, 0 fail, 30 stale",
         "notes": "Next: builder. Run 2 not started"
       }
+    },
+    {
+      "id": "6753c4fb-e9aa-4415-90f8-6800a2e14288",
+      "bot": "builder",
+      "timestamp_start": "2026-12-30T22:20:00Z",
+      "timestamp_end": "2026-12-30T22:45:00Z",
+      "intent": "Stage 2 run 1: build the 14 plang tests and measure the words stage 1 couldn't",
+      "before": {
+        "assumptions": "The server runs; no action or option changed, so stage 1's teaching holds",
+        "risk": "os/.data doesn't verify, so test/.data may not either"
+      },
+      "plan": ".bot/webserver/builder/v2/plan.md",
+      "actions": [
+        {
+          "paths": ["test/plan/webserver"],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "14 .pr files, built in a throwaway app at the same paths since test/.data doesn't verify, copied unedited; all pass"
+        },
+        {
+          "paths": ["os/system/modules/webserver/start.notes.md"],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "`any free port` built with no port; now 0, measured 3 of 3"
+        }
+      ],
+      "after": {
+        "status": "run 1, builder's part done",
+        "health": "dev.sh full on e149d8559: the coder's 70 reds and no other; plang 580 pass, 16 stale, 1 skipped",
+        "notes": "test/.data and os/.data don't verify; no database module"
+      }
     }
   ]
 }
