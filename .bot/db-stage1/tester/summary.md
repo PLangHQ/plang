@@ -1,28 +1,24 @@
 # db-stage1 — tester summary
 
-**Version:** v8 (run 2 of stage 1, on e1778a620; code 42b6bb0f9)
+**Version:** v9 (run 3 of stage 1, on 23baf8041)
 
 ## What this is
-Run 2 of the db plan: SQLite gives rows (one holder a connection, a database in a file, values, kept statements, rows
-read when asked for, stopping, one writer). This judges its tests by breaking each point.
+Run 3 of the db plan: a table's row is a type of its own, `row`, over `dict`, and a table keeps each row as an array of
+its values. This judges its tests by breaking each point.
 
 ## What was done
-**PASS.** v7 failed on the tests: two false greens and unguarded behaviours. All nine findings are closed, each red with
-its break put in again. The points v7 hadn't broken are red too. No production fault, no new red name. Coverage, the
-full run and the bench weren't run here. Details: `v8/result.md`, `../test-report.json`.
+**PASS.** No red name outside the baseline; plang 550 pass, 0 fail. Each point the brief names goes red when broken, and
+four row goals go red against broken code. Two minor gaps: a csv with two headers of one name has no test, and no test
+runs a foreach over a table (one test's name says it does). Details: `v9/result.md`, `../test-report.json`.
 
 ## Code example
-A break that changes nothing proves nothing: `CreateRange` over an `ImmutableDictionary` hands back the same one.
-```csharp
-// no break: the rows still share it
-ImmutableDictionary.CreateRange(StringComparer.OrdinalIgnoreCase, _index)
-// a break: a copy a row
-_index.Aggregate(ImmutableDictionary.Create<string, int>(StringComparer.OrdinalIgnoreCase), (own, at) => own.Add(at.Key, at.Value))
+The missing test, on the code that places a csv field:
+```
+read "a,A,b\n1,2,3" as a table  ->  columns a (= 2) and b (= 3)
 ```
 
-## After review (v7 → v8)
-The coder measures a row by what the test's thread makes (was: the whole process's memory, which read 0), made the
-folder before "never made by a read", and added a test each for the stop, the rollback, the writer's turn and the csv.
+## After review (v8 → v9)
+v8 passed with nothing open.
 
 ## Next
-The architect. Nothing open for the coder from the tester; codeanalyzer v8's naming nit stands for its next change there.
+The architect. The two gaps are for the coder whenever the files are next open.

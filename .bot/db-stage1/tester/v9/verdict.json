@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "23baf804108aad571f8e2798c07f737447253da4",
+  "summary": "run 3's points are guarded: every break the brief names goes red, no new red name; two minor gaps (csv duplicate headers, foreach over a table)"
+}

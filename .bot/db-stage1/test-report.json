@@ -1,12 +1,11 @@
 {
   "tester": "tester",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T01:43:00Z",
-  "tested_version": "v8",
+  "timestamp": "2026-12-30T02:55:00Z",
+  "tested_version": "v9",
   "test_run": {
-    "note": "the coder's gate on 93e6935e5 wasn't repeated; csharp is SqlConnection, SqlGate, SqlStatement, SqlRows, TableType and SqlAllowList run here (its 24 failed are baseline stubs), plang is the gate's",
-    "csharp": { "total": 226, "passed": 202, "failed": 24, "skipped": 0 },
-    "plang": { "total": 568, "passed": 542, "failed": 0, "skipped": 1, "stale": 25 }
+    "csharp": { "total": 12330, "passed": 12184, "failed": 146, "skipped": 0, "note": "146 all in Modules, all baseline names" },
+    "plang": { "total": 576, "passed": 550, "failed": 0, "skipped": 1, "stale": 25 }
   },
   "coverage": {
     "changed_files_covered": null,
@@ -14,7 +13,28 @@
     "uncovered_files": [],
     "note": "not run; each point was broken instead"
   },
-  "findings": [],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "minor",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Modules/App/Modules/list/RowTests.cs",
+      "code_file": "PLang/app/type/table/serializer/csv.cs",
+      "issue": "A csv with two headers of one name is untested; row[c] in place of row[place[c]] leaves the table tests green",
+      "impact": "Fields silently land under the wrong column",
+      "suggestion": "Read a,A,b / 1,2,3 and expect a=2, b=3"
+    },
+    {
+      "id": 2,
+      "severity": "minor",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Modules/App/Modules/list/RowTests.cs",
+      "code_file": "PLang/app/module/loop/foreach.cs",
+      "issue": "AForeach_AWhereAndASort_ReadANewColumn runs no foreach, and no test runs one over a table",
+      "impact": "That foreach takes a row is held only indirectly",
+      "suggestion": "Add a foreach over a table, or take Foreach out of the name"
+    }
+  ],
   "verdict": "approved",
-  "summary": "v7's nine findings are closed, each red with its break put in again; the points v7 hadn't broken (values, WAL, folder mode, an error on a row, kept statements) are red too. No new red name."
+  "summary": "Run 3's points are guarded and there is no new red name; two minor gaps."
 }
