@@ -15,7 +15,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 | 2a | encrypt and decrypt for the app itself, and a file opening where it's read | **done** (551ffb10e): security PASS (v11), the review's findings fixed, the full run green but for the standing root one (C# 12,381, plang 582 of 583, one skipped). Not run: the llm tests live |
 | 2b | closing it again when it's saved | his answer is decision 42; the setting class is settled; the coder traces it when stage 4 is closed |
 | 3 | for a friend | **done** (b290288e1): security PASS (v13), the reviewer PASS (two things to tidy go in with stage 4, decision 39), the full run green but for the standing root one (C# 12,417, plang 583 of 584, one skipped). Not run: the llm tests live |
-| 4 | with a password | the layer is fixed (decision 37, security v14), the trace ruled on (38), built (5069d0ffa), and the hand-made layer opened; its tests and goals are in and security passed (v15); the review found two (decision 41), which the coder mends, then the gate |
+| 4 | with a password | the layer is fixed (decision 37, security v14), the trace ruled on (38), built (5069d0ffa), and the hand-made layer opened; its tests and goals are in and security passed (v15); the review's two are mended (decision 41), and the full run at 8dadd7cca is green but for the standing root one (C# 12,483, plang 586 of 587, one skipped). Closed when the reviewer has looked at the two. Not run: the llm tests live |
 
 For Ingi, one at a time, before stage 2b:
 
