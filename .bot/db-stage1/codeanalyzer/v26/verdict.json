@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "f9c1567695d0a7c76f263fed30518b7f1c2f7e56", "summary": "v25's findings are fixed and the production code passes (a reopen is 179.7 KB). One small thing: the new test ANameThatBecameALink_IsNotMadeWhereItLeads stays green with Make's Look removed; an inside link and PlaceMoved holds the line (tried)."}

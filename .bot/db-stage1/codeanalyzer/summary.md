@@ -1,7 +1,7 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v25 (run 7, the end, second round). **Status: FAIL → coder.** Code `41b8105e9` (production `fafb06e11`).
-Report: `v25/report.md`.
+**Version:** v26 (run 7, the end, third round). **Status: FAIL (small, one test) → coder.** Code `95dd830f6`.
+Report: `v26/report.md`.
 
 ## What this is
 
@@ -10,20 +10,20 @@ does what a restart would, and no write answers success and is lost (decision 16
 
 ## What was done (the review)
 
-v24's findings are fixed; no member added to the locked core; the `db` bench holds except one row.
+v25's findings are fixed: a step on a closed database is 179.7 KB again, and that the program's database was there is kept
+once. The production code passes; no member added to the locked core; the `db` bench holds.
 
-1. A step on a closed database: 180 → 213 KB. `Witness` and `Open` (`sqlite/medium/file.cs:48-65`) each look at the
-   four places. Looking once gives 180.2 KB with the connection tests green (tried, reverted).
-2. Small: `|| each.Value.IsAgain` (`Sqlite.cs:225`) is dead; "the program's own was there" is kept in `_closed` and
-   `IsAgain`.
+One finding: `ANameThatBecameALink_IsNotMadeWhereItLeads` (`SqlConnectionTests.cs:177`) stays green with `Make`'s
+`Look(all, asker)` (`sqlite/medium/file.cs:122`) removed, since `Exists` refuses a link leading outside first. A link
+leading to a name inside the app, expecting `PlaceMoved`, goes red without the line (tried, reverted).
 
 ## Code example
 
 ```csharp
-Witness(all, raw.SQLITE_OPEN_READWRITE, asker);             // looks at all four
-var handle = Open(all, raw.SQLITE_OPEN_READWRITE, asker);   // looks at them again
+System.IO.File.CreateSymbolicLink(opened.At("sub/shop.sqlite"), opened.At("sub/other.sqlite"));
+await Assert.That(stopped!.Error.Key).IsEqualTo("PlaceMoved");
 ```
 
 ## Next
 
-The coder: 1 and 2. Then security, then the tester.
+The coder: that test. Then security, then the tester.
