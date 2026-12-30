@@ -61,6 +61,22 @@ public class OutTests : ServerFixture
         await Assert.That(request.App).IsNull();
     }
 
+    // `start webserver` alone: it runs, and has no address yet
+    [Test]
+    public async Task WithNoOnStartGoal_ItRuns_AndEveryAddressIsA404()
+    {
+        var started = await Run("webserver.start(Port=0)");
+        await Assert.That(started.Success).IsTrue().Because(Why(started));
+        var server = (global::app.module.webserver.type.webserver.@this)(await started.Value())!;
+
+        await Assert.That(await Get(server, "/")).IsEqualTo((404, ""));
+    }
+
+    // a key with no certificate is refused, never a server without https
+    [Test]
+    public async Task AKeyWithNoCertificate_IsRefused()
+        => await Assert.That((await Run("webserver.start(Port=0, Key=\"made-up.pem\")")).Error?.Key).IsEqualTo("CertificateMissing");
+
     // `add static route "/a", %extra%`: the list holds each address, one from a variable as the variable holds it
     [Test]
     public async Task AStaticRoutesList_TakesAVariable()

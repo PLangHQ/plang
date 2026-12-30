@@ -401,6 +401,7 @@ public class AllowListTests : variable.NeverSetFixture
             "app.module.debug.setting.length", "app.module.build.setting", "app.module.archive.setting",
             "app.goal.list.setting", "app.event.setting", "app.channel.setting", "app.call.setting",
             "app.call.setting.frame", "app.call.setting.diff", "app.module.llm.decider.setting", "app.setting",
+            "app.module.webserver.setting", "app.module.webserver.setting.stop", "app.module.webserver.setting.request",
         ]),
         ("a part of the running program (its calls, events, tests, tasks, stores): plang makes it as it runs",
         [
@@ -416,7 +417,7 @@ public class AllowListTests : variable.NeverSetFixture
             "window", "app.module.window.type.window.list", "process", "screen", "element",
             "app.module.screen.type.element.list", "app.module.browser.type.cdp", "app.module.browser.type.cdp.session",
             "browser", "cursor", "permission", "ask", "tool.call", "limit", "exchange", "query", "identity", "redirect",
-            "progress", "entity", "held", "webserver", "input", "modifier", "app.type.item.input.modifier.list", "signature",
+            "progress", "entity", "held", "webserver", "webserver.path", "input", "modifier", "app.type.item.input.modifier.list", "signature",
         ]),
         ("a goal is what may name one: see AGoalInsteadOfAName_HasToBeOneOnTheListItself", ["goal", "app.goal.pattern"]),
         ("an abstract or internal type, with no value of its own",

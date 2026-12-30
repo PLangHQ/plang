@@ -107,12 +107,7 @@ public sealed class @this : IDisposable
 
     // This actor's saved settings, read once — the one door every reader of them comes through; none for a scope that
     // holds no actor's.
-    private async ValueTask<ConcurrentDictionary<string, data.@this>?> Items()
-    {
-        if (_items == null) return null;
-        var read = _items.Value;
-        return read.IsCompletedSuccessfully ? read.Result : await read;
-    }
+    private ValueTask<ConcurrentDictionary<string, data.@this>?> Items() => _items == null ? default : new(_items.Value!);
 
     /// <summary>
     /// An action's option as the settings hold it — the action-param seam's rung and

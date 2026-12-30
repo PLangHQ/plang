@@ -275,7 +275,8 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
                 if (!loaded.Success) return data.@this<goal.@this>.From(loaded);
                 if (Goal(stem, Found.In(place)) is { } named && goal.Pr!.Equals(named.Pr)) return context.Ok(named);
             }
-            if (await Source(place.Combine(stem + ".goal")) is { } source) return data.@this<goal.@this>.From(await Load(source));
+            // resolved from its plang form: a /system/ one is the app's own before the os's, whichever's goal calls it
+            if (await Source(global::app.type.item.path.@this.Resolve(place.Combine(stem + ".goal").Raw, context)) is { } source) return data.@this<goal.@this>.From(await Load(source));
         }
         return context.Error<goal.@this>(new Error(
             $"goal '{stem}' was not found in {folder.Raw.TrimEnd('/')}/" + (address ? ""

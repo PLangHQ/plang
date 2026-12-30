@@ -37,8 +37,12 @@ public partial class start : IContext
         if (port != null && !(port.ToDouble() is >= 0 and <= 65535 and var number && number == System.Math.Truncate(number)))
             return Context.Error<type.webserver.@this>(new global::app.error.@this(
                 $"{port} is no port: one is a whole number from 0 (any that is free) to 65535", "PortRefused", 400));
+        var certificate = Certificate == null ? null : await Certificate.Value();
+        if (certificate == null && Key != null && await Key.Value() is not null)
+            return Context.Error<type.webserver.@this>(new global::app.error.@this(
+                "the key belongs to a certificate, and the step names none", "CertificateMissing", 400));
 
-        var webserver = new type.webserver.@this(host, port?.ToInt32(), Certificate == null ? null : await Certificate.Value(), Context.Actor!, Webserver);
+        var webserver = new type.webserver.@this(host, port?.ToInt32(), certificate, Context.Actor!, Webserver);
         var started = await webserver.Start(__action!.Step!.Goal!, Configure);
         return started is { Success: true, Exits: false } ? Context.Ok(webserver) : data.@this<type.webserver.@this>.From(started);
     }
@@ -47,7 +51,7 @@ public partial class start : IContext
     // is given read here, since none of this app's variables are there.
     private async Task<data.@this> Configure(global::app.actor.context.@this server)
     {
-        if (OnStart == null) return server.Ok();
+        if (OnStart == null || await OnStart.Given() is null) return server.Ok();
         return await OnStart.Use(async call =>
         {
             var goal = await call.Pick(Context, Context.App.goal.list, __action!.Step!.Goal);

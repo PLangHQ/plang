@@ -18,6 +18,9 @@ public class NavigableFactsTests
         "app.this.channel",
         "app.this.trace",
         "app.this.data",
+        // who the actor acts for: a user's is who asks; the system's is the app's identity, as %MyIdentity% reads it (made at
+        // the first ask of an app that has none, the same one ever after)
+        "app.actor.this.Identity",
         "app.event.list.this.current",
         "app.type.item.path.this.Mime",
         // a list's element by position: read, nothing changed (random draws from the shared generator, no state of the list's)

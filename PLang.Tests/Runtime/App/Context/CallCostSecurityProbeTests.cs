@@ -40,9 +40,10 @@ public class CallCostSecurityProbeTests
         await Assert.That(await Answer(system.Context, action, "type")).IsNull();
     }
 
-    // 1b. a sub app's system actor and the maker's: neither answers for the other, warm or cold, in either order
+    // 1b. a sub app's system actor and the maker's, warm or cold, in either order: what the sub app sets is its own and never
+    // its maker's; what it hasn't set is its maker's
     [Test]
-    public async Task S2_ASubAppsSystemActor_AndItsMakers_NeverAnswerForEachOther()
+    public async Task S2_ASubAppsSetting_IsNeverItsMakers_OneItHasNotIs()
     {
         await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
         await using var sub = maker.actor.list.User.Sub("/probe/sub").Testing();
@@ -59,7 +60,7 @@ public class CallCostSecurityProbeTests
         await Assert.That(await Answer(sub.actor.list.User.Context, action, "type")).IsEqualTo("sub-system");
         await Assert.That(await Answer(sub.actor.list.System.Context, action, "type")).IsEqualTo("sub-system");
         sub.actor.list.System.Setting.Set(key, null);
-        await Assert.That(await Answer(sub.actor.list.User.Context, action, "type")).IsNull();
+        await Assert.That(await Answer(sub.actor.list.User.Context, action, "type")).IsEqualTo("maker-system");
         await Assert.That(await Answer(maker.actor.list.User.Context, action, "type")).IsEqualTo("maker-system");
     }
 
