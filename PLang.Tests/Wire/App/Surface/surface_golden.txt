@@ -443,10 +443,11 @@ class app.data.this
   Output(app.type.format.IWriter writer, System.Boolean layer = …) : System.Threading.Tasks.ValueTask
   ReturnDepth : System.Int32 { get; set; }
   Returned : System.Boolean { get; set; }
+  Sender : app.type.item.signature.this { get; } [LlmIgnore]
   Set(System.String key, System.Boolean isIndex, System.Object value, System.Boolean keeps = …) : System.Threading.Tasks.ValueTask<app.data.this>
   Settle(app.View view) : System.Threading.Tasks.ValueTask<app.data.this>
   ShouldExit() : System.Boolean
-  Signature : app.type.item.signature.this { get; } [LlmIgnore]
+  Signature : app.type.item.signature.list.this { get; } [LlmIgnore]
   Snapshot : app.snapshot.this { get; set; }
   Success : System.Boolean { get; } [Out, Store]
   ToBoolean() : System.Boolean
@@ -2526,19 +2527,35 @@ class app.type.item.setting.this : app.type.item.this, app.type.item.ICreate<app
   protected virtual Next(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.type.item.setting.this
 
+class app.type.item.signature.contract.this : app.type.item.this
+  list(app.actor.context.this context) : app.type.item.list.this<app.type.item.text.this> [LlmBuilder]
+  override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
+  override ToString() : System.String
+  override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
+  protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
+  static Internal : System.Boolean { get; }
+
+class app.type.item.signature.list.this : app.type.item.this
+  list(app.actor.context.this context) : app.type.item.list.this<app.type.item.signature.this> [LlmBuilder]
+  override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
+  override IsNull : System.Boolean { get; }
+  override ToString() : System.String
+  override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
+  protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
+  static Internal : System.Boolean { get; }
+
 class app.type.item.signature.this : app.type.item.this, app.type.item.ICreate<app.type.item.signature.this> [PlangType]
   Algorithm : app.type.item.text.this { get; }
-  ContractStrings() : System.Collections.Generic.IEnumerable<System.String>
-  Contracts : app.type.item.list.this { get; }
-  Created : app.type.item.datetime.this { get; }
+  Contract : app.type.item.signature.contract.this { get; } [LlmBuilder]
+  Created : app.type.item.datetime.this { get; } [LlmBuilder]
   Data : app.data.this { get; }
   Expired(app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.type.item.bool.this> [LlmBuilder]
-  Expires : app.type.item.datetime.this { get; }
+  Expires : app.type.item.datetime.this { get; } [LlmBuilder]
   Hash : app.module.crypto.type.hash.this { get; }
   Identity : app.module.identity.Identity { get; } [LlmBuilder]
   Nonce : app.type.item.text.this { get; }
   Signature : app.type.item.binary.this { get; }
-  ctor(app.type.this type, app.data.this value, app.type.item.text.this algorithm, app.type.item.text.this nonce, app.type.item.datetime.this created, app.module.identity.Identity identity, app.module.crypto.type.hash.this hash, app.type.item.binary.this signature, app.type.item.datetime.this expires = …, app.type.item.list.this contracts = …)
+  ctor(app.type.this type, app.data.this value, app.type.item.text.this algorithm, app.type.item.text.this nonce, app.type.item.datetime.this created, app.module.identity.Identity identity, app.module.crypto.type.hash.this hash, app.type.item.binary.this signature, app.type.item.datetime.this expires = …, app.type.item.signature.contract.this contract = …)
   override IsLeaf : System.Boolean { get; }
   override IsTruthy() : System.Boolean
   protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
@@ -3644,6 +3661,12 @@ type app.type.item.setting.action
 
 type app.type.item.setting.module
 
+type app.type.item.signature.contract
+  .list : list<text>
+
+type app.type.item.signature.list
+  .list : list<signature>
+
 type app.type.item.size.setting
 
 type app.type.node.root
@@ -3885,8 +3908,11 @@ type setting
 type shortcut
 
 type signature
+  .created : datetime
+  .expires : datetime
   .expired : bool
   .identity : identity
+  .contract : app.type.item.signature.contract
 
 type size
   .setting : app.type.item.size.setting
@@ -4508,12 +4534,12 @@ action setting.save
 
 action signing.sign
   Data : item
-  Contracts : list
+  Contract : list
   Expires : duration
 
 action signing.verify
   Data : item
-  Contracts : list
+  Contract : list
 
 action snapshot.resume
   Snapshot : snapshot required
