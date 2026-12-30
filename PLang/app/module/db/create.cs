@@ -6,7 +6,7 @@ namespace app.module.db;
 public partial class create : IContext
 {
     /// <summary>The SQL, one <c>create</c>. Every table has the column <c>id</c>, a whole number that is its key.</summary>
-    [IsNotNull]
+    [IsNotNull, global::app.Attributes.Implied]
     public partial data.@this<global::app.type.item.text.@this> Sql { get; init; }
 
     /// <summary>The value of each <c>@name</c> in the SQL.</summary>

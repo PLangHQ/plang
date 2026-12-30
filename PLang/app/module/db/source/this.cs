@@ -24,6 +24,9 @@ public sealed class @this(actor.context.@this context)
     /// <summary>The test its app runs in, whose apps share what they keep; null when there is none.</summary>
     internal global::app.test.node.@this? Test => ((global::app.origin.@this)context.App.actor.list.System).Test;
 
+    /// <summary>The app it is of.</summary>
+    internal app.@this App => context.App;
+
     /// <summary>The app it is of, as itself: what is the app's own is opened by the app.</summary>
     internal actor.context.@this System => context.App.actor.list.System.Context;
 

@@ -176,15 +176,19 @@ public class SelectReadingTests
     [Test] public void TheSameTransactionUpdatesAll_TheRowsAreAsTheyWere() => Assert.Fail("Not implemented");
     [Test] public void TheSameTransactionDeletesAll_EveryRowIsStillThere() => Assert.Fail("Not implemented");
 
-    // a select half read, a write by another connection, and a second select in the same goal: it sees the write, though
-    // the first one's rows are as they were
+    // a select half read, a write by another connection, and a second select in the same goal: it sees the write, and the
+    // first one's rows, read before it ran, are as they were. The run is on the one connection all the while
     [Test] public async Task ASecondSelect_SeesWhatWasWrittenSinceTheFirst()
     {
         await using var program = await Users();
+        var (rows, open) = (-1, -1);
 
         await (await Run(program, _ => { Past(program, "update users set name = 'new'"); return Task.CompletedTask; },
-            [Select("all", All), Look(), Select("again", All), Set("now", "%again.name%"), Set("then", "%all[5].name%")])).IsSuccess();
+            [Select("all", All), Look(), Select("again", All), Look(1), Set("now", "%again.name%"), Set("then", "%all[5].name%")],
+            async context => (rows, open) = (Read(await Table(context)), Pool(program).Open))).IsSuccess();
 
+        await Assert.That(rows).IsEqualTo(1000);
+        await Assert.That(open).IsEqualTo(1);
         await Assert.That((await program.User.Variable.Get("now")).Peek().ToString()).IsEqualTo("new");
         await Assert.That((await program.User.Variable.Get("then")).Peek().ToString()).IsEqualTo("n6");
     }

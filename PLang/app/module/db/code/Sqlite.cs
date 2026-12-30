@@ -1,4 +1,5 @@
 using database = app.module.db.code.sqlite.@this;
+using File = app.type.item.path.file.@this;
 using Place = app.type.item.path.file.place.@this;
 using List = app.type.item.list.@this;
 
@@ -13,6 +14,9 @@ public sealed class Sqlite : IDatabase, IDisposable
 {
     private readonly actor.context.@this _context;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, database> _database = new();
+    // the name of each app's database here, found at its first step: where it lies, and whether it is in memory, is the same
+    // for as long as the app lives
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<app.@this, string> _name = new();
     private readonly sqlite.id.@this _id = new();
     // where nothing is written: what a select reads where no database is made yet
     private readonly database _empty;
@@ -52,18 +56,24 @@ public sealed class Sqlite : IDatabase, IDisposable
     // the test gives it, and ends with the test.
     private async ValueTask<database> Database(source.@this source)
     {
+        // one that is gone (its test ended) is asked for again by the long way, which says why
+        if (_name.TryGetValue(source.App, out var name) && _database.TryGetValue(name, out var there)) return there;
         var file = source.File;
-        if (source.IsMemory)
-        {
-            if (source.Test is not { } test) return _database.GetOrAdd(file.Absolute, _ => new database(_context));
-            return _database[test.Database(file, name => new held(this, name))];
-        }
-        if (_database.TryGetValue(file.Absolute, out var there)) return there;
+        name = !source.IsMemory || source.Test is not { } test ? file.Absolute : test.Database(file, held => new held(this, held));
+        var database = await Database(source, file, name);
+        _name.AddOrUpdate(source.App, name);
+        return database;
+    }
+
+    private async ValueTask<database> Database(source.@this source, File file, string name)
+    {
+        if (_database.TryGetValue(name, out var there)) return there;
+        if (source.IsMemory) return _database.GetOrAdd(name, _ => new database(_context));
         var allowed = await file.Authorize(global::app.type.item.path.verb.write, source.System);
         if (!allowed.Success || allowed.Exits)
             throw new global::app.error.AppException(allowed.Error ?? new Error(
                 $"The database at {file} needs a permission, and the question for it waits for its answer.", "PermissionDenied", 403));
-        return _database.GetOrAdd(file.Absolute, _ => new database((Place)allowed.Peek(), _context));
+        return _database.GetOrAdd(name, _ => new database((Place)allowed.Peek(), _context));
     }
 
     // A database in memory, held for a test under a name until the test ends.

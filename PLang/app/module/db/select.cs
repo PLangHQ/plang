@@ -5,7 +5,7 @@ namespace app.module.db;
 public partial class select : IContext
 {
     /// <summary>The SQL, one <c>select</c>. A value in it is written <c>@name</c>, never as a variable.</summary>
-    [IsNotNull]
+    [IsNotNull, global::app.Attributes.Implied]
     public partial data.@this<global::app.type.item.text.@this> Sql { get; init; }
 
     /// <summary>The value of each <c>@name</c> in the SQL.</summary>
