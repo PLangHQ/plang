@@ -3384,6 +3384,47 @@
         "health": "clean",
         "notes": "Report written at the end of the session, not opened at its start."
       }
+    },
+    {
+      "id": "7b1f4c2a-9d35-4e68-a0c7-5f2e8b91d413",
+      "bot": "security",
+      "timestamp_start": "2026-12-30T13:44:30Z",
+      "timestamp_end": "2026-12-30T13:44:30Z",
+      "intent": "Security review of run 7 of stage 1: data sources in a running program",
+      "before": {
+        "assumptions": "codeanalyzer v22 passed",
+        "risk": "one user reaching another's rows"
+      },
+      "plan": ".bot/db-stage1/security/v11/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/source",
+            "PLang/app/module/db/code",
+            "PLang/app/goal/setup",
+            "PLang/app/goal/step/action/this.Fingerprint.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "read; two temporary C# probes run and removed"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/security/v11/result.md",
+            ".bot/db-stage1/security/v11/verdict.json",
+            ".bot/db-stage1/security-report.json",
+            ".bot/db-stage1/security/summary.md"
+          ],
+          "type": "create",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "FAIL; next coder",
+        "health": "one high open",
+        "notes": "Findings 10 to 13. Report written at the end of the session; its two timestamps are the report's time."
+      }
     }
   ]
 }

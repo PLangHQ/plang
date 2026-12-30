@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T08:21:10Z",
+  "timestamp": "2026-12-30T13:44:30Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -39,7 +39,24 @@
         "a folder made for it is 0700"
       ],
       "gaps": [
-        "rows read ahead have no byte limit (finding 5)"
+        "one row is not bounded by the room (finding 13)",
+        "a deleted database file is still written to (finding 11)"
+      ]
+    },
+    {
+      "area": "data-sources",
+      "exposure": "a database for each value of a name, picked from the call stack",
+      "trust_boundary": "the values of a name's variables, from requests; database files somebody else made",
+      "mitigations": [
+        "a value is one part, coded so no two share a folder",
+        "the place compared with the name, links refused",
+        "set lies on the goal's or the item's frame, with its place",
+        "a goal on another actor is on data",
+        "a setup goal sees only the name's variables",
+        "at most 64 databases open when nobody uses more"
+      ],
+      "gaps": [
+        "on.cache does not know the data source (finding 10)"
       ]
     },
     {
@@ -125,7 +142,7 @@
       ],
       "exploit_sketch": "create view big as with recursive n(x) as (select 1 union all select x + 1 from n) select x as id, zeroblob(10000000) as b from n; select * from big; then any db step",
       "proposed_fix": "a byte and row limit on rows read ahead, ending the answer with RowsUnread as the time limit does",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 6,
@@ -186,7 +203,66 @@
       "exploit_sketch": "select name from users join orders using (id)",
       "proposed_fix": "architect: make it complete, or say it can't tell, before anything decides from it (in the backlog)",
       "status": "open"
+    },
+    {
+      "id": 10,
+      "severity": "high",
+      "category": "info-disclosure",
+      "vector": "Run 7. on.cache with no key: the fingerprint has actor, goal, step, action and parameters, not the data source the step runs on. With 'set data source users/%user.id%', and also with 'in data source users/%user.id%' (the name's text is digested, not its values), the key is the same for every user",
+      "preconditions": "a cache clause with no key on a select or query on a data source with a variable",
+      "impact": "one user is answered with another's rows",
+      "affected_files": [
+        "PLang/app/goal/step/action/this.Fingerprint.cs",
+        "PLang/app/module/on/cache.cs"
+      ],
+      "exploit_sketch": "run as user 5 then user 6: 'set data source users/%user.id%' and 'select one product from orders, cache 5 minutes'. C# probe: user 6 got user 5's row, in both ways of saying the data source",
+      "proposed_fix": "the fingerprint includes the data source that holds where the action runs, with its values (the said one, else the set one). That also covers 'call Goal, cache' whose goal reads (by reading, not run)",
+      "status": "open"
+    },
+    {
+      "id": 11,
+      "severity": "medium",
+      "category": "info-disclosure",
+      "vector": "Run 7. A user's folder is deleted while the program runs: the open connection goes on with the unlinked file",
+      "preconditions": "the database was used since it was opened",
+      "impact": "an insert answers success and no file exists; a select still returns the deleted user's rows with the new one. Both are gone when the database is closed or the program restarts",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/medium/file.cs",
+        "PLang/app/module/db/code/sqlite/this.cs"
+      ],
+      "exploit_sketch": "insert for user 5, delete .data/.db/users/5, insert, select: both ok, rows 'before,after', File.Exists false",
+      "proposed_fix": "not decided by the plan. Mine: a database whose file is gone is closed before the next step, a write makes and sets it up anew, a read finds nothing",
+      "status": "open"
+    },
+    {
+      "id": 12,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "Run 7. Each read for a value nobody has written for runs the whole setup goal in memory",
+      "preconditions": "an outside value in the name; a setup goal with steps beyond db (a call, http, mail)",
+      "impact": "the setup's cost and its outside effects again at every such read",
+      "affected_files": [
+        "PLang/app/module/db/code/Sqlite.cs"
+      ],
+      "exploit_sketch": "selects with random ids (by reading, not run)",
+      "proposed_fix": "say it in the docs; run 8 could warn about a step in a setup goal that isn't db",
+      "status": "open"
+    },
+    {
+      "id": 13,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "Run 7. The 256 MB room is checked between rows and does not count the first row, so one row of many large computed columns is not bounded",
+      "preconditions": "a database file or view somebody else made",
+      "impact": "the process runs out of memory",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/statement/answer/this.cs",
+        "PLang/app/module/db/code/sqlite/connection/handle/this.cs"
+      ],
+      "exploit_sketch": "a view of many zeroblob(99000000) columns (by reading, not run)",
+      "proposed_fix": "count a row's bytes as its columns are taken and stop over the room",
+      "status": "open"
     }
   ],
-  "summary": "Run 6 passes at 27dadf418. No critical or high. The build's database runs no query and holds no row. Open, all low: 2, 5, 6, 7, 8, 9. semgrep not run (not installed)."
+  "summary": "Run 7 at 32bb57450 fails: a cached select answers one user with another's rows (10, high). Medium: writes after a user's folder is deleted are lost (11). Low open: 2, 6, 7, 8, 9, 12, 13; 5 is fixed. semgrep not run (not installed)."
 }
