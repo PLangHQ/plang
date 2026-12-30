@@ -145,7 +145,7 @@ public class SqlConnectionTests
 
     // the gate said yes to the file, and what stands there when SQLite is to open it is a link out of the app: each of
     // the four names SQLite opens
-    [Test]
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     [Arguments("")]
     [Arguments("-wal")]
     [Arguments("-shm")]
@@ -176,7 +176,7 @@ public class SqlConnectionTests
 
     // the name became a link since the gate judged it, to one in the app where nothing is, which the gate has nothing against:
     // SQLite would make the database there
-    [Test] public async Task ANameThatBecameALink_IsNotMadeWhereItLeads()
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)] public async Task ANameThatBecameALink_IsNotMadeWhereItLeads()
     {
         await using var opened = await Opened.Memory();
         System.IO.Directory.CreateDirectory(opened.At("sub"));

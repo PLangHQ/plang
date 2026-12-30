@@ -52,6 +52,8 @@ public class ProviderTests
             return Task.FromResult<data>(context.Ok());
         }
         public Task<global::app.data.@this<global::app.type.item.list.@this>> Setup(source source, global::app.actor.context.@this context) => throw new NotSupportedException();
+        public Task<bool> IsThere(source source, global::app.actor.context.@this context) => throw new NotSupportedException();
+        public Task<data> Remove(source source, global::app.actor.context.@this context) => throw new NotSupportedException();
     }
 
     // a program with users/%user.id% on the database `said`, beside its own, in SQLite

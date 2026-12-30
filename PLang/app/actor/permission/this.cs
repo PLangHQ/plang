@@ -51,8 +51,8 @@ public sealed class @this
                 return context.Error(new global::app.error.PermissionDenied(question) { list = [asked.Error] });
             if (asked.ShouldExit() || !asked.Success) return asked;
 
-            // an answered ask is the user's answer itself — its text
-            var answer = (await asked.Value())?.ToString()?.Trim();
+            // an answered ask is the user's answer itself — its text; null is none, as from a goal that returns nothing
+            var answer = await asked.Value() is { IsNull: false } said ? said.ToString()?.Trim() : null;
             switch (answer)
             {
                 case "y": return context.Ok();

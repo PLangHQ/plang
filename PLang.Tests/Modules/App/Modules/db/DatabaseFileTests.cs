@@ -398,7 +398,7 @@ public class DatabaseFileTests
 
     // ---- how many are open
 
-    // more users than there are open databases: every row is there, and what nobody uses is closed
+    // more users than there may be open databases: every row is there, and what nobody uses is closed
     [Test, Timeout(120_000)]
     [Arguments(false)]
     [Arguments(true)]
@@ -406,6 +406,7 @@ public class DatabaseFileTests
     {
         const int Users = 100;
         await using var program = await Program.WithUsers();
+        await Max(program);
         for (var round = 0; round < 2; round++)
             if (isAtOnce)
                 foreach (var answer in await Task.WhenAll(Enumerable.Range(0, Users).Select(id => Task.Run(() => For(id))))) await answer.IsSuccess();
@@ -413,7 +414,7 @@ public class DatabaseFileTests
                 for (var id = 0; id < Users; id++) await (await For(id)).IsSuccess();
 
         for (var id = 0; id < Users; id++) await Assert.That(program.Ask($"users/{id}", Products)).IsEqualTo($"{id},{id}");
-        await Assert.That(Open(program)).IsLessThanOrEqualTo(64);
+        await Assert.That(Open(program)).IsLessThanOrEqualTo(10);
 
         async Task<global::app.data.@this> For(int id)
         {
@@ -428,6 +429,7 @@ public class DatabaseFileTests
     [Test] public async Task OneThatIsRead_IsNotClosed()
     {
         await using var program = await Program.WithUsers();
+        await Max(program);
         await (await program.Run([.. Enumerable.Range(0, 3).Select(i => In("users/first", Order($"{i}")))])).IsSuccess();
 
         // the rows wait with the goal, and each of the others is asked for in a run of its own beside it
@@ -453,12 +455,16 @@ public class DatabaseFileTests
         await program.Goal("/Setup.goal", Source("users/%user.id%", "UserTables"), Source("shop", "ShopTables"));
         await program.Goal("/Start.goal");
         await (await program.Start()).IsSuccess();
+        await Max(program);
 
         await (await program.Run(In("shop", Order("hat")))).IsSuccess();
 
         await Assert.That(program.Ask("shop", Products)).IsEqualTo("hat");
-        await Assert.That(Open(program)).IsLessThanOrEqualTo(64);
+        await Assert.That(Open(program)).IsLessThanOrEqualTo(10);
     }
+
+    // ten may be open
+    private static async Task Max(Program program) => await (await program.Run(Set("!db.setting.open.max", 10))).IsSuccess();
 
     // how many databases in files the app has open
     private static int Open(Program program)

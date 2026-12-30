@@ -399,7 +399,7 @@ public class AllowListTests : variable.NeverSetFixture
             "app.module.math.setting", "app.module.math.setting.equal", "app.module.llm.setting",
             "app.module.identity.setting", "app.module.debug.setting", "app.module.debug.setting.llm",
             "app.module.debug.setting.length", "app.module.build.setting", "app.module.archive.setting", "app.module.db.setting",
-            "app.goal.list.setting", "app.event.setting", "app.channel.setting", "app.call.setting",
+            "app.module.db.setting.open", "app.goal.list.setting", "app.event.setting", "app.channel.setting", "app.call.setting",
             "app.call.setting.frame", "app.call.setting.diff", "app.module.llm.decider.setting", "app.setting",
         ]),
         ("a part of the running program (its calls, events, tests, tasks, stores): plang makes it as it runs",

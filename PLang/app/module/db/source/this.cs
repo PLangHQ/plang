@@ -38,6 +38,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>The parts of its name, each with its value.</summary>
     public IReadOnlyList<string> Part { get; }
 
+    /// <summary>Its name with the values in it, as a person is shown it. A value somebody chose says nothing but itself: one
+    /// with anything in it but letters, digits and <c>_ - . @</c> stands in quotes, and there a quote, and what can't be seen,
+    /// is written by its code.</summary>
+    internal string Said => string.Join('/', Part.Select((part, i) =>
+        !Name.Part[i].IsVariable || part.All(each => char.IsLetterOrDigit(each) || "_-.@".Contains(each)) ? part
+        : $"\"{string.Concat(part.Select(each => each is not ('"' or '\\') && (each == ' ' || char.IsLetterOrDigit(each) || char.IsPunctuation(each) || char.IsSymbol(each))
+            ? each.ToString() : $"\\u{(int)each:x4}"))}\""));
+
     /// <summary>The app it is of.</summary>
     internal app.@this App { get; }
 

@@ -9,8 +9,8 @@ public sealed class @this : IDisposable
     // How many connections a database has at most, whoever has them.
     private const int Most = 16;
 
-    // How long, in milliseconds, a statement waits for a database that is busy.
-    private const int Patience = 5000;
+    /// <summary>How long, in milliseconds, a statement waits for a database that is busy.</summary>
+    internal const int Patience = 5000;
 
     private readonly Lock _gate = new();
     private readonly Stack<handle.@this> _free = new();
@@ -81,6 +81,17 @@ public sealed class @this : IDisposable
             if (!await Waited(null, began, turn, stop))
                 throw new global::app.error.AppException(new Error(
                     $"The file of the database was deleted, or another put in its place, and a step is still on the old one after {Patience / 1000} seconds.", "DatabaseBusy", 503));
+    }
+
+    /// <summary>Waits until nobody has a connection and <paramref name="isLeft"/> says that nobody will take one, as long as for
+    /// any. False when that took too long.</summary>
+    internal async ValueTask<bool> Rest(Func<bool> isLeft, CancellationToken stop)
+    {
+        var began = Environment.TickCount64;
+        // asked in this order: who is still there may take one
+        for (var turn = 0; !(isLeft() && IsFree); turn++)
+            if (!await Waited(null, began, turn, stop)) return false;
+        return true;
     }
 
     // Closes all when nobody has one; else they stay, and the answer is false.

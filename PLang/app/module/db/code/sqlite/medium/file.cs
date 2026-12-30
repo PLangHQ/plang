@@ -134,24 +134,51 @@ internal sealed class @file : @this
         ? new Error($"There is no database at {_place.Written}, or its file can't be opened.", "DatabaseMissing", 404)
         : base.Failed(code);
 
-    // The file, and the three more SQLite opens by name beside it, where the file itself is: each asked about once. One
-    // that is a link to somewhere else is refused, wherever it leads: SQLite would write there.
+    // what SQLite writes after the file's name for each of the three more it has beside it
+    private readonly string[] _suffix = ["-wal", "-shm", "-journal"];
+
+    // The file, and the three more SQLite opens by name beside it, where the file itself is: each asked about once.
     private async ValueTask<IReadOnlyList<Place>> All(actor.context.@this context)
     {
         if (_all != null) return _all;
         List<Place> places = [_place];
-        foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
-        {
-            var answer = await _place.At(_place.Absolute + suffix).Authorize(Verb.write, context);
-            Allowed(answer);
-            var place = (Place)answer.Peek();
-            if (place.Absolute != _place.Absolute + suffix)
-                throw new global::app.error.AppException(new Error(
-                    $"The file {place.Written} beside the database is a link to another place, and the database writes in it: it isn't opened.",
-                    "DatabaseLinked", 403));
-            places.Add(place);
-        }
+        foreach (var suffix in _suffix) places.Add(await Place(suffix, Verb.write, context));
         return _all = places;
+    }
+
+    // The place of the file whose name is the database's and `suffix`, once the gate said yes to `verb`. One that is a link to
+    // somewhere else is refused, wherever it leads: that is another's.
+    private async ValueTask<Place> Place(string suffix, Verb verb, actor.context.@this context)
+    {
+        var answer = await _place.At(_place.Absolute + suffix).Authorize(verb, context);
+        Allowed(answer);
+        var place = (Place)answer.Peek();
+        return place.Absolute == _place.Absolute + suffix ? place : throw new global::app.error.AppException(new Error(
+            $"The file {place.Written} of the database is a link to another place, or a folder on the way to it is: it isn't used.", "DatabaseLinked", 403));
+    }
+
+    /// <summary>Goes on when each of its files may be deleted.</summary>
+    internal override async Task May(actor.context.@this context)
+    {
+        foreach (var suffix in _suffix.Append("")) await Place(suffix, Verb.delete, Asker(context));
+    }
+
+    /// <summary>Deletes its files, the database's own last, so that a new one never has an old journal beside it, and where the
+    /// app says where it lies, its folder too, unless there is something else in it. The first that can't be deleted stops
+    /// it.</summary>
+    internal override async Task Remove(actor.context.@this context)
+    {
+        var asker = Asker(context);
+        foreach (var suffix in _suffix.Append(""))
+        {
+            var place = await Place(suffix, Verb.delete, asker);
+            var deleted = await place.Written.Delete(false, asker);
+            if (deleted is { Success: false, Error.Key: "NotFound" }) continue;
+            if (!deleted.Success) throw new global::app.error.AppException(new Error(
+                $"The database at {_place.Written} isn't deleted, or not all of it: {place.Written} can't be.", "DatabaseNotDeleted", 500) { list = [deleted.Error!] });
+        }
+        // one that stays has something in it, or is empty and harms nobody
+        if (!_isSaid && _place.Written.Parent is filepath folder) await folder.Delete(false, asker);
     }
 
     // Goes on when the answer is a yes; a refusal stops, and so does a question that still waits for its answer.

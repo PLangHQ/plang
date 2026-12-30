@@ -35,6 +35,13 @@ internal abstract class @this
     /// <summary>Makes the database when it isn't there. Nothing else does: opening one that isn't there is an error.</summary>
     internal abstract Task Make(actor.context.@this context);
 
+    /// <summary>Goes on when the step of <paramref name="context"/> may delete the database; what stops that is thrown. Memory is
+    /// nobody's to refuse.</summary>
+    internal virtual Task May(actor.context.@this context) => Task.CompletedTask;
+
+    /// <summary>Deletes the database, once every connection to it is closed. What is in memory is gone by then.</summary>
+    internal virtual Task Remove(actor.context.@this context) => Task.CompletedTask;
+
     // SQLite's connection to what it knows as `name`; what it can't open is thrown.
     private protected sqlite3 Open(string name, int flags)
     {

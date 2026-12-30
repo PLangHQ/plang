@@ -6,8 +6,10 @@ namespace PLang.Tests.App.Modules.db;
 
 /// <summary>
 /// A database whose file is deleted, or has another put in its place, while the program runs: what comes next is what a
-/// restart would do, and no write answers success and is lost.
+/// restart would do, and no write answers success and is lost. A step whose file is gone tries again, so one that never found
+/// the new one would never end: each test has a time to end in.
 /// </summary>
+[Timeout(60_000)]
 public class DatabaseMovedTests
 {
     private const string All = "select group_concat(product) from (select product from orders order by id)";
@@ -128,7 +130,8 @@ public class DatabaseMovedTests
     {
         await using var program = await Started();
         if (isStartedAgain) await (await program.Start()).IsSuccess();
-        for (var id = 100; id < 170; id++) await (await program.Run(In($"users/{id}", Order("x")))).IsSuccess();
+        await (await program.Run(Set("!db.setting.open.max", 3))).IsSuccess();
+        for (var id = 100; id < 105; id++) await (await program.Run(In($"users/{id}", Order("x")))).IsSuccess();
         Delete(program, "data");
 
         await Assert.That((await program.Run(Order("next"))).Error!.Key).IsEqualTo("DatabaseMissing");
@@ -322,6 +325,24 @@ public class DatabaseMovedTests
         await (await program.Run(In("users/5", Each("insert", null, "insert into orders(id, product) values (@id, @product)", rows, "product=product")))).IsSuccess();
 
         await Assert.That(await Restarted(program, "users/5", "select count(*) from orders")).IsEqualTo(200L);
+    }
+
+    // a step came before that was found, and asks for its connection after the pool has ended: it is told why there is none, so
+    // it is done on the new one
+    [Test] public async Task ItIsGone_WhoAsksForAConnectionLater_IsToldSo()
+    {
+        await using var opened = await Opened.File();
+        using (var connection = await opened.Database.connection.Take(opened.User)) await (await opened.Run(connection, Orders)).IsSuccess();
+        await Assert.That(opened.Database.Enter()).IsTrue();
+        System.IO.Directory.Delete(opened.At("sub"), true);
+        await Assert.That(opened.Database.IsLost).IsTrue();
+
+        foreach (var isEnded in new[] { false, true })
+        {
+            if (isEnded) await opened.Database.Close(opened.User);
+            var stopped = await Assert.That(async () => await opened.Database.connection.Take(opened.User)).Throws<global::app.error.AppException>();
+            await Assert.That(stopped!.Error.Key).IsEqualTo("DatabaseMissing");
+        }
     }
 
     // it was gone before a transaction began: none of its work is done, a setup goal's steps among it

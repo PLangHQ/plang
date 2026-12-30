@@ -1,6 +1,7 @@
 using IMark = app.goal.setup.IMark;
 using Place = app.type.item.path.file.place.@this;
-using Run = app.goal.setup.run.@this;
+using pool = app.module.db.code.sqlite.connection.list.@this;
+using Run= app.goal.setup.run.@this;
 using table = app.type.table.@this;
 using text = app.type.item.text.@this;
 
@@ -56,8 +57,11 @@ public sealed partial class @this : IDisposable
 
     private readonly Lock _gate = new();
     // how many steps are on it now; one that is done may have left rows to be read, and they keep it too
-    private int _user;
-    private bool _isClosed;
+    private volatile int _user;
+    // done when it is closed for good, or lets steps in again; null while it does
+    private TaskCompletionSource? _end;
+    // whether it was said that its file was opened
+    private bool _isCounted;
 
     /// <summary>Told when the last of its connections comes back.</summary>
     internal Action? Freed { get; init; }
@@ -83,52 +87,96 @@ public sealed partial class @this : IDisposable
     internal bool IsReady { get => _isReady; set => _isReady = value; }
     private volatile bool _isReady;
 
-    /// <summary>When a step last came to it (<see cref="Environment.TickCount64"/>).</summary>
+    /// <summary>When a step last came to it (<see cref="Environment.TickCount64"/>); 0 for one nobody came to yet.</summary>
     internal long Used { get; private set; }
+
+    /// <summary>Whether nobody uses it: somebody was on it, and no step is, and no rows are still read. One that was just made is
+    /// waited for by who made it.</summary>
+    internal bool IsIdle
+    {
+        get { lock (_gate) return _end == null && Used != 0 && _user == 0 && connection.IsFree; }
+    }
+
+    /// <summary>Whether its file was deleted, or has another in its place, asked now.</summary>
+    internal bool IsLost => connection.Lost != null;
 
     /// <summary>Whether its file was deleted, or has another in its place, as a step on it found. What is at its name now is
     /// another database.</summary>
     internal bool IsMoved => connection.IsMoved;
 
-    /// <summary>One more step is on it, until <see cref="Leave"/>; false when it is closed, or its file isn't at its name any
-    /// more.</summary>
+    /// <summary>One more step is on it, until <see cref="Leave"/>; false when it lets nobody in (<see cref="End"/>), or its file
+    /// isn't at its name any more.</summary>
     internal bool Enter()
     {
         lock (_gate)
         {
-            if (_isClosed || IsMoved) return false;
+            if (_end != null || IsMoved) return false;
             _user++;
             Used = Environment.TickCount64;
             return true;
         }
     }
 
-    /// <summary>A step that came is done with it.</summary>
-    internal void Leave()
-    {
-        lock (_gate) _user--;
-    }
-
-    /// <summary>Closes it for good when nobody is using it, no step and no rows that are still read; else it stays, and the
-    /// answer is false.</summary>
-    internal bool Close()
+    /// <summary>A step that came is done with it. The answer is whether its file was opened since it was made, said once: to the
+    /// first step that leaves it after that.</summary>
+    internal bool Leave()
     {
         lock (_gate)
         {
-            if (_user > 0 || !connection.IsFree) return false;
-            _isClosed = true;
+            _user--;
+            return !_isCounted && (_isCounted = IsKept && IsKnown);
         }
-        connection.Dispose();
-        return true;
     }
 
-    /// <summary>Closes it for good, whose file isn't at its name any more, once the steps that are on it are done; one that takes
-    /// too long is thrown, as an <see cref="global::app.error.AppException"/>.</summary>
-    internal async Task End(actor.context.@this context)
+    /// <summary>What who comes waits for when nobody is let in: that it is closed for good, or lets steps in again. Null while it
+    /// does.</summary>
+    internal Task? End
     {
-        await connection.End(context.CancellationToken);
-        lock (_gate) _isClosed = true;
+        get { lock (_gate) return _end?.Task; }
     }
+
+    /// <summary>Lets nobody in from here on, until <see cref="Open"/> or <see cref="Dispose"/>. False when somebody else did that
+    /// already, or somebody uses it and that <paramref name="isUsed"/> isn't fine.</summary>
+    internal bool Shut(bool isUsed = false)
+    {
+        lock (_gate)
+        {
+            if (_end != null || !isUsed && !IsIdle) return false;
+            // who waits goes on elsewhere, not on the thread that closes it
+            _end = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            return true;
+        }
+    }
+
+    /// <summary>Lets steps in again, those that waited first of all.</summary>
+    internal void Open()
+    {
+        TaskCompletionSource? end;
+        lock (_gate) (end, _end) = (_end, null);
+        end?.TrySetResult();
+    }
+
+    /// <summary>Waits until no step is on it and no rows are still read; those a run is owed are read to their end meanwhile,
+    /// whoever's it is. What takes too long is thrown, as an <see cref="global::app.error.AppException"/>.</summary>
+    internal async Task Rest(actor.context.@this context)
+    {
+        if (!await connection.Rest(() => _user == 0, context.CancellationToken))
+            throw new global::app.error.AppException(new Error(
+                $"The database is busy: a step is still on it after {pool.Patience / 1000} seconds. Nothing of it was deleted.", "DatabaseBusy", 503));
+    }
+
+    /// <summary>Closes the connections of one that nobody is let in to and nobody uses.</summary>
+    internal void Close() => connection.Dispose();
+
+    /// <summary>Closes the connections of one whose file isn't at its name any more, once the steps that are on it are done; one
+    /// that takes too long is thrown, as an <see cref="global::app.error.AppException"/>.</summary>
+    internal async Task Close(actor.context.@this context) => await connection.End(context.CancellationToken);
+
+    /// <summary>Goes on when the step of <paramref name="context"/> may delete all of it; what stops that is thrown.</summary>
+    internal Task May(actor.context.@this context) => _medium.May(context);
+
+    /// <summary>Deletes all of it, once it is closed. What of it can't be is thrown.</summary>
+    internal Task Remove(actor.context.@this context) => _medium.Remove(context);
 
     /// <summary>
     /// Does <paramref name="work"/>, many steps, on this database as one: all of it is saved, or nothing. It is handed the
@@ -430,9 +478,12 @@ public sealed partial class @this : IDisposable
         return property.Error is { } error ? throw new global::app.error.AppException(error) : value;
     }
 
+    /// <summary>Its end: it is closed for good, and who waited for that goes on.</summary>
     public void Dispose()
     {
-        lock (_gate) _isClosed = true;
+        TaskCompletionSource end;
+        lock (_gate) end = _end ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
         connection.Dispose();
+        end.TrySetResult();
     }
 }

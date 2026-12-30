@@ -314,12 +314,15 @@ public sealed class @this
     // `source` as a setup of it has it that is running and that this step is under, whoever's actor it came to: that one has the
     // connection. Itself when none is.
     private Source Running(Source source, actor.context.@this context)
+        => source.Setup == null ? source : Run(context, source)?.Source ?? source;
+
+    // The nearest setup that the run of `context` is under, of `source` when it is said; null when there is none.
+    private Run? Run(actor.context.@this context, Source? source = null)
     {
-        if (source.Setup == null) return source;
         for (var at = context; at != null; at = at.Parent)
             for (var frame = at.call.Current; frame != null; frame = frame.Caller)
-                if (frame.GetItem<Run>() is { } run && run.Source.Is(source)) return run.Source;
-        return source;
+                if (frame.GetItem<Run>() is { } run && (source == null || run.Source.Is(source))) return run;
+        return null;
     }
 
     /// <summary>
@@ -344,6 +347,38 @@ public sealed class @this
             return context.Ok();
         }
         catch (global::app.error.AppException stopped) { return context.Error(stopped.Error); }
+    }
+
+    /// <summary>
+    /// Deletes the database <paramref name="action"/> says, with the values its name has now, once the actor whose step it is has
+    /// said yes: no variable and no event answers for them. Only one plang makes again is deleted, so neither the program's own nor
+    /// somebody else's, and no step of a setup deletes one, whatever goal it is in. The data source stays.
+    /// </summary>
+    internal async Task<data.@this> Remove(db.Remove action)
+    {
+        var context = action.Context;
+        try
+        {
+            var name = Written(action.Name);
+            if (Run(context) != null)
+                return context.Error(new Error($"No database is deleted while a setup runs: write 'delete data source {name}' in a goal the program runs.", "RemoveInSetup", 403));
+            var source = await (await Find(name)).Of(name, context);
+            if (source.Setup == null)
+                return context.Error(new Error(ReferenceEquals(source, data)
+                    ? $"The data source {Data} is the program's own database, and no step deletes it."
+                    : $"The data source {source} has no setup goal, so somebody else made its database and plang couldn't make it again. 'delete file {source.Path}' deletes its file.",
+                    "RemoveRefused", 403));
+            var database = source.Database(context);
+            if (!await database.IsThere(source, context))
+                return context.Error(new Error($"There is no database {source.Said} to delete.", "DatabaseMissing", 404));
+
+            var answer = await context.Actor.Permission.Ask(new(
+                $"Delete the database {source.Said} and everything in it? It can't be brought back. (y/n)", _app.type.list[typeof(global::app.type.item.text.@this)]), context);
+            // asked just as the question is of what the input gave it: whatever that was handed on for is no yes
+            return !answer.Success || answer.ShouldExit() ? answer : await database.Remove(source, context);
+        }
+        catch (global::app.error.AppException stopped) { return context.Error(stopped.Error); }
+        catch (OperationCanceledException) { return context.Error(global::app.error.GoalError.Cancelled()); }
     }
 
     // ---- an action

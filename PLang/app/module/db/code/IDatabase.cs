@@ -49,4 +49,13 @@ public interface IDatabase : ICode
     /// <summary>The steps of a setup whose work the database holds, each by its key: a list, empty when there is no
     /// database.</summary>
     Task<data.@this<global::app.type.item.list.@this>> Setup(source.@this source, actor.context.@this context);
+
+    /// <summary>Whether there is a database of <paramref name="source"/> now, asked for <paramref name="context"/>. What stops
+    /// that from being known is thrown, as an <see cref="global::app.error.AppException"/>.</summary>
+    Task<bool> IsThere(source.@this source, actor.context.@this context);
+
+    /// <summary>Deletes the database of <paramref name="source"/> and everything in it, for <paramref name="context"/>, whose
+    /// actor said yes to that: once nobody is on it, and nobody comes to it meanwhile. The next write to it makes a new
+    /// one.</summary>
+    Task<data.@this> Remove(source.@this source, actor.context.@this context);
 }

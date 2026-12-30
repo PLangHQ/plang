@@ -6,15 +6,15 @@ namespace app.module.db.code;
 
 /// <summary>
 /// SQLite, the kind of database a program has when it says none. It holds each database it has opened, one for all who
-/// come with the same file, and gives every new row in this process its id. There may be one for each user of a program, so
-/// it holds so many and no more: when it opens another, the one that was used longest ago and that nobody is using is closed,
-/// and opened again by the next step on it. It opens them as the app whose provider it is, which every app made from that one
-/// shares.
+/// come with the same file, and gives every new row it writes its id. There may be one for each user of a program, and the
+/// server's memory decides how many stay open: when less than a fifth of it is free, the one that was used longest ago and that
+/// nobody is using is closed for each that is opened, and opened again by the next step on it. It opens them as the app whose
+/// provider it is, which every app made from that one shares.
 /// </summary>
 public sealed class Sqlite : IDatabase, IDisposable
 {
-    // How many databases in files are open at once, when nobody is using more.
-    private const int Most = 64;
+    // How many databases in files may be open with nothing asked about memory.
+    private const int Few = 64;
 
     private readonly actor.context.@this _context;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, database> _database = new();
@@ -31,8 +31,12 @@ public sealed class Sqlite : IDatabase, IDisposable
     // where nothing is written: what a select reads where no database is made yet
     private readonly database _empty;
     private readonly Lock _gate = new();
-    // whether there may be more open than there are to be: one was opened since they were counted, or somebody was using them all
-    private volatile bool _isOver;
+    // the most that may be open, as `%!db.setting.open.max%` said when the last one was opened
+    private volatile int _most = int.MaxValue;
+    // how many more are to be closed: somebody was using them all. Changed under `_gate`
+    private volatile int _over;
+    // how many are being closed, and are still found among the ones that are open; under `_gate`
+    private int _closing;
     private volatile bool _isDisposed;
 
     public Sqlite(actor.context.@this context)
@@ -83,6 +87,48 @@ public sealed class Sqlite : IDatabase, IDisposable
             lock (at.Sqlite._gate) at.Sqlite._program.Remove(database.Name);
             return at.context.Ok(new List<string>());
         }));
+
+    public async Task<bool> IsThere(source.@this source, actor.context.@this context)
+    {
+        while (true)
+        {
+            var database = await Enter(source, context);
+            // one that is open knows of the file it opened, and that one may be gone
+            try { if (!database.IsLost) return await database.IsThere(context); }
+            finally { Leave(database); }
+        }
+    }
+
+    public async Task<data.@this> Remove(source.@this source, actor.context.@this context)
+    {
+        while (true)
+        {
+            var database = await Database(source, context);
+            await database.May(context);
+            if (!database.Shut(isUsed: true))
+            {
+                await Ended(database, source, context);
+                continue;
+            }
+            var isClosed = false;
+            try
+            {
+                await database.Rest(context);
+                // asked when nobody is on it any more, so what it says holds: another file at its name is another database
+                var isLost = database.IsLost;
+                if (!isLost && !await database.IsThere(context)) return context.Error(new Error($"There is no database {source.Said} to delete.", "DatabaseMissing", 404));
+                isClosed = true;
+                database.Close();
+                if (isLost) continue;
+                await database.Remove(context);
+                return context.Ok();
+            }
+            finally
+            {
+                if (isClosed) Remove(database); else database.Open();
+            }
+        }
+    }
 
     public async Task<ISchema> Schema(global::app.goal.@this setup, IReadOnlyList<global::app.goal.step.action.@this> action,
         actor.context.@this context)
@@ -204,34 +250,43 @@ public sealed class Sqlite : IDatabase, IDisposable
         {
             var database = await Database(source, context);
             if (database.Enter()) return database;
-            ObjectDisposedException.ThrowIf(_isDisposed, this);
-            // the file at its name is opened when nobody is on the old one any more
-            if (database.IsMoved) await End(database, context);
-            // closed since it was found, or its test ended: it is asked for again by the long way, which says why
-            _found.Remove(source);
+            await Ended(database, source, context);
         }
     }
 
-    // The end of `database`, whose file isn't at its name any more.
-    private async Task End(database database, actor.context.@this context)
+    // Goes on when `database`, that of `source`, which lets nobody in, is to be asked for again.
+    private async Task Ended(database database, source.@this source, actor.context.@this context)
     {
-        await database.End(context);
-        Remove(database);
+        // somebody is closing it, or deleting it, or did: SQLite opens it again when that is done
+        if (database.End is { } end) await end.WaitAsync(context.CancellationToken);
+        // the file at its name is opened when nobody is on the old one any more
+        else if (database.IsMoved)
+        {
+            await database.Close(context);
+            Remove(database);
+        }
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+        // it is found by the long way, which says why when its test ended
+        _found.Remove(source);
     }
 
-    // `database`, which is closed, is no more among the ones that are open. That a program's own was there is kept before it goes,
-    // so that whoever opens it next is told. Another that has its name since stays.
+    // `database`, whose connections are closed, is no more among the ones that are open, and who waited for that goes on. That a
+    // program's own was there is kept before it goes, so that whoever opens it next is told. Another that has its name since
+    // stays.
     private void Remove(database database)
     {
         if (database is { IsProgram: true, IsKnown: true })
             lock (_gate) _program.Add(database.Name);
         _database.TryRemove(new(database.Name, database));
+        database.Dispose();
     }
 
     private void Leave(database database)
     {
-        database.Leave();
-        if (_isOver) Trim();
+        if (database.Leave()) Trim(1);
+        else if (_over > 0) Trim(0);
+        // it is only a name somebody read by, with no file: it isn't one that is open, and no other goes for it
+        if (database is { IsKnown: false, IsKept: true } && database.Shut()) Remove(database);
     }
 
     // The database of `source`: the one there is for its file, else one made now. One in memory is its test's, by the name
@@ -255,11 +310,11 @@ public sealed class Sqlite : IDatabase, IDisposable
         if (source is { IsMemory: true, Test: { } test }) name = test.Database(folder.File, each => new entry(this, each));
         if (!_database.TryGetValue(name, out database))
         {
+            var max = (await context.Setting.Get<setting.@this>()).Open.Max;
+            _most = max == null ? int.MaxValue : (int)Math.Clamp(max.ToInt64(), 1, int.MaxValue);
             database = _database.GetOrAdd(name, name => source.IsMemory || place == null ? new database(_context, _id) { Name = name }
                 : new database(place, source.Path != null, _context, _id)
                     { Name = name, Freed = Freed, IsProgram = source.Setup == null && source.IsMade });
-            // looked at when a step is done with one: this one is nobody's yet, and would be the first to go
-            _isOver = true;
         }
         if (source.Path == null) _found.AddOrUpdate(source, database);
         return database;
@@ -268,28 +323,51 @@ public sealed class Sqlite : IDatabase, IDisposable
     // A database's last connection came back.
     private void Freed()
     {
-        if (_isOver) Trim();
+        if (_over > 0) Trim(0);
     }
 
-    // Closes what is over the most there may be: the ones used longest ago that nobody is using, and first the ones that have
-    // no file, which are only a name somebody read by. One in memory is there as long as it is open, so it stays.
-    private void Trim()
+    // Closes the ones that have to go for the `opened` that were opened now: those used longest ago that nobody is using. They
+    // are chosen under the lock and closed outside it, so nobody waits for that but who asks for one of them. Where too few are
+    // free, the rest goes when somebody is done.
+    private void Trim(int opened)
     {
+        List<database> all = [];
         lock (_gate)
         {
-            // before they are counted, so one that comes meanwhile is looked at the next time
-            _isOver = false;
-            var all = _database.Values.Where(database => database.IsKept).ToList();
-            var over = all.Count - Most;
-            if (over <= 0) return;
-            foreach (var database in all.OrderBy(database => database.IsKnown).ThenBy(database => database.Used))
-            {
-                if (!database.Close()) continue;
-                Remove(database);
-                if (--over == 0) return;
-            }
-            _isOver = true;
+            // before anybody is looked at, so who is done meanwhile comes here too
+            var over = _over = Over(opened);
+            if (over > 0)
+                // one at a time, never a copy of all: what the dictionary's own Values is takes its every lock
+                all = [.. _database.Select(each => each.Value).Where(database => database.IsIdle)
+                    .OrderBy(database => database.Used).Take(over).Where(database => database.Shut())];
+            _over = over - all.Count;
+            _closing += all.Count;
         }
+        foreach (var database in all)
+        {
+            database.Close();
+            Remove(database);
+            lock (_gate) _closing--;
+        }
+    }
+
+    // How many are to be closed when `opened` were opened now, under `_gate`: those over the most that is said, and past the first
+    // few, where less than a fifth of the memory is free, one for each that was opened. While .NET can't say, no more than the few
+    // stay.
+    private int Over(int opened)
+    {
+        var count = _database.Count - _closing;
+        var over = Math.Max(count - _most, 0);
+        if (count <= Few) return over;
+        var few = count - Few;
+        var memory = GC.GetGCMemoryInfo();
+        if (memory.MemoryLoadBytes == 0) return Math.Max(over, few);
+        // .NET cleans harder from nine tenths of the server's memory in use, of the container's where there is one; a fifth is
+        // free up to eight of those nine
+        var free = memory.HighMemoryLoadThresholdBytes / 9 * 8 - memory.MemoryLoadBytes;
+        // the memory SQLite may keep pages in, for all databases of the process: what it has, and what is free above the fifth
+        SQLitePCL.raw.sqlite3_soft_heap_limit64(Math.Max(SQLitePCL.raw.sqlite3_memory_used() + Math.Max(free, 0), 1));
+        return free > 0 ? over : Math.Max(over, Math.Min(_over + opened, few));
     }
 
     // A test's entry among the databases: one in memory, under its name until the test ends.

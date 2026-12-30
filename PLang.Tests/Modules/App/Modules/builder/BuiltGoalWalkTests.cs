@@ -9,7 +9,7 @@ namespace PLang.Tests.App.Modules.builder;
 public class BuiltGoalWalkTests
 {
     // the top folders whose built files aren't the runtime's and the tests': what's held for them or by them
-    private static readonly string[] Apart = [".git", ".bot", ".build", "PLang.Tests", "Publish", "TestBuild", "docs"];
+    private static readonly string[] Apart = [".git", ".bot", ".build", "PLang.Tests", "Publish", "TestBuild", "docs", "scratch"];
 
     private static string RepoRoot()
     {

@@ -3605,6 +3605,8 @@ type app.module.build.setting
 
 type app.module.db.setting
 
+type app.module.db.setting.open
+
 type app.module.debug
   .enabled : bool
   .setting : app.module.debug.setting
@@ -4183,6 +4185,9 @@ action db.query
   Sql : text required
   Value : dict
   Source : db.name
+
+action db.remove
+  Name : db.name required
 
 action db.select
   Sql : text required
