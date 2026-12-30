@@ -1,32 +1,25 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v30 (run 8). **Status: PASS → tester** (the architect runs the line; the brief also has security). Code
-`329460e34`, HEAD `f8c329c57`. Report: `v30/report.md`.
+**Version:** v31 (run 9). **Status: FAIL → coder.** Code `c864e310e`, HEAD `5879aade8`. Report: `v31/report.md`.
 
 ## What this is
 
-Run 8 of the database plan: row ids that two programs don't share, memory decides how many databases are open, and
-`delete data source` (`db.remove`), which asks the person first. v29 failed it on two findings; v30 reviews the fix.
+Run 9 of the database plan: a build knows the app's data sources and judges each db step on the one it may be on, plus
+what run 8 left (upsert and ids, the open databases as their own type, small fixes).
 
 ## What was done
 
-Both v29 findings and the small ones are fixed. Probe: every option that holds members is a setting, and a dict written
-to it goes through the base `Set`. Bench `db` part twice: bytes unmoved.
+Read the production diff, probed the build order, mutated the `Judge.cs` fix (held, reverted), ran the bench parts and
+timed the upsert and opens against `810b25ad1`.
 
-Left for the coder, to take with the next reviewer's findings:
-1. `Sqlite.cs:289`: `IsKept: true` is dead.
-2. `type/item/setting/this.cs`: `IsComposite` and `IsSetting` answer the same question; the first can go.
-3. `Sqlite.cs:338`: counting goes through every open database at each open (0.5 ms at 10,000, Debug build).
-
-For the architect: the open databases are a missing `sqlite/list` type.
+One fault: the goals are ordered by the words of Setup's steps, so a goal named like a table is built before the setup
+goal it needs. Four small findings go with it. For the architect: how the order should be decided (it may need a line in
+`Build.goal`), the two-identical-steps refusal, point 23's surface yes, and request bytes grown earlier on the branch.
 
 ## Code example
 
 ```csharp
-// the v29 fix in the base: a member that is a setting takes its dict itself, and may refuse one
-if (raw is global::app.type.item.dict.@this && IsSetting(key))
-{
-    var written = await ((@this)(option.GetValue(this) ?? Construct(option.PropertyType, context))).Set(raw, context);
-    return written.Success ? context.Ok(this) : written;
-}
+// build/setup/this.cs: Users is moved ahead of ShopTables because Setup says "create table users" first
+foreach (var step in goals.Where(goal => Is(goal.Path!)).SelectMany(goal => goal.Step.Items()))
+    foreach (Match word in Regex.Matches(step.Text, @"[\w-]+")) place.TryAdd(word.Value, place.Count);
 ```
