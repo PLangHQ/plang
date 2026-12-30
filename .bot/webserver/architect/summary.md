@@ -21,6 +21,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | the architect's suggestion: `%request%` with `.body`, `.query` and `.files`, as in v0.1 | 18 | Ingi had said `%!user.data%` before (app-systems 348 and 354, and the backlog's schema entry) |
 | the architect's suggestion: `signed` on a route | 21 | Ingi: clutter, it would be on every route where it matters |
 | the architect's suggestion: a path value's type said with `as` (`%id% as number`) | 22 | Longer to write; the builder is taught the parentheses |
+| the architect's suggestion: `navigate` goes, and a POST that ends on another page says `redirect to` | 26 | The two are different things: `navigate` changes the address by the browser's history, `redirect` is a 302. `navigate` is left out only where the client's own address is right |
 
 ### Decisions
 
@@ -51,6 +52,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 23 | The most exact route wins: a hard-coded path comes before one with a value in it. The server puts a new route where it belongs, whenever it is added | "Who says that? We can put it wherever we like, and we could put the rule that hard-coded paths come before dynamic paths. And yes, I think like the exact route wins" | Ingi |
 | 24 | A POST needs a signature by default; a GET is open | "A post should need a signature by default. Yes." | Ingi |
 | 25 | A page's goal writes out only its own part, and the server puts the layout around it when the browser opens the page. On a page that is already open, plang's js gets the part alone. The goal can't tell which; the layout is set once | "Yes, this is correct structure." | Ingi |
+| 26 | The address is the client's own: it knows what it asked for, and shows it when the answer is a page; a part, `write out %count% to #cartCount`, leaves it. `navigate to "/order/%id%"` puts another address in its place, through the browser's history, and loads nothing. `redirect` is another thing, the 302 status, and is seldom used | "unless we want to override that URL, we just do it like this. So if we want to change that URL in the client, we would actually send navigate. Redirect is not, it's different than navigate. Navigate uses the history object in the browser to change the URL. Redirect sends the 302 status" | Ingi |
 
 ### Leaning, not settled
 
@@ -76,11 +78,12 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 - **How 22 is met** (the architect's): `/product/abc` doesn't fit `%id%(number)`, so it's a 404 and the goal never runs, as in v0.1. For the plan: `%id%` in that step names a variable to be made at each request, so the step mustn't read it when it runs. Upper and lower case are the same and a slash at the end is optional, as in v0.1.
 
 - **How 25 is met** (the architect's; as v0.1's `render "x.html", navigate` with a default layout, `Documentation/patterns/PageLayout.md` on `main`): the layout is set once, in the goal `on start` calls (`set layout "/ui/layout.html"`), and a page's goal writes out only its own part. Opened in the browser, signed or not, the answer is the whole page: the layout with the part in it. Clicked on a page that is open, plang's js asks, gets the part alone and puts it in its place. What decides is who asks, the browser or plang's js, never the signature. The goal doesn't know which (as 20). Runtime2's `ui.render` has no layout and no target today, so this is new.
-- **Part of a page or the page, and the address, without `navigate`** (Ingi, 2026-12-30: "sometimes you want to render part of a website without changing the URL, and sometimes you want to render the page and change the URL. So how would you solve that without navigate?"; the architect's suggestion). The address changes only when the answer is a page that opens at that address for somebody else too (20):
-  - A page (a GET, no element named): `write out %page%`. It goes in the layout's main part, and the address becomes the route's.
-  - A part: `write out %count% to #cartCount`. Only that element changes and the address stays. `#name` in a step is already an element of a page (`os/system/modules/ui/element.notes.md`).
-  - A POST never changes the address, since nobody can open it; one that ends on another page says so: `redirect to "/order/%id%"`.
-  - v0.1's docs already pair them so: page routes are GET with `navigate`, the parts are POST with `target` (`Documentation/patterns/PartialUpdate.md` on `main`). A filter that should be in the address is the page's own GET (`/search?q=shoes&color=red`), which sends the main part whole. Not covered: v0.1's `replace state` (another address with nothing loaded). Asked 2026-12-30.
+- **How 26 is met** (the architect's):
+  - A page is the answer to a GET that names no element: it goes in the layout's main part, and the client shows the address it asked for. A POST leaves the address, since nobody can open it, unless the goal says `navigate to`.
+  - After an order: the goal writes out the order's page and says `navigate to "/order/%id%"`, in the one answer, with no second request. The address must be a page's (a GET route), since Back and a copied link ask for it.
+  - `#name` in a step is already an element of a page (`os/system/modules/ui/element.notes.md`).
+  - v0.1 does the same: its client pushes its own url for `navigate` and the given one for `navigate to %url%`, and `redirect` is a 302 to a browser and a message to plang's js. A filter that should be in the address is the page's own GET (`/search?q=shoes&color=red`), which sends the main part whole.
+  - For the plan: `navigate to` on a page the browser opened itself, where plang's js isn't loaded yet; and v0.1's `replace state` (the address changes with no step back).
 - **What is written out decides what the caller gets, nothing on the route** (the architect's suggestion; in v0.1 the route says `content type application/json`): a rendered `.html` is already html in runtime2 and not a text (`docs/modules/ui.md`, "HTML Encoding"), so the value says what it is. Html is a page (25), a list or a dict is json, a file or an image goes as itself, and a text is a text, escaped when it's put in the layout, so what a user typed never runs as html. Plang's js gets Data whichever it is. Asked 2026-12-30. After it: status, headers, a cookie, a redirect, a file to download.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
