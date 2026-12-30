@@ -140,14 +140,21 @@ another's message, one kept as a value. `EncryptionTests.Vouch.cs`: the reserved
 
 A trap met here: `Read(…)` uses the variable `%read%`, so never hold a value under that name.
 
-## Waiting: decision 56 (signing the data and sending it are two things)
-Write when the coder's change of shape is in; the sender's property name is before Ingi, so no goal names it yet.
-- `!signature.list` is those who signed the data; a send's signature is not in it. Who sent is its own property
-- a send replaces and takes along nothing; a `sign` step's contract and end stand on the data
-- 256 counts those on the data alone: `APaperAtTheLimit_IsRefusedAtTheEncrypt…` turns round, and a full paper is sent on
-- to turn: the send tests in `Signature.cs` and `Friend.cs`, `List.cs`'s sends, nonces and `resume`, `Out.cs`'s channel,
-  program and cache, and the signing goals
-- the 11 reds from plang-coder are asked for and not received
+## Decision 56: signing the data and sending it are two things (written, red)
+`%x!signature.list%` is who signed the data, `%x!signature%` the first; who sent it is `%x!sender%` (Ingi's name). A
+send puts one of the app's on top and leaves those on the data. Turned: `List.cs`, `Signature.cs`, the send helpers
+(`LayerIn` and `Unsigned` walk down every signature layer; `Under(who)` is now a real send), `Places.cs`, `Signed.cs`,
+`Out.cs`, `Arrival.cs`, and the signing goals. In C# "who sent" is one helper, `Sender(name)` in `List.cs`.
+
+```csharp
+await Arrives(await SentOnBy(Carol, await Wire("order")), Eve);   // Bob's, sent on by Carol
+await Assert.That(await Sender("got")).IsEqualTo(carol);          // !signature stays Bob's, list count 1
+```
+
+84 red of 388 over `EncryptionTests` and `SettingNameTests`: the shape is not on this branch. Open: a secret inside
+another's message written to a plang channel stays as it was and went back to the coder. A signed message passed on
+unread can't be byte for byte under 56, so `Cut1_UntouchedWirePayload…`, `AReceivedMessage_PassedOnUnread…` and
+`AnOldFilesValue_SentOn…` (not in these files) wait for the architect's word.
 
 ## Next
 The coder builds, and changes `.Signature` to `.First` in these files (read that commit). Then the five signing goals go
