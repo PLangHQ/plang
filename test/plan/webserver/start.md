@@ -2,9 +2,7 @@
 
 A web server is a module in plang 2. An app starts one with a step, says which addresses it answers and which goal each one runs, and changes that while it runs.
 
-**Status, 2026-12-30:** Ingi has said yes (68, 69), and stage 1 is next. The decisions, with Ingi's words, are in `../summary.md`; a number in parentheses here is one of them. The code named here was read again after runtime2 (bd90c71a3) came in.
-
-Placed at `test/plan/webserver/` when the work starts.
+**Status, 2026-12-30:** stage 1 is through (aaddcabcd), and stage 2 is next. The decisions, with Ingi's words, are in `.bot/webserver/architect/summary.md`; a number in parentheses here is one of them. The briefs are in `.bot/webserver/architect/plan/`.
 
 ## Why
 
@@ -18,9 +16,10 @@ What it opens for: plang.js, the open connection and `ask` on the web stand on t
 
 | Branch | What | Decisions |
 |---|---|---|
-| **webserver** (this one) | the server, addresses, who is asking, files, pages, https, limits, numbers | 1 to 13, 17 to 25, 27 to 47, 58 to 61, 63 to 65, 67 |
-| **plang.js** | the browser's side, reworked whole; other signing algorithms; `navigate to`; a write to one element; the small page that signs and asks again | 26 (its `redirect` is here), 62, 66 |
-| **the open connection** | write to one identity, to everyone, to everyone on a page | 48 to 51 |
+| **webserver** (this one) | the server, addresses, who is asking, files, pages, https, limits, numbers | 1 to 13, 17 to 25, 27 to 47, 58 to 61, 63 to 65, 67, 75 to 92 |
+| **signatures over the bytes as sent** | small, from runtime2 after `encryption`; stage 3 here stands on it | 71 |
+| **plang.js** | the browser's side, reworked whole; other signing algorithms; `navigate to`; a write to one element; the small page that signs and asks again; the server serves the script and puts its line in each full page | 26 (its `redirect` is here), 62, 66, 72, 73 |
+| **the open connection** | write to one identity, to everyone, to everyone on a page; `subscribe to website` | 48 to 51, 74 |
 | **`ask` on the web** | the callback, `keep`, `on callback`; after the encryption branch | 52 to 57 |
 
 Until plang.js is there, a browser that opens a page needing a signature gets a 401, like anybody else (62), and an `ask` in a page's goal is refused with an error that says it isn't there yet. It never hands out a snapshot.
@@ -52,7 +51,7 @@ LoadUser
 - select * from users where identity=%!user.identity%, return 1 row, write to %user%
 ```
 
-The words are Ingi's or were shown to him. The builder's part is measured before anything is built (stage 1), and where the words don't build, they come back to Ingi, never a quiet change.
+The words are Ingi's or were shown to them. All of them build, three of three, measured live in stage 1 (`.bot/webserver/builder/v1/result.md`), but for those that read or set `%!user…%`, which isn't there before stage 2, and `LoadUser`'s `select`, which needs the database module. A test's `LoadUser` reads its user from a file until then.
 
 ### Starting and stopping
 
@@ -78,6 +77,8 @@ The words are Ingi's or were shown to him. The builder's part is measured before
 | `/Product/5/` | the same as `/product/5` |
 | `/order/create` asked with GET | 405 |
 | anything without a route | 404 |
+| `add route %page.url%, call /page/Show` | the address is what the variable holds, so routes can come from a table (77). An address begins with `/`; a `%name%` inside one is the request's, and a variable that holds no address is refused |
+| `add route "/u/%Identity%"`, `"/u/%!user.x%"`, `"/u/%user.id%"` | refused: a value in the path has a plain name of its own (80) |
 
 ### What the goal knows about the request
 
@@ -129,7 +130,7 @@ The words are Ingi's or were shown to him. The builder's part is measured before
 
 | | What happens |
 |---|---|
-| a goal file changes | the next request runs the new one, also when another goal calls it (39) |
+| a goal file changes | the new one runs within a second, also when another goal calls it (39, 78) |
 | `ConfigureWebserver` changes | it runs again, and its new routes, events and settings take over in one go; if it fails, the old ones stay and the error is on the `error` channel |
 | the certificate's file changes | the next connection gets the new one (33) |
 | `%plang.metric.hour.p95%`, `%!webserver.route["/search"].metric.day.count%` | (41, 42) |
@@ -170,14 +171,15 @@ the app that starts it                 lives as long as the server
 |---|---|
 | `type/webserver` | the server: `route`, `metric`, `setting`; opens, stops, reloads |
 | `type/route`, `route/goal`, `route/static`, `route/list` | an address and what answers it. The two kinds answer for themselves; the list only picks one, and adds and removes |
-| `type/request`, `request/pattern` | what came in and what goes out: `path`, `method`, `ip`, `cookie`, `header`, `data`, `route`, `status`, `duration`. `before request` is its `start` moment, and `before request to /order/**` is the start of a pattern of them, as `before each goal in /api/*` is of a pattern of goals (`goal/pattern/this.cs`) |
+| `type/request`, `request/pattern` | what came in and what goes out: `path`, `method`, `ip`, `cookie`, `header`, `data`, `route`, `status`, `duration`. `before request` is its `start` moment (`%!webserver.request.on.start%`), and `before request to /order/**` is the start of a pattern of them (`%!webserver.request["/order/**"].on.start%`), as `before each goal in /api/*` is of a pattern of goals (`goal/pattern/this.cs`). A pattern covers the folder it names too: `/order/**` is `/order` and all under it, whatever the case (85) |
 | `type/path` | `%!user.path%`, made once from what came in |
 | `type/ip` | `%!user.ip%` |
 | `type/metric` | counts in slots; answers its percentages |
 | `type/certificate` | the file, read again when it has changed |
 | `channel` | the request's `output`: a message channel (`channel/type/message/this.cs`) over the answer |
 | `code/Kestrel.cs` | the only file that knows ASP.NET, behind `[Code]` as `http`'s is |
-| actions | start, stop, add and remove a route, require a signature, the response's status, header and cookie, redirect. Which module holds which is settled by what the builder gets right in stage 1 |
+| actions | `webserver.start`, `.stop`, `.require`; `route.add`, `.static`, `.remove`; `response.set` (status and headers), `.cookie` (90), `.redirect`. They are three modules under `app/module/`, there since stage 1, each answering `NotBuiltYet` |
+| `route/type/address` | an address as the step writes it, there since stage 1 |
 
 `set layout` is a setting, so no action. `set user as developer` is an ordinary set of `%!user.developer%`.
 
@@ -186,26 +188,35 @@ the app that starts it                 lives as long as the server
 1. Kestrel hands over the request. Its address is made into one `path`: case, a slash at the end, `%2F`, `//` and `..` are settled here, once. **The route, the event and the file all ask that same path.** An address that can't be made into one is a 400.
 2. The server picks the route. None: 404. A static one with no event on its path: the file goes out, done.
 3. A turn is waited for, then the size is judged.
-4. A signature, when there is one, is checked in the starting app. A bad one is a 401, and no app is made. None, on anything but a GET or a HEAD whose route doesn't say `no signature`: a 401.
-5. The request's app is made. Its User is the caller, its `output` is the answer.
-6. The events before it run, then the goal. Each `write out` goes at once.
+4. A signature, when there is one, is checked in the starting app. A bad one is a 401, and no app is made. None, on anything but a GET or a HEAD whose route doesn't say `no signature`: a 401, from the first stage that takes a request (84).
+5. The request's app is made. Its User is the caller, its `output` is the answer, and `%!webserver%` in it is the server.
+6. The values in the path are set. Then the events before it run, so what an event writes wins (80). Then the goal. Each `write out` goes at once.
 7. An error is shown by the page for its status.
 8. The answer ends. The events after it run, the request is counted, the app goes.
 
 ### What a signed request is
 
-Ingi's rule since June holds: what goes as `application/plang` is signed at the border. A signed request is a Data in plang's own format whose properties say **the method and the whole address, with its host**.
+Ingi's rule since June holds: what goes as `application/plang` is signed at the border. A signed request is a Data in plang's own format whose signature says, in a contract of its own, **the method and the whole address, with its host**: `plang request POST https://plang.is/order/create` (76).
 
 | The request | Where the signed Data is |
 |---|---|
 | has a body in plang's format | it is the body, and it is `%!user.data%` |
-| has no body (a GET) | in the header `X-Signature` |
-| has another body (a photo) | in `X-Signature`, its value the hash of the body |
+| has no body (a GET) | in the header `X-Signature`, and it holds nothing |
+| has another body (a photo) | in `X-Signature`, its value the hash of the body and its content type |
 
+- **Only that contract makes it a request.** Without it, it's a signed value like any other, and a 401. What a server answers never has it, so an answer sent back isn't its own request.
+- **Why not in `properties`,** as this plan first said: they are plain data and go along when a value is passed on. Security ran it: a stranger's value with a method and an address in its properties went out again signed with the receiver's own key. A server that only repeats what it was sent would then give away requests in its own name (`.bot/webserver/security/v1/result.md`, F1).
+- **`sign` refuses a contract that begins with `plang`,** so no step writes one by hand. `encryption` does the same with `plang encryption`; the two are one rule when both are in.
+- **The address is compared as the server's one `path` makes it** (scheme, host, port, path, query), so a host in capitals or a port that goes without saying is the same address.
+- **One request, one signer.** The caller is who signed the outermost layer, never somebody whose signed value lies inside. A body in plang's format and an `X-Signature` on the same request is a 400 (82).
+- **Headers and cookies aren't signed,** so who signed vouches for neither. The docs say so.
+- **It covers the bytes as they were sent** (71), which a branch of its own brings before stage 3.
 - **The host is new, and it closes a hole.** `read https://…` signs the method, path and body today, and not the host (`type/item/path/http/this.cs`, `Sign`; its comment says the receiver checks the host, but the host isn't there to check). A website that gets such a request could send it on to another plang website, and be taken for the one who signed. Nothing checks these signatures yet, so nothing has gone wrong. Both ways out are changed to the form above: `read` and `save` of a url, and `http.request` with a body in plang's format, which names no address today.
 - **The server knows its own name** from its `host`. Left out, the server answers this machine only (localhost), and takes signatures for that name only. The name is never taken from the request's `Host` header, which the sender writes.
 - **Checked by what is there:** `type/item/wire/kind/plang/this.cs` (`Decode`) checks the signer, the time and that it's used once. New is what it was signed for, and how long it may last.
 - **A request's signature lasts 5 minutes, whatever it says itself.** One made later than now (a small difference between clocks aside) is refused, and so is one that names an end further off. Today a signature dated 2099 is good until then (the backlog, "A signature made in the future is taken"), and the server would have to remember each of those as used until 2099.
+- **No setting turns the check off.** `signing` has one that ignores a second use (`nonce = ignore`); a request's check never reads it.
+- **What is used is remembered in memory,** so within those 5 minutes a request is good again after the process has started anew. A reload keeps it, since it's the starting app's. Whoever would use it has to have caught the request inside https. The docs say so (89).
 
 ## The locked core
 
@@ -214,27 +225,29 @@ Ingi's yes, 2026-12-30 (68). Each is what something already decided needs; the s
 | New | What for |
 |---|---|
 | `%!user%`, a shortcut (`os/system/shortcut/user.goal`) | 18 |
-| a user's identity can be the one who signed (`actor/role/user.cs` answers none for everybody today) | 18, 64 |
-| `%Identity%` is the caller's in a goal run as System | 64 |
+| a user's identity can be the one who signed (`actor/role/user.cs` answers none for everybody today). `identity` is a member of the actor and can't be written: as a property any goal could change who is asking (stage 1, doubt 4) | 18, 64 |
+| `%Identity%` is the caller's in a goal run as System, and empty when nobody signed: never the app's own (81) | 64 |
 | `developer` on the actor, false by default, true under `--debug` | 31 |
 | a third thing an app can be made from, inside the code: a request, beside the code and an actor (`app/origin/`). It answers who the user is, where the output goes, how long the app lives and which cache it uses | 18, 47, 35 |
 | a setting a sub app hasn't got is its maker's | Ingi's rule from `windows`: "if sub app ask for setting and is unset, then get it from parent". Today a page wouldn't see `set %!llm.setting.model% = …` made at the start |
 
 `data`, `ip`, `cookie`, `header` and `path` need nothing new: the server adds them as properties, which an actor takes already (`property.IOwner`).
 
-A fix inside the core, with nothing new: a goal that another goal calls is read again when its file has changed (`goal/list/this.cs`, `Find` answers from what it holds before `Load` asks the file).
+A fix inside the core, with nothing new: a goal that another goal calls is read again when its file has changed (`goal/list/this.cs`, `Find`). Done in stage 1.
 
-## To be tried first
+## What stage 1 showed
 
-By reading, not run. Any that turns out otherwise comes back to me before more is built on it.
+Each was run (`.bot/webserver/coder/v1/result.md`).
 
-1. `%user%`, set by `LoadUser` in `before request`, is there in the page's goal.
-2. A called goal stays old when its file changes.
-3. `%!webserver%` can be the server as a property of the server's app, and still be the module's settings where no server is.
-4. A property on the user isn't hidden by a member the actor has (`identity`).
-5. `"/product/%id%(number)"` is kept as written; the step doesn't look for `%id%`.
-6. An app whose goal has ended stays up while a server runs, and a stop lets running requests finish: a request's app must not end with the actor that started the server.
-7. `before request to /order/**, require signature` holds an action that is no goal call, and an event runs only a goal call or a clause (`event/call/this.cs`, `EventNoGoalCall`). The way that needs nothing new in the core: a goal that ships with plang, `/system/webserver/RequireSignature`, which the event calls and which runs the action. The words the developer writes stay as they are.
+| | | What it settles |
+|---|---|---|
+| 1 | `%user%`, set by an event's goal, is there in the goal that runs after, two apps down too | as planned |
+| 2 | a called goal stayed old | fixed. Each call now asks the disk, 19 µs and 7 KB, in every plang app and for every row of a `foreach`. **It asks at most once a second for each goal** (78), so a loop of 1,000 asks once. A goal whose `.goal` is there and whose `.pr` is gone is one that isn't built, and is refused: the next goal of its name never runs in its place (79) |
+| 3 | `%!webserver%` is the server where there is one, else the module | the server puts itself on each request's app, and its `setting` answers the module's settings (an override of `item.Setting`) |
+| 4 | a program can write over a property on the user, never a member | `identity` is a member. `data`, `ip`, `cookie`, `header` and `path` stay properties |
+| 5 | `%id%(number)` was read as the program's variable | `route.address`, a type of the module's own. An address that is one variable whole is that variable's value (77) |
+| 6 | the app stays up; what runs is cut at once when a request's app lives by the actor that started the server | **the server is one of the starting actor's tasks,** which `Settle` waits for already, and `stop webserver` and Ctrl+C both reach it as its cancel. A request's app takes its life from the server. The service being stopped (SIGTERM) kills plang at once today, and is taken as Ctrl+C is (`PlangConsole/Program.cs`), in stage 2 |
+| 7 | an event runs `/system/webserver/RequireSignature`, and an error there stops the page | as planned |
 
 ## Stages
 
@@ -242,20 +255,34 @@ Each ends with its tests green and a review, security's too, before the next one
 
 | | Stage | The developer gets |
 |---|---|---|
-| 1 | **Words and doubts.** The builder's answers on every step above are measured, and the seven above are tried (`brief-stage-1.md`) | nothing yet |
-| 2 | **A server that answers.** Start, stop, `on start`, routes, `%!user.data%`, `.path`, `.header`, `.cookie`, `.ip`, `write out`, status, header, cookie, redirect, the two events, the limits, a plain error answer | a json API |
-| 3 | **Who is asking.** What a signed request is, both ways; `%!user.identity%`, `require signature`, `no signature`, `developer` | an API that knows its callers |
+| 1 | **Words and doubts.** Through, aaddcabcd | nothing yet |
+| 2 | **A server that answers.** Start, stop, `on start`, routes, `%!user.data%`, `.path`, `.header`, `.cookie`, `.ip`, `write out`, status, header, cookie, redirect, the two events, the limits, a plain error answer. Nobody is known yet: `%!user.identity%` and `%Identity%` are empty, and a POST needs `no signature` on its route | a json API for what needs no caller |
+| 3 | **Who is asking.** What a signed request is, both ways; `%!user.identity%`, `require signature`, `developer`. After `encryption` and the signature branch (71) | an API that knows its callers |
 | 4 | **Files.** Static routes, types, 304, parts, `cache`, compressing, an event on a file | css, images, film |
-| 5 | **Pages.** The layout, the error pages (Ingi sees the design first) | a website |
+| 5 | **Pages.** The layout, `before page load` (75), the error pages (Ingi sees the design first) | a website |
 | 6 | **On the internet.** The certificate, port 80, `www.`, the safety headers, `proxy`, `origin` | https |
 | 7 | **Long running.** Reload, stopping, the numbers, the shared cache, the load test, which sets `request.concurrent` | a server that stays up |
+
+Stages 4 and 5 stand on 2 alone, so they go first if 3 has to wait.
+
+**To settle before its stage:**
+
+- **3, with Ingi: `--debug` on a server with a name.** `developer` is true under `--debug` (31), so a server plang.is run with it would show every visitor the whole error (security, F10).
+- **3: the types a visitor's body may name.** Security ran it: a signed body that says `path` arrives as a live path, and a step that reads it reads the server's own file. The web takes text, number, bool, datetime, list, dict and binary, at every depth, and the rest is a 400. What another plang app may send stays with `from-outside`, where Ingi hasn't decided.
+- **7: what a shared `cache for 10 min` is kept under.** By reading (`goal/step/action/this.Fingerprint.cs`): the key holds the actor's name, which is `User` for everybody, and what the step itself is given, never what a goal it calls reads. So `call ShowProduct, cache for 10 min` would show product 5 to whoever asks for 6, and one visitor's page to another (security, F9).
 
 ## What must hold
 
 - **One path.** `/order//5`, `/ORDER/5`, `/order%2F5` and `/x/../order/5` never pass a `before request to /order/**` that `/order/5` doesn't.
 - **A file is asked for as a path in plang,** so the gate judges it and a link out of the app isn't followed for a visitor. A question to a person is never asked for a request: it's a refusal.
-- **Nothing of one request is seen by another.** What `cache for 10 min` keeps is shared, so security looks at what its key covers: a step that reads `%Identity%` must not give one visitor another's answer.
-- **A caller can't make the server remember more and more:** numbers are kept by route, never by what was asked; used signatures go when they are too old.
+- **Nothing of one request is seen by another.** What `cache for 10 min` keeps is shared, so it is settled before stage 7 what it is kept under (above). Until then a request's app keeps its own, and nothing is shared.
+- **A caller can't make the server remember more and more:** numbers are kept by route, never by what was asked; used signatures go when they are too old, and a nonce longer than 64 characters is refused.
+- **Nobody is nobody.** With no signature `%!user.identity%` and `%Identity%` are empty, in a system goal too, and never the app's own (81).
+- **Nothing in an address can name what is plang's:** a value in the path has one plain name, with no `!`, dot or index, and not `Identity` or `MyIdentity` (80).
+- **A guard covers what it looks like it covers:** `before request to /admin/**` holds for `/admin`, `/admin/` and `/ADMIN/x` (85).
+- **The time and the size are of the whole request** (86). The 30 seconds hold reading the body, checking the signature, the goal and what it started `in parallel`. The size is counted as it comes in, and again as it unpacks when the body is compressed. Kestrel's own limits on the headers hold for `X-Signature`.
+- **A cookie is safe unless the step says otherwise** (88): not readable by a script, sent over https only when the server has it, and not sent along from another website's form.
+- **A `require` that requires nothing refuses,** also when what it requires is a variable that is false.
 - **An error to a visitor** never names a goal, a file, a step or a setting, and `GoalNotAllowed` never says the name that was sent.
 - **Cost.** A request that a goal answers costs what the bench's request app does, and a static file makes no app. Held memory doesn't grow with the number of requests.
 
@@ -282,7 +309,7 @@ Each ends with its tests green and a review, security's too, before the next one
 
 `start.goal` beside this is the index: one plang test, in words, for each thing under "What the developer sees". A test starts a server on a free port on this machine, calls it with plang's own `http` steps and `read https://…`, and stops it; two apps in two folders are two callers. In C#: every way to write the same address, the size cut off while it comes, a signature for another host, method or address, one used twice, the certificate changing, two servers in one app, a reload that fails halfway, what an error tells.
 
-The full table of edges and refusals is written for the test designer when Ingi has said yes to this.
+The edges and refusals of each stage are a table in its brief for the test designer (`brief-tests-2.md` for stage 2), written before the stage is built.
 
 ## Not in this branch
 

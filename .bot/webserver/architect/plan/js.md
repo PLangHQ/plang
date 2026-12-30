@@ -17,20 +17,25 @@ For whoever plans the browser's side. Written 2026-12-30 by the architect of `we
 
 ## What the server will take (the plan for `webserver`, stage 3)
 
-A signed request is a Data in plang's own format, `application/plang`. Its properties say the method and the whole address with its host.
+A signed request is a Data in plang's own format, `application/plang`. Its signature has a contract that says the method and the whole address with its host: `plang request POST https://plang.is/order/create` (76). Not the Data's `properties`: those go along when a value is passed on, and a server could then sign a stranger's request.
 
 | The request | Where the signed Data is |
 |---|---|
 | has a body in plang's format | it is the body |
-| has no body (a page load, a link) | in the header `X-Signature` |
-| has another body (a file) | in `X-Signature`, its value the hash of the body |
+| has no body (a page load, a link) | in the header `X-Signature`, and it holds nothing |
+| has another body (a file) | in `X-Signature`, its value the hash of the body and its content type |
 
+- It covers the bytes as they were sent (71), so the client signs what it sends and nothing is written again.
+- A signed body and an `X-Signature` on one request is a 400 (82).
+- A body may name plain types only: text, number, bool, datetime, list, dict, binary (87, not yet said to Ingi).
 - The host is signed too. v0.1 signs the path and the method alone, and a website could then send a visitor's request on to another.
 - A signature lasts 5 minutes and is used once. v0.1's client corrects its clock by the server's (`clockOffsetMs`), and that is needed here too.
 - plang.js says that it is the one asking in `Accept`. That decides whether the answer is a part or a whole page, never the signature: a service worker signs page loads too, and those need html.
-- The exact names of the properties are settled in that stage. They will be in this file when they are.
+- The exact text of the contract is settled in that stage. It will be in this file when it is.
 
-## The key: the first thing to settle
+## The key
+
+Settled since (72): Ed25519, with P-384 where the browser has none, and v0.1's P-256 keys are left behind. What stood here before:
 
 | | |
 |---|---|

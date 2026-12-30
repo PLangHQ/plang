@@ -10,7 +10,7 @@
         "assumptions": "A webserver is a terminal app whose User starts it; each request is an app whose System is that User and whose User is the caller, identity optional (item-doors 317a, fast-apps 3, identity 8/20/25/135). None of the module exists on runtime2.",
         "risk": "Stores per actor is tabled (item-doors 317a) and the backlog says a webserver can't run without it."
       },
-      "plan": ".bot/webserver/architect/plan/start.md",
+      "plan": "test/plan/webserver/start.md",
       "actions": [
         {
           "paths": [
@@ -51,6 +51,18 @@
           "category": "doc",
           "confidence": "high",
           "context": "Ingi said yes to the locked-core rows and to starting (68, 69); runtime2 merged in; the brief for stage 1, and what is known about plang.js for the orchestrator (70)"
+        },
+        {
+          "paths": [
+            "test/plan/webserver/start.md",
+            ".bot/webserver/architect/summary.md",
+            ".bot/webserver/architect/plan/js.md",
+            ".bot/webserver/architect/plan/brief-tests-2.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Stage 1 read whole and every finding ruled (71 to 92): what a signed request is, nobody is nobody, an address from a variable, the disk asked once a second. The brief for the test designer for stage 2, 48 rows"
         }
       ]
     },
@@ -282,7 +294,11 @@
       "plan": ".bot/webserver/builder/v1/plan.md",
       "actions": [
         {
-          "paths": [".bot/webserver/codeanalyzer/v1/report.md", ".bot/webserver/coder/v2/result.md", ".bot/webserver/builder/summary.md"],
+          "paths": [
+            ".bot/webserver/codeanalyzer/v1/report.md",
+            ".bot/webserver/coder/v2/result.md",
+            ".bot/webserver/builder/summary.md"
+          ],
           "type": "review",
           "category": "doc",
           "confidence": "high",
@@ -307,14 +323,18 @@
       "plan": ".bot/webserver/codeanalyzer/v2/plan.md",
       "actions": [
         {
-          "paths": [".bot/webserver/codeanalyzer/v2/report.md"],
+          "paths": [
+            ".bot/webserver/codeanalyzer/v2/report.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "Probes and a reverted mutation of goal list and action variables; PASS, next tester"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high",
@@ -340,7 +360,12 @@
       "plan": ".bot/webserver/security/v1/plan.md",
       "actions": [
         {
-          "paths": [".bot/webserver/security/v1/result.md", ".bot/webserver/security-report.json", ".bot/webserver/security/v1/verdict.json", ".bot/webserver/security/summary.md"],
+          "paths": [
+            ".bot/webserver/security/v1/result.md",
+            ".bot/webserver/security-report.json",
+            ".bot/webserver/security/v1/verdict.json",
+            ".bot/webserver/security/summary.md"
+          ],
           "type": "review",
           "category": "doc",
           "confidence": "high",

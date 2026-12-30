@@ -33,6 +33,9 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | the architect's suggestion: `ask` on the web waits for encryption, since the whole snapshot would be readable in the page | 52 | No snapshot goes to the page: only the place and what the developer names |
 | the architect's suggestion: `keep` on the web comes with the encryption branch | 53 | The plan takes it as working |
 | the architect's suggestions: v0.1's plang.js is brought over and changed; plang 2 checks P-256 on this branch | 66, 67 | It doesn't follow OBP; other algorithms come with it |
+| the architect's, in the plan and in `js.md`: a signed request's method and address stand in the Data's `properties` | 76 | Properties go along when a value is passed on, so a server could sign a stranger's request |
+| stage 1's fix as the coder built it: the disk asked at every call of a held goal | 78 | It cost every plang app 19 µs and 7 KB a call |
+| stage 1's `route.address`: an address can never come from a variable | 77 | Three answers for one question (codeanalyzer), and routes from a table wouldn't work |
 
 ### Decisions
 
@@ -108,6 +111,28 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 68 | The six additions to the locked core, as the plan lists them: `%!user%`; a user's identity is who signed; `%Identity%` is the caller in a system goal too; `developer` on the actor; an app made from a request, inside the code only; a setting a sub app hasn't got is its maker's | "Agree" (to "Is it yes to these six?") | Ingi |
 | 69 | The line starts, stage 1 first, with a review after each stage, security's too | "yes you can start" | Ingi |
 | 70 | Ingi prepares plang.js beside this branch. What the server's plan knows about it is in `plan/js.md` | "I will start to prepare the js framework, can you send orchestrator info that you are aware of" | Ingi |
+| 71 | A signature covers the bytes as they were sent, for C# and the browser alike; a signed Data keeps its bytes. A small branch of its own, after `encryption`; stage 3 stands on it. Where the name of a saved value goes then is still to be asked | relayed by `ph-architect-plang-js` (plang-js 15): "Ok, transporting is majority of the signatures do it's fine … it is ok to keep double I guess, and it is not something you need to think about" | Ingi |
+| 72 | The browser's key is Ed25519, with P-384 where the browser has none. v0.1's P-256 keys are left behind. All on plang.js's branch; 67 stands for this one | relayed (plang-js 17, 18): "Sorry, should have said a), Ed with p-386 as fallback"; "Yes left behind" | Ingi |
+| 73 | The server serves plang.js itself and puts its line before `</head>` in full pages; a setting turns it off. Built on plang.js's branch | relayed (plang-js 19, 20): "Yes"; "Ok" | Ingi |
+| 74 | `subscribe to website`: as `subscribe to page`, but leaving a page doesn't end it. A step, no setting. Built with the open connection | relayed (plang-js 21): "maybe it's rather \"- subscribe to website\", that would always keep open connection"; "Step is enough" | Ingi |
+| 75 | A moment `before page load`: the browser asks for a whole page. The module's own event, so nothing new in the core. Stage 5. The architect's: it runs after `before request`, not for a file, and not when plang.js follows a link, so it is no place for an access check | relayed (plang-js 22): "Yes" | Ingi |
+| 76 | A signed request says its method and address in a contract of the signature, not in the Data's `properties` | | the architect; security ran the attack (F1) |
+| 77 | An address that is one variable whole is what the variable holds; a `%name%` in an address that begins with `/` is the request's | follows from 4: "We need to have routes added dynamically" | the architect |
+| 78 | A goal that is held asks the disk at most once a second whether it changed | Stage 1's fix asked at every call: 19 µs and 7 KB, in every plang app | the architect |
+| 79 | A goal whose `.goal` is there and whose `.pr` is gone is refused as not built; the next goal of its name never runs in its place | | the architect (security, F6) |
+| 80 | A value in the path has a plain name of its own, never plang's; the values are set before the `before request` events | | the architect (security, F2) |
+| 81 | Nobody signed: `%!user.identity%` and `%Identity%` are empty, in a system goal too | | the architect (security, F3) |
+| 82 | The caller is who signed the outermost layer. A signed body and an `X-Signature` together are a 400 | | the architect (security, F4) |
+| 83 | For a body that isn't plang's, the signature covers its hash and its content type | | the architect (security, C) |
+| 84 | A POST with no `no signature` on its route is refused from stage 2, before there are signatures | | the architect (security, F7) |
+| 85 | `before request to /admin/**` holds for `/admin` too, whatever the case | | the architect (security, F6) |
+| 86 | The time holds the whole request: its body, the check, the goal and what it started in parallel. The size is counted unpacked too | | the architect (security, F8) |
+| 87 | A visitor's body may name only plain types: text, number, bool, datetime, list, dict, binary. To be said to Ingi before stage 3, since `from-outside` is open with them | | the architect (security, F5) |
+| 88 | A cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` over https, unless the step says otherwise | | the architect (security, F11) |
+| 89 | Which signatures were used is in memory: a new process forgets it, a reload doesn't. The docs say it. No setting turns the check of a request off | | the architect (security, C) |
+| 90 | `response.cookie` is an action of its own, since only a cookie has `expires` | | the architect (the coder and the codeanalyzer said it) |
+| 91 | The server is one of the starting actor's tasks; a request's app lives by the server. SIGTERM is taken as Ctrl+C, in stage 2 | | the architect (the coder's run, doubt 6) |
+| 92 | `when a request comes to /video/**, call CheckAccess` is an event, as the builder taught it; `when someone asks for /about, run …` is a route | | the architect |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 
@@ -264,6 +289,32 @@ Ingi's go came the same day (68, 69). What came up while it was written, all by 
 - **A request's signature lasts 5 minutes, whatever it says** (the architect's). A signature dated 2099 is good until then today (the backlog, "A signature made in the future is taken").
 - **Stage 1 has a little code after all:** the actions' names, options and teaching, each answering `NotBuiltYet`, since the builder can only choose among actions that are there. No server.
 - The brief is `plan/brief-stage-1.md`: coder, builder, codeanalyzer, security.
+
+### Stage 1 is through (2026-12-30, aaddcabcd)
+
+Two rounds of the coder; codeanalyzer and security passed it. One red of about 12,700 tests, red before the branch too (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`). What each finding became:
+
+| From | Point | Ruled |
+|---|---|---|
+| coder | `%!user.identity%` a member, read only | yes. It is what 18 and 68 say; the golden's row names them |
+| coder | refuse `set %Identity%` | no. It shadows the name in the setter's own app only, and no request can write it once 80 holds |
+| coder | SIGTERM | 91 |
+| coder | a stat for each goal call | 78 |
+| coder, codeanalyzer | an address from a variable | 77 |
+| coder | `Port` has no default | stage 2: 443 with a certificate, else 8080, and the step's answer says it |
+| coder | `route.remove` takes no method | yes, the whole address goes |
+| coder | `response.set` as one action | 90 |
+| coder | `delete cookie` | not in this branch |
+| codeanalyzer | `Expires` with no cookie; `Signature=%flag%` that is false | gone with 90; refused at run, stage 3 |
+| codeanalyzer | small names in `goal/list/this.cs`, `Remove`'s walk, a goal read again goes last | stage 2, with 78 and 79 in the same file |
+| builder | no database module, so `LoadUser`'s `select` can't build | a test reads its user from a file |
+| builder | `%!user…%` steps | measured again in stage 2 |
+| builder | the refusal at `event/on/this.cs` whose example made it bind before every step | stage 2: it names what was asked for |
+| builder | event or route for `when a request comes to …` | 92 |
+| security | F1 to F4, F6 to F8, F11 and part C | 76, 80 to 86, 88, 89 |
+| security | F5, F9, F10 | to settle before stages 3, 7 and 3; in the plan under "Stages" |
+
+The coder's proposal for CLAUDE.md (a module's type leaves common words to the program) stands for docs.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
