@@ -58,14 +58,14 @@ FolderPath always starts with `/` (relative to app root) and ends with `/`.
 
 ### Relative vs Absolute Goal Calls
 When a goal calls another goal by name:
-- **Relative** (`call ReadCached`) — resolves relative to the calling goal's `FolderPath`. A goal in `/Cache/` calling `ReadCached` looks for `/Cache/.build/readcached.pr` first, then falls back to root `/.build/readcached.pr`.
-- **Absolute** (`call /ReadCached`) — the leading `/` means resolve from app root: `/.build/readcached.pr`.
+- **Relative** (`call ReadCached`) — the calling goal's own file first, then its folder. A goal in `/Cache/` calling `ReadCached` never falls back to the root's.
+- **Absolute** (`call /ReadCached`) — the leading `/` means from the app root.
 
 ### Lazy Loading
-Goals are loaded on demand. `Goals.GetAsync` only loads a `.pr` file when a goal is first requested and not already cached. Never preload all `.pr` files in a directory — load them when needed.
+Goals are loaded on demand: a `.pr` is read when its goal is first asked for, and again only when the file has changed (`architecture.md` "Loading a goal"). Never preload all `.pr` files in a directory.
 
 ### Multi-Goal Files
-A `.goal` file can define multiple goals (Start + sub-goals). The builder creates a separate `.pr` file per goal, named after the goal (e.g., `start.pr`, `innertest.pr`). If two `.goal` files in the same directory both define a goal named `Start`, their `.pr` files collide. Keep sub-goals in separate `.goal` files to avoid this.
+A `.goal` file can hold several goals. The builder writes one `.pr` for the file, in `.build/` beside it: the first goal, with the ones written after it as its children.
 
 ---
 
