@@ -3,6 +3,7 @@
 Start
 - call Stage1
 - call Stage2a
+- call Stage3
 
 Stage1
 / a created key is listed under its name
@@ -39,3 +40,7 @@ Stage2a
 - call /plan/encryption/module/crypto/decrypt/AnAnswerFromAGoalSaysSo
 / saved to json it is plain
 - call /plan/encryption/module/crypto/decrypt/SavedToJsonItIsPlain
+
+Stage3
+/ encrypted for a key, and decrypted by who holds its other half
+- call /plan/encryption/module/crypto/encrypt/ForAKey

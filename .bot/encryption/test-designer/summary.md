@@ -48,5 +48,18 @@ An arrived value stays closed however the app signs or keeps it. With `settled.S
 `Identity.Signed`, the loaded-only, cache and sub app cases go red, with the coder's two signing cases. `encrypt`,
 snapshot and setting stay green: there the value is inside something, so they guard "closed" and not that line.
 
+## Stage 3, for a friend (tests written, red)
+`EncryptionTests.Friend.cs` (what opens, what a step names) and `.Friend.Closed.cs` (what stays closed, the friend's
+layer), and `test/plan/encryption/module/crypto/encrypt/ForAKey.test.goal` under `Stage3`. 27 cases red; most stop at
+`encrypt` ("can't encrypt for somebody else's key yet"), so their later asserts have not run. `ANameInTheClosedBytes`
+is red against 2a: `Data.Decrypt()` hands back the name that was inside.
+
+`At(name)` switches which app the steps run in; Anna is the first app. A message is `Encode` in `View.Out`, read by
+`Decode`.
+
+Not pinned: what only hand-made closed bytes show (signed for another pair, an inner signer other than `identity`, no
+contract or two, a taken message closed again under the taker's key). The plan gives no order for a friend's bound
+bytes and no info for `check`.
+
 ## Next
-Nothing open for stage 2a.
+The coder builds stage 3; then plang-builder builds `ForAKey`.
