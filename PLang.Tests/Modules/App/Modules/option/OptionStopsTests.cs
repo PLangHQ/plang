@@ -60,7 +60,6 @@ public class OptionStopsTests : NeverSetFixture
         ["screen.draw.Data"] = "asked once the screen is there: none is open here",
         ["screen.send.Data"] = "asked once the screen is there: none is open here",
         ["terminal.send.Data"] = "asked once the program is there: none is open here",
-        ["file.save.Encryption"] = "refuses every step until a save encrypts",
         ["identity.export.Name"] = "the action refuses every step until there are critical actions",
         ["assert.compare.Right"] = "asked only with an operator: with none, the left is what counts",
         ["assert.compare.Message"] = "asked only when the assert fails",

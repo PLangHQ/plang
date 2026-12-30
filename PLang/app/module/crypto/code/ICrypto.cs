@@ -14,4 +14,9 @@ public interface ICrypto : ICode
 
     /// <summary>The value with its encryption off: by the step's password and no other, or with none by the app's own keys.</summary>
     Task<data.@this> Decrypt(Decrypt action);
+
+    /// <summary>What is saved at <paramref name="path"/> for <paramref name="value"/>: encrypted as the step's
+    /// <paramref name="encryption"/> says, encrypted again when the value came encrypted, or the value as it is; why, when
+    /// it can't be, and then nothing is to be saved.</summary>
+    Task<data.@this> Save(data.@this value, data.@this<setting.encryption.@this>? encryption, global::app.type.item.path.@this path);
 }

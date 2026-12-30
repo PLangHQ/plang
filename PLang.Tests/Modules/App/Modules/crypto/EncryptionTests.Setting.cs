@@ -147,6 +147,25 @@ public partial class EncryptionTests
         await Holds("back");
     }
 
+    // a save looks into what it saves to see whether it came encrypted: that look is the read, so a nonce counts once, and
+    // the variable is as it was
+    [Test]
+    public async Task AFileOnlyLoaded_InASavedRun_IsReadOnceByItsSave()
+    {
+        await Done(Order);
+        await Save("order", "order.plang");
+        await NextRun();
+        await Load("order.plang", "got");
+        await SaveTheRunAndGoOn();
+
+        await Save("got", "again.plang");
+
+        await Assert.That((await Ctx.Variable.Get("got")).Signature).IsNull();
+        await NextRun();
+        await Load("again.plang", "kept");
+        await Holds("kept");
+    }
+
     [Test]
     public async Task ThePassword_IsInNoViewOfTheSetting()
     {

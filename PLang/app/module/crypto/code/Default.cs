@@ -26,6 +26,41 @@ public class Default : ICrypto
         return await (await Password.Create(action.Password, action.Context)).Use(password => action.Value.Decrypt(password));
     }
 
+    public async Task<data.@this> Save(data.@this value, data.@this<setting.encryption.@this>? encryption, global::app.type.item.path.@this path)
+    {
+        var context = value.Context;
+        // only a file in plang's own format holds an encrypted value, told as the file's own channel tells its format
+        var isPlang = path is global::app.type.item.path.file.@this
+            && path.Kind(context).kind is global::app.type.item.wire.kind.plang.@this;
+        if (encryption is { IsInitialized: true })
+            return await encryption.Use(async step => isPlang
+                ? await Encrypt(value, Lay(step, (await context.Setting.Get<setting.@this>()).Encryption, context), context)
+                : context.Error(new ActionError(
+                    $"Only a .plang file can hold an encrypted value, and {path} is none: nothing was saved.", "PlangFileNeeded", 400)));
+        if (!isPlang) return value;
+
+        // what a value came with is on the Data it names, and is known once its content is read; read on a copy, since a
+        // save leaves the program's variable as it is
+        var copy = (await value.Settle()).Copy();
+        var unread = copy.Peek();
+        var signature = copy.Signature;
+        var held = await copy.Value();
+        if (!copy.Success) return copy;
+        // content read here is what is saved, never read a second time (a nonce counts once), and under the app's own
+        // signature, as content nobody had read is
+        if (!ReferenceEquals(held, unread))
+        {
+            copy.Signature = signature;
+            value = copy;
+        }
+        // one never encrypted, and one still closed, is saved as it stands
+        if (copy.Encryption == null || held is Encryption) return value;
+        // with the app's default key, so the file opens by itself again whatever key or password the setting names
+        var again = (setting.encryption.@this)(await context.Setting.Get<setting.@this>()).Encryption.Copy();
+        (again.Key, again.Password) = (null, null);
+        return await Encrypt(value, again, context);
+    }
+
     // What the step says, laid over the setting: a copy of the setting with each option the step names in place of its own.
     // Who can open the value is one choice, so a step that names a key or a password leaves neither of the setting's.
     private setting.encryption.@this Lay(setting.encryption.@this step, setting.encryption.@this setting, actor.context.@this context)
