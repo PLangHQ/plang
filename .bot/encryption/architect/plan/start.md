@@ -329,6 +329,15 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - `check` is 16 bytes made from the same secret with an info of its own. A pair that doesn't fit is told by it, without going over the whole value. It is the one field that could not be added later.
     - The lengths are exact: `ciphertext` 1,120 bytes, `check` 16, `nonce` the algorithm's. `identity` is base64url of at most 4,096 characters, since a signer can be another's code and its keys another length; it is compared, letter for letter, before any secret is used.
     - The value's key: HKDF-SHA256 of X-Wing's secret, info `plang encryption key 1`, the type, the part, and the SHA-256 of the public half's 1,216 raw bytes. Everything outside is bound as raw bytes, as for the own part.
+    - The exact bytes, each a form and its fields, every one after its length as 4 bytes, big-endian, as the own part's are:
+
+      | What | Form | Fields, in order |
+      |---|---|---|
+      | bound into the closed bytes | `plang encryption 1` | `type`, `part` and `identity` as their characters (UTF-8); `ciphertext`, `check` and `nonce` as raw bytes |
+      | the value's key, 32 bytes | `plang encryption key 1` | `type`, `part`, the public half's hash (32 raw bytes) |
+      | `check`, 16 bytes | `plang encryption check 1` | the same three |
+
+      Both are HKDF-SHA256 of X-Wing's secret with an empty salt, and the last two rows are its info.
     - Who it is for (rule 3) is a contract of the inner signature that holds that same hash after a word of plang's own. Exactly one is there, and it is the hash of the pair that opened. The `sign` action refuses that word from a program.
     - The order when it opens: what costs nothing first (the fields, the size, for one that opens by itself the outer signer against `identity`), then each pair by `check`, then the value, then the inner signature: it holds, its signer is `identity`, and its contract fits.
     - **The inner signature is checked as a value's is** (`signature.Check(context)`, there today): its hash, its signer, the end its signer named, and neither a window nor a nonce. Those two are the outer signature's, which is by the same one where it opens by itself (rule 25). So a message encrypted today and sent tomorrow opens, and a friend's file is decrypted in every run.
@@ -349,7 +358,7 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - The keys open a closed value: `Decrypt` on `IEncryption` (the key module's) loads them, walks those in use and then the archived, and asks the value whether it opens with this one. The own part says no by the id, with no lock opened; a friend's by `check`. So nobody asks which part it is, and it takes the place of the lookup the value does itself today.
     - A type for each part, decided at birth. Each one is the encrypted value itself, as an error's classes are errors, and holds, writes and binds its own fields: so `%order!encryption.key%` and `%message!encryption.identity%` are one step away, and no part object stands between. The own part's layer stays byte for byte (2a's kept files say so).
     - The key says how a Data is written for it, its view (`Store`, `Send`), and what the signature inside asserts (nothing, or the one contract). `Data.Encrypt` asks it and has no `if`.
-    - The contract is `plang encryption for <the hash, base64url>`. The `sign` action refuses one that begins with `plang encryption`, in any case of letters.
+    - The contract is `plang encryption for <the hash, base64url>`. The `sign` action refuses one that begins with `plang encryption`, in any case of letters. (`ContractReserved`.)
     - A name inside the closed bytes is dropped by `Decrypt`, whichever part closed them: no hash covers a name, so a writer could put one in (run).
     - For the docs: an app that changes its default identity between `encrypt` and the send finds that the message stays closed at the friend's until `decrypt`.
     - When a friend wrote it can't be asked yet (security, v12's second afterword, medium): after an explicit `decrypt` of something a third one sent in, `!signature.created` on what came in is the third one's. With a yes to decision 30 it is `%message!signature.created%`, with who wrote it, and nothing more is needed. With a no, the inner signature's `created` becomes a fact of `!encryption`, in the crypto module. Either way it is in before the merge, and the layer doesn't change for it.
