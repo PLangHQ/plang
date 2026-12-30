@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using Pair = global::app.module.crypto.type.encryption.key.pair.@this;
 
 namespace PLang.Tests.App.Modules.encryption;
 
@@ -48,6 +49,22 @@ public class XWingTests
         await Assert.That(Hex(SHA256.HashData(closed))).IsEqualTo(ct);
         await Assert.That(Hex(shared)).IsEqualTo(ss);
         await Assert.That(Hex(opened)).IsEqualTo(ss);
+
+        // the app's own pair opens the draft's ciphertext, and what it closes for the draft's key is opened by libsodium
+        await Assert.That(Hex(new Pair([], secret).Decrypt(closed)!)).IsEqualTo(ss);
+        var (ciphertext, made) = new Pair(publicKey, []).Encrypt()!.Value;
+        await Assert.That(crypto_kem_xwing_dec(opened, ciphertext, secret)).IsEqualTo(0);
+        await Assert.That(Hex(opened)).IsEqualTo(Hex(made));
+        await Assert.That(Hex(made)).IsNotEqualTo(ss);
+    }
+
+    [Test]
+    public async Task HalvesOfAnotherLength_AreRefused()
+    {
+        var pair = new Pair();
+        await Assert.That(new Pair(pair.PublicKey[..^1], []).Encrypt()).IsNull();
+        await Assert.That(new Pair([], pair.Secret[..^1]).Decrypt(new byte[1120])).IsNull();
+        await Assert.That(pair.Decrypt(new byte[1119])).IsNull();
     }
 
     // the kind a new key says it is
