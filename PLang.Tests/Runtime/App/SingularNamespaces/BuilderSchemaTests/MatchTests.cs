@@ -675,7 +675,7 @@ public class MatchTests
         var result = await Match(goal, """[0] condition.if(Left=%itemCount%) { output.write(Data="Your cart is empty") }""", app.actor.list.System.Context);
 
         await result.IsFailure();
-        await Assert.That(result.Error!.Message).Contains("0 is in the step but not in your answer");
+        await Assert.That(result.Error!.Message).Contains("0 is in the step but not in your answer: give it to the action that needs it");
     }
 
     // A step number equal to a chosen action's [Default] is covered: the default is frozen into the .pr's default

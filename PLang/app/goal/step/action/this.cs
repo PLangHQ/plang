@@ -358,18 +358,22 @@ public partial class @this
     /// <summary>This catalog action's place in a step's pre-filled formal: a step action after the ones before
     /// it; an if opens the body the step's other actions go into, when the line nests. One whose Start declares
     /// a value (not a bare <c>item</c>) produces what a keep in the same step keeps — but not a condition, whose
-    /// verdict gates its body and is never kept.</summary>
-    internal virtual void Prefill(global::app.goal.step.pick.line.@this line, string call)
-        => line.Add(call, opens: Link == 0, produces: Link == null && Return is { } type && type.Name != "item");
+    /// verdict gates its body and is never kept, nor what an if tests (<see cref="IsTest"/>).</summary>
+    internal virtual void Prefill(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, string call)
+        => line.Add(call, opens: Link == 0, produces: Link == null && !IsTest(pick) && Return is { } type && type.Name != "item");
 
     /// <summary>What this catalog action adds to a step's known code, <paramref name="line"/>, by what
     /// <paramref name="pick"/> knows of the step: its call, whose answer a keep in the step keeps when it runs for
-    /// sure.</summary>
+    /// sure and no if tests it (<see cref="IsTest"/>).</summary>
     internal virtual Task Know(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, actor.context.@this context)
     {
-        line.Add($"{Module.Name}.{Name}()", opens: false, produces: !IsGate);
+        line.Add($"{Module.Name}.{Name}()", opens: false, produces: !IsGate && !IsTest(pick));
         return Task.CompletedTask;
     }
+
+    // Whether this catalog action's answer is what the step's if tests: a question, on a step pick sees an if in. So
+    // nothing in the step keeps it.
+    private bool IsTest(global::app.goal.step.pick.list.@this pick) => pick.IsCondition && IsQuestion;
 
     /// <summary>Why this action takes no <c>{ }</c> body; null for a condition, whose body it is.</summary>
     internal virtual string? Nest() => IsCondition ? null

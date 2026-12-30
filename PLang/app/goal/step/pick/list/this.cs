@@ -367,7 +367,7 @@ public sealed class @this
         // never puts a body's action before its if
         certain = certain.OrderBy(a => a.Place(nests)).ToList();
         var line = new line.@this(nests);
-        foreach (var action in certain) action.Prefill(line, await Call(action, context));
+        foreach (var action in certain) action.Prefill(line, this, await Call(action, context));
         return line.ToString();
     }
 
