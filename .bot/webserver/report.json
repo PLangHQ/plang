@@ -563,6 +563,79 @@
         "health": "on start parameters broken; three edges; a type in the locked core; bench growth unexplained",
         "notes": "fix: coder; builder has nothing"
       }
+    },
+    {
+      "id": "7efeaa11-8cfe-4f69-94fd-d85ec722e03e",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T23:18:49Z",
+      "timestamp_end": "2026-12-30T23:41:11Z",
+      "intent": "webserver stage 2, run 1, round 2: fix the codeanalyzer's findings",
+      "before": {
+        "assumptions": "The findings hold as probed; what the report leaves for the architect is not touched",
+        "risk": "A held goal call is run by events, routes and the server: one member for all three"
+      },
+      "plan": ".bot/webserver/coder/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/goal/step/action/this.Callee.cs",
+            "PLang/app/module/goal/call.cs",
+            "PLang/app/event/call/this.cs",
+            "PLang/app/module/webserver/start.cs",
+            "PLang/app/module/webserver/type/route/goal/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "One member runs a goal call a step holds, its parameters read where the step stands; three copies gone"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver",
+            "PLang/app/module/route",
+            "PLang/app/origin/request.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "U+FFFE, the path as text, a server stopped by its on start goal, the channel moved from the core, plang values on a route, a number segment, names"
+        },
+        {
+          "paths": [
+            "PLang/app/error/this.cs",
+            "PLang/app/module/error/throw.cs"
+          ],
+          "type": "decision",
+          "category": "code",
+          "confidence": "medium",
+          "context": "An internal IsThrown on error: error is not on the locked list by name; said in the report"
+        },
+        {
+          "paths": [
+            "PLang/app/type/list/Code.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The class table is born with room: 28 KB off a root birth, measured"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver",
+            "PLang.Tests/Data/App/LazyDeserialize/OneBoundaryTests/ChannelKindLayoutTests.cs",
+            "test/plan/webserver"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "New C# tests, and the plang test OnStartIsGiven, red on the old code"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate on 8fd7c8844: Modules 70 red (68 run 2 stubs, 1 waiting for files, 1 red in the baseline), the other suites green, plang 581 pass, 0 fail, 16 stale",
+        "notes": "Next: codeanalyzer. Run 2 not started"
+      }
     }
   ]
 }
