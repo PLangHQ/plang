@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T13:44:30Z",
+  "timestamp": "2026-12-30T15:42:00Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -40,7 +40,7 @@
       ],
       "gaps": [
         "one row is not bounded by the room (finding 13)",
-        "a deleted database file is still written to (finding 11)"
+        "a second program on a replaced file can lose a write (finding 14)"
       ]
     },
     {
@@ -56,7 +56,7 @@
         "at most 64 databases open when nobody uses more"
       ],
       "gaps": [
-        "on.cache does not know the data source (finding 10)"
+        "a cached call whose goal picks its own database (known, Ingi's)"
       ]
     },
     {
@@ -217,7 +217,7 @@
       ],
       "exploit_sketch": "run as user 5 then user 6: 'set data source users/%user.id%' and 'select one product from orders, cache 5 minutes'. C# probe: user 6 got user 5's row, in both ways of saying the data source",
       "proposed_fix": "the fingerprint includes the data source that holds where the action runs, with its values (the said one, else the set one). That also covers 'call Goal, cache' whose goal reads (by reading, not run)",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 11,
@@ -232,7 +232,7 @@
       ],
       "exploit_sketch": "insert for user 5, delete .data/.db/users/5, insert, select: both ok, rows 'before,after', File.Exists false",
       "proposed_fix": "not decided by the plan. Mine: a database whose file is gone is closed before the next step, a write makes and sets it up anew, a read finds nothing",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 12,
@@ -262,7 +262,22 @@
       "exploit_sketch": "a view of many zeroblob(99000000) columns (by reading, not run)",
       "proposed_fix": "count a row's bytes as its columns are taken and stop over the room",
       "status": "open"
+    },
+    {
+      "id": 14,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "Run 7's end. When a file is replaced alone, plang empties the old connection's journal (wal_checkpoint TRUNCATE). Another program on the same file shares that journal by name: if it has already opened the new file and written, its committed rows are moved into the old, unlinked file",
+      "preconditions": "two programs on one database (two plang processes, or another program on somebody else's), and only the database file moved over while both run",
+      "impact": "a write that was answered as done is lost; same database only, no other user's rows",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/connection/list/this.cs",
+        "PLang/app/module/db/code/sqlite/connection/handle/this.cs"
+      ],
+      "exploit_sketch": "plang writes users/5; a second process has it open; mv backup.sqlite over data.sqlite; the second process empties its journal, opens, inserts 'other'; plang inserts 'plang': both ok, rows 'backup,plang'. With the Checkpoint call taken out: 'backup,other,plang'",
+      "proposed_fix": "architect's call: say that a file is replaced with the programs stopped. Removing the call alone reads the old journal into the new file",
+      "status": "open"
     }
   ],
-  "summary": "Run 7 at 32bb57450 fails: a cached select answers one user with another's rows (10, high). Medium: writes after a user's folder is deleted are lost (11). Low open: 2, 6, 7, 8, 9, 12, 13; 5 is fixed. semgrep not run (not installed)."
+  "summary": "Run 7's end at 2ee40b872 passes: 10 and 11 are fixed. New low 14: with two programs on one folder, emptying a replaced file's journal can erase the other's write. Low open: 2, 6, 7, 8, 9, 12, 13, 14. semgrep not run (not installed)."
 }

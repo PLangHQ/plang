@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "2ee40b8726402a32d25f626180f1a8ff1d89cf2c",
+  "summary": "Run 7's end: the cache key (10) and the deleted or replaced file (11) are fixed. New low 14: with two programs on one folder and the file replaced alone, one's write can be erased. semgrep not installed, not run."
+}

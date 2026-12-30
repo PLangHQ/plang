@@ -3864,6 +3864,48 @@
         "health": "SqlConnectionTests 27 of 27; full suite not rerun",
         "notes": "no production change since v26"
       }
+    },
+    {
+      "id": "c4d4af6b-5a77-457c-a16c-6b330d07d854",
+      "bot": "security",
+      "timestamp_start": "2026-12-30T15:25:00Z",
+      "timestamp_end": "2026-12-30T15:43:00Z",
+      "intent": "Review db-stage1 run 7's end: the cache key and a database file deleted or replaced while the program runs",
+      "before": {
+        "assumptions": "10 and 11 from v11 are addressed",
+        "risk": "a replaced file leads a write to another database, or a write is still lost"
+      },
+      "plan": ".bot/db-stage1/security/v12/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/goal/step/action/this.Fingerprint.cs",
+            "PLang/app/module/db/source/list/this.cs",
+            "PLang/app/module/db/code/Sqlite.cs",
+            "PLang/app/module/db/code/sqlite/medium/file.cs",
+            "PLang/app/module/db/code/sqlite/connection/list/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "temporary probes (links, a second process, a half-read select) and one announced mutation of connection/list, all removed or reverted"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/security-report.json",
+            ".bot/db-stage1/security/v12/verdict.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "pass: 10 and 11 fixed, new low 14"
+        }
+      ],
+      "after": {
+        "status": "PASS; tester next",
+        "health": "DatabaseMovedTests 27 of 27, DataSourceStackTests 40 of 40; full suite not rerun; semgrep not installed",
+        "notes": "14: a second program's write can be erased when a database file is replaced alone"
+      }
     }
   ]
 }

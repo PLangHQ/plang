@@ -1,22 +1,23 @@
 # security summary: db-stage1
 
-**Version:** v11 (run 7 of stage 1, 32bb57450). v1 and v2 read the plan; v3 to v10 runs 1 to 6.
+**Version:** v12 (run 7's end, 2ee40b872). v1 and v2 read the plan; v3 to v11 runs 1 to 7.
 
 **What this is:** plang's database module. Run 7: a program has more than one database (`create data source`,
-`set data source`), one for each user, made and set up by the first write.
+`set data source`), one for each user. The end of the run: the cache key knows the data source, and a file deleted or
+replaced while the program runs loses no write.
 
-**What was done:** read the run's C# (source list, pool, folder, medium, setup), ran two temporary C# probes, removed
-after. **FAIL.**
+**What was done:** read the changes since v11, ran temporary C# probes (one with a second process) and one mutation, all
+removed or reverted. **PASS.**
 
-- **10, high:** `cache` with no key doesn't know the data source, so one user gets another's rows.
-- **11, medium:** after a user's folder is deleted, writes answer success and are lost; reads still give the old rows.
-- Low: 2, 6, 7, 8, 9, 12, 13. 5 is fixed.
+- 10 (high) and 11 (medium) are fixed.
+- **14, low, new:** with two programs on one database and the file replaced alone, emptying the old journal can erase the
+  other program's write.
+- Low, older: 2, 6, 7, 8, 9, 12, 13. 5 is fixed.
 
-Details: `v11/result.md`, `../security-report.json`.
+Details: `v12/result.md`, `../security-report.json`.
 
-**Next:** coder for 10; architect for how the action asks the db module, and for 11. Then security again, then tester.
+**Next:** tester. Architect for 14 (a docs line, or leave it). The cached call whose goal picks its own database is Ingi's.
 
 ```plang
-- set data source users/%user.id%
-- select one product from orders, cache 5 minutes   / user 6 gets user 5's row
+- insert into orders in data source users/5, product="hat"   / the file was replaced: the hat is in the new one
 ```
