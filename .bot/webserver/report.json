@@ -536,7 +536,33 @@
         "risk": "New server code over sockets, lifetimes of three apps, locked-core additions"
       },
       "plan": ".bot/webserver/codeanalyzer/v3/plan.md",
-      "actions": []
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/webserver",
+            "PLang/app/module/route",
+            "PLang/app/origin"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "FAIL, next coder. See v3/report.md."
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "context": "bench row, planghost"
+        }
+      ],
+      "timestamp_end": "2026-12-30T23:17:57Z",
+      "after": {
+        "status": "fail",
+        "health": "on start parameters broken; three edges; a type in the locked core; bench growth unexplained",
+        "notes": "fix: coder; builder has nothing"
+      }
     }
   ]
 }
