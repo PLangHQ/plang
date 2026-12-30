@@ -71,7 +71,7 @@ The closed bytes are plang's own format, whole: a Data closes itself with what `
 
 **A channel knows nothing of encryption** (Ingi, decision 15). It writes bytes and reads bytes. What it writes was closed before it got there, by the `encrypt` step, and is written as the layer it is. What it reads goes through plang's format, which sees `@schema: encryption` as it sees `@schema: signature`, and from that knows what it holds.
 
-**Asked, not answered:** whether what arrives encrypted opens by itself at the read when the app has the key. The June design says so (a read peels each layer "until it hits `data`"). What follows from it: a file read and saved again is saved open. One closed with a password waits for `decrypt … with password` either way.
+**Asked, not answered:** whether what arrives encrypted opens by itself at the read when the app has the key. The June design says a read peels each layer "until it hits `data`". Suggested to Ingi: no, only `decrypt` opens (rule 21). A signature is checked with what everybody knows; opening uses a secret. A file read and saved again would be saved open, anybody holding the public half could make the app open what they chose, and one with a password, or one inside a dict, would wait for a step anyway. Security passes the plan on that condition (v4).
 
 **The key does the math,** and says how the Data is written for it (its view), so the step doesn't choose that.
 
@@ -117,7 +117,7 @@ A friend's key is the public half alone. A password makes a key that is saved no
 
 Shape, which can't be mended once a value is saved:
 
-1. Everything outside the closed bytes is bound into them, as one fixed string of bytes with lengths and a version (`v: 1`), never as json text: the algorithm, which part closed it, the own key's id, the salt, X-Wing's part, a password's numbers.
+1. Everything outside the closed bytes is bound into them, as one fixed string of bytes with lengths and a version (`v: 1`), never as json text: the algorithm, which part closed it, the own key's id, the salt, X-Wing's part, a password's numbers. The layer is read strictly: a field it doesn't know, one given twice, or a name, properties or a signature on it is refused.
 2. An own key's id is random and says nothing. A value for a friend carries no id: the one who opens tries their pairs, and the tag says which fits.
 3. **Who a value is for is signed with it**, as a hash of the whole public half it was closed with (a contract of the signature), compared with the pair that opened it, never as an id the friend's key came with: an id somebody chose for themselves is a name from outside, and Bob could give his key Carol's.
 4. The value for a friend is signed first and closed after. The other way round, anyone can take the signature off and sign it as their own.
@@ -149,10 +149,14 @@ The layer (decision 15):
 
 19. A channel, a file and a message have one way in, plang's `Decode`, and it alone meets the layer. No channel has an option, a rule or a refusal of its own for encryption.
 20. What goes to another app is signed on the outside too, as all that crosses is. The outer signature says who sent it; only the inner one says who wrote it.
+21. Nothing encrypted becomes plain unless a step says `decrypt`. The reader makes the encrypted value and holds no key. (Waits for Ingi's answer.)
+22. Each `decrypt` proves its key against the closed bytes again; only what was read out of them is kept. A second `decrypt` with a wrong password fails, whatever the first one did.
+23. After `decrypt`, `%secret%` is still what it was: saved, shown, sent and asked its type, it is the encrypted value.
+24. `encrypt` signs a real copy. `%order%` holds the signature it had before, so two friends get two values, each signed for them. A signature somebody else had put on it doesn't travel (docs).
 
 ## Security
 
-`security/v1`, `v2` and `v3/design.md` in this branch's `.bot` hold the reading, 2026-12-30, with the reasons for every rule above. PASS at 8a8d40630, once E1 (rule 8 and the two parts) and E2 (rules 3, 4 and 9) were in; the layer came after that and is with it again. Rule 3 is mine in one point: it proposed the friend's key id in what is signed, and an id is the friend's own word.
+`security/v1` to `v4/design.md` in this branch's `.bot` hold the reading, 2026-12-30, with the reasons for every rule above. PASS at 8a8d40630, once E1 (rule 8 and the two parts) and E2 (rules 3, 4 and 9) were in; and PASS again on the layer at c776e31c1, if rule 21 stands. Rule 3 is mine in one point: it proposed the friend's key id in what is signed, and an id is the friend's own word.
 
 A limit for the docs: an older encrypted file put back in place of a newer one opens, as it is genuine.
 
@@ -165,13 +169,13 @@ Still Ingi's, before stage 3: **how the app knows that a key is really the frien
 | 0 | security's answers (in); the builder measures the wordings above against actions that only have their teaching | this plan says what holds, and every wording builds right 9 of 10 |
 | 1 | names from outside (rules 17 and 18); keys: the type, the setting, the six actions and `get`, the lock with `none`; an identity's name stays in | keys made, named, archived, saved and read back |
 | 2 | `encrypt` and `decrypt` for the app itself, both algorithms, the setting, the layer and its reader | a value closed in one run opens in the next |
-| 3 | for a friend | two apps, one message, nobody else, through a file and over a channel |
+| 3 | for a friend. First, with security: the inner signature's time. A message is good for 5 minutes today (`%!signing.setting.expiry%`) and a file has no end, so a message decrypted an hour later would be refused. Mine: it is judged as of when and where the encrypted value arrived, not when it is opened | two apps, one message, nobody else, through a file and over a channel |
 | 4 | with a password | |
 | 5 | docs, teaching, a move of the tests into the concept tree | merge |
 
 ## Tests
 
-One plang test for each thing under "What the developer sees", at `test/plan/encryption/`, in words, built by the builder. The two-app ones run a sub app in a folder of its own. In C#: each rule under "What must hold"; one byte changed in every field that lies outside, each refused; Bob giving his key Carol's id and closing again for her; a record with a name in it, read as every type that has one; the same value decrypted twice; one inside a dict, a list and a property, saved and read back; a sub app's `encrypt`, which makes a key of its own, and its maker's file, which doesn't open there; published test vectors for XChaCha20-Poly1305 and AES-256-GCM, and for X-Wing those of the draft libsodium follows; a file written by this branch, kept, so a later change that can't open it goes red.
+One plang test for each thing under "What the developer sees", at `test/plan/encryption/`, in words, built by the builder. The two-app ones run a sub app in a folder of its own. In C#: each rule under "What must hold"; one byte changed in every field that lies outside, each refused; Bob giving his key Carol's id and closing again for her; a record with a name in it, read as every type that has one; the same value decrypted twice; again with a wrong password; saved, shown and asked its type after `decrypt`; one inside a dict, a list and a property, saved and read back; one value for two friends; a sub app's `encrypt`, which makes a key of its own, and its maker's file, which doesn't open there; published test vectors for XChaCha20-Poly1305 and AES-256-GCM, and for X-Wing those of the draft libsodium follows; a file written by this branch, kept, so a later change that can't open it goes red.
 
 ## What goes
 
