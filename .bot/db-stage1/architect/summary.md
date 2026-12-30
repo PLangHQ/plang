@@ -137,6 +137,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 123 | The storage from 106 stays: 100,000 rows weigh 20.6 MB instead of 48.1, and a select of them all takes 105 ms instead of 170. A `foreach` over them takes 84 to 91 ms instead of 73 to 75, since a row is made each time it's asked for; from about the sixth walk over the same rows the old way would win. A property or a signature on the row itself isn't kept by a table, only those on a value in it | the architect, from the coder's and the codeanalyzer's numbers |
 | 124 | The type list the builder reads doesn't say `.count` of a `table` or a `row`, where it's a column | the architect, from the codeanalyzer |
 | 125 | A csv with two headers of one name has the column once, and the last field wins | the coder; the architect |
+| 126 | The database's bench is the codeanalyzer's. It writes one that measures what a program does (steps, a file, `Setup` at a start, many requests at once), after run 4 and before run 5; the brief is `plan/brief-bench.md` | Ingi, 2026-12-30: "there should be a bench for db"; what it measures and when is the architect's |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 
