@@ -1,30 +1,31 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v22 (run 7, data sources in a running program, after v21). **Verdict: PASS, security then tester next.** Code
-`4e8c00e37` (production `28f5741fd`). Report: `v22/report.md`.
+**Version:** v23 (run 7, data sources in a running program, after security v11). **Status: question for Ingi.** Code
+`24be478b6` (production `e3472c457`). Report: `v23/report.md`.
 
 ## What this is
 
 A program has more than one database: `create data source` says what one is, `set data source` picks it along the call
-stack, and a user's database is made and set up by the first write to it.
+stack, and a user's database is made and set up by the first write to it. Security v11 found that a cached `select` gave
+one user another's rows: the key of a kept answer didn't know the data source.
 
-## What was done
+## What was done (the review)
 
-v21's blocking finding (a before-event deciding which database the step writes to) is fixed. A retry now works the name
-out again; that replaces my v21 advice, which was wrong. Both new guards go red when broken. Bench `db` part: no change.
+The coder's fix holds: `action.Fingerprint` adds the data source the action is on. `DataSourceStackTests` 38/38, each new
+guard red when broken, bench `db` part unmoved.
 
-- Small: the catch at `source/list:194` takes every `AppException`; an earlier try's item stays when a retry can't tell its
-  name.
-- For the architect: the third thing on a frame, the before-event and retry rules, `Setup` once per app, and a written
-  reason for +24 KB per root request and +2 us on a `data` step.
+- **Open, needs Ingi:** `call Read, cache`, where `Read` itself picks `users/%user.id%`, still answers user 2 with user
+  1's rows (run). Choices in `verdict.json`.
+- Small, not blocking: `Part` answers "no data source" on any error (`source/list:196`); it works out which data source an
+  action says a second time (`:191`); core `Fingerprint` asks the db module by name.
 
 ## Code example
 
 ```
-/ %user% is user 1; an event before each step only logs
-- set %user% = %other%, insert into orders in data source users/%user.id%    -> the row in users/2, the log in users/1
+Start:  call Read, cache 5 minutes          <- the key is made here
+Read:   set data source users/%user.id%     <- the database is picked here, too late for the key
 ```
 
 ## Next
 
-Security (brief-run-7), then the tester. Architect: the list above.
+The answer to the question; the coder if it changes anything, then security (brief-run-7) and the tester.

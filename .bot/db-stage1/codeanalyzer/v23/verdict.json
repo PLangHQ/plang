@@ -1,0 +1,6 @@
+{
+  "status": "question",
+  "hash": "24be478b691c2764f3f98265aebae9d859e90e72",
+  "summary": "The fix for security v11 holds (38/38, each guard red when broken, db bench unmoved); three small findings, none blocking. But `call Read, cache` whose goal picks users/%user.id% itself still gives user 2 user 1's rows (run).",
+  "question": "Reviewing run 7: `call Read, cache`, where Read says `set data source users/%user.id%` and selects, answers user 2 with user 1's row, since the key is made before Read picks its database. Choices: (1) don't keep an answer that used a data source with a variable the key doesn't hold; (2) stop the step and say to cache the select or name a key; (3) a cached call must name a key; (4) leave it and document it. I'd take 1: never wrong, and the developer writes nothing."
+}

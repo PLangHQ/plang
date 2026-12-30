@@ -3479,6 +3479,53 @@
         "health": "see v23/gate-tests.md",
         "notes": "The entry was written at the end of the session; its start is the time of security's report."
       }
+    },
+    {
+      "id": "0222510b-75bb-49ae-91fb-bd9f4dcee286",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T13:54:10Z",
+      "intent": "Review run 7's fix for security v11 (a kept answer is its data source's own)",
+      "before": {
+        "assumptions": "v22 passed; security v11 failed on the cache key; coder fixed it in e3472c457",
+        "risk": "the cache key and the action choose the data source in two places"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v23/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/goal/step/action/this.Fingerprint.cs", "PLang/app/module/db/source/list/this.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "v11's fix holds; four mutations each red; Part drops the source on an error and repeats the cascade (small)"
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/db/DataSourceStackTests.cs"],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "a throwaway probe (reverted): a cached call whose goal sets its own data source gives user 2 user 1's row"
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "db part twice; bytes unchanged, times in noise"
+        },
+        {
+          "paths": [".bot/db-stage1/codeanalyzer/v23/verdict.json"],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "status question: what cache on a call means when the called goal picks a user's database is a language choice"
+        }
+      ],
+      "timestamp_end": "2026-12-30T14:00:20Z",
+      "after": {
+        "status": "question",
+        "health": "diff clean; one cross-user path left through a cached call",
+        "notes": "Waiting for Ingi on the cached call; then coder or security."
+      }
     }
   ]
 }
