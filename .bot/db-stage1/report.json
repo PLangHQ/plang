@@ -1086,21 +1086,59 @@
       "plan": ".bot/db-stage1/tester/v7/plan.md",
       "actions": [
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/db"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db"
+          ],
           "type": "review",
           "category": "test",
           "confidence": "high",
           "context": "each point of the brief broken in the source, run, reverted; none of it committed"
         },
         {
-          "paths": [".bot/db-stage1/tester/v7/result.md", ".bot/db-stage1/test-report.json"],
+          "paths": [
+            ".bot/db-stage1/tester/v7/result.md",
+            ".bot/db-stage1/test-report.json"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "high",
           "context": "9 findings; probes seen red with their break and green without"
         }
       ],
-      "after": { "status": "fail", "health": "no production fault found; two false greens in the tests", "notes": "coverage not run" }
+      "after": {
+        "status": "fail",
+        "health": "no production fault found; two false greens in the tests",
+        "notes": "coverage not run"
+      }
+    },
+    {
+      "id": "4a434ec0-c884-4f52-88ed-a75f7d75db6d",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T00:59:32Z",
+      "timestamp_end": "2026-12-30T01:28:46Z",
+      "intent": "Close the gaps the tester found in run 2's tests",
+      "before": {
+        "assumptions": "no production fault",
+        "risk": "a test that can not fail"
+      },
+      "plan": ".bot/db-stage1/coder/v8/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db",
+            "PLang.Tests/Data/App/LazyDeserialize/OneBoundaryTests/TableTypeTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "each new or changed test seen red with its break, all reverted"
+        }
+      ],
+      "after": {
+        "status": "done, ready for review",
+        "health": "good: gate on 93e6935e5 has no new red",
+        "notes": "production unchanged since 42b6bb0f9"
+      }
     }
   ]
 }

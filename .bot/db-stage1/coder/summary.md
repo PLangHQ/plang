@@ -1,9 +1,37 @@
 # db-stage1 — coder summary
 
-**Version:** v7 (run 2 of stage 1, `architect/plan/brief-run-2.md`, after the codeanalyzer's v6). Code: `42b6bb0f9`. Gate:
-`v7/gate-tests.md`, no new red.
+**Version:** v8 (run 2 of stage 1, `architect/plan/brief-run-2.md`, after the tester's v7). Production: `42b6bb0f9`,
+unchanged since v7. Tests: `93e6935e5`. Gate: `v8/gate-tests.md`, no new red.
 
-## What the review found, and what changed
+## What the tester found, and what changed
+
+The tests, not the code. Every break below is the tester's, but the one for the refused `-wal`, which is mine, put in
+again: each turned its test red, and was reverted.
+
+| | Finding | Now |
+|---|---|---|
+| 1 | the weight test measured 0 B | what the test's own thread makes for a row, which no other test changes: 522 B (select) and 559 B (csv), against 1,090 and 1,127 with places of its own for each row. The bound is 820, with a floor of 200 |
+| 2 | "never made by a read" couldn't fail | the folder is there, so SQLite could make the file |
+| 3 | nothing told the progress handler from `interrupt` | `AStatementThatIsStopped_LeavesTheHalfReadOneBesideItWhole` |
+| 4 | a `rollback` | `ARollback_TheRowsAreAsTheyWere` (1 row of 1000 when `begin` and `rollback` count as reading) |
+| 5 | the writer's turn | `AWriter_WaitsForItsTurn`, and who only reads doesn't |
+| 6 | csv: a short record, a lone `\r` | `TheRowsOfACsv_AreItsRecords`, in `TableTypeTests` |
+| 7 | a broken stop hung the run | the statements end by themselves after some seconds, so it is a red test |
+| 8 | a folder that is there | `AFolderThatIsThere_IsLeftAsItIs` |
+| 9 | `binary`; long SQL; a pool that is gone; a refused `-wal` | a test each; the last in `SqlGateTests`, for `-shm` and `-journal` too |
+
+```csharp
+// before: the whole process's memory, where what goes meanwhile cancels out what comes
+least = Math.Min(least, GC.GetTotalMemory(true) - before);
+// after: what this thread makes. A row weighs no more than that, and the number is the same every run
+var row = (GC.GetAllocatedBytesForCurrentThread() - before) / Rows;
+await Assert.That(row).IsBetween(200, 820);
+```
+
+The tester's way (keep all the tables) was built first and went red once in the full suite, 127 B for 911: another test's
+memory went while it measured. What a row weighs held, 494 and 557 B, is the tester's own measurement too.
+
+## What the codeanalyzer found, and what changed (v7)
 
 | | Finding | Now |
 |---|---|---|
@@ -78,7 +106,7 @@ longer warm-up; it stepped over rows and gave none, so its three select rows did
   connection asks its encoding first. Not done: it is a second way to read a text.
 - **Where most of it goes:** a row is a `dict`, and a dict keeps its entries in an `ImmutableList`, one 56-byte node a cell.
   That is private to the locked `dict`, so I left it; it is the next big saving if somebody wants one.
-- A row of ours weighs 494 B, and 888 B with names of its own (csv: 557 and 911). The pin is 710.
+- A row of ours weighs 494 B, and 888 B with names of its own (csv: 557 and 911). The pin is on what is made for one (820, above).
 
 **A root app's birth:** 22 KB more (2137 → 2159, three runs of each in turn), inside the ±25 band, the same time. The rows in
 `record.md` differ by 36 KB (2138, 2174), which is outside it. The parts that grew most are .NET's reflection data, and every
@@ -106,7 +134,7 @@ backlog.
 
 ## Tests
 
-96 more, all green: `SqlConnectionTests` (1, 2, 8, 9), `SqlStatementTests` (4, 5, row 19e), `SqlRowsTests` (6, 7, row 19f),
+111 more, all green: `SqlConnectionTests`, `SqlGateTests` (1, 2, 8, 9), `SqlStatementTests` (4, 5, row 19e), `SqlRowsTests` (6, 7, row 19f),
 and the tester's two gaps in `SqlAllowListTests`. Mutated and reverted: a kept statement's values not cleared, the four
 files not looked at, a connection back without its rows read. The last two weren't fully caught at first, so I tightened
 their tests until they were. The stubs that need an action are untouched.
@@ -115,6 +143,10 @@ their tests until they were. The stubs that need an action are untouched.
 answer, verb+noun. New names: `medium`, `handle`, `fault`, `statement`, `answer`, `column`, `row`, and `Open` in `list`.
 
 ## What's left
+
+- For run 3, from security: a half-read select shows the next select on its connection the old data; rows that are read
+  when a connection goes back have no limit; when a list first allows a transaction, a connection that goes back has to
+  roll back.
 
 - Run 3: `Setup`, the data sources, the actions, and the stubs with them.
 - The plan has whoever waits for a connection from the pool give up after a time. The pool has no limit yet, so nobody
