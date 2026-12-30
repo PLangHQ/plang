@@ -10,13 +10,13 @@ namespace app.module.build.goal.list;
 /// </summary>
 internal sealed class @this : global::app.type.item.list.structure<Goal>
 {
-    private readonly Setups _build;
+    private readonly Setups _setups;
     // the Setups the goals belong to, a saved one when this build doesn't build it
     private readonly IReadOnlyList<Goal> _setup;
 
-    internal @this(IEnumerable<Goal> goals, IReadOnlyList<Goal> setup, Setups build, global::app.type.@this type) : base(goals, type)
+    internal @this(IEnumerable<Goal> goals, IReadOnlyList<Goal> setup, Setups setups, global::app.type.@this type) : base(goals, type)
     {
-        _build = build;
+        _setups = setups;
         _setup = setup;
     }
 
@@ -28,10 +28,10 @@ internal sealed class @this : global::app.type.item.list.structure<Goal>
     {
         var rest = new List<Goal>();
         foreach (var goal in Items())
-            if (_build.Is(goal.Path!)) yield return goal;
+            if (_setups.Is(goal.Path!)) yield return goal;
             else rest.Add(goal);
         foreach (var setup in _setup)
-            foreach (var goal in _build.Named(setup, context.App).ToList())
+            foreach (var goal in _setups.Named(setup, context.App).ToList())
                 if (rest.FindIndex(each => ReferenceEquals(each, goal)) is >= 0 and var at)
                 {
                     rest.RemoveAt(at);

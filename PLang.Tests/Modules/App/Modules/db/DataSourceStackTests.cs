@@ -145,8 +145,10 @@ public class DataSourceStackTests
     {
         await using var program = await Program.WithUsers();
         await program.Goal("/Other.goal", On("users/2"), Order("b"), Set("there", true), Sleep(60_000));
+        // the caller goes on when the other has written, and is at its sleep
+        await program.Meet(2);
 
-        await (await program.Run(On("users/1"), Begin("/Other", "task"), Sleep(500), Do("task", "cancel", ("Task", "%task%")), Order("a"))).IsSuccess();
+        await (await program.Run(On("users/1"), Begin("/Other", "task"), Sleep(1), Do("task", "cancel", ("Task", "%task%")), Order("a"))).IsSuccess();
 
         await OnItsOwn(program);
     }

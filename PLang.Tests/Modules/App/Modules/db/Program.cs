@@ -177,6 +177,23 @@ internal sealed class Program : IAsyncDisposable
     internal async Task Each(string type, string when, string goal)
         => await (await Make.Action(User, "on", "event", ("Event", $"%!app.type.{type}.on.start%"), ("When", when), ("Action", Make.Call(User, goal))).Start(User)).IsSuccess();
 
+    /// <summary>Whoever comes to a sleep from now on stands there until <paramref name="many"/> have, and then until
+    /// <paramref name="release"/>, when it is given. What it answers is done once they all stand there.</summary>
+    internal async Task<Task> Meet(int many, Task? release = null)
+    {
+        var all = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var user = App.actor.list.User;
+        await user.@event.Add(new global::app.@event.code.@this(App.type.list["action"], "start", global::app.@event.When.before, async (item, _, context) =>
+        {
+            if (item is not act { Name: "sleep" }) return context.Ok();
+            if (Interlocked.Decrement(ref many) == 0) all.SetResult();
+            await all.Task;
+            if (release != null) await release;
+            return context.Ok();
+        }, user, global::app.@event.code.@this.Always));
+        return all.Task;
+    }
+
     internal static Func<Program, StepDef> Sleep(int milliseconds) => Do("timer", "sleep", ("Duration", TimeSpan.FromMilliseconds(milliseconds)));
 
     // ---- its steps

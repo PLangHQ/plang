@@ -201,15 +201,81 @@ public class BuildSourceTests
         await Assert.That(built.Why("/Start.goal")).DoesNotContain("In data");
     }
 
-    // on more than one, the .pr says what is touched in any of them
+    // on more than one, the .pr says what is touched in any of them: the user's orders go in the one, and the user's log in the
+    // other
     [Test]
     public async Task OnTwo_ThePr_SaysWhatIsTouchedInEither()
     {
-        await using var built = await Built.Shop("shop", Built.Create("users", "create table users(id integer primary key, name text)"))
+        await using var built = await Built.Shop("shop", Built.Create("users", "create table users(id integer primary key, name text)"),
+                Built.Create("log", "create table log(id integer primary key, person integer references users(id) on delete cascade)"))
             .Goal("/Start.goal", "delete the user %id% => " + Built.Db("delete", "delete from users where id = @id", "Value={id: %id%}")).Build();
 
         await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
-        await Assert.That(built.Touches("/Start.goal")).IsEqualTo("""{"orders":{"read":["user"],"delete":["*"]},"users":{"read":["id"],"delete":["*"]}}""");
+        await Assert.That(built.Touches("/Start.goal"))
+            .IsEqualTo("""{"orders":{"read":["user"],"delete":["*"]},"users":{"read":["id"],"delete":["*"]},"log":{"read":["person"],"delete":["*"]}}""");
+    }
+
+    // ---- what a setup may be, and do
+
+    // a step of Setup that makes a table makes it in the program's own database, also when it names another
+    [Test]
+    public async Task ACreateOfSetup_OnAnotherDataSource_StopsTheBuild()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Source("shop", "ShopTables"),
+                "create table item, in data source shop => " + Built.Db("create", "create table item(id integer primary key)", "Source=\"shop\""))
+            .Goal("/ShopTables.goal", Sale).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).Contains("by a step of its own");
+    }
+
+    [Test]
+    public async Task SetupAsASetupGoal_StopsTheBuild()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Source("shop", "Setup")).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).Contains("Setup can't be the setup goal");
+    }
+
+    // a goal under another file's own is found by no call from outside, so it isn't one for the build either
+    [Test]
+    public async Task AGoalUnderAnotherFilesOwn_IsNoSetupGoal()
+    {
+        await using var built = new Built().Goal("/Setup.goal", Built.Source("shop", "ShopTables"));
+        System.IO.File.WriteAllText(built.At("/Zoo.goal"), "Zoo\n- variable.set(Name=%x%, Value=1)\n\nShopTables\n");
+        await built.Build("Setup.goal", "Zoo.goal");
+
+        await Assert.That(built.Why("/Setup.goal")).Contains("The setup goal ShopTables of the data source shop isn't there");
+    }
+
+    // the if does nothing to the database itself, and the step under it does
+    [Test]
+    public async Task AnIfWithADbStepUnderIt_InASetupGoal_IsTaken()
+    {
+        await using var built = await Built.Shop("users/%user.id%", Sale, "if %user.id% is 1 => condition.if(Left=%user.id%, Operator=\"==\", Right=1)",
+            "    add a sale => " + Built.Db("insert", "insert into sale(id) values (@id)")).Build();
+
+        await Assert.That(built.Why("/ShopTables.goal")).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task WhatAnEarlierActionOfTheStepWrote_IsReadInASetupGoal()
+    {
+        await using var built = await Built.Shop("shop", Sale, "read the ids to %rows%, add one with price %rows% => " + Built.Db("select", "select id from sale")
+            + "; variable.set(Name=%rows%, Value=%!data%); " + Built.Db("insert", "insert into sale(id, price) values (@id, @price)", "Value={price: %rows%}")).Build();
+
+        await Assert.That(built.Why("/ShopTables.goal")).IsEqualTo("");
+    }
+
+    // a name goes into the llm's message, so one that is no name's length stays out of it, and the others are there
+    [Test]
+    public async Task ADataSourceNameTooLong_IsLeftOutOfWhatTheWriterIsShown()
+    {
+        var name = string.Join("/", Enumerable.Repeat("abcdefghij", 7));
+        await using var built = await Built.Shop(name).Goal("/Start.goal", Name).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).IsEqualTo("");
+        await Assert.That(built.Message["/Start.goal"]).Contains("users");
+        await Assert.That(built.Message["/Start.goal"]).DoesNotContain("abcdefghij");
     }
 
     [Test]

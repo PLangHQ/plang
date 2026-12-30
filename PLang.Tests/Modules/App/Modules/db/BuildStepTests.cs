@@ -246,6 +246,18 @@ public class BuildStepTests
         await Assert.That(built.Message["/Start.goal"]).Contains("bought(");
     }
 
+    // the build has a table of its own to look on, with a column of a name no program has: whatever a program's are named, they
+    // are judged
+    [Test]
+    public async Task AnUpsertByNothingUnique_IsRefused_WhateverItsColumnsAreNamed()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Create("thing", "create table thing(id integer primary key, plang_none text, code text unique)"))
+            .Goal("/Start.goal", Built.Step("insert or update thing, plang_none=%a%", "upsert",
+                "insert into thing(id, plang_none) values (@id, @plang_none) on conflict do update set plang_none = excluded.plang_none returning id", "Value={plang_none: %a%}")).Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains("Nothing the SQL names is unique");
+    }
+
     // what is unique is an expression of the column, not the column
     [Test]
     public async Task AnUpsert_ByAUniqueExpression_IsTaken()

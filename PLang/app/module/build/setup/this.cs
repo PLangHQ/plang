@@ -36,6 +36,9 @@ internal sealed class @this
         _source.Clear();
     }
 
+    // Those another file's goal can name: each file's own goal, and none of the ones under it.
+    private IEnumerable<Goal> Top => _goal.Values.Where(goal => goal.Parent == null);
+
     /// <summary><paramref name="goal"/> as this build has it, its steps as far as they have got: a step that was built before is
     /// one of the goal its <c>.pr</c> holds. Itself when this build doesn't build it.</summary>
     internal Goal Built(Goal goal) => goal.Address is { } address && _goal.TryGetValue(address, out var built) ? built : goal;
@@ -56,7 +59,7 @@ internal sealed class @this
     {
         var goals = app.goal.list;
         var context = app.actor.list.System.Context;
-        if (goals.Find(name, setup, _goal.Values) is { } goal) return context.Ok(Built(goal));
+        if (goals.Find(name, setup, Top) is { } goal) return context.Ok(Built(goal));
         var found = await goals.Find(name, setup);
         return found.Success && await found.Value() is { Address: null }
             ? context.Error(new Error($"'{name}' names no goal of its own, and a setup goal is one.", "GoalNotFound", 404)) : found;
@@ -83,7 +86,7 @@ internal sealed class @this
     {
         var found = await context.App.goal.list.Setup.In(folder);
         if (!found.Success || await found.Value() is not File file) return found;
-        if (_goal.Values.FirstOrDefault(each => each.Parent == null && file.Equals(each.Path)) is { } goal) return context.Ok(goal);
+        if (Top.FirstOrDefault(each => file.Equals(each.Path)) is { } goal) return context.Ok(goal);
         var saved = await file.Pr.Read(context);
         return saved.Success && await saved.Value() is Goal ? saved
             : context.Error(new Error($"The tables are made by {file}, which isn't built. Build it, and then the goals that use them.", "SetupNotBuilt", 404));
@@ -92,11 +95,11 @@ internal sealed class @this
     /// <summary><paramref name="goals"/>, those this build builds, in the order it builds them.</summary>
     internal async Task<Goals> Order(List<Goal> goals, app.@this app)
     {
-        var setup = new List<Goal>();
+        var all = new List<Goal>();
         foreach (var goal in goals)
-            if (await Of(goal, app.actor.list.System.Context) is { Success: true } found && await found.Value() is Goal its && !setup.Exists(each => ReferenceEquals(each, its)))
-                setup.Add(its);
-        return new(goals, setup, this, app.type.list[typeof(global::app.type.item.list.@this<Goal>)]);
+            if (await Of(goal, app.actor.list.System.Context) is { Success: true } found && await found.Value() is Goal setup && !all.Exists(each => ReferenceEquals(each, setup)))
+                all.Add(setup);
+        return new(goals, all, this, app.type.list[typeof(global::app.type.item.list.@this<Goal>)]);
     }
 
     /// <summary>The goals this build builds that the data sources of <paramref name="setup"/>, of <paramref name="app"/>, name as
@@ -105,7 +108,7 @@ internal sealed class @this
     {
         foreach (var action in setup.Step.Items().SelectMany(step => step.Always))
             if (action.Module.Handler(action.Name) == typeof(db.Source) && action[nameof(db.Source.Setup)]?.Value?.RawText is { } name
-                && app.goal.list.Find(name, setup, _goal.Values) is { } goal)
+                && app.goal.list.Find(name, setup, Top) is { } goal)
                 yield return goal;
     }
 
