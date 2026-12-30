@@ -74,6 +74,8 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 - **How 23 is met** (the architect's): a value with a type comes before one without. The same path and method is the same route, and the new one replaces it, as in v0.1.
 - **How 22 is met** (the architect's): `/product/abc` doesn't fit `%id%(number)`, so it's a 404 and the goal never runs, as in v0.1. For the plan: `%id%` in that step names a variable to be made at each request, so the step mustn't read it when it runs. Upper and lower case are the same and a slash at the end is optional, as in v0.1.
 
+- **The answer: the goal sends its part, the server puts the frame around it** (the architect's suggestion, as v0.1's `render "x.html", navigate` with a default layout, `Documentation/patterns/PageLayout.md` on `main`): the layout is set once, in the goal `on start` calls (`set layout "/ui/layout.html"`), and a page's goal writes out only its own part. Opened in the browser, signed or not, the answer is the whole page: the layout with the part in it. Clicked on a page that is open, plang's js asks, gets the part alone and puts it in its place. What decides is who asks, the browser or plang's js, never the signature. The goal doesn't know which (as 20). Runtime2's `ui.render` has no layout and no target today, so this is new. Asked 2026-12-30. After it: a caller that wants json, status, headers, a cookie, a redirect, a file.
+
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
 1. The request: `%!user.data%` (18, 19, 20).
