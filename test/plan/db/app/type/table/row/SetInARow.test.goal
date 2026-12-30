@@ -9,4 +9,4 @@ SetInARow
 - if %row% is row, set %isRow% = true
 - assert %isRow% is true
 - set %columns% = %products!column.list%
-- assert %columns!count% equals 2
+- assert %columns.count% equals 2

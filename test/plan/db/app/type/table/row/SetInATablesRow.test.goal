@@ -10,4 +10,4 @@ SetInATablesRow
 - set %columns% = %products!column.list%
 - assert %columns[2].name% equals "total"
 - set %columnsBefore% = %before!column.list%
-- assert %columnsBefore!count% equals 2
+- assert %columnsBefore.count% equals 2

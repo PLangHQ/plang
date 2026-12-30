@@ -5,4 +5,4 @@ SetOnATableIsRefused
 - set %products.total% = 5, on error set %key% = %!error.key%
 - assert %key% equals "CannotSetChild"
 - set %columns% = %products!column.list%
-- assert %columns!count% equals 2
+- assert %columns.count% equals 2

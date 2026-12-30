@@ -1336,6 +1336,52 @@
         "health": "two decider pins red until the builder re-pins; eight goals stale until built",
         "notes": "the storage stays: 20.6 MB against 48.1; a foreach is about 13 ms slower over 100,000 rows"
       }
+    },
+    {
+      "id": "ec6393d1-e32b-4e64-aeb3-bfeb185fa882",
+      "bot": "builder",
+      "timestamp_start": "2026-12-30T02:29:11.554944Z",
+      "intent": "db-stage1 run 3: build the row goals and see to the decider's moved pins",
+      "before": {
+        "assumptions": "coder's 465d0efcf is complete; eight goals are stale until built",
+        "risk": "the new type word moves decider fixtures"
+      },
+      "plan": ".bot/db-stage1/builder/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/db/app/type/table/row/.build"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "eight row tests built uncached, each step read against its .pr"
+        },
+        {
+          "paths": [
+            "test/plan/db/app/type/table/row"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "three tests asserted !count on a plain list; now .count, rebuilt"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "re-pinned: only the new type word row in the type choices"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "8/8 row tests and ACsvToo pass; five decider fixtures green",
+        "notes": "full sweep not rerun; see builder/summary.md"
+      },
+      "timestamp_end": "2026-12-30T02:32:46.431040Z"
     }
   ]
 }
