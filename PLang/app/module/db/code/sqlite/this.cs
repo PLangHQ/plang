@@ -67,20 +67,20 @@ public sealed class @this : IDisposable
     private async Task<data.@this> One(table rows, connection.@this connection, actor.context.@this context)
     {
         var row = rows.First(context);
-        connection.End();
+        connection.Drop();
         if (row == null) return context.Ok();
         return context.Ok(rows.Column.Count > 1 ? row.Peek() : await ((dict)row.Peek()).Entries(context).First().Value());
     }
 
-    /// <summary>Adds the row <paramref name="action"/> says, and answers its id: the one given, else
-    /// <paramref name="next"/>.</summary>
+    /// <summary>Adds the row <paramref name="action"/> says, and answers its id: the one the step gives, else
+    /// <paramref name="next"/>. Empty when the SQL adds none (<c>insert or ignore</c>, and the row is there).</summary>
     internal async Task<data.@this> Insert(insert action, long next)
     {
         var context = action.Context;
         var sql = await action.Sql.Value();
         var value = await Value(action.Value);
-        var id = value?.Get("id", context) is { } given && await given.Value() is { IsNull: false } said
-            ? new data.@this("id", said, context: context) : new data.@this("id", next, context: context);
+        var id = value?.Get("id", context) is { } row && await row.Value() is { IsNull: false } item
+            ? new data.@this("id", item, context: context) : new data.@this("id", next, context: context);
         await Make(context);
         using var connection = await Take(context);
         var run = context.call.Scope?.GetItem<Run>();
@@ -88,8 +88,9 @@ public sealed class @this : IDisposable
 
         async Task<data.@this> Add()
         {
-            var added = await connection.Run(sql!, value, id, _insert, context);
-            return added.Success ? context.Ok(id.Peek()) : added;
+            var answer = await connection.Run(sql!, value, id, _insert, context);
+            if (!answer.Success) return answer;
+            return connection.Changed > 0 ? context.Ok(id.Peek()) : context.Ok();
         }
     }
 
@@ -118,9 +119,9 @@ public sealed class @this : IDisposable
             var schema = new schema.@this(connection, context);
             var empty = new schema.@this(other, context);
             var made = await schema.Made(sql, _create, empty);
-            if (made is { } there && await schema.Has(there.Type, there.Name))
+            if (made is var (type, name) && await schema.Has(type, name))
             {
-                warning = await Warning(there, schema, empty);
+                warning = await Warning(type, name, schema, empty);
                 return context.Ok();
             }
 
@@ -132,13 +133,13 @@ public sealed class @this : IDisposable
         }
 
         // what is there already, and the columns a table there lacks of the ones the step names
-        async Task<string> Warning((string Type, string Name) there, schema.@this schema, schema.@this empty)
+        async Task<string> Warning(string type, string name, schema.@this schema, schema.@this empty)
         {
-            var words = $"db.create: the {there.Type} {there.Name} is there already, so nothing was made.";
-            if (there.Type == "table" && await empty.Make(sql, _create))
+            var words = $"db.create: the {type} {name} is there already, so nothing was made.";
+            if (type == "table" && await empty.Make(sql, _create))
             {
-                var column = await schema.Column(there.Name);
-                var missing = (await empty.Column(there.Name)).Where(name => !column.Contains(name, StringComparer.OrdinalIgnoreCase)).ToList();
+                var column = await schema.Column(name);
+                var missing = (await empty.Column(name)).Where(each => !column.Contains(each, StringComparer.OrdinalIgnoreCase)).ToList();
                 if (missing.Count > 0) words += $" It has no column {string.Join(", ", missing)}, which the step names.";
             }
             return words;
@@ -161,11 +162,11 @@ public sealed class @this : IDisposable
         return await connection.Take(context);
     }
 
-    private async ValueTask<dict?> Value(data.@this<dict>? given)
+    private async ValueTask<dict?> Value(data.@this<dict>? property)
     {
-        if (given is not { IsInitialized: true }) return null;
-        var value = await given.Value();
-        return given.Error is { } unread ? throw new global::app.error.AppException(unread) : value;
+        if (property is not { IsInitialized: true }) return null;
+        var value = await property.Value();
+        return property.Error is { } error ? throw new global::app.error.AppException(error) : value;
     }
 
     // Does the `work` of the step `run` is at, and marks it, both saved or neither. Another process may have done it since

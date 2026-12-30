@@ -40,16 +40,16 @@ public sealed class Sqlite : IDatabase, IDisposable
     public Task<data.@this> Create(create action, source.@this source)
         => Do(source, action.Context, database => database.Create(action));
 
-    public async Task<data.@this<List>> Setup(source.@this source, actor.context.@this asker)
-        => data.@this<List>.From(await Do(source, asker, async database => asker.Ok(
-            await database.IsThere(asker) ? await database.Setup(asker) : new List<string>())));
+    public async Task<data.@this<List>> Setup(source.@this source, actor.context.@this context)
+        => data.@this<List>.From(await Do(source, context, async database => context.Ok(
+            await database.IsThere(context) ? await database.Setup(context) : new List<string>())));
 
     // What `work` answers on the database of `source`; what stops it on the way is the answer.
-    private async Task<data.@this> Do(source.@this source, actor.context.@this asker, Func<database, Task<data.@this>> work)
+    private async Task<data.@this> Do(source.@this source, actor.context.@this context, Func<database, Task<data.@this>> work)
     {
         try { return await work(await Database(source)); }
-        catch (global::app.error.AppException stopped) { return asker.Error(stopped.Error); }
-        catch (OperationCanceledException) { return asker.Error(global::app.error.GoalError.Cancelled()); }
+        catch (global::app.error.AppException stopped) { return context.Error(stopped.Error); }
+        catch (OperationCanceledException) { return context.Error(global::app.error.GoalError.Cancelled()); }
     }
 
     // The database of `source`: the one there is for its file, else one made now. One in memory is its test's, by the name
@@ -57,17 +57,17 @@ public sealed class Sqlite : IDatabase, IDisposable
     private async ValueTask<database> Database(source.@this source)
     {
         // one that is gone (its test ended) is asked for again by the long way, which says why
-        if (_name.TryGetValue(source.App, out var name) && _database.TryGetValue(name, out var there)) return there;
+        if (_name.TryGetValue(source.App, out var name) && _database.TryGetValue(name, out var database)) return database;
         var file = source.File;
-        name = !source.IsMemory || source.Test is not { } test ? file.Absolute : test.Database(file, held => new held(this, held));
-        var database = await Database(source, file, name);
+        name = !source.IsMemory || source.Test is not { } test ? file.Absolute : test.Database(file, each => new entry(this, each));
+        database = await Database(source, file, name);
         _name.AddOrUpdate(source.App, name);
         return database;
     }
 
     private async ValueTask<database> Database(source.@this source, File file, string name)
     {
-        if (_database.TryGetValue(name, out var there)) return there;
+        if (_database.TryGetValue(name, out var database)) return database;
         if (source.IsMemory) return _database.GetOrAdd(name, _ => new database(_context));
         var allowed = await file.Authorize(global::app.type.item.path.verb.write, source.System);
         if (!allowed.Success || allowed.Exits)
@@ -76,13 +76,13 @@ public sealed class Sqlite : IDatabase, IDisposable
         return _database.GetOrAdd(name, _ => new database((Place)allowed.Peek(), _context));
     }
 
-    // A database in memory, held for a test under a name until the test ends.
-    private sealed class held : IDisposable
+    // A test's entry among the databases: one in memory, under its name until the test ends.
+    private sealed class entry : IDisposable
     {
         private readonly Sqlite _sqlite;
         private readonly string _name;
 
-        internal held(Sqlite sqlite, string name)
+        internal entry(Sqlite sqlite, string name)
         {
             _sqlite = sqlite;
             _name = name;

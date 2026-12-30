@@ -1,10 +1,12 @@
+using Entry = global::app.type.item.path.Entry;
 using File = global::app.type.item.path.file.@this;
+using Path = global::app.type.item.path.@this;
 
 namespace app.goal.setup;
 
 /// <summary>
-/// The app's Setup: the goal <c>/Setup.goal</c> or <c>/setup/Setup.goal</c>, whose steps run before the app's own goal, each
-/// once in the app's life. Whether one has run is asked where it did its work: the database, which marks it as it saves the
+/// The app's Setup: the goal <c>/Setup.goal</c> or <c>/setup/Setup.goal</c>, written in any case, whose steps run before
+/// the app's own goal, each once in the app's life. Whether one has run is asked where it did its work: the database, which marks it as it saves the
 /// work, or the app's store, which marks every other.
 /// </summary>
 public sealed class @this
@@ -34,7 +36,9 @@ public sealed class @this
 
         var done = await new global::app.module.db.source.@this(context).Setup();
         if (!done.Success) return done;
-        var run = new run.@this(this, [.. (await done.Value())!.Items(context).Select(key => key.Peek().ToString()!)]);
+        var key = new HashSet<string>();
+        foreach (var row in (await done.Value())!.Items(context)) key.Add(await row.Peek().Letters(context));
+        var run = new run.@this(this, key);
         using var child = context.Child(context.Actor, context.CancellationToken);
         return await goal.Start(child, null, run);
     }
@@ -44,31 +48,41 @@ public sealed class @this
     private bool IsShared => _app.origin is actor.@this { App: var maker } && maker.test?.Enabled.Value != true
         && maker.filesystem.root.Equals(_app.filesystem.root);
 
-    // The goal, read from its .pr; empty when the app has none.
+    // The goal, read from its .pr; empty when the app has none. Its folder and its file are looked for among those there
+    // are, since they are Setup's in any case (goal.IsSetup), also where the disk tells `Setup` from `setup`.
     private async Task<data.@this> Find()
     {
         var context = _app.actor.list.System.Context;
-        File[] place = [At("/Setup.goal"), At("/setup/Setup.goal")];
-        var there = new List<File>();
-        foreach (var source in place)
-            if (await IsThere(source)) there.Add(source);
-        var isBuilt = there.Count == 0;
+        var name = At("/setup/Setup.goal");
+        var root = At("/");
+        var folders = await root.List("*", recursive: false, context, Entry.folder);
+        if (!folders.Success || folders.Exits) return folders;
+        List<Path> folder = [root, .. (await folders.Value())!.Items().Where(each => each.Name.Equals(name.Parent.Name))];
+
+        var file = new List<File>();
+        foreach (var each in folder)
+        {
+            var files = await each.List("*.goal", recursive: false, context);
+            if (!files.Success || files.Exits) return files;
+            file.AddRange((await files.Value())!.Items().Where(goal => goal.Name.Equals(name.Name)).Cast<File>());
+        }
         // an app may come without its .goal files, and then its .pr says it has one
-        if (there.Count == 0)
-            foreach (var source in place)
-                if (await IsThere(source.Pr)) there.Add(source);
+        var hasNoSource = file.Count == 0;
+        if (hasNoSource)
+            foreach (var each in folder)
+                if (each.Combine("Setup.goal") is File goal && await IsThere(goal.Pr)) file.Add(goal);
 
-        if (there.Count == 0) return context.Ok();
-        if (there.Count > 1)
-            return context.Error(new Error($"The app has two setups, {there[0]} and {there[1]}, and it runs one: put the steps in one of them.", "SetupTwice", 400));
-        if (!isBuilt && !await IsThere(there[0].Pr))
-            return context.Error(new Error($"Goal {there[0]} isn't built; run plang build", "GoalNotBuilt", 404));
-        return await _goals.Read(there[0].Pr, context);
+        if (file.Count == 0) return context.Ok();
+        if (file.Count > 1)
+            return context.Error(new Error($"The app has two setups, {file[0]} and {file[1]}, and it runs one: put the steps in one of them.", "SetupTwice", 400));
+        if (!hasNoSource && !await IsThere(file[0].Pr))
+            return context.Error(new Error($"Goal {file[0]} isn't built; run plang build", "GoalNotBuilt", 404));
+        return await _goals.Read(file[0].Pr, context);
 
-        File At(string path) => (File)global::app.type.item.path.@this.Resolve(path, context);
+        Path At(string path) => Path.Resolve(path, context);
 
-        // the app reads in its own folder with no permission, and both are in it
-        async Task<bool> IsThere(global::app.type.item.path.@this file) => await (await file.Exists(context)).ToBooleanAsync();
+        // the app reads in its own folder with no permission, and all of it is there
+        async Task<bool> IsThere(Path file) => await (await file.Exists(context)).ToBooleanAsync();
     }
 
     /// <summary>Whether the store has the mark of the step <paramref name="key"/> names.</summary>

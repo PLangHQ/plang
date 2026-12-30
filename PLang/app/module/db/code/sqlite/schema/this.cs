@@ -47,7 +47,10 @@ internal sealed class @this(connection.@this connection, actor.context.@this con
         var values = value.Aggregate(new dict(context.App.type.list["dict"]), (all, each) => all.Set(each.Name, each.Value));
         var answer = await connection.Run(sql, values, null, _plang, context);
         if (answer.Error is { } stopped) throw new global::app.error.AppException(stopped);
-        return answer.Peek() is global::app.type.table.@this table
-            ? [.. table.Items(context).Select(row => ((dict)row.Peek()).Entries(context).First().Peek().ToString()!)] : [];
+        var text = new List<string>();
+        if (answer.Peek() is not global::app.type.table.@this table) return text;
+        foreach (var row in table.Items(context))
+            text.Add(await ((dict)row.Peek()).Entries(context).First().Peek().Letters(context));
+        return text;
     }
 }

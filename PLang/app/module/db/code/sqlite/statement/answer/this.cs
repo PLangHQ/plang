@@ -90,7 +90,7 @@ internal sealed class @this : IEnumerator<object?>
             if (isRow)
             {
                 _first = _statement.Row();
-                _handle.Begin(_statement, this);
+                _handle.Open(_statement, this);
             }
             else End(null);
             return null;

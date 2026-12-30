@@ -86,6 +86,40 @@ public class DatabaseRunTests
         await Assert.That(program.Ask("select id from users order by name")).IsEqualTo($"{first},{second},5");
     }
 
+    // no row, so no id: neither plang's nor the one the step gives
+    [Test]
+    [Arguments("insert or ignore into users(id, name, email) values (@id, @name, @email)")]
+    [Arguments("insert into users(id, name, email) values (@id, @name, @email) on conflict do nothing")]
+    [Arguments("insert into users(id, name, email) select @id, @name, @email where @name <> 'b'")]
+    public async Task AnInsertThatAddsNoRow_AnswersEmpty(string sql)
+    {
+        await using var program = await Program.With(Create(Users));
+
+        await (await program.Run(InsertTo("first", sql, ("name", "a"), ("email", "a@example.is")),
+            InsertTo("second", sql, ("name", "b"), ("email", "a@example.is")),
+            InsertTo("third", sql, ("name", "b"), ("email", "a@example.is"), ("id", 5L)))).IsSuccess();
+
+        await Assert.That(program.Ask("select id from users")).IsEqualTo($"{await Held(program, "first")}");
+        await Assert.That(await Held(program, "second")).IsNull();
+        await Assert.That(await Held(program, "third")).IsNull();
+    }
+
+    // the mark is saved after the row, and doesn't answer for it
+    [Test] public async Task AnInsertThatAddsNoRow_InSetup_AnswersEmpty_AndIsMarked()
+    {
+        await using var program = new Program();
+        const string sql = "insert or ignore into users(id, name, email) values (@id, @name, @email)";
+        await program.Goal("/Setup.goal", Create(Users), Insert(sql, ("name", "a"), ("email", "a@example.is")),
+            InsertTo("id", sql, ("name", "b"), ("email", "a@example.is")),
+            Says("save the id", InsertTo(null, AddUser, ("name", "%id%"))));
+        await program.Goal("/Start.goal");
+
+        var stopped = await program.Start();
+
+        await Assert.That(stopped.Error!.Key).IsEqualTo("ValueMissing");
+        await Assert.That(program.Ask("select count(*) from plang_setup")).IsEqualTo("3");
+    }
+
     // it is told by who runs it, never by what is there: a row whose id isn't said gets none, so it's refused
     [Test]
     [Arguments("insert into users(name) values (@name)")]

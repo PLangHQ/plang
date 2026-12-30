@@ -275,6 +275,16 @@ internal sealed class @this
         }
     }
 
+    /// <summary>How many rows the last change <paramref name="holder"/> ran changed, as SQLite counts them.</summary>
+    internal int Changed(connection.@this holder)
+    {
+        lock (_gate)
+        {
+            Held(holder);
+            return raw.sqlite3_changes(_handle);
+        }
+    }
+
     // ---- its transaction
 
     /// <summary>Begins a transaction that has the database's place to write from its start, and waits for the disk when it
@@ -352,7 +362,7 @@ internal sealed class @this
     }
 
     /// <summary>The first row of <paramref name="statement"/>'s <paramref name="answer"/> is read, and there may be more.</summary>
-    internal void Begin(statement.@this statement, statement.answer.@this answer)
+    internal void Open(statement.@this statement, statement.answer.@this answer)
     {
         statement.Answer = answer;
         _open = statement;
@@ -365,17 +375,17 @@ internal sealed class @this
         statement.Give();
     }
 
-    /// <summary>Ends the open answer of <paramref name="holder"/> where it is, as if there were no more rows.</summary>
-    internal void End(connection.@this holder)
+    /// <summary>Drops the rows left of <paramref name="holder"/>'s open answer, as if there were no more.</summary>
+    internal void Drop(connection.@this holder)
     {
         lock (_gate)
         {
-            if (_holder == holder && _open is { } statement) End(statement, null);
+            if (_holder == holder && _open is { } statement) Drop(statement, null);
         }
     }
 
-    // Ends the open answer, of `statement`, where it is; whoever asks for more rows gets `error`, or none when it is null.
-    private void End(statement.@this statement, Error? error)
+    // Drops the rows left of the open answer, `statement`'s; whoever asks for more gets `error`, or none when it is null.
+    private void Drop(statement.@this statement, Error? error)
     {
         if (statement.Answer is { } answer) answer.End(error);
         else End(statement);
@@ -407,13 +417,13 @@ internal sealed class @this
         return true;
     }
 
-    // The open answer at its end: read there, unless its run is stopped or it takes too long; then it is ended where it is.
+    // The open answer at its end: read there, unless its run is stopped or it takes too long; then the rows left are dropped.
     private void Finish()
     {
         if (_open is not { } statement) return;
         var isStopped = statement.Answer is { Stop.IsCancellationRequested: true };
         if (!isStopped && Fill(Environment.TickCount64 + Patience, CancellationToken.None)) return;
-        End(statement, isStopped ? global::app.error.GoalError.Cancelled() : Late);
+        Drop(statement, isStopped ? global::app.error.GoalError.Cancelled() : Late);
     }
 
     // Why rows nobody had asked for in time aren't there.

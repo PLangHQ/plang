@@ -9,15 +9,15 @@ internal abstract class @this
     /// Where it doesn't, a select that is half read keeps every other writer waiting.</summary>
     internal abstract bool IsJournaled { get; }
 
-    /// <summary>A connection SQLite opens to it now, for <paramref name="asker"/>, with nothing set on it yet. What stops the
+    /// <summary>A connection SQLite opens to it now, for <paramref name="context"/>, with nothing set on it yet. What stops the
     /// open is thrown, since a connection is no answer a step gets.</summary>
-    internal abstract ValueTask<sqlite3> Open(actor.context.@this asker);
+    internal abstract ValueTask<sqlite3> Open(actor.context.@this context);
 
     /// <summary>Whether there is a database.</summary>
-    internal abstract ValueTask<bool> IsThere(actor.context.@this asker);
+    internal abstract ValueTask<bool> IsThere(actor.context.@this context);
 
     /// <summary>Makes the database when it isn't there. Nothing else does: opening one that isn't there is an error.</summary>
-    internal abstract Task Make(actor.context.@this asker);
+    internal abstract Task Make(actor.context.@this context);
 
     // SQLite's connection to what it knows as `name`; what it can't open is thrown.
     private protected sqlite3 Open(string name, int flags)

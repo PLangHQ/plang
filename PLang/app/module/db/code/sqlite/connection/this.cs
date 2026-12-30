@@ -59,6 +59,9 @@ public sealed class @this : IDisposable
         return answer == null ? context.Ok() : context.Ok(new table(answer.Column, answer, context.App.type.list["table"]));
     }
 
+    /// <summary>How many rows the last change on it changed.</summary>
+    internal int Changed => _handle.Changed(this);
+
     /// <summary>What <paramref name="sql"/> would make under <paramref name="allow"/>; null when SQLite names nothing.</summary>
     internal allow.act.@this? Made(text sql, allow.@this allow) => _handle.Made(this, sql.RawText!, allow);
 
@@ -119,7 +122,7 @@ public sealed class @this : IDisposable
     }
 
     /// <summary>The rows left are never read: nobody wants them.</summary>
-    internal void End() => _handle.End(this);
+    internal void Drop() => _handle.Drop(this);
 
     /// <summary>The next row of <paramref name="answer"/>; null when there are no more, and then it goes back.</summary>
     internal object?[]? Next(statement.answer.@this answer)

@@ -99,6 +99,37 @@ public class SetupRunTests
         await Assert.That(program.Ask("select name from users")).IsEqualTo("a");
     }
 
+    // its name is the same in any case, as a goal's is to a call; a program may come without its .goal files
+    [Test]
+    [Arguments("/Setup/Setup.goal", true)]
+    [Arguments("/SETUP/setup.goal", true)]
+    [Arguments("/setup.goal", true)]
+    [Arguments("/Setup/Setup.goal", false)]
+    [Arguments("/setup.goal", false)]
+    public async Task Setup_Runs_WhateverItsCase(string path, bool hasSource)
+    {
+        await using var program = new Program();
+        await program.Goal(path, Create(Users));
+        await program.Goal("/Start.goal");
+        if (!hasSource) System.IO.File.Delete(program.At(path.TrimStart('/')));
+
+        await (await program.Start()).IsSuccess();
+
+        await Assert.That(program.Ask("select count(*) from users")).IsEqualTo("0");
+    }
+
+    [Test] public async Task TwoSetupsThatDifferInCaseAlone_StopTheStart()
+    {
+        await using var program = new Program();
+        await program.Goal("/Setup/Setup.goal", Create(Users));
+        // where the disk takes the two names for one folder there is one setup
+        if (System.IO.Directory.Exists(program.At("setup"))) return;
+        await program.Goal("/setup/Setup.goal", Create(Users));
+        await Throw(program);
+
+        await Assert.That((await program.Start()).Error!.Key).IsEqualTo("SetupTwice");
+    }
+
     [Test] public async Task TwoSetups_StopTheStart_AndSaySo()
     {
         await using var program = new Program();
