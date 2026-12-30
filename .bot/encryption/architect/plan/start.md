@@ -146,14 +146,14 @@ Keys:
 11. A nonce, a salt and a key come from the machine, never from `%GUID%`.
 12. Two first `encrypt`s at once make one default key.
 13. A lock is always asked for by the name in the setting, and `code.setDefault` refuses one. One that is named and not loaded stops the step, and never falls back to `none`.
-14. A key whose lock isn't the setting's opens what it closed and closes nothing new. The lock's name and the key's id are bound into what it closes. A new setting locks new keys; locking the old ones is a step of its own, which comes with the first real lock.
+14. A key whose lock isn't the setting's opens what it closed and closes nothing new. The lock's name and the key's id are bound into what it closes. A new setting locks new keys; locking the old ones is a step of its own, which comes with the first real lock. (Its tests come once `ILock` is there, with a lock of the test's own.)
 15. A secret stays a secret: `****` where it is shown, and after `decrypt` what was `sensitive` is so again. A password is in no error and no property, and an empty one is refused, never the default key instead.
 16. What can't be encrypted stops the step. Nothing plain ever comes back as if it were encrypted, and an algorithm this machine can't do (AES with no support in the processor) is an error, never another one in its place.
 
 Names (decision 14):
 
-17. A name that arrives is dropped by the reader of the type that owns it: an identity, a key, one inside a permission. What a person who must trust somebody is shown is the public key, at least 20 characters of it.
-18. The question that asks for permission shows the asker's public key, and the path quoted, with its line breaks written out. Today the path stands bare in the sentence that says who asks, so a path can forge that sentence (`HandlePermissionDenied`).
+17. A name that arrives is dropped by the reader of the type that owns it: an identity, a key, one inside a permission. What a person who must trust somebody is shown is the public key, at least 20 characters of it. One whose signature covers a name is refused, since the hash is of the value as it is read, with no name in it. That is right: nothing is kept that an older app signed with its name.
+18. The question that asks for permission shows the asker's public key, which it doesn't today: it names only the folder. Its path is safe as it is, in quotes, and a path that could break out of them or write a line of its own is never asked for (`IsLegible`, pinned by `GateQuestionTests`). I had written that the path stands bare; it doesn't.
 
 The layer (decision 15):
 
