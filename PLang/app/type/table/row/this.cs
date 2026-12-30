@@ -40,7 +40,8 @@ internal sealed class @this
         set => _entry[_place[column]] = new(_entry[_place[column]].Key, value);
     }
 
-    /// <summary>Nothing in any column, for a row that may not be given a value in each.</summary>
+    /// <summary>Nothing in any column: for a row that may not be given a value in each, and so that nothing of the row before
+    /// is held.</summary>
     internal void Clear()
     {
         for (var i = 0; i < _entry.Length; i++) _entry[i] = new(_entry[i].Key, null);

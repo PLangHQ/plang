@@ -154,9 +154,9 @@ internal sealed class @this
         // no bytes at all is what SQLite takes for empty, so a text of none goes as one
         if (text.Length == 0) return raw.sqlite3_bind_text(Handle, at, text);
         const int Short = 512;
-        var most = System.Text.Encoding.UTF8.GetMaxByteCount(text.Length);
-        Span<byte> bytes = most <= Short ? stackalloc byte[Short] : new byte[most];
-        return raw.sqlite3_bind_text(Handle, at, (ReadOnlySpan<byte>)bytes[..System.Text.Encoding.UTF8.GetBytes(text, bytes)]);
+        var encoding = System.Text.Encoding.UTF8;
+        Span<byte> bytes = encoding.GetMaxByteCount(text.Length) <= Short ? stackalloc byte[Short] : new byte[encoding.GetByteCount(text)];
+        return raw.sqlite3_bind_text(Handle, at, (ReadOnlySpan<byte>)bytes[..encoding.GetBytes(text, bytes)]);
     }
 
     private int Whole(int at, System.Numerics.BigInteger number)

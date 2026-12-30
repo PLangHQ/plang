@@ -46,7 +46,7 @@ public sealed class @this : IDisposable
         if (fault != null)
         {
             // SQLite's own words may hold a row's values, so they are said in debug alone
-            if (fault.Word != null) await (context.App.debug?.Write($"db: SQLite says: {fault.Word}", context) ?? Task.CompletedTask);
+            if (fault.Message != null) await (context.App.debug?.Write($"db: SQLite says: {fault.Message}", context) ?? Task.CompletedTask);
             return context.Error(fault.Error);
         }
         if (answer == null) return context.Ok();

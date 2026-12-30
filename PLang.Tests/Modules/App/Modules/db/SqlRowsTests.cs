@@ -62,6 +62,22 @@ public class SqlRowsTests
         await Assert.That(ReferenceEquals(rows.At(2, opened.User)!.Peek(), third)).IsTrue();
     }
 
+    // a change takes the rows as a list that shares them, and from then on that is where they are
+    [Test] public async Task RowsAChangeHasTaken_AreKeptOnce()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        var rows = await opened.Rows(connection, $"{Opened.Numbers} select x from n limit 10");
+
+        var turned = rows.Reverse();
+
+        await Assert.That(((object?[])Opened.Field(Opened.Rows(rows), "_rows")!).Length).IsEqualTo(0);
+        await Assert.That(rows.CountRaw).IsEqualTo(10);
+        await Assert.That(rows.Items(opened.User).Select(row => X(row))).IsEquivalentTo(Enumerable.Range(1, 10).Select(x => (long)x));
+        await Assert.That(X(rows.First(opened.User))).IsEqualTo(1);
+        await Assert.That(X(turned.First(opened.User))).IsEqualTo(10);
+    }
+
     [Test] public async Task NoRows_IsEmpty_WithItsColumns()
     {
         await using var opened = await Opened.Memory();

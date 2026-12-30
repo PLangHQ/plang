@@ -11,19 +11,19 @@ internal sealed class @this
     internal Error Error { get; }
 
     /// <summary>What SQLite said; null when it wasn't SQLite that stopped.</summary>
-    internal string? Word { get; }
+    internal string? Message { get; }
 
     /// <summary>Somebody else is writing: nothing was done, and the same may go through in a moment.</summary>
     internal bool IsBusy { get; }
 
-    internal @this(Error error, string? word = null)
+    internal @this(Error error, string? message = null)
     {
         Error = error;
-        Word = word;
+        Message = message;
     }
 
     /// <summary>What SQLite's <paramref name="code"/> means.</summary>
-    internal @this(int code, string? word) : this(code switch
+    internal @this(int code, string? message) : this(code switch
     {
         raw.SQLITE_CONSTRAINT_UNIQUE or raw.SQLITE_CONSTRAINT_PRIMARYKEY or raw.SQLITE_CONSTRAINT_ROWID
             => new Error("A row with that value is there already, and the column takes each value once.", "ValueExists", 409),
@@ -40,5 +40,5 @@ internal sealed class @this
             raw.SQLITE_INTERRUPT => global::app.error.GoalError.Cancelled(),
             _ => new Error($"The database stopped, with its code {code}.", "DatabaseFailed", 500),
         },
-    }, word) => IsBusy = (code & 0xff) is raw.SQLITE_BUSY or raw.SQLITE_LOCKED;
+    }, message) => IsBusy = (code & 0xff) is raw.SQLITE_BUSY or raw.SQLITE_LOCKED;
 }

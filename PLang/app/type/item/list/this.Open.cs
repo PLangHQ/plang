@@ -16,13 +16,21 @@ public partial class @this
         // the rows read, the first _count of _rows: written under the lock, the count last, so a row counted is there
         private volatile object?[] _rows = [];
         private volatile int _count;
-        // all of them as a change takes them, made once
+        // all of them, once a change has asked for them as it takes them; _rows is emptied after, so a row is kept once
         private ImmutableList<object?>? _all;
 
         /// <summary>The rows <paramref name="source"/> gives, none read yet.</summary>
         public Open(IEnumerator<object?> source) : base(ImmutableList<object?>.Empty) => _source = source;
 
-        public override object? this[int row] => Has(row) ? _rows[row] : throw new ArgumentOutOfRangeException(nameof(row));
+        public override object? this[int row]
+        {
+            get
+            {
+                if (!Has(row)) throw new ArgumentOutOfRangeException(nameof(row));
+                var rows = _rows;
+                return row < rows.Length ? rows[row] : _all![row];
+            }
+        }
 
         /// <summary>Whether there is a row at <paramref name="row"/>: the rows up to it are read.</summary>
         public override bool Has(int row) => row < _count || Read(row);
@@ -45,7 +53,13 @@ public partial class @this
             get
             {
                 Read(int.MaxValue);
-                return Volatile.Read(ref _all) ?? Interlocked.CompareExchange(ref _all, ImmutableList.Create(_rows), null) ?? _all;
+                lock (_gate)
+                {
+                    if (_all != null) return _all;
+                    _all = ImmutableList.Create(_rows);
+                    _rows = [];
+                    return _all;
+                }
             }
         }
 

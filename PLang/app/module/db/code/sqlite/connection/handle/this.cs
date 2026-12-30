@@ -25,8 +25,8 @@ internal sealed class @this
     private readonly sqlite3 _handle;
     private readonly global::app.type.list.@this _type;
     // SQLite calls these for as long as the connection is open, so the connection holds them: collected, the process dies.
-    private readonly strdelegate_authorizer _asked;
-    private readonly delegate_progress _looked;
+    private readonly strdelegate_authorizer _authorizer;
+    private readonly delegate_progress _progress;
 
     private readonly allow.@this _nothing = new allow.nothing();
     // What a statement may do now, the first thing it was refused, and what stops it.
@@ -48,8 +48,8 @@ internal sealed class @this
         _handle = handle;
         _type = type;
         _allow = _nothing;
-        _asked = Asked;
-        _looked = _ => _stop.IsCancellationRequested ? 1 : 0;
+        _authorizer = Asked;
+        _progress = _ => _stop.IsCancellationRequested ? 1 : 0;
 
         // a setting SQLite doesn't take leaves the connection open to what it shuts out, so it isn't used
         if (Shut(isJournaled) is not { } error) return;
@@ -73,12 +73,12 @@ internal sealed class @this
             : !Set(raw.SQLITE_DBCONFIG_ENABLE_FKEY, 1) ? "foreign keys on"
             : raw.sqlite3_limit(_handle, raw.SQLITE_LIMIT_ATTACHED, -1) != 0 ? "no other database attached"
             : isJournaled && !Journal() ? "its journal in WAL"
-            : raw.sqlite3_set_authorizer(_handle, _asked, null) != raw.SQLITE_OK ? "a list of what each statement may do"
+            : raw.sqlite3_set_authorizer(_handle, _authorizer, null) != raw.SQLITE_OK ? "a list of what each statement may do"
             : null;
         if (setting != null)
             return new Error($"The database isn't opened, since SQLite didn't take one of its settings: {setting}.", "DatabaseFailed", 500);
 
-        raw.sqlite3_progress_handler(_handle, Between, _looked, null);
+        raw.sqlite3_progress_handler(_handle, Between, _progress, null);
         return null;
 
         bool Set(int code, int value)
@@ -322,8 +322,8 @@ internal sealed class @this
     // What stopped a statement: something its list doesn't name, else what SQLite's code for it means.
     private fault.@this Stopped(int code, allow.@this allow)
     {
-        var word = raw.sqlite3_errmsg(_handle).utf8_to_string();
-        return _refused is { } act ? new(new Error($"The SQL would {act}, and {allow.Name} may not do that.", "SqlRefused", 403), word)
-            : new(code, word);
+        var message = raw.sqlite3_errmsg(_handle).utf8_to_string();
+        return _refused is { } act ? new(new Error($"The SQL would {act}, and {allow.Name} may not do that.", "SqlRefused", 403), message)
+            : new(code, message);
     }
 }

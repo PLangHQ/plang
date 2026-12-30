@@ -3,9 +3,8 @@ using Data = global::app.data.@this;
 namespace app.type.item.list;
 
 /// <summary>
-/// The native PLang list/array value type. Holds an ordered <c>List&lt;data&gt;</c> —
-/// collections hold Data end to end, so an element keeps its own type-tag and
-/// signature instead of being decomposed to a raw CLR value. Peer of
+/// The native PLang list/array value type. Its rows are in order, each a value as C# has it or a <c>data</c> with a type
+/// and a signature of its own; an element is given as a <c>data</c> when it is read. Peer of
 /// <c>app.type.item.dict.@this</c>: <c>dict</c> owns key-lookup and serialize-as-<c>{}</c>;
 /// <c>list</c> owns index/accessor navigation and serialize-as-<c>[]</c>.
 ///

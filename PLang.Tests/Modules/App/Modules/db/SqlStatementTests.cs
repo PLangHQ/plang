@@ -114,6 +114,72 @@ public class SqlStatementTests
         await Assert.That((await connection.Run(sql, null, list, opened.User)).Error!.Key).IsEqualTo("SqlValueMissing");
     }
 
+    // nor what the run before was given: a row's value is its asker's alone
+    [Test] public async Task AKeptStatement_HoldsNoRowItGave()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        var list = new allow.select();
+        const string sql = "select @a || @b as word";
+        WeakReference? word = null;
+
+        // on a thread that ends, so no stack and no task holds the row after
+        var thread = new Thread(() =>
+        {
+            var rows = Opened.Table(Run(opened, connection, sql, list, ("a", "made"), ("b", "up")).Result).Result;
+            if (rows.CountRaw == 1) word = new(((dict)rows.First(opened.User)!.Peek()).Stored("word"));
+        });
+        thread.Start();
+        thread.Join();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        await Assert.That(Kept(connection, sql, list)).IsNotNull();
+        await Assert.That(word).IsNotNull();
+        await Assert.That(word!.IsAlive).IsFalse();
+    }
+
+    // a file somebody else made may keep its text in UTF-16
+    [Test, Arguments("UTF-8"), Arguments("UTF-16le"), Arguments("UTF-16be")]
+    public async Task AText_IsWhole_WhateverTheFileKeepsItIn(string encoding)
+    {
+        await using var opened = await Opened.File();
+        raw.sqlite3_open(opened.At("other.sqlite"), out var other);
+        raw.sqlite3_exec(other, $"pragma encoding='{encoding}'; create table note(name text, at datetime, day date, done bool)");
+        raw.sqlite3_close(other);
+        using var database = new global::app.module.db.code.sqlite.@this(await opened.Asked("other.sqlite"), opened.User);
+        using var connection = await database.connection.Take();
+        await Assert.That(await opened.Cell(connection, "pragma encoding")).IsEqualTo(encoding);
+
+        const string sql = "insert into note values (@name, '2026-12-29 10:30:00', '2026-12-29', 'maybe')";
+        foreach (var name in new[] { "hello", "", "\u00fe\0b", "\U0001F600" })
+        {
+            await (await opened.Run(connection, sql, ("name", name))).IsSuccess();
+            await Assert.That(await opened.Cell(connection, "select name from note order by rowid desc limit 1")).IsEqualTo(name);
+        }
+        await Assert.That(await opened.Cell(connection, "select at from note")).IsEqualTo(new DateTimeOffset(2026, 12, 29, 10, 30, 0, TimeSpan.Zero));
+        await Assert.That(await opened.Cell(connection, "select day from note")).IsEqualTo(new DateOnly(2026, 12, 29));
+        await Assert.That(await opened.Cell(connection, "select done from note")).IsEqualTo("maybe");
+    }
+
+    // a megabyte of text is laid out once for SQLite, not in the three it could be at most
+    [Test] public async Task ALongText_IsLaidOutAtItsLength()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        var values = opened.Values(("text", new string('a', 1_000_000)));
+        const string sql = "select length(@text) as length";
+        await (await connection.Run(sql, values, new allow.select(), opened.User)).IsSuccess();
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var run = connection.Run(sql, values, new allow.select(), opened.User);
+        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        await Assert.That(run.IsCompletedSuccessfully).IsTrue();
+        await Assert.That(bytes).IsLessThan(2_000_000);
+    }
+
     [Test] public async Task TheSameSqlWhileItsFirstAnswerIsHalfRead_BothAreWhole()
     {
         await using var opened = await Opened.Memory();

@@ -24,7 +24,7 @@ internal sealed class @file : @this
 
     internal override bool IsJournaled => true;
 
-    internal override async ValueTask<sqlite3> Open() => Looked(await All(), raw.SQLITE_OPEN_READWRITE);
+    internal override async ValueTask<sqlite3> Open() => Open(await All(), raw.SQLITE_OPEN_READWRITE);
 
     /// <summary>The file, empty, and its folder; a folder made for it is its owner's alone (0700), which covers what
     /// SQLite puts beside it. One that is there is left as it is.</summary>
@@ -42,11 +42,11 @@ internal sealed class @file : @this
             }
         }
         // SQLite makes the file as it opens it, so two that make it at once open the one
-        raw.sqlite3_close_v2(Looked(all, raw.SQLITE_OPEN_READWRITE | raw.SQLITE_OPEN_CREATE));
+        raw.sqlite3_close_v2(Open(all, raw.SQLITE_OPEN_READWRITE | raw.SQLITE_OPEN_CREATE));
     }
 
-    // SQLite opens each by its name, so they are looked at last of all, right before it does
-    private sqlite3 Looked(IReadOnlyList<Place> all, int flags)
+    // Opened: SQLite opens each by its name, so they are looked at last of all, right before it does
+    private sqlite3 Open(IReadOnlyList<Place> all, int flags)
     {
         foreach (var place in all) _context.Filesystem.Look(place);
         return Open(_place.Absolute, flags);

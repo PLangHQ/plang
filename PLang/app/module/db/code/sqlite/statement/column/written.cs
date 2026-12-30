@@ -15,7 +15,7 @@ internal abstract class written(string name, string type) : @this(name, type)
     internal override object? Read(sqlite3_stmt statement, int at)
     {
         if (raw.sqlite3_column_type(statement, at) != raw.SQLITE_TEXT) return base.Read(statement, at);
-        var bytes = raw.sqlite3_column_blob(statement, at);
+        var bytes = Text(statement, at);
         if (bytes.Length <= Longest)
         {
             Span<char> text = stackalloc char[Longest];
