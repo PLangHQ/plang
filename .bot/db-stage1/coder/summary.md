@@ -1,7 +1,25 @@
-# db-stage1, coder: v31 (run 9: the build and the data sources, and what run 8 left)
+# db-stage1, coder: v32 (run 9: the build and the data sources, and what run 8 left; the codeanalyzer's round 1)
 
-Code: c864e310e. The gate: `v31/gate-tests.md`. The brief: `../architect/plan/brief-run-9.md`. Runs 1 to 8 are in this file's history and
+Code: c864e310e and 7724b6c6f. The gate: `v32/gate-tests.md`. The brief: `../architect/plan/brief-run-9.md`. Runs 1 to 8 are in this file's history and
 in `v1` to `v30`. The builder isn't in this run; what it needs is in `builder-handoff.md`.
+
+## After the review (v32)
+
+The codeanalyzer (v31) found that a goal named like a table was built before the setup goal it needs, so a first build stopped. The order
+was guessed from the words of `Setup`'s steps, since its code isn't there when the goals are listed.
+
+- **Before:** `build.goals` answered a list in a fixed order, sorted by those words.
+- **Now:** it answers the build's own list, `build/goal/list/this.cs`, which says its order each time it is asked: the Setups, then the goals
+  their data sources name in their code, then the rest. The builder's loop gets to the second part once Setup is built, so `Build.goal`
+  is as it was. It holds with a saved Setup too, when only some files are built. I also ran `plang build` itself on a small app with a
+  goal `Users`: right at the first build.
+- **Limit:** a Setup whose `create data source` step couldn't be built names no goal, so its setup goal is then built where it was found.
+- **The four small ones** are done: `step.Always` is the step's; `Bound`, `IsThere` for the double names; one list is kept for a goal with no
+  Setup; and `The data source shop is made twice: one step makes it.` The build is the one that is right there (`start.md`, 18b, decision 47).
+- **Left as the review says:** what has surely run before an action (`Set`, `Walk`, `Held`) stays in the data sources' list.
+- **For the architect:** a `create data source` step that is changed is a new step in the run (`start.md`, 133), but the build's warning
+  `SetupChanged` says to write what is to change as a new step, and a second one for the same data source is refused. For that one
+  action the warning's advice is wrong. I left it.
 
 ## What the developer sees
 

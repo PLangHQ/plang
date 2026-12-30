@@ -4445,6 +4445,39 @@
         "health": "one behaviour fault in the build order",
         "notes": "see v31/report.md; probes and worktree removed, mutation reverted"
       }
+    },
+    {
+      "id": "8f3b52d9-1c7e-4a60-9d15-6be0c4a7f232",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T21:10:00Z",
+      "timestamp_end": "2026-12-30T21:24:25Z",
+      "intent": "Fix codeanalyzer v31: the build's order, and four small findings.",
+      "before": { "assumptions": "the builder's goals stay as they are, as the brief says", "risk": "the count of the goals is asked before the loop, so the order must not be settled by it" },
+      "plan": ".bot/db-stage1/coder/v32/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/build/goal/list/this.cs", "PLang/app/module/build/setup/this.cs", "PLang/app/module/build/code/Default.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the build's goals are a structure that answers its order at each ask, from Setup's code; not a line in Build.goal, and no rule over Setup's words"
+        },
+        {
+          "paths": ["PLang/app/goal/step/this.cs", "PLang/app/module/db/source"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "step.Always, two double names, one list kept for a goal with no Setup, the sentence for a data source made twice"
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/db/BuildSourceTests.cs", "PLang.Tests/Modules/App/Modules/db/Built.cs"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "goals named as a table or a word of Setup, seen red; the test app goes through the goals as the builder's loop does"
+        }
+      ],
+      "after": { "status": "DONE", "health": "good", "notes": "gate in v32/gate-tests.md" }
     }
   ]
 }
