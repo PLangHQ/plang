@@ -78,7 +78,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 42 | The numbers are on the web server instance, not on the app, under `metric` | "You're correct. Of course, it should live on the web server instance, not on the app. would you then add a property to web server instance that's called metric? I find it kind of strange, this web server .time." | Ingi |
 | 43 | `%!user.data%` is only what the user submits. What the browser sends along is on the user itself: `%!user.cookie.theme%`, `%!user.header…%` | "Wouldn't it just be !user.cookie? … Isn't data only what the user submits? The cookie and header and all of that, that's not what he's really submitting by himself. That's more browser related." | Ingi |
 | 44 | The answer's status and headers are steps: `set response status 201`, `set response header "X-Robots-Tag" to "noindex"`, and a cookie the same way | "I think those set statements are correct. Set response status and set response header." | Ingi (he named two; the cookie's step was in the same sketch) |
-| 45 | The page they asked for is `%!user.path%`, an object: alone it is the path, and more is behind a dot, the query string and so on | "Yes, that path is correct. I'm wondering if that path is an object with more detail in it. And if we just do dot path, we just get path. But then if we do maybe dot path dot query string and so on." | Ingi; what is in it is asked |
+| 45 | The page they asked for is `%!user.path%`, an object: alone it is the path, and more is behind a dot, the query string and so on | "Yes, that path is correct. I'm wondering if that path is an object with more detail in it. And if we just do dot path, we just get path. But then if we do maybe dot path dot query string and so on."; then to `query` and `url` in it: "Yes, that structure looks good." | Ingi |
 
 ### Leaning, not settled
 
@@ -145,23 +145,28 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - Kept in memory: a goal file's reload keeps them, a restart starts over. An app that wants them longer saves them from a goal on a timer; hours' P95s can't be averaged into a day's.
 - **How 42 is met** (the architect's): `%!webserver.metric.hour.p95%` (the last hour), `%!webserver.metric.day.p95%` (the last 24 hours), `%!webserver.route["/search"].metric.hour.p95%`. Each route counts itself, a static one too (`%!webserver.route["/img/**"].metric%`); the server's own are its goals', so the files need no word of their own. Not on `app`: each request is an app of its own, whose `%!app…%` is gone with it. `app.diagnostic` (Ingi's idea of 2026-11-03, a draft: `.bot/bench-notes/codeanalyzer/diagnostic.md`) is off until turned on and measures goals, steps and actions; when it's built it shows these from here and takes the type that counts.
 - **How 43 is met** (the architect's): `%!user.header["User-Agent"]%`, singular as `ip` and `cookie` are. The method needs no word at first: the route says it (`POST`). What the server puts on a request's user (`data`, `ip`, `cookie`, `header`, `path`) can be properties added to it, as a program adds its own (`actor.property`), so the locked actor gets no new member for them, and a console's user has none of them; by reading, to be tried.
-- **How 45 is met** (the architect's suggestion): `%!user.path%` is `/product/5`, `.query` is `page=2&sort=price` and `.query.page` one of them, `.url` the whole address, a plang `url` (for a link in an email). `query`, not `query string`: one word, as `ip.proxy` is.
+- **How 45 is met** (the architect's): `%!user.path%` is `/product/5`, `.query` is `page=2&sort=price` and `.query.page` one of them, `.url` the whole address, a plang `url` (for a link in an email). `query`, not `query string`: one word, as `ip.proxy` is.
   - A type of the module's own, never plang's `path`: that is a place, so `/product/5` would be a file in the app, `if %!user.path%` would look for it on disk and `read %!user.path%` would read a file the caller chose.
   - A goal still reads what was sent in one way, `%!user.data.q%` (20). The query in the path is for what stands in the address beside a body (`POST /order/create?from=mail`), and for writing down what was asked.
   - plang.js sends its requests with the address as the address bar has it, or the query in the path would be there on a first visit and gone on the next (20's rule).
+- **A browser's safety headers, on by default** (the architect's suggestion), three of them, each replaced on a page by `set response header` (44):
+  - No other website can show a page of this one inside its own (`Content-Security-Policy: frame-ancestors 'self'`). It matters more in plang: the browser signs with the visitor's key by itself (24), so a page laid invisibly under somebody else's button would have the visitor's click signed.
+  - The browser takes a file as the type the server says, never guessing (`X-Content-Type-Options: nosniff`), so a picture somebody uploaded never runs as a script.
+  - With a certificate, the browser is told to use https at once for the next 30 days (`Strict-Transport-Security`), so the first unsafe `http://` step (34) happens once. Not a year, as many have it: it can't be taken back from a browser that has it.
+  - Left out: which scripts a page may run (the rest of `Content-Security-Policy`). It depends on what a page loads and breaks many when it's wrong, so it's the app's, by `set response header`.
   - Asked 2026-12-30.
 - **How 44 is met** (the architect's): three steps of the module, `set response status 201`, `set response header "X-Robots-Tag" to "noindex"`, `set cookie "theme" to "dark", expires in 30 days` (and `delete cookie "theme"`; read as `%!user.cookie.theme%`, 43). Not options on `write out`: that writes to any channel, the console too, which has no status. With none said it's 200, and an error's own status when one is thrown (29). A cookie is for this site only, over https, and a script on the page can't read it, as in v0.1 (`HttpOnly`, `Secure`). They go before the page, so a step that comes after `write out` has begun to send fails and says so; v0.1 has the cookie set by plang.js then, and nothing for a browser without it. Who somebody is never comes from a cookie: that's `%!user.identity%`. The words are to be measured with the builder, since `set …` is `variable.set`'s.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
-1. The request: 18, 19, 20, 43, 45. What is in the path, asked.
+1. The request: 18, 19, 20, 43, 45.
 2. Routes: done (22, 23, 24).
 3. The answer: 25 to 28, 44.
 4. Errors: 29.
 5. The caller: 18, 21, 24, 30 to 32. A login is the app's own, a row in its table.
 6. The certificate: 33, 34.
 7. Limits: 35.
-8. Other sites and proxies: 36, 37. Left: a browser's safety headers.
+8. Other sites and proxies: 36, 37. A browser's safety headers, asked.
 9. Static files: 38.
 10. Running: 39 to 42.
 11. The open connection to the page, and forms that ask the user (parked).
