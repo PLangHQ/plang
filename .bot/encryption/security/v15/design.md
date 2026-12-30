@@ -1,0 +1,24 @@
+# Encryption stage 4 as built (5069d0ffa), security v15
+
+Read `key/Password.cs`, `encryption/Argon2id.cs`, `Derive` in `key/code/Default.cs`, `setting/password/this.cs`. Ran a probe file (removed) and `EncryptionTests` (229 tests) twice, the second with `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` (no ICU). Verdict: **PASS**, nothing critical or high; carried P5 and P6 below; six reds to look at (S1).
+
+## Ways tried
+| Way | Result |
+|---|---|
+| password in an error, a value, a dump | coder's `ThePassword_IsInNoValueNoErrorAndNoDump` passes; errors carry numbers only (`PasswordTooCostly`: KiB and passes, the setting's name). `PasswordNotText`, `PasswordNotComposed`, `PasswordEmpty` carry no character. Read: `Bytes()` wipes the composed `char[]`, `Derive` wipes the UTF-8 bytes, `Password.Encrypt/Decrypt` wipe Argon2's output and the derived key. The .NET string behind a `sensitive` can't be wiped (known). |
+| snapshot of a run stopped between two steps, a password variable set and a value closed | the snapshot text holds neither the password nor the order's plaintext. |
+| a literal password written in the step | in the `.goal`, `.pr` and `--debug`, as decision 38 says; a program that wants none uses `ask … secretly`. |
+| each number at its edge (hand-made layers) | memory 7, 1048577, 2^31, 2^32+19456, -1, `65536.0`, `1e5`, `"19456"`: `EncryptionInvalid` at the read; memory 8 and 1048576 read; passes 0, 11, 2^32+2, `2.0`: refused; passes 1 and 10 read. A leading zero is `PlangDeserializeError` (decision 40). One int cast (`(int)number` in `Number`) is safe: memory ≤ 1,048,576 by then. |
+| a layer that costs too much | memory 1048576 read, then `decrypt` → `PasswordTooCostly` before any Derive (the coder's counting test, `MoreThanFourTimesTheSetting…`, passes). The ceiling is `Memory*256 > setting` and `!(passes ≤ 4×setting)`, so a NaN or odd setting is costly, not free. |
+| a password-closed value sent as a message, saved, put in a dict | never opens by itself (`Opens` is `false` always); in a dict and a file it stays closed; `decrypt` of the dict member with the password opens. |
+| half of a pair | `PasswordNotText` (strict UTF-8 on the whole string before any work). |
+| an empty one | `PasswordEmpty`; a variable never set is `VariableNotFound` (decision 38). |
+| the same letters in two forms | NFC vectors (ð, á, `a`+U+0301, Hangul jamo and syllable, Å from U+212B, `q` with two combining marks in both orders, space and tab kept, `ﬁ` kept) pass. |
+| a machine without ICU | run with the invariant mode: every password with a character from U+0300 up is `PasswordNotComposed` with the reason; those below U+0300 work; nothing is closed in a wrong form silently. The eight reds in that run are exactly those tests, as expected. |
+| a failure closed inside by somebody who knows the password | `DecryptFailed`, none of their words (coder's test, plus mine: a Data holding an error as its value written as the inner: `DecryptFailed` too). `Open(key)` returns the failed Data only for the three errors the layer says to anyone (`PasswordNeeded`, `PasswordTooCostly`, `PasswordNoMemory`), which carry the app's own text. |
+
+## Findings
+- **S1 (suite) six reds at 5069d0ffa, five of them the tests' own:** `FromAMessage_ItNeverOpensByItself` (×2) and `AnotherAppsFile_OpensWithThePassword` call `Closed()` after `At(Bob)`, and `Closed` reads `Layer(file)` from the first app's folder: `FileNotFound` (the app it saves in is Bob's). `APasswordThatIsEmpty…(%nothing%)` expects `PasswordEmpty` and gets `VariableNotFound`, which decision 38 says is right. `EveryMalformedPasswordsLayer…` expects `EncryptionInvalid` for `019456` and gets `PlangDeserializeError`, which decision 40 says stands. `AFileKeptWithAPassword_Opens` waits for `kept/password.plang`, a fixture nobody recorded. None is a hole; the fixture is the one that matters: until it is recorded, a file closed by the build today is not pinned for the next one.
+- **P5 carried (unchanged by the build, accepted):** `Open(key)` takes any valid signer with the one contract, drops the signature, and `!encryption` says no writer. Anybody who knows a shared password writes a layer that opens as if anybody's. Docs sentence: a password proves nothing of who wrote it.
+- **P6 carried, smaller:** with the default setting a stranger's layer can ask 256 MiB and 10 passes (the ceiling is four times 64 MiB and `min(4×3, 10)`), about a few seconds each, two at once, the rest queued on the semaphore (the wait is cancelled with the step's token). No `Busy` (not taken). A goal that decrypts what a stranger hands it can be kept busy by a stranger; medium by design, and the user's goal chose to decrypt it.
+- **N1 nit:** `Derive` takes its place from the asker's `Parallel`, and the semaphore is remade when the number changes; those at work finish on the old one, so for a moment more than the number run. Bounded by the number of steps in flight; not a finding.

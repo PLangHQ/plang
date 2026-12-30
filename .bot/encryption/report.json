@@ -152,12 +152,22 @@
           "category": "doc",
           "confidence": "medium",
           "context": "stage 4 password layer, design only (decision 37): PASS with P1-P6"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v15/design.md",
+            ".bot/encryption/security/v15/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "stage 4 as built: PASS; probes run (file removed); invariant-globalization run; six suite reds"
         }
       ],
       "after": {
-        "status": "pass at v14",
+        "status": "pass at v15",
         "health": "no critical or high open",
-        "notes": "v1 fail, v2 fail, v3-v14 pass"
+        "notes": "v1 fail, v2 fail, v3-v15 pass"
       }
     },
     {
@@ -636,17 +646,26 @@
       "timestamp_start": "2026-12-30T08:55:00Z",
       "timestamp_end": "2026-12-30T09:30:00Z",
       "intent": "Write encryption stage 4 (with a password) tests, red",
-      "before": { "assumptions": "decisions 37, 38 fix the password layer", "risk": "the order of its own bound fields is assumed" },
+      "before": {
+        "assumptions": "decisions 37, 38 fix the password layer",
+        "risk": "the order of its own bound fields is assumed"
+      },
       "plan": ".bot/encryption/architect/plan/start.md",
       "actions": [
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/crypto", "test/plan/encryption"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "test/plan/encryption"
+          ],
           "type": "create",
           "category": "test",
           "context": "opens, refusals, hand-made layers, NFC vectors, a kept-file case, three goals"
         }
       ],
-      "after": { "status": "58 red, 169 green in the two encryption classes", "notes": "kept/password.plang recorded after the build" }
+      "after": {
+        "status": "58 red, 169 green in the two encryption classes",
+        "notes": "kept/password.plang recorded after the build"
+      }
     }
   ]
 }
