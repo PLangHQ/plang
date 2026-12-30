@@ -9,6 +9,8 @@ namespace PLang.Tests.App.Modules.encrypting;
 public class PasswordParallelTests : System.IAsyncDisposable
 {
     private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/test").Testing();
+    // its own: an app's provider is its maker's, so every test's app counts at the same one
+    private readonly IEncryption _keys = new global::app.module.key.code.Default();
     private Context User => _app.actor.list.User.Context;
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
@@ -20,42 +22,46 @@ public class PasswordParallelTests : System.IAsyncDisposable
         return context;
     }
 
-    // one password worked out for the asker: a slow one takes a second or more, a quick one a moment
-    private Task<global::app.data.@this<Binary>> Work(Context asker, bool slow = false)
-    {
-        var (keys, _) = _app.Code.Get<IEncryption>();
-        return keys!.Derive("password"u8.ToArray(), new byte[16], slow ? 262144 : 19456, slow ? 10 : 2, asker);
-    }
+    // one password worked out for the asker: a moment's work, or with passes said, that many over 256 MiB, ten of which
+    // take a second or more
+    private Task<global::app.data.@this<Binary>> Work(Context asker, int? passes = null)
+        => _keys.Derive("password"u8.ToArray(), new byte[16], passes == null ? 19456 : 262144, passes ?? 2, asker);
 
     [Test]
     public async Task AskersAtOneAndAtTwoTakingTurns_NeverMakeRoomForTheOneAtOne()
     {
         var one = Asker(1);
         var two = Asker(2);
-        var slow = Work(one, slow: true);
+        // each asker's setting is read once, so that an ask below goes in, or waits, before the next is made
+        await (await Work(one)).IsSuccess();
+        await (await Work(two)).IsSuccess();
 
-        // one is at work: an asker at two goes in beside it, again and again, and the one at one waits
-        await (await Work(two)).IsSuccess();
-        var waiting = Work(one);
-        await (await Work(two)).IsSuccess();
-        await (await Work(two)).IsSuccess();
-        await Assert.That(slow.IsCompleted).IsFalse().Because("the slow one must still be at work for the test to say anything");
-        var first = await Task.WhenAny(slow, waiting);
+        var slow = Work(one, passes: 10);
+        var beside = Work(two);
+        // work enough that it can't end first by the moment between the slow one's leaving and its answer
+        var waiting = Work(one, passes: 3);
+        var after = Work(two);
 
-        await Assert.That(first == slow).IsTrue().Because("one at one went in while another was at work");
-        await (await waiting).IsSuccess();
+        // an asker at two goes in beside the slow one; the one at one waits until none is at work
+        await Assert.That(await Task.WhenAny(slow, beside) == beside).IsTrue().Because("two at two are at work together");
+        await Assert.That(await Task.WhenAny(slow, waiting) == slow).IsTrue().Because("one at one went in while another was at work");
+        foreach (var work in new[] { slow, beside, waiting, after }) await (await work).IsSuccess();
     }
 
     [Test]
     public async Task AWaitThatIsCancelled_TakesNoPlace()
     {
         using var stop = new System.Threading.CancellationTokenSource();
-        var slow = Work(Asker(1), slow: true);
-        var waiting = Work(Asker(1, stop.Token));
+        var one = Asker(1);
+        var stopped = Asker(1, stop.Token);
+        await (await Work(one)).IsSuccess();
+        await (await Work(stopped)).IsSuccess();
+
+        var slow = Work(one, passes: 10);
+        var waiting = Work(stopped);
         stop.Cancel();
 
         await Assert.That(async () => await waiting).Throws<System.OperationCanceledException>();
-        await Assert.That(slow.IsCompleted).IsFalse();
         await (await slow).IsSuccess();
 
         await (await Work(Asker(1)).WaitAsync(System.TimeSpan.FromSeconds(30))).IsSuccess();
