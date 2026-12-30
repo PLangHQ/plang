@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "0b3c0e18b6a51041222a55895a143a32c7f111a9",
+  "summary": "Builder part: columnschange setup rebuilt, its drop writes no table. No other .pr changes on an ordinary build of the db folders. plang --test 573 pass, 0 fail, 8 stale, 1 skipped."
+}

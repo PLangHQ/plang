@@ -166,10 +166,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "drop table old_users",
-              "properties": {
-                "table": {"old_users":{"delete":["*"]}}
-              }
+              "value": "drop table old_users"
             }
           ]
         }
