@@ -1,0 +1,12 @@
+/ what came from an encrypted file is encrypted again when it is saved, with no word said
+AChangedOrderStaysEncrypted
+- set %order% = {"total": 42}
+- encrypt %order%, write to %secret%
+- save %secret% to 'changed.plang'
+- read 'changed.plang', write to %back%
+- set %back.total% = 9
+- save %back% to 'changed.plang'
+- read 'changed.plang', write to %again%
+- assert %again!encryption% is not empty
+- assert %again.total% is 9
+- delete file 'changed.plang'

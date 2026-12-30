@@ -3,6 +3,7 @@
 Start
 - call Stage1
 - call Stage2a
+- call Stage2b
 - call Stage3
 - call Stage4
 
@@ -41,6 +42,20 @@ Stage2a
 - call /plan/encryption/module/crypto/decrypt/AnAnswerFromAGoalSaysSo
 / saved to json it is plain
 - call /plan/encryption/module/crypto/decrypt/SavedToJsonItIsPlain
+
+Stage2b
+/ a changed order that came encrypted is encrypted again when saved
+- call /plan/encryption/module/file/save/AChangedOrderStaysEncrypted
+/ a report that an encrypted order is put in is saved open
+- call /plan/encryption/module/file/save/AReportHoldingAnEncryptedOrderIsOpen
+/ a save encrypts when the step says so
+- call /plan/encryption/module/file/save/UseEncryption
+/ with one of the app's keys
+- call /plan/encryption/module/file/save/UseEncryptionWithAKey
+/ with a password
+- call /plan/encryption/module/file/save/UseEncryptionWithAPassword
+/ asked of a .json file, the step stops and there is no file
+- call /plan/encryption/module/file/save/EncryptionAskedOfAJsonStops
 
 Stage3
 / encrypted for a key, and decrypted by who holds its other half

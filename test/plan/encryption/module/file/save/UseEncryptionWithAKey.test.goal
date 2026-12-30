@@ -1,0 +1,10 @@
+/ a save encrypts with the key the step names
+UseEncryptionWithAKey
+- create encryption key 'home'
+- create encryption key 'work'
+- set %report% = {"total": 42}
+- save %report% to 'keyed.plang', use encryption with key 'work'
+- read 'keyed.plang', write to %back%
+- assert %back!encryption% is not empty
+- assert %back.total% is 42
+- delete file 'keyed.plang'
