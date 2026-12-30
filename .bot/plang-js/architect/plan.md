@@ -121,3 +121,4 @@ Where 19 to 22 are built (`ph-architect-webserver`): `before page load` in `webs
 
 Asked, not answered: does `ask` open in a dialog unless the step names an element (suggested yes)?
 | 23 | `ask` has more options and shapes than we've covered and gets a branch of its own. It starts simple: a dialog unless the step names an element | "I think we need a branch around 'ask', there are all kinds of option/structure possible, let's start with simple, just as you suggested" |
+| 24 | The debug bar and the on-screen notes are a later branch; the first version writes errors to the browser's console | "Branch later" |
