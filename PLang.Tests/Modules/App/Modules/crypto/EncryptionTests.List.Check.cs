@@ -493,6 +493,112 @@ public partial class EncryptionTests
         await Assert.That(back?.PrivateKey?.Characters == key.PrivateKey!.Characters).IsTrue();
     }
 
+    // what a friend encrypted, encrypted by the app for itself: opened again, it came out of the app's own
+    [Test]
+    public async Task WhatCameEncrypted_EncryptedAgain_SaysTheLastOne()
+    {
+        await Arrives(await FromBob());
+        await Opens("got");
+        await Assert.That((await Ctx.Variable.Get("got")).Encryption!.Part).IsEqualTo("xwing-11");
+
+        await Into("again", "crypto.encrypt(Value=%got%)");
+        await Save("again", "again.plang");
+        await NextRun();
+        await Load("again.plang", "kept");
+
+        await Holds("kept");
+        var kept = await Ctx.Variable.Get("kept");
+        var encryption = kept.Peek() is global::app.type.item.file.@this file ? (await file.Decoded(Ctx)).Encryption : kept.Encryption;
+        await Assert.That(encryption!.Part).IsEqualTo("secret");
+    }
+
+    // %run%: the run as the app takes it, no frame in it, so one that goes on says NoFrameToResume
+    private async Task TakenRun()
+    {
+        At(Anna);
+        var taken = await _app.Snapshot(Ctx);
+        await taken.IsSuccess();
+        await Ctx.Variable.Set("run", taken);
+    }
+
+    private async Task GoesOn(string name, bool goesOn)
+    {
+        var resumed = await Run($"snapshot.resume(Snapshot=%{name}%)");
+        await Assert.That(resumed.Error?.Key).IsEqualTo(goesOn ? "NoFrameToResume" : "SnapshotNotTheApps")
+            .Because(resumed.Error?.Message ?? "it went on");
+    }
+
+    // the app signs as another now than when it saved the run, in use still or archived: what the earlier one says of the
+    // run goes too when somebody else sent it
+    [Test]
+    [Arguments(null, false)]
+    [Arguments("signing.sign(Data=%got%)", false)]
+    [Arguments(null, true)]
+    public async Task ARunSavedUnderAnEarlierIdentity_SentBackByAnother_AndSaved_DoesNotGoOn(string? step, bool archived)
+    {
+        await TakenRun();
+        await Save("run", "run.plang");
+        var stolen = System.IO.File.ReadAllBytes(File("run.plang"));
+        await NewIdentity("second");
+        if (archived) await Done("identity.archive(Name=\"default\")");
+        await Load("run.plang", "mine");
+        await GoesOn("mine", goesOn: !archived);
+        await Arrives(await SentOnBy(Eve, stolen));
+
+        if (step != null) await Into("got", step);
+        await Save("got", "back.plang");
+        await NextRun();
+        if (archived) await Done("identity.unarchive(Name=\"default\")");
+        await Load("back.plang", "kept");
+
+        await GoesOn("kept", goesOn: false);
+    }
+
+    // a run taken out of a form names no sender, and kept in a row it has none of the app's making either
+    [Test]
+    public async Task TheAppsRun_ClosedAgainInAField_DecryptedAndKeptInAStoreRow_DoesNotGoOn()
+    {
+        await TakenRun();
+        await Save("run", "run.plang");
+        await Arrives(await EveCloses(System.IO.File.ReadAllBytes(File("run.plang")), "{\"form\": %again%}", "key: %key%"));
+        await Into("out", "crypto.decrypt(Value=%got.form%)");
+
+        await GoesOn("out", goesOn: false);
+        await GoesOn(await Through("out", "a store row"), goesOn: false);
+    }
+
+    // what a step said of a run that isn't the app's is still on it when it is sent
+    [Test]
+    public async Task AnothersRun_SignedByAStepWithAContract_IsSentWithIt()
+    {
+        await TakenRun();
+        await Arrives(await Wire("run"), Eve);
+        await Into("got", "signing.sign(Data=%got%, Contract=[\"I looked at it\"])");
+
+        var sent = System.Text.Encoding.UTF8.GetString(await Wire("got"));
+
+        await Assert.That(sent).Contains("I looked at it");
+    }
+
+    // saved again, a run keeps one signature of the app's over those on it, however often
+    [Test]
+    public async Task ARunSavedManyTimes_HoldsAsManyAsAfterTheFirst_AndGoesOn()
+    {
+        await TakenRun();
+        await Save("run", "run.plang");
+        await Load("run.plang", "got");
+        var first = await Count("got");
+
+        for (var each = 0; each < 3; each++)
+        {
+            await Save("got", "run.plang");
+            await Load("run.plang", "got");
+        }
+
+        await Assert.That(await Count("got")).IsEqualTo(first);
+        await GoesOn("got", goesOn: true);
+    }
+
     // each save encrypts what was read under a signature of the app's, and the one from the save before goes
     [Test]
     public async Task ReadAndSavedManyTimes_ItHoldsAsManyAsAfterTheFirst()
