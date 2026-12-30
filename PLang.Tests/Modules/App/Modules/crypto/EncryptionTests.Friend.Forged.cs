@@ -100,13 +100,22 @@ public partial class EncryptionTests
     private async Task<byte[]> Sent(JsonObject layer, string sender)
     {
         var identity = await Signer(sender);
-        var read = await Bare(layer.ToJsonString(), "forged");
-        await Assert.That(read.Success).IsTrue().Because($"{read.Error?.Key}: {read.Error?.Message}");
-        read.Encryption = (global::app.module.crypto.type.encryption.@this)read.Peek();
-        var signed = await identity.Sign(read, null, null, null, Ctx);
+        byte[] Field(string name) => Base64Url.DecodeFromChars(layer[name]!.GetValue<string>());
+        var types = _app.type.list;
+        // made here and not read, as the sender's own code makes it: one that was read is written as a value (rule 33)
+        var made = new global::app.module.crypto.type.encryption.XWing(
+            types[typeof(global::app.module.crypto.type.encryption.@this)].Kinded(layer["type"]!.GetValue<string>()),
+            new Identity(types[typeof(Identity)]) { PublicKey = layer["identity"]!.GetValue<string>() },
+            Field("ciphertext"), Field("check"), Field("nonce"), _ => Field("value"));
+        var signed = await identity.Sign(new global::app.data.@this("forged", made, context: Ctx) { Encryption = made },
+            null, null, null, Ctx);
         await signed.IsSuccess();
         await Ctx.Variable.Set("forged", signed);
-        return await Wire("forged");
+        var message = await Wire("forged");
+        // what goes on the wire is the layer made by hand, field for field
+        await Assert.That(JsonNode.DeepEquals(LayerIn(message), layer)).IsTrue()
+            .Because($"made {layer.ToJsonString()}, sent {LayerIn(message).ToJsonString()}");
+        return message;
     }
 
     // at who: decrypt refuses it, and so it stays closed when it arrives from sender
