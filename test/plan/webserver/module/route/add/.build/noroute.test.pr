@@ -1,0 +1,536 @@
+{
+  "name": "NoRoute",
+  "comment": "an address with no route is a 404",
+  "step": [
+    {
+      "index": 0,
+      "text": "start webserver, port 0, on start call ConfigureOneRoute, write to %server%",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "webserver",
+          "name": "start",
+          "property": [
+            {
+              "name": "Port",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            },
+            {
+              "name": "OnStart",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "ConfigureOneRoute"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%server%",
+              "variable": [
+                {
+                  "text": "%server%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %status% = 0",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            },
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%status%",
+              "variable": [
+                {
+                  "text": "%status%",
+                  "code": [
+                    {
+                      "variable": "status"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "get http://127.0.0.1:%server.port%/nothing, on error call NothingThere",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "http",
+          "name": "request",
+          "property": [
+            {
+              "name": "Url",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "http://127.0.0.1:%server.port%/nothing",
+              "variable": [
+                {
+                  "text": "%server.port%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    },
+                    {
+                      "property": "port"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "method",
+              "type": {
+                "name": "choice",
+                "kind": "httpmethod"
+              },
+              "value": "GET"
+            },
+            {
+              "name": "content",
+              "type": {
+                "name": "entity"
+              },
+              "value": {
+                "mime": "application/json",
+                "encoding": "utf-8"
+              }
+            },
+            {
+              "name": "timeout",
+              "type": {
+                "name": "duration"
+              },
+              "value": "30s"
+            },
+            {
+              "name": "unsigned",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "redirect",
+              "type": {
+                "name": "redirect"
+              },
+              "value": {
+                "follow": true,
+                "max": 10
+              }
+            },
+            {
+              "name": "maxresponsesize",
+              "type": {
+                "name": "number"
+              },
+              "value": 104857600
+            },
+            {
+              "name": "maxssebuffersize",
+              "type": {
+                "name": "number"
+              },
+              "value": 10485760
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "goal",
+                  "name": "call",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "goal"
+                      },
+                      "value": "NothingThere"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %status% equals 404",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%status%",
+              "variable": [
+                {
+                  "text": "%status%",
+                  "code": [
+                    {
+                      "variable": "status"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 404
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "stop webserver %server%",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "webserver",
+          "name": "stop",
+          "property": [
+            {
+              "name": "Webserver",
+              "type": {
+                "name": "webserver",
+                "template": "plang"
+              },
+              "value": "%server%",
+              "variable": [
+                {
+                  "text": "%server%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "ConfigureOneRoute",
+      "step": [
+        {
+          "index": 0,
+          "text": "add route \"/\", call OnlyOne",
+          "line": {
+            "number": 10,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "route",
+              "name": "add",
+              "property": [
+                {
+                  "name": "Path",
+                  "type": {
+                    "name": "route.address"
+                  },
+                  "value": "/"
+                },
+                {
+                  "name": "Goal",
+                  "type": {
+                    "name": "action"
+                  },
+                  "value": {
+                    "module": "goal",
+                    "name": "call",
+                    "property": [
+                      {
+                        "name": "Name",
+                        "type": {
+                          "name": "goal"
+                        },
+                        "value": "OnlyOne"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "default": [
+                {
+                  "name": "method",
+                  "type": {
+                    "name": "choice",
+                    "kind": "httpmethod"
+                  },
+                  "value": "GET"
+                },
+                {
+                  "name": "unsigned",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "06bb8907b6ae9eeb14232c79fcb74babfab8b6b8f61ca449adce3008c30b7610"
+    },
+    {
+      "name": "OnlyOne",
+      "step": [
+        {
+          "index": 0,
+          "text": "write out \"one\"",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "output",
+              "name": "write",
+              "property": [
+                {
+                  "name": "Data",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "one"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "08d3bb3c7bae2d5bea2fae415d37d5d7b1659e55149f7634a01c0909b10f91f6"
+    },
+    {
+      "name": "NothingThere",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %status% = %!error.status.code%",
+          "line": {
+            "number": 16,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%status%",
+                  "variable": [
+                    {
+                      "text": "%status%",
+                      "code": [
+                        {
+                          "variable": "status"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.status.code%",
+                  "variable": [
+                    {
+                      "text": "%!error.status.code%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "status"
+                        },
+                        {
+                          "property": "code"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "4b821676a75a35d320ff95396f60bf34ae1f2ccd5d2c861396a401683688b32d"
+    }
+  ],
+  "visibility": "Public",
+  "file": "NoRoute.test.goal",
+  "hash": "d3dd0452ba4ca23594b2ab496fa7ea88273ab9bad57fe8018a6d417cd706c67d"
+}

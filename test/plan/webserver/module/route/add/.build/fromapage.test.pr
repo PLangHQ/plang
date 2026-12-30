@@ -1,0 +1,710 @@
+{
+  "name": "FromAPage",
+  "comment": "a page's goal adds a route to the server its request came to, with no server named",
+  "step": [
+    {
+      "index": 0,
+      "text": "start webserver, port 0, on start call ConfigureAdmin, write to %server%",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "webserver",
+          "name": "start",
+          "property": [
+            {
+              "name": "Port",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            },
+            {
+              "name": "OnStart",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "ConfigureAdmin"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%server%",
+              "variable": [
+                {
+                  "text": "%server%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "get http://127.0.0.1:%server.port%/open, write to %opened%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "http",
+          "name": "request",
+          "property": [
+            {
+              "name": "Url",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "http://127.0.0.1:%server.port%/open",
+              "variable": [
+                {
+                  "text": "%server.port%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    },
+                    {
+                      "property": "port"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "method",
+              "type": {
+                "name": "choice",
+                "kind": "httpmethod"
+              },
+              "value": "GET"
+            },
+            {
+              "name": "content",
+              "type": {
+                "name": "entity"
+              },
+              "value": {
+                "mime": "application/json",
+                "encoding": "utf-8"
+              }
+            },
+            {
+              "name": "timeout",
+              "type": {
+                "name": "duration"
+              },
+              "value": "30s"
+            },
+            {
+              "name": "unsigned",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "redirect",
+              "type": {
+                "name": "redirect"
+              },
+              "value": {
+                "follow": true,
+                "max": 10
+              }
+            },
+            {
+              "name": "maxresponsesize",
+              "type": {
+                "name": "number"
+              },
+              "value": 104857600
+            },
+            {
+              "name": "maxssebuffersize",
+              "type": {
+                "name": "number"
+              },
+              "value": 10485760
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%opened%",
+              "variable": [
+                {
+                  "text": "%opened%",
+                  "code": [
+                    {
+                      "variable": "opened"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %opened% equals \"opened\"",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%opened%",
+              "variable": [
+                {
+                  "text": "%opened%",
+                  "code": [
+                    {
+                      "variable": "opened"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "opened"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "get http://127.0.0.1:%server.port%/winter, write to %answer%",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "http",
+          "name": "request",
+          "property": [
+            {
+              "name": "Url",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "http://127.0.0.1:%server.port%/winter",
+              "variable": [
+                {
+                  "text": "%server.port%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    },
+                    {
+                      "property": "port"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "method",
+              "type": {
+                "name": "choice",
+                "kind": "httpmethod"
+              },
+              "value": "GET"
+            },
+            {
+              "name": "content",
+              "type": {
+                "name": "entity"
+              },
+              "value": {
+                "mime": "application/json",
+                "encoding": "utf-8"
+              }
+            },
+            {
+              "name": "timeout",
+              "type": {
+                "name": "duration"
+              },
+              "value": "30s"
+            },
+            {
+              "name": "unsigned",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "redirect",
+              "type": {
+                "name": "redirect"
+              },
+              "value": {
+                "follow": true,
+                "max": 10
+              }
+            },
+            {
+              "name": "maxresponsesize",
+              "type": {
+                "name": "number"
+              },
+              "value": 104857600
+            },
+            {
+              "name": "maxssebuffersize",
+              "type": {
+                "name": "number"
+              },
+              "value": 10485760
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%answer%",
+              "variable": [
+                {
+                  "text": "%answer%",
+                  "code": [
+                    {
+                      "variable": "answer"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %answer% equals \"winter\"",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%answer%",
+              "variable": [
+                {
+                  "text": "%answer%",
+                  "code": [
+                    {
+                      "variable": "answer"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "winter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "stop webserver %server%",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "webserver",
+          "name": "stop",
+          "property": [
+            {
+              "name": "Webserver",
+              "type": {
+                "name": "webserver",
+                "template": "plang"
+              },
+              "value": "%server%",
+              "variable": [
+                {
+                  "text": "%server%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "ConfigureAdmin",
+      "step": [
+        {
+          "index": 0,
+          "text": "add route \"/open\", call OpenWinter",
+          "line": {
+            "number": 11,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "route",
+              "name": "add",
+              "property": [
+                {
+                  "name": "Path",
+                  "type": {
+                    "name": "route.address"
+                  },
+                  "value": "/open"
+                },
+                {
+                  "name": "Goal",
+                  "type": {
+                    "name": "action"
+                  },
+                  "value": {
+                    "module": "goal",
+                    "name": "call",
+                    "property": [
+                      {
+                        "name": "Name",
+                        "type": {
+                          "name": "goal"
+                        },
+                        "value": "OpenWinter"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "default": [
+                {
+                  "name": "method",
+                  "type": {
+                    "name": "choice",
+                    "kind": "httpmethod"
+                  },
+                  "value": "GET"
+                },
+                {
+                  "name": "unsigned",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "8731c3f65f3087637946e1000abf80c0e124f1dde844e44258e3862fa16a3efd"
+    },
+    {
+      "name": "OpenWinter",
+      "step": [
+        {
+          "index": 0,
+          "text": "add route \"/winter\", call Winter",
+          "line": {
+            "number": 14,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "route",
+              "name": "add",
+              "property": [
+                {
+                  "name": "Path",
+                  "type": {
+                    "name": "route.address"
+                  },
+                  "value": "/winter"
+                },
+                {
+                  "name": "Goal",
+                  "type": {
+                    "name": "action"
+                  },
+                  "value": {
+                    "module": "goal",
+                    "name": "call",
+                    "property": [
+                      {
+                        "name": "Name",
+                        "type": {
+                          "name": "goal"
+                        },
+                        "value": "Winter"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "default": [
+                {
+                  "name": "method",
+                  "type": {
+                    "name": "choice",
+                    "kind": "httpmethod"
+                  },
+                  "value": "GET"
+                },
+                {
+                  "name": "unsigned",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "write out \"opened\"",
+          "line": {
+            "number": 15,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "output",
+              "name": "write",
+              "property": [
+                {
+                  "name": "Data",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "opened"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "8214d822fd19b4977b039443f72ebe692290da2072364d40ca21e8421bd9bfc5"
+    },
+    {
+      "name": "Winter",
+      "step": [
+        {
+          "index": 0,
+          "text": "write out \"winter\"",
+          "line": {
+            "number": 18,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "output",
+              "name": "write",
+              "property": [
+                {
+                  "name": "Data",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "winter"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "5e9d9c5812da879e716c81c225570b02d2646eee7860f0ddc2cd4d0631ea7c6c"
+    }
+  ],
+  "visibility": "Public",
+  "file": "FromAPage.test.goal",
+  "hash": "c933e41326472c4b8c38cfaf33ebc81b476ab0ea3914e4a6bd744110805c62b5"
+}

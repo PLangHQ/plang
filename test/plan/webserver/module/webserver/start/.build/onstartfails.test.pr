@@ -1,0 +1,900 @@
+{
+  "name": "OnStartFails",
+  "comment": "an on start goal that fails: the step gives that error, and the port was never opened. A first server finds a free\nport and is stopped, so the second one is asked for a port that is known.",
+  "step": [
+    {
+      "index": 0,
+      "text": "start webserver, port 0, on start call ConfigureProbe, write to %probe%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "webserver",
+          "name": "start",
+          "property": [
+            {
+              "name": "Port",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            },
+            {
+              "name": "OnStart",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "ConfigureProbe"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%probe%",
+              "variable": [
+                {
+                  "text": "%probe%",
+                  "code": [
+                    {
+                      "variable": "probe"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %port% = %probe.port%",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%port%",
+              "variable": [
+                {
+                  "text": "%port%",
+                  "code": [
+                    {
+                      "variable": "port"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%probe.port%",
+              "variable": [
+                {
+                  "text": "%probe.port%",
+                  "code": [
+                    {
+                      "variable": "probe"
+                    },
+                    {
+                      "property": "port"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "stop webserver %probe%",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "webserver",
+          "name": "stop",
+          "property": [
+            {
+              "name": "Webserver",
+              "type": {
+                "name": "webserver",
+                "template": "plang"
+              },
+              "value": "%probe%",
+              "variable": [
+                {
+                  "text": "%probe%",
+                  "code": [
+                    {
+                      "variable": "probe"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "set %message% = \"none\"",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%message%",
+              "variable": [
+                {
+                  "text": "%message%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "none"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "start webserver, port %port%, on start call FailingSetup, on error call SetupRefused",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "webserver",
+          "name": "start",
+          "property": [
+            {
+              "name": "Port",
+              "type": {
+                "name": "number",
+                "template": "plang"
+              },
+              "value": "%port%",
+              "variable": [
+                {
+                  "text": "%port%",
+                  "code": [
+                    {
+                      "variable": "port"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "OnStart",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "FailingSetup"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "goal",
+                  "name": "call",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "goal"
+                      },
+                      "value": "SetupRefused"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %message% contains \"the setup failed\"",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%message%",
+              "variable": [
+                {
+                  "text": "%message%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "the setup failed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "set %status% = -1",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%status%",
+              "variable": [
+                {
+                  "text": "%status%",
+                  "code": [
+                    {
+                      "variable": "status"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "number"
+              },
+              "value": -1
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "get http://127.0.0.1:%port%/, on error call NobodyThere",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "http",
+          "name": "request",
+          "property": [
+            {
+              "name": "Url",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "http://127.0.0.1:%port%/",
+              "variable": [
+                {
+                  "text": "%port%",
+                  "code": [
+                    {
+                      "variable": "port"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "method",
+              "type": {
+                "name": "choice",
+                "kind": "httpmethod"
+              },
+              "value": "GET"
+            },
+            {
+              "name": "content",
+              "type": {
+                "name": "entity"
+              },
+              "value": {
+                "mime": "application/json",
+                "encoding": "utf-8"
+              }
+            },
+            {
+              "name": "timeout",
+              "type": {
+                "name": "duration"
+              },
+              "value": "30s"
+            },
+            {
+              "name": "unsigned",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "redirect",
+              "type": {
+                "name": "redirect"
+              },
+              "value": {
+                "follow": true,
+                "max": 10
+              }
+            },
+            {
+              "name": "maxresponsesize",
+              "type": {
+                "name": "number"
+              },
+              "value": 104857600
+            },
+            {
+              "name": "maxssebuffersize",
+              "type": {
+                "name": "number"
+              },
+              "value": 10485760
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "goal",
+                  "name": "call",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "goal"
+                      },
+                      "value": "NobodyThere"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "assert %status% equals 0",
+      "line": {
+        "number": 12,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%status%",
+              "variable": [
+                {
+                  "text": "%status%",
+                  "code": [
+                    {
+                      "variable": "status"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "ConfigureProbe",
+      "step": [
+        {
+          "index": 0,
+          "text": "add route \"/\", call Probe",
+          "line": {
+            "number": 15,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "route",
+              "name": "add",
+              "property": [
+                {
+                  "name": "Path",
+                  "type": {
+                    "name": "route.address"
+                  },
+                  "value": "/"
+                },
+                {
+                  "name": "Goal",
+                  "type": {
+                    "name": "action"
+                  },
+                  "value": {
+                    "module": "goal",
+                    "name": "call",
+                    "property": [
+                      {
+                        "name": "Name",
+                        "type": {
+                          "name": "goal"
+                        },
+                        "value": "Probe"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "default": [
+                {
+                  "name": "method",
+                  "type": {
+                    "name": "choice",
+                    "kind": "httpmethod"
+                  },
+                  "value": "GET"
+                },
+                {
+                  "name": "unsigned",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "e2fc23a03f90c9800f9af7f13f082218ea3627a47b9814636384745d588e9fb1"
+    },
+    {
+      "name": "Probe",
+      "step": [
+        {
+          "index": 0,
+          "text": "write out \"probe\"",
+          "line": {
+            "number": 18,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "output",
+              "name": "write",
+              "property": [
+                {
+                  "name": "Data",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "probe"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "50eb8ee4f85f37746539b47324435bb77bfceaf83db3da4ee1eaa854f02e2a30"
+    },
+    {
+      "name": "FailingSetup",
+      "step": [
+        {
+          "index": 0,
+          "text": "throw \"the setup failed\"",
+          "line": {
+            "number": 21,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "error",
+              "name": "throw",
+              "property": [
+                {
+                  "name": "Message",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "the setup failed"
+                }
+              ],
+              "default": [
+                {
+                  "name": "status",
+                  "type": {
+                    "name": "status"
+                  },
+                  "value": 400
+                },
+                {
+                  "name": "key",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "error"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "1d9f72f4ffcad083190b8c18cc78c9b9f05c287bfdedbbede73f82168812827d"
+    },
+    {
+      "name": "SetupRefused",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %message% = %!error.message%",
+          "line": {
+            "number": 24,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%message%",
+                  "variable": [
+                    {
+                      "text": "%message%",
+                      "code": [
+                        {
+                          "variable": "message"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.message%",
+                  "variable": [
+                    {
+                      "text": "%!error.message%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "message"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "c039a82887fcb742415e5d41162d76ab01f6876c233d0d8794d667ea6f996ad3"
+    },
+    {
+      "name": "NobodyThere",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %status% = %!error.status.code%",
+          "line": {
+            "number": 27,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%status%",
+                  "variable": [
+                    {
+                      "text": "%status%",
+                      "code": [
+                        {
+                          "variable": "status"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.status.code%",
+                  "variable": [
+                    {
+                      "text": "%!error.status.code%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "status"
+                        },
+                        {
+                          "property": "code"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "00911945a8fc70060b37f130a2035e186fe14a63f21548cf6bf08ab31a2faac3"
+    }
+  ],
+  "visibility": "Public",
+  "file": "OnStartFails.test.goal",
+  "hash": "59a1aa2830376bfdaeae36bf0e40982a1383740c6f537469ad19a4f5aa32a3d7"
+}

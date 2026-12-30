@@ -1,0 +1,759 @@
+{
+  "name": "APostIsSigned",
+  "comment": "a POST with no signature, on a route that doesn't say no signature, is a 401 and its goal doesn't run",
+  "step": [
+    {
+      "index": 0,
+      "text": "delete file 'signed-ran.txt', ignore if not found",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "signed-ran.txt"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Key",
+              "type": {
+                "name": "text"
+              },
+              "value": "NotFound"
+            },
+            {
+              "name": "Ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses on.error, which the decider was not sure of (0.73)"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "start webserver, port 0, on start call ConfigureSignedOnly, write to %server%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "webserver",
+          "name": "start",
+          "property": [
+            {
+              "name": "Port",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            },
+            {
+              "name": "OnStart",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "ConfigureSignedOnly"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%server%",
+              "variable": [
+                {
+                  "text": "%server%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "set %status% = 0",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%status%",
+              "variable": [
+                {
+                  "text": "%status%",
+                  "code": [
+                    {
+                      "variable": "status"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "post http://127.0.0.1:%server.port%/save, body {\"name\": \"made-up\"}, on error call Unsigned",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "http",
+          "name": "request",
+          "property": [
+            {
+              "name": "Url",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "http://127.0.0.1:%server.port%/save",
+              "variable": [
+                {
+                  "text": "%server.port%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    },
+                    {
+                      "property": "port"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Method",
+              "type": {
+                "name": "choice",
+                "kind": "httpmethod"
+              },
+              "value": "POST"
+            },
+            {
+              "name": "Body",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"name":"made-up"}
+            }
+          ],
+          "default": [
+            {
+              "name": "content",
+              "type": {
+                "name": "entity"
+              },
+              "value": {
+                "mime": "application/json",
+                "encoding": "utf-8"
+              }
+            },
+            {
+              "name": "timeout",
+              "type": {
+                "name": "duration"
+              },
+              "value": "30s"
+            },
+            {
+              "name": "unsigned",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "redirect",
+              "type": {
+                "name": "redirect"
+              },
+              "value": {
+                "follow": true,
+                "max": 10
+              }
+            },
+            {
+              "name": "maxresponsesize",
+              "type": {
+                "name": "number"
+              },
+              "value": 104857600
+            },
+            {
+              "name": "maxssebuffersize",
+              "type": {
+                "name": "number"
+              },
+              "value": 10485760
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "goal",
+                  "name": "call",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "goal"
+                      },
+                      "value": "Unsigned"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %status% equals 401",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%status%",
+              "variable": [
+                {
+                  "text": "%status%",
+                  "code": [
+                    {
+                      "variable": "status"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 401
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "check if 'signed-ran.txt' exists, write to %ran%",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "exists",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "signed-ran.txt"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%ran%",
+              "variable": [
+                {
+                  "text": "%ran%",
+                  "code": [
+                    {
+                      "variable": "ran"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 5 uses variable.set, which the decider was not sure of (0.89)"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "assert %ran% is false",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%ran%",
+              "variable": [
+                {
+                  "text": "%ran%",
+                  "code": [
+                    {
+                      "variable": "ran"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "stop webserver %server%",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "webserver",
+          "name": "stop",
+          "property": [
+            {
+              "name": "Webserver",
+              "type": {
+                "name": "webserver",
+                "template": "plang"
+              },
+              "value": "%server%",
+              "variable": [
+                {
+                  "text": "%server%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "ConfigureSignedOnly",
+      "step": [
+        {
+          "index": 0,
+          "text": "add route \"/save\", POST, call SaveSigned",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "route",
+              "name": "add",
+              "property": [
+                {
+                  "name": "Path",
+                  "type": {
+                    "name": "route.address"
+                  },
+                  "value": "/save"
+                },
+                {
+                  "name": "Method",
+                  "type": {
+                    "name": "choice",
+                    "kind": "httpmethod"
+                  },
+                  "value": "POST"
+                },
+                {
+                  "name": "Goal",
+                  "type": {
+                    "name": "action"
+                  },
+                  "value": {
+                    "module": "goal",
+                    "name": "call",
+                    "property": [
+                      {
+                        "name": "Name",
+                        "type": {
+                          "name": "goal"
+                        },
+                        "value": "SaveSigned"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "default": [
+                {
+                  "name": "unsigned",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "c4940aacc354ae5293af7a146b0dfcd0ef0f929afd5642d4f71ae3b2e3f456f4"
+    },
+    {
+      "name": "SaveSigned",
+      "step": [
+        {
+          "index": 0,
+          "text": "save \"ran\" to 'signed-ran.txt'",
+          "line": {
+            "number": 16,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "file",
+              "name": "save",
+              "property": [
+                {
+                  "name": "Path",
+                  "type": {
+                    "name": "path"
+                  },
+                  "value": "signed-ran.txt"
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "ran"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "write out \"saved\"",
+          "line": {
+            "number": 17,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "output",
+              "name": "write",
+              "property": [
+                {
+                  "name": "Data",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "saved"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "8931f2f1cadd490abecd0d31f55a0b9d32c163ba5e43cb88ad1ab919030e4ec2"
+    },
+    {
+      "name": "Unsigned",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %status% = %!error.status.code%",
+          "line": {
+            "number": 20,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.status.code%",
+                  "variable": [
+                    {
+                      "text": "%!error.status.code%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "status"
+                        },
+                        {
+                          "property": "code"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%status%",
+                  "variable": [
+                    {
+                      "text": "%status%",
+                      "code": [
+                        {
+                          "variable": "status"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "e42d64e011f6e294ed9411c1e71235e49908fae6ed67d3f06b37554ae3fd45fb"
+    }
+  ],
+  "visibility": "Public",
+  "file": "APostIsSigned.test.goal",
+  "hash": "f65b50a44390eb8fe91ce75548e39fd0fd57fc8b0cd9f31ef31bd30e56a954bf"
+}
