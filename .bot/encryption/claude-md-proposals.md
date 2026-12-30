@@ -1,0 +1,14 @@
+## architect — encryption, stage 1 — 2026-12-30
+**Target:** /CLAUDE.md, "No name is accepted from outside"
+**Why:** its last sentences say the code doesn't hold this for an identity yet. From stage 1 on it does. And "they are shown the public key" reads as if the permission's question were wrong, where Ingi settled that it names the app by its folder (`identity` 199, 2026-12-22): I read it that way myself and had it changed, against his decision.
+**Proposed change:** in place of "Where a person is asked to trust somebody, they are shown the public key." write:
+
+```
+Where a person is asked to trust somebody, they are shown the public key; an app that asks for a permission is shown by the folder it is in, which it can't make up (never by a name it chose, nor by its bare key, which tells a person little).
+```
+
+and in place of the sentences from "The code does not yet hold this for an identity" to the end write:
+
+```
+An identity's and an encryption key's `Name` is `[Store]`, never `[Out]`: kept in the app's own store, and in nothing a step sends or saves to a file.
+```

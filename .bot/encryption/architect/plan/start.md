@@ -72,7 +72,7 @@ The closed bytes are plang's own format, whole: a Data closes itself with what `
 
 **What the locked core gets** (Ingi, decision 20): a reader for the layer in `data/schema/`, beside `signature`'s; `Encryption` on `data`, beside `Signature`, seen by plang as `!encryption` and set only by a read; and `data.Encrypt` and `data.Decrypt`, which do nothing today, get their work: `Encrypt` takes the key, and both are awaited. Everything else new is the crypto module's and a new `key` module's. Anything more in the locked core waits for Ingi.
 
-**A key** (NEW, the type `encryption.key`, `module/crypto/type/encryption/key/this.cs`; `key` alone is a dict's key already, `type/item/dict/key/this.cs`) follows `Identity` (`module/identity/type/identity.cs`): a name (saved, never sent), an id, a public half (sent), a secret (`[Store, Sensitive]`), when it was made. A friend's key is the same type with no secret and no name, as a friend's identity is.
+**A key** (NEW, the type `encryption.key`, `module/crypto/type/encryption/key/this.cs`; `key` alone is a dict's key already, `type/item/dict/key/this.cs`) follows `Identity` (`module/identity/type/identity.cs`): a name (saved, never sent), an id (the same), the pair's kind (`xwing-11`, sent, since a later draft's halves look alike), a public half (sent), a secret (`[Store, Sensitive]`), when it was made. A friend's key is the same type with no secret and no name, as a friend's identity is.
 
 **Data encrypts itself** (Ingi, decision 13). What is closed is the Data whole, and only the Data knows what that is, as it knows how to write itself and give its digest (`data.Digest(view, kind, context)`: the Data gives itself, the kind does the math). So `data.Encrypt(key)` writes itself and hands the bytes to the key, and answers the Data that holds the encrypted value; `data.Decrypt()` asks the encrypted value it holds. Both exist today and only hand back what they are (`data`, the transport file).
 
@@ -160,8 +160,8 @@ Keys:
 
 Names (decision 14):
 
-17. A name that arrives is dropped by the reader of the type that owns it: an identity, a key, one inside a permission. What a person who must trust somebody is shown is the public key, at least 20 characters of it. One whose signature covers a name is refused, since the hash is of the value as it is read, with no name in it. That is right: nothing is kept that an older app signed with its name.
-18. The question that asks for permission shows the asker's public key, which it doesn't today: it names only the folder. Its path is safe as it is, in quotes, and a path that could break out of them or write a line of its own is never asked for (`IsLegible`, pinned by `GateQuestionTests`). I had written that the path stands bare; it doesn't.
+17. A name that arrives is dropped by the reader of the type that owns it: an identity, a key, one inside a permission. What a person who must trust somebody is shown is the public key, at least 20 characters of it; an app that asks for a permission is shown by its folder (18). One whose signature covers a name is refused, since the hash is of the value as it is read, with no name in it. That is right: nothing is kept that an older app signed with its name.
+18. (Out.) The question that asks for permission stays as it is: it names the app by the folder it is in, and never by its key (Ingi, `identity` 199, 2026-12-22: a bare key tells a person little, and the app can't make its folder up). Security's N2 and I had asked for the key to be shown, without reading that decision first. The path is safe too: in quotes, and one that could forge the question is never asked for.
 
 The layer (decision 15):
 
@@ -208,7 +208,7 @@ Another: a goal that decrypts what it was handed, and answers with what was in i
 | Stage | What | Ends with |
 |---|---|---|
 | 0 | the actions as classes that only refuse, so the catalog has them (coder); the builder measures the wordings above against them | this plan says what holds, and every wording builds right 9 of 10 |
-| 1 | names from outside (rules 17 and 18); keys: the type, the setting, the six actions and `get`, the lock with `none`; an identity's name stays in | keys made, named, archived, saved and read back |
+| 1 | names from outside (rule 17); keys: the type, the setting, the six actions and `get`, the lock with `none`; an identity's name stays in | keys made, named, archived, saved and read back |
 | 2 | (starts when rules 29 and 33 are talked through with Ingi) `encrypt` and `decrypt` for the app itself, both algorithms, the setting, the layer and its reader, `!encryption` | a value closed in one run opens in the next; changed and saved, it is closed again |
 | 3 | for a friend: opens by itself over the wire (rules 25 to 27), not from a file (rule 21) | two apps, one message, nobody else, through a file and over a channel |
 | 4 | with a password | |
@@ -258,6 +258,7 @@ A provider that really locks the keys. The identity's own key behind the same lo
 |---|---|---|
 | 12, "no new schema layer" | 15 | encryption is a layer beside `signature` |
 | 16, "what is read from a file needs `decrypt`" | 18 | a file the app encrypted opens at the read, and is encrypted again when it's saved |
+| rule 18, the asker's public key in the permission's question | `identity` 199 | the question stays as it is, by the app's folder |
 | rule 28, a file's path bound in | 19 | the signature over it says whose it is; nothing is needed when a file is copied or moved |
 | 13, "a channel starts it" | 15 | a channel only moves bytes; `encrypt` starts it going out, the layer says it coming in |
 
@@ -282,3 +283,4 @@ A provider that really locks the keys. The identity's own key behind the same lo
 19. A file isn't tied to its path. It opens by itself when the signature over the encryption is the app's own, and a setting lets others through. (Ingi, 2026-12-30: "No, don't like it. ... the person that uploads it has a signature, we might as if there is a signature on encryption(above the signature layer, not underneath, which would be mine) and that doesn't match with mine, we would have to define a setting to allow that")
 20. Go. (Ingi, 2026-12-30: "If nothing's stops you, you can start this after next merge, going to sleep"; `birth-cost`, the merge he waited for, was already in.) I had named three things for the locked core and asked for his yes with the go: `Encryption` on `data`, his own idea; `Encrypt` and `Decrypt` getting their work; the layer's reader. This go is taken as that yes, for those three and no more.
 21. What comes in without a signature gets one. (Ingi, 2026-12-30, on the signature over the encryption: "If it isn't, we will add it, that's how plang works, everything is signed, everything is traceable") Whose it is, for a visitor with no key of their own, isn't said; mine is that it is never the app's own.
+22. Mine: a file a step saves is outside, for an identity as for a key, so neither one's name is in it. Saving to a file is how both are handed over (`save %key% to 'friend.plang'`). The name stays in the app's own store, and `%MyIdentity.name%` reads it as before.
