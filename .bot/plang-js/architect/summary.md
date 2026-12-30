@@ -48,3 +48,4 @@ Found by reading (not run): plang checks a signature by writing the Data again (
 | 26 | `show`, `hide`, `focus`, `scroll` and `remove` are asked of an element: a Data of type call (the element and the verb), the same value an event runs. `remove` moves here from the writes of decision 25 | "Sounds great" |
 | 27 | Large numbers are written as text; the number type does that when the server writes it | "Large numbers are written as text, the number type handles that on the output of the server" |
 | 28 | A browser that has Ed25519 validates the server's signature; one that doesn't need not. No Ed25519 code of our own | "Yes it should validate the signature"; "I think a browser that supports ed25519 should validate, those that don't support it don't need to" |
+| 29 | Validating the server's signature is skipped for now; which key to check against is parked | "Let's skip the validation, I'm not ready for the answer" |
