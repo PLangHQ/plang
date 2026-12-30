@@ -87,7 +87,7 @@ public sealed class @this : global::app.type.item.@this
             // DevTools' own words, no actor's: the app's System says them
             var context = _pipe.Channels.App.actor.list.System.Context;
             var answer = await _pipe.Write(context.Ok(message.ToJsonString()));
-            if (!answer.Success) throw new InvalidOperationException($"DevTools' pipe refused {method}: {answer.Error?.Message}");
+            if (!answer.Success) throw new global::app.error.AppException(answer.Error!);
         }
         finally { _sending.Release(); }
     }

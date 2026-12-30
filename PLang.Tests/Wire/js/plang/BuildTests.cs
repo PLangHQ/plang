@@ -56,4 +56,33 @@ public class BuildTests
         }
         finally { Directory.Delete(output, true); }
     }
+
+    // a page would go on being given a module whose source is gone
+    [Test]
+    public async Task ASourceThatIsGone_TakesItsBuiltFileWithIt()
+    {
+        var root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "plang_js_source_" + Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            var source = Directory.CreateDirectory(Path.Combine(root, "source", "app")).Parent!.FullName + Path.DirectorySeparatorChar;
+            File.Copy(Path.Combine(Fixture.Root(), "js", "plang", "tsconfig.json"), Path.Combine(source, "tsconfig.json"));
+            await File.WriteAllTextAsync(Path.Combine(source, "app", "stays.ts"), "export default 1;\n");
+            await File.WriteAllTextAsync(Path.Combine(source, "app", "goes.ts"), "export default 2;\n");
+            var output = Path.Combine(root, "output");
+            string[] properties = [$"-p:PlangJsSource={source}", $"-p:IntermediateOutputPath={Path.Combine(root, "obj")}{Path.DirectorySeparatorChar}"];
+            string Built(string name) => Path.Combine(output, "js", "plang", "app", name);
+
+            var both = await Build(output, properties);
+            await Assert.That(both.exit).IsEqualTo(0).Because(both.said);
+            await Assert.That(File.Exists(Built("goes.js"))).IsTrue();
+
+            File.Delete(Path.Combine(source, "app", "goes.ts"));
+            var one = await Build(output, properties);
+
+            await Assert.That(one.exit).IsEqualTo(0).Because(one.said);
+            await Assert.That(File.Exists(Built("goes.js"))).IsFalse();
+            await Assert.That(File.Exists(Built("stays.js"))).IsTrue();
+        }
+        finally { Directory.Delete(root, true); }
+    }
 }

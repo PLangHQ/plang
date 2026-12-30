@@ -45,10 +45,12 @@
     <ItemGroup>
       <PlangJs Include="$(PlangJsSource)app/**/*.ts" />
     </ItemGroup>
+    <!-- the sources' names, written only when they change: a source that is deleted leaves no newer file but this -->
+    <WriteLinesToFile File="$(IntermediateOutputPath)plangjs.list" Lines="@(PlangJs)" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 
   <Target Name="BuildPlangJs" AfterTargets="Build" DependsOnTargets="PlangJsFiles"
-          Inputs="@(PlangJs);$(PlangJsSource)tsconfig.json;$(MSBuildThisFileFullPath)"
+          Inputs="@(PlangJs);$(IntermediateOutputPath)plangjs.list;$(PlangJsSource)tsconfig.json;$(MSBuildThisFileFullPath)"
           Outputs="@(PlangJs->'$(OutDir)js/plang/app/%(RecursiveDir)%(Filename).js')">
     <MSBuild Projects="$(MSBuildThisFileFullPath)" Targets="Tsc" Properties="TscHash=$(TscHash)" RemoveProperties="OutDir;Configuration;RunAnalyzers;RuntimeIdentifier" />
     <!-- made anew, so a file whose source is gone goes too -->

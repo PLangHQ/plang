@@ -239,4 +239,63 @@ public class ReadTests : IAsyncDisposable
             """, await Of(new Dictionary<string, object?> { ["list"] = new List<object?> { 1L } }).Written(global::app.View.Out));
         await Assert.That(holds).IsTrue();
     }
+
+    // a null property is a record that says only its value: read as a dict's entry it would be a dict of one
+    [Test]
+    public async Task ANullProperty_IsANull_BothWays()
+    {
+        await Context.Variable.Set("name", new Data("name", "Ingi", context: Context));
+        var path = new global::app.type.item.variable.parser.@this("%name.note%", _app.type.list).Variable.Single();
+        await (await path.Set(Context.Ok(null), Context)).IsSuccess();
+        var name = await new global::app.type.item.variable.parser.@this("%name%", _app.type.list).Variable.Single().Start(Context);
+
+        var (said, written) = await Read(name, "return data.property.get('note').type.name");
+
+        await Assert.That(said).IsEqualTo("null");
+        await Assert.That(written).Contains("\"note\":{\"value\":null}");
+    }
+
+    [Test]
+    public async Task ABareNullProperty_IsNotThere()
+    {
+        var holds = await _page.Holds("return plang.read(a0).property.get('gone') === null",
+            """{"@schema":"data","type":{"name":"text"},"value":"x","property":{"gone":null}}""");
+        await Assert.That(holds).IsTrue();
+    }
+
+    [Test]
+    public async Task AnError_KeepsItsCauses_ItsHelp_AndItsStatusInWords()
+    {
+        var error = new global::app.error.ActionError("The order failed", "OrderFailed", new global::app.type.item.status.@this(507, "out of room"))
+        {
+            FixSuggestion = "empty the bin",
+            HelpfulLinks = "https://plang.is/bin",
+            list = { new global::app.error.ActionError("The disk is full", "DiskFull", 400) },
+        };
+        var wire = await Context.Error(error).Written(global::app.View.Out);
+        var answer = await _page.Evaluate("""
+            const data = plang.read(a0);
+            const { status, fixSuggestion, helpfulLinks, list } = data.error;
+            return {
+                said: [status.code, status.text, fixSuggestion, helpfulLinks, list.length, list[0].key, list[0].message].join('|'),
+                written: await plang.write(data),
+            };
+            """, wire);
+        await Assert.That(answer.GetProperty("said").GetString())
+            .IsEqualTo("507|out of room|empty the bin|https://plang.is/bin|1|DiskFull|The disk is full");
+
+        var written = answer.GetProperty("written").GetString()!;
+        await Assert.That(Wire.Same(wire, written)).IsTrue().Because($"plang wrote {wire}, the page {written}");
+    }
+
+    [Test]
+    public async Task AKindWithAKind_IsWrittenWhole()
+    {
+        const string wire = """{"@schema":"data","type":{"name":"list","kind":{"name":"list","kind":"text"}},"value":[]}""";
+        var said = await _page.Text("""
+            const data = plang.read(a0);
+            return data.type.kind.name + '|' + data.type.kind.kind.name + '|' + await plang.write(data);
+            """, wire);
+        await Assert.That(said).IsEqualTo("list|text|" + wire);
+    }
 }

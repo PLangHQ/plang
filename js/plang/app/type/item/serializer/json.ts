@@ -18,16 +18,16 @@ export default class Entry {
     }
 
     // an object marked as data, or one that has a type (an object with a name) and a value; any other is a dict
-    static #isRecord(at: Reader): boolean {
-        if (at.token() !== 'dict') return false;
-        const reader = at.fork();
+    static #isRecord(reader: Reader): boolean {
+        if (reader.token() !== 'dict') return false;
+        const record = reader.fork();
         let isTyped = false, isValued = false;
-        reader.beginObject();
-        for (let name = reader.nextName(); name !== null; name = reader.nextName()) {
-            if (name === '@schema' && reader.token() === 'text') return reader.string() === 'data';
-            if (name === 'type' && reader.token() === 'dict') isTyped = Entry.#hasName(reader.fork());
+        record.beginObject();
+        for (let name = record.nextName(); name !== null; name = record.nextName()) {
+            if (name === '@schema' && record.token() === 'text') return record.string() === 'data';
+            if (name === 'type' && record.token() === 'dict') isTyped = Entry.#hasName(record.fork());
             if (name === 'value') isValued = true;
-            reader.skip();
+            record.skip();
         }
         return isTyped && isValued;
     }

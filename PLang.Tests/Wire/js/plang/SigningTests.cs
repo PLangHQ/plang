@@ -121,4 +121,39 @@ public class SigningTests
 
         await Assert.That(read.Success).IsFalse();
     }
+
+    // the signature is a level of its own around what it signs: what can be signed can be read back
+    [Test]
+    public async Task TheDeepestDataThatSigns_IsReadBack()
+    {
+        await using var page = await Page.Open();
+        var said = await page.Text("""
+            const user = plang.app.actor.user;
+            const nested = levels => levels === 0 ? 1 : [nested(levels - 1)];
+            const answers = [];
+            for (let levels = 28; levels < 36; levels++) {
+                const signed = await user.identity.sign(user.context.ok(nested(levels)));
+                if (!signed.success) { answers.push(signed.error.key); continue; }
+                const back = plang.read(await plang.write(signed));
+                answers.push(back.success ? 'read' : back.error.message);
+            }
+            return [...new Set(answers)].join('|');
+            """);
+        await Assert.That(said).IsEqualTo("read|ValueTooDeep");
+    }
+
+    // a signature is written with the record it covers, so on another Data it would send that record as this one
+    [Test]
+    public async Task ADatasSignature_IsNoOtherDatas()
+    {
+        await using var page = await Page.Open();
+        var said = await page.Text("""
+            const user = plang.app.actor.user;
+            const signed = await plang.sign(user.context.ok('mine'));
+            const other = user.context.ok('other');
+            try { other.signature = signed.signature; } catch (thrown) { return thrown.error.key + '|' + (other.signature === null); }
+            return 'taken';
+            """);
+        await Assert.That(said).IsEqualTo("SignatureOfAnother|true");
+    }
 }

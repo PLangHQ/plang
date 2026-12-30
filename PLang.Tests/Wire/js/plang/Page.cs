@@ -62,7 +62,7 @@ public sealed class Page : IAsyncDisposable
             const named = a => (typeof a === 'string' ? a : a && a.name || '').toLowerCase() === 'ed25519';
             for (const method of ['generateKey', 'importKey', 'sign', 'verify']) {
                 const real = SubtleCrypto.prototype[method];
-                const at = method === 'importKey' ? 2 : method === 'generateKey' ? 0 : 0;
+                const at = method === 'importKey' ? 2 : 0;
                 SubtleCrypto.prototype[method] = function (...args) {
                     return named(args[at]) ? Promise.reject(new DOMException('no Ed25519 here', 'NotSupportedError'))
                         : real.apply(this, args);

@@ -54,4 +54,19 @@ public class CdpEventTests : IDisposable
         await all.Task.WaitAsync(TimeSpan.FromSeconds(30));
         await Assert.That(heard).IsEquivalentTo(Enumerable.Range(0, count), TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
+
+    [Test]
+    public async Task ARequestThePipeCanNotTake_CarriesThePipesError()
+    {
+        using var chromium = new System.IO.Pipes.AnonymousPipeServerStream(System.IO.Pipes.PipeDirection.Out);
+        var pipe = new global::app.channel.type.stream.@this(_app.actor.list.User.Channel, "pipe",
+            new System.IO.Pipes.AnonymousPipeClientStream(System.IO.Pipes.PipeDirection.In, chromium.ClientSafePipeHandle), ownsStream: true)
+            { Framed = true };
+        var cdp = new global::app.module.browser.type.cdp.@this(pipe);
+
+        var thrown = await Assert.That(async () => await cdp.Tell("Browser.close", new System.Text.Json.Nodes.JsonObject()))
+            .Throws<global::app.error.AppException>();
+
+        await Assert.That(thrown!.Error.Key).IsEqualTo("ChannelReadOnly");
+    }
 }

@@ -67,4 +67,15 @@ public class WriteTests : IAsyncDisposable
         var wire = await _page.Text("return await plang.write(plang.app.actor.user.context.ok({ a: 1 }))");
         await Assert.That(System.Text.Json.Nodes.JsonNode.Parse(wire)!.AsObject().ContainsKey("name")).IsFalse();
     }
+
+    [Test]
+    public async Task AValueThatIsAlreadyPlangs_IsItself_AndNoNull()
+    {
+        var holds = await _page.Holds("""
+            const context = plang.app.actor.user.context;
+            const text = await context.ok('x').value();
+            return await context.ok(text).value() === text && plang.app.type.get('null').create(text, context) === null;
+            """);
+        await Assert.That(holds).IsTrue();
+    }
 }

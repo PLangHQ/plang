@@ -214,7 +214,7 @@ public sealed class @this : browser.@this
                 var line = await new cursor.@this(css).Line(context);
                 if (line.Success) await _emit!((await line.Value())!);
             }
-            catch (Exception ex) when (ex is TimeoutException or JsonException or IOException or InvalidOperationException)
+            catch (Exception ex) when (ex is global::app.error.AppException or TimeoutException or JsonException or IOException or InvalidOperationException)
             {
                 // a lost answer only means the pointer stays as it was
             }

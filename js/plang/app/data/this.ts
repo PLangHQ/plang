@@ -1,4 +1,5 @@
 import type Context from '../actor/context/this.js';
+import AppException from '../error/exception.js';
 import Error from '../error/this.js';
 import type Item from '../type/item/this.js';
 import PropertyList from '../type/item/property/list/this.js';
@@ -11,12 +12,19 @@ export default class Data {
     #item: Item;
     #property: PropertyList | null;
 
-    /** The signature it holds, or null. */
-    signature: Signature | null = null;
+    #signature: Signature | null = null;
 
     constructor(readonly name: string, item: Item, readonly context: Context, property: PropertyList | null = null) {
         this.#item = item;
         this.#property = property;
+    }
+
+    /** The signature it holds, or null. One of another Data is refused: a signature is written with the record it covers. */
+    get signature(): Signature | null { return this.#signature; }
+    set signature(signature: Signature | null) {
+        if (signature !== null && signature.data !== this)
+            throw new AppException(new Error('a signature is of the Data it signed, and no other', 'SignatureOfAnother', 400));
+        this.#signature = signature;
     }
 
     get type(): Type { return this.#item.type; }

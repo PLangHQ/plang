@@ -6,6 +6,17 @@ import type Writer from '../type/item/wire/kind/plang/writer.js';
 import Type from '../type/this.js';
 import AppException from './exception.js';
 
+/** What an error may say beside its message, key and status. One that says no id or time is new: it gets its own. */
+interface Detail {
+    readonly id?: string;
+    readonly createdUtc?: string;
+    readonly fixSuggestion?: string | null;
+    readonly helpfulLinks?: string | null;
+
+    /** The errors that caused it. */
+    readonly list?: readonly Error[];
+}
+
 /** Why something failed. A Data that holds one is that failure. */
 export default class Error extends Item {
     static readonly type = 'error';
@@ -14,16 +25,22 @@ export default class Error extends Item {
     static readonly eager = true;
 
     readonly status: Status;
-    fixSuggestion: string | null = null;
-    helpfulLinks: string | null = null;
+    readonly id: string;
+    readonly createdUtc: string;
+    readonly fixSuggestion: string | null;
+    readonly helpfulLinks: string | null;
 
     /** The errors that caused this one. */
-    readonly list: Error[] = [];
+    readonly list: readonly Error[];
 
-    constructor(readonly message: string, readonly key = 'Error', status: Status | number = 400,
-        readonly id: string = crypto.randomUUID(), readonly createdUtc = new Date().toISOString()) {
+    constructor(readonly message: string, readonly key = 'Error', status: Status | number = 400, detail: Detail = {}) {
         super(new Type(Error.type, Error));
         this.status = typeof status === 'number' ? new Status(status) : status;
+        this.id = detail.id ?? crypto.randomUUID();
+        this.createdUtc = detail.createdUtc ?? new Date().toISOString();
+        this.fixSuggestion = detail.fixSuggestion ?? null;
+        this.helpfulLinks = detail.helpfulLinks ?? null;
+        this.list = detail.list ?? [];
     }
 
     override get error(): Error { return this; }
@@ -33,7 +50,7 @@ export default class Error extends Item {
         return thrown instanceof AppException ? thrown.error : new Error(String(thrown), 'ServiceError', 500);
     }
 
-    static create(raw: unknown): Error | null { return raw instanceof Error ? raw : null; }
+    static create(): null { return null; }
 
     static read(reader: Reader): Error {
         let id = '', message = '', key = 'Error', createdUtc = '';
@@ -58,11 +75,7 @@ export default class Error extends Item {
                 default: reader.skip(); break;
             }
         }
-        const error = new Error(message, key, status, id, createdUtc);
-        error.fixSuggestion = fixSuggestion;
-        error.helpfulLinks = helpfulLinks;
-        error.list.push(...list);
-        return error;
+        return new Error(message, key, status, { id, createdUtc, fixSuggestion, helpfulLinks, list });
     }
 
     async letters(_context: Context): Promise<string> { return `[${this.key}] ${this.message}`; }

@@ -43,7 +43,7 @@ export default class Signature extends Item {
 
     /** `data` as it is now, signed by `identity` with its key. */
     static async sign(data: Data, identity: Identity, key: KeyPair): Promise<Signature> {
-        const writer = new Writer(data.context);
+        const writer = new Writer(data.context, 1);   // the record stands in the signature's own level
         await data.output(writer, true);
         const record = writer.text;
         const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(record));

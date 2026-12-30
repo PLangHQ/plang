@@ -119,7 +119,7 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     {
         _stopping = true;
         try { await Cdp.Tell("Browser.close", new JsonObject()); }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or ObjectDisposedException) { }
+        catch (Exception ex) when (ex is global::app.error.AppException or IOException or InvalidOperationException or ObjectDisposedException) { }
         if (!Program.Running) return;
         try { await Program.Exited.WaitAsync(TimeSpan.FromSeconds(1)); }
         catch (TimeoutException) { Program.Kill(); }

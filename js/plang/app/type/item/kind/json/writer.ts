@@ -8,13 +8,13 @@ export default class JsonWriter {
     static readonly #deepest = 64;
 
     #text = '';
-    #depth = 0;
+    #depth: number;
 
     // a value stands before this place, so a comma comes first
     #isAfter = false;
 
-    /** `context`: who asks for the write. */
-    constructor(readonly context: Context) { }
+    /** `context`: who asks for the write. `depth`: the levels what is written will stand under. */
+    constructor(readonly context: Context, depth = 0) { this.#depth = depth; }
 
     /** What is written so far. */
     get text(): string { return this.#text; }

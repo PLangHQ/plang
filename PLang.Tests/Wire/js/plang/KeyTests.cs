@@ -122,4 +122,88 @@ public class KeyTests
             """);
         await Assert.That(said).IsEqualTo("closed");
     }
+
+    // the identity is the key: one made because the kept one came late would be somebody else
+    [Test]
+    public async Task ADatabaseThatAnswersLate_FailsTheSigning_AndTheKeyStaysTheSame()
+    {
+        await using var page = await Page.Open();
+        var first = await page.Text(Sign);
+        await page.Load();
+
+        // the database's answer to an open is held back until the signing has given up
+        var said = await page.Text("""
+            const real = IDBFactory.prototype.open;
+            const held = [];
+            IDBFactory.prototype.open = function (...args) {
+                const late = {};
+                held.push(() => {
+                    const request = real.apply(this, args);
+                    request.onsuccess = () => { late.result = request.result; late.onsuccess(); };
+                });
+                return late;
+            };
+            const user = plang.app.actor.user;
+            const failed = await user.identity.sign(user.context.ok('hello'));
+            IDBFactory.prototype.open = real;
+            held.forEach(answer => answer());
+            const signed = await plang.sign(user.context.ok('hello'));
+            return [failed.success, failed.error?.key, signed.signature.algorithm, await signed.signature.identity.key()].join('|');
+            """);
+
+        await Assert.That(said).IsEqualTo("false|StoreUnavailable|" + first);
+    }
+
+    [Test]
+    public async Task ADatabaseThatFailsToOpen_FailsTheSigning_AndTheNextAskOpensItAnew()
+    {
+        await using var page = await Page.Open();
+        var first = await page.Text(Sign);
+        await page.Load();
+
+        var said = await page.Text("""
+            const real = IDBFactory.prototype.open;
+            IDBFactory.prototype.open = () => {
+                const request = { error: new DOMException('the disk said no', 'UnknownError') };
+                setTimeout(() => request.onerror());
+                return request;
+            };
+            const user = plang.app.actor.user;
+            const failed = await user.identity.sign(user.context.ok('hello'));
+            IDBFactory.prototype.open = real;
+            const signed = await plang.sign(user.context.ok('hello'));
+            return [failed.success, failed.error?.key, signed.signature.algorithm, await signed.signature.identity.key()].join('|');
+            """);
+
+        await Assert.That(said).IsEqualTo("false|StoreUnavailable|" + first);
+    }
+
+    // in the database, in a browser that refuses one, and in one that opens it and won't write
+    [Test]
+    [Arguments("")]
+    [Arguments("IDBFactory.prototype.open = () => { throw new DOMException('no site data', 'SecurityError'); };")]
+    [Arguments("IDBDatabase.prototype.transaction = (real => function (name, mode) { if (mode === 'readwrite') throw new DOMException('read only', 'ReadOnlyError'); return real.call(this, name, mode); })(IDBDatabase.prototype.transaction);")]
+    public async Task WhatIsAddedFirst_IsKept(string browser)
+    {
+        await using var page = await Page.Open();
+        var said = await page.Text(browser + """
+            const store = plang.app.store;
+            const both = await Promise.all([store.add('t', 'a', 1), store.add('t', 'a', 2)]);
+            return [await store.add('t', 'k', 1), await store.add('t', 'k', 2), await store.get('t', 'k'), ...both].join();
+            """);
+        await Assert.That(said).IsEqualTo("1,1,1,1,1");
+    }
+
+    [Test]
+    public async Task SomebodyElse_CanNotSignHere()
+    {
+        await using var page = await Page.Open();
+        var said = await page.Text("""
+            const data = await plang.sign(plang.app.actor.user.context.ok('hello'));
+            const received = plang.read(await plang.write(data));
+            const answer = await received.signature.identity.sign(plang.app.actor.user.context.ok('mine'));
+            return [answer.success, answer.error.key].join('|');
+            """);
+        await Assert.That(said).IsEqualTo("false|NoPrivateKey");
+    }
 }

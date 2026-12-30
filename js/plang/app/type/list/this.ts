@@ -9,7 +9,7 @@ import Null from '../item/null/this.js';
 import Num from '../item/number/this.js';
 import Signature from '../item/signature/this.js';
 import Text from '../item/text/this.js';
-import type Item from '../item/this.js';
+import Item from '../item/this.js';
 import Plang from '../item/wire/kind/plang/this.js';
 import Type, { type ItemClass } from '../this.js';
 
@@ -43,6 +43,7 @@ export default class TypeList {
 
     /** `raw` as a plang value: itself when it is one, else a value of the first type that takes it. */
     create(raw: unknown, context: Context): Item {
+        if (raw instanceof Item) return raw;
         for (const item of classes) {
             const value = this.get(item.type).create(raw, context);
             if (value !== null) return value;

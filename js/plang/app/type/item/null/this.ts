@@ -8,8 +8,7 @@ export default class Null extends Item {
 
     static read(_reader: unknown, type: Type): Null { return new Null(type); }
 
-    static create(raw: unknown, type: Type): Item | null {
-        if (raw instanceof Item) return raw;
+    static create(raw: unknown, type: Type): Null | null {
         return raw === null || raw === undefined ? new Null(type) : null;
     }
 
