@@ -4,7 +4,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 
 | Stage | Status |
 |---|---|
-| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in seven runs (92, 101, 109, 111). Run 1 passed its reviews 2026-12-29 (029762a96), run 2 2026-12-30 (1255de5a5; its production code is 42b6bb0f9) and is read by the architect; run 3 is being built (`plan/brief-run-3.md`), and run 4 has its brief, `plan/brief-run-4.md` |
+| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in seven runs (92, 101, 109, 111). Run 1 passed its reviews 2026-12-29 (029762a96), run 2 2026-12-30 (1255de5a5; its production code is 42b6bb0f9) and is read by the architect; run 3 (`row`) the same day (a75c28436) and is read too. Run 4 has its brief, `plan/brief-run-4.md` |
 | Events on tables, after 1 | gone through with Ingi 2026-12-29 (70 to 74, 81, 85); passed by security |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
@@ -134,6 +134,9 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 120 | Whether a setup step has run is asked of the database and of the system store. A db action marks it in its own transaction, and when none has, the system store does, so nobody asks whether a step is a db step | the architect, from 58 |
 | 121 | `Setup` runs as the User actor, since it's the developer's own program | the architect |
 | 122 | SQLite doesn't wait for the disk at each save (`synchronous` is `normal`, in WAL), so a power cut can lose the last saves. A setting makes it wait: `%!db.setting.synchronous%`, `normal` or `full`. Settings of every database are under `%!db.setting%`, never `%!db.sqlite.setting%`, and each implementation gets what it needs from there itself | Ingi, 2026-12-30, of two ways: "a as default but should be a setting"; "it should be db.setting....., just that each implementation needs to know how to get it"; the name `synchronous` is SQLite's |
+| 123 | The storage from 106 stays: 100,000 rows weigh 20.6 MB instead of 48.1, and a select of them all takes 105 ms instead of 170. A `foreach` over them takes 84 to 91 ms instead of 73 to 75, since a row is made each time it's asked for; from about the sixth walk over the same rows the old way would win. A property or a signature on the row itself isn't kept by a table, only those on a value in it | the architect, from the coder's and the codeanalyzer's numbers |
+| 124 | The type list the builder reads doesn't say `.count` of a `table` or a `row`, where it's a column | the architect, from the codeanalyzer |
+| 125 | A csv with two headers of one name has the column once, and the last field wins | the coder; the architect |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 

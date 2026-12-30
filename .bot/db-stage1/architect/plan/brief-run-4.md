@@ -2,7 +2,7 @@
 
 `Setup`, `create`, `insert` and `select` on the main database, on top of what runs 1 to 3 built. For everyone in the chain: coder, builder, codeanalyzer, security and tester. The branch isn't finished after this run, so nothing is merged, and docs and the auditor aren't in it.
 
-**Read first:** `start.md` beside this file, "Stage 1". The decisions are in `../summary.md`; new for this run are 111 to 122.
+**Read first:** `start.md` beside this file, "Stage 1". The decisions are in `../summary.md`; new for this run are 111 to 125. Run 3 is read by the architect and stands (a75c28436).
 
 **Not here:** data sources other than `data` (run 7), what the build checks and shows the writer (run 6), and `update`, `delete`, `upsert`, `query`, `execute`, `alter`, `drop`, a whole list or a form in an `insert` (run 5). Build only what is here.
 
@@ -67,7 +67,7 @@ Start
 14. `Launch` runs it before the app's goal, as the User actor, since it's the developer's own program. A build doesn't run it. It's `/Setup.goal` or `/setup/Setup.goal`; with both there the start stops and says so. The rest of the folder `setup/` is ordinary goals (60), so look at each use of `IsSetup`.
 15. **Whether a step has run is asked where it did its work** (58): in the database, or in the system store's table `setup`. A db action that runs under `Setup` saves its mark in the same transaction as its work. When no database has marked the step, the system store does, after it. So nobody asks whether a step is a db step.
 16. A step is known by the hash of its text, and by which one it is among those with the same text (44).
-17. Two processes that start at once: a db step takes the place to write, looks for the mark again, and only then does its work. Other steps can run twice, which the docs will say.
+17. Two processes that start at once: a db step takes the place to write, looks for the mark again, and only then does its work. The pool's turn to write (`connection/list`, `_turn`) is held for the whole transaction, not for each statement in it. Other steps can run twice, which the docs will say.
 18. A sub app on its maker's folder shares the stores, so all has run there already. **A request app must not pay for finding that out:** the bench's part `request` shows it. An app that a test starts has its own stores in memory, so its `Setup` runs.
 19. A step that fails stops the start, loudly. What ran before it stays, and the next start goes on from it (59).
 20. `create` runs only as `Setup`'s own step: the nearest goal's frame outward is `Setup`'s, and it's running. An event's goal or a called goal can't.
@@ -80,6 +80,13 @@ Start
 24. A connection that goes back with a transaction open undoes it.
 25. A `-wal`, `-shm` or `-journal` whose place isn't the database's own with that ending is refused by us, instead of trusting that SQLite does (security, v5).
 26. No new "is it a dict, a list, a table?" in C# (105).
+
+**Left from run 3's reviews,** in files this run opens anyway:
+
+27. The list of types says that `row` and `table` have `.count`, a number, which comes from `dict` and `list`. On both, `.count` is a column, and the builder reads that list. Take it out of theirs, with no change in `dict` or `list`.
+28. "Find the column, else add it and make the array longer" is written in three places (`column.list.Take`, `row/serializer/Reader.Cells`, `table/serializer/Plang.cs`). One member on `column.list` does it. Its own `Take` stands beside LINQ's `Take`, so one of them gets another name.
+29. A csv header or an SQL name `@schema` gives a row a name that `dict` keeps for itself. Refuse it where the columns are made.
+30. Two tests: a csv with the headers `a,A,b` and the record `1,2,3` gives `a` = 2 and `b` = 3; and `foreach` over a table, through the step.
 
 **Bench:** the part `db` gets an insert, a select of one row and 10,000 inserts through a step, beside the ones from C#, so what an action adds is seen.
 
