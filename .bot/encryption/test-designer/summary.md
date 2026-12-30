@@ -201,3 +201,11 @@ block in `SignedSnapshotTests` (what goes on, what is refused). Today a run Eve 
 goes on after a save or a sign step. A test of an Eve whose run restores needs a provider of the same name and another
 key (`new Keys("test-identity")`): under another name resume fails with ProviderNotFound and proves nothing.
 Not ruled: a plain save of a value out of a store row, read from an encrypted file, writes it open.
+
+## Decision 60: what is about a value stays in the app (red)
+
+- New: `crypto/EncryptionTests.Note.cs`; three in `RequestActionTests` (nothing of an http answer goes along), one in `SignedSnapshotTests` (a saved run keeps `!`).
+- Turned: the ones the architect named, plus `InsideTests.ASecretInAProperty_IsNamedAsOne` (now `.pin`). Type round-trips of `!` moved to the store view (`PropertiesWireShapeTests`, `Cut4_PropertiesWireTests`).
+- No permission test: "`!` drops them as now" is unchanged behaviour.
+- `PropertyAddedAfterSigningFailsVerify.test.goal` says `.note`; its `.pr` is the builder's to rebuild.
+- Seen on the way: an llm answer saved to `.plang` doesn't read back (`DataHashMismatch`), and saved with `Encryption={}` doesn't open (`DecryptFailed`). Both are red tests here.

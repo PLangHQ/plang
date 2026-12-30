@@ -347,15 +347,26 @@ public class VerifyActionTests
         await Assert.That(result.Error?.Key).IsEqualTo("NoSignature");
     }
 
-    // A signature covers the Data's properties, so a property added after signing drops it too.
+    // A signature covers what is on the value, so a property put on it after signing drops it.
     [Test]
     public async Task APropertyAddedAfterSigning_DropsTheSignature()
+    {
+        await SignedOrder();
+        await (await new global::app.type.item.variable.parser.@this("%signed.note%", _app.type.list).Whole!.Set(Ctx.Ok("added"), Ctx)).IsSuccess();
+
+        var result = await Program("signing", "verify", ("Data", "%signed%"));
+        await Assert.That(result.Error?.Key).IsEqualTo("NoSignature");
+    }
+
+    // What is about the value is under no signature: writing it leaves the signature as it was.
+    [Test]
+    public async Task WritingWhatIsAboutASignedValue_LeavesTheSignature()
     {
         await SignedOrder();
         await new global::app.type.item.variable.@this("signed!note", _app.type.list).Set("added", Ctx);
 
         var result = await Program("signing", "verify", ("Data", "%signed%"));
-        await Assert.That(result.Error?.Key).IsEqualTo("NoSignature");
+        await Assert.That(result.Error?.Key).IsNull();
     }
 
     // A Data pointed at a new value drops its signature itself: no write path tells it.

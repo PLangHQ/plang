@@ -202,8 +202,29 @@ public class SignedSnapshotTests
         await context.Variable.Set("y", await (await context.Action("file.read(Path=\"x.plang\")")).Start(context));
         await Assert.That(await context.Variable.GetValue("y")).IsEqualTo("box");
 
-        await Assert.That(await context.Variable.GetValue("y!colour")).IsEqualTo("red");
+        // what is about the value stayed in the app; what is on it was written
+        await Assert.That(await context.Variable.GetValue("y!colour")).IsNull();
         await Assert.That(await context.Variable.GetValue("y.lang")).IsEqualTo("is");
+    }
+
+    // a saved run is what plang keeps: what is about its values goes on with it, a file between
+    [Test]
+    public async Task ASavedRun_KeepsWhatIsAboutItsValues()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        const string answer = "goal.return(Data={\"tag\": %other!tag%})";
+        var step = await Holds(app, "variable.set(Name=%s0%, Value=\"first\")", "variable.set(Name=%s1%, Value=\"second\")", answer);
+        await context.Variable.Set("other", "value");
+        await Did(context, "variable.set(Name=%other!tag%, Value=\"about\")");
+        var file = await Plang(await Saved(app, step), context);
+
+        await using var fresh = App();
+        await Holds(fresh, "variable.set(Name=%s0%, Value=\"first\")", "variable.set(Name=%s1%, Value=\"second\")", answer);
+        var next = fresh.actor.list.User.Context;
+        var result = await Resume(await Read(file, next), next);
+
+        await Assert.That(await Saw(result, "tag")).IsEqualTo("about");
     }
 
     // A snapshot read from a file arrives, as any signed value from outside does: it goes on once, the same file again is

@@ -4,8 +4,8 @@ using System.Text.Json;
 namespace PLang.Tests.App.Serialization;
 
 // data-serialize-cleanup — Stage 4
-// Properties get a wire scope: C# type becomes Dictionary<string, object?> of primitives;
-// the wire emits them as a nested `properties` object next to name/type/value/signature.
+// Properties are what is about a value: written in what plang keeps (the store's view), as a nested `properties` object
+// next to name/type/value, and never in what is sent (decision 60).
 
 public class PropertiesWireShapeTests
 {
@@ -49,12 +49,21 @@ public class PropertiesWireShapeTests
         try
         {
             d.Properties["k"] = propValue;
-            var wire = (await plang.Serialize(d, d.Context).Value())!.Clr<string>()!;
-            var back = plang.Deserialize(wire, d.Context);
-            return back;
+            return await ReadBack(await Kept(d), d.Context);
         }
         finally { dispose(); }
     }
+
+    // what plang keeps of `data`, and it read back
+    private static async Task<string> Kept(global::app.data.@this data)
+    {
+        using var bytes = new System.IO.MemoryStream();
+        await (await data.Context.App.type.list.Plang.Encode(bytes, data, data.Context, global::app.View.Store)).IsSuccess();
+        return System.Text.Encoding.UTF8.GetString(bytes.ToArray());
+    }
+
+    private static Task<global::app.data.@this> ReadBack(string kept, global::app.actor.context.@this context)
+        => context.App.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(kept), context, global::app.View.Store);
 
     [Test] public async Task Properties_RoundTrip_StringPrimitive()
     {
@@ -97,8 +106,8 @@ public class PropertiesWireShapeTests
         await Assert.That(read!.Value.UtcDateTime).IsEqualTo(dt);
     }
 
-    // A datetime property signed for the wire verifies when it is read back: the digest hashes the characters the wire
-    // writes, the same whether the value is the datetime signed or the one read back. On the real signer.
+    // A datetime on a value, signed for the wire, verifies when it is read back: the digest hashes the characters the
+    // wire writes, the same whether the value is the datetime signed or the one read back. On the real signer.
     [Test] public async Task Properties_RoundTrip_DateTimePrimitive_VerifiesOnTheRealSigner()
     {
         await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
@@ -108,14 +117,14 @@ public class PropertiesWireShapeTests
         app.Code.SetDefault<global::app.module.identity.code.IIdentity>("test-identity");
         var context = app.actor.list.User.Context;
         var plang = context.Format("application/plang");
-        var d = new global::app.data.@this("thing", "v", context: context);
-        d.Properties["k"] = new DateTime(2026, 5, 27, 12, 0, 0, DateTimeKind.Utc);
+        var d = new global::app.data.@this("thing", new Dictionary<string, object?> { ["k"] = new DateTime(2026, 5, 27, 12, 0, 0, DateTimeKind.Utc) }, context: context);
 
         var wire = (await plang.Serialize(d, context).Value())!.Clr<string>()!;
         var back = plang.Deserialize(wire, context);
 
+        var value = await back.Value();
         await Assert.That(back.Error?.Key).IsNull();
-        await Assert.That((await back.Opened("k"))?.ToString()).Contains("2026-05-27T12:00:00");
+        await Assert.That((await ((global::app.type.item.dict.@this)value!).Get("k", context)!.Value())?.ToString()).Contains("2026-05-27T12:00:00");
     }
 
     [Test] public async Task Properties_RoundTrip_ByteArrayPrimitive()
@@ -159,11 +168,23 @@ public class PropertiesWireShapeTests
         try
         {
             d.Properties["cost"] = 100L;
-            var wire = (await plang.Serialize(d, d.Context).Value())!.Clr<string>()!;
-            var rec = Inner(wire);
+            var rec = Inner(await Kept(d));
             await Assert.That(rec.TryGetProperty("properties", out var props)).IsTrue();
             await Assert.That(props.ValueKind).IsEqualTo(JsonValueKind.Object);
             await Assert.That(props.GetProperty("cost").GetInt64()).IsEqualTo(100L);
+        }
+        finally { dispose(); }
+    }
+
+    [Test] public async Task Wire_Properties_AreNotSent()
+    {
+        var (plang, d, dispose) = SeedData();
+        try
+        {
+            d.Properties["cost"] = "about-it";
+            var wire = (await plang.Serialize(d, d.Context).Value())!.Clr<string>()!;
+            await Assert.That(Inner(wire).TryGetProperty("properties", out _)).IsFalse();
+            await Assert.That(wire).DoesNotContain("about-it");
         }
         finally { dispose(); }
     }
@@ -174,8 +195,7 @@ public class PropertiesWireShapeTests
         try
         {
             d.Properties["cost"] = 100L;
-            var wire = (await plang.Serialize(d, d.Context).Value())!.Clr<string>()!;
-            using var doc = JsonDocument.Parse(wire);
+            using var doc = JsonDocument.Parse(await Kept(d));
             await Assert.That(doc.RootElement.TryGetProperty("cost", out _)).IsFalse();
         }
         finally { dispose(); }
@@ -199,8 +219,7 @@ public class PropertiesWireShapeTests
         try
         {
             d.Properties["value"] = "stays-in-properties-scope";
-            var wire = (await plang.Serialize(d, d.Context).Value())!.Clr<string>()!;
-            var back = plang.Deserialize(wire, d.Context);
+            var back = await ReadBack(await Kept(d), d.Context);
             await Assert.That(((await back.Opened("value")))?.ToString()).IsEqualTo("stays-in-properties-scope");
         }
         finally { dispose(); }
@@ -212,8 +231,7 @@ public class PropertiesWireShapeTests
         try
         {
             d.Properties["signature"] = "not-the-outer-sig";
-            var wire = (await plang.Serialize(d, d.Context).Value())!.Clr<string>()!;
-            var back = plang.Deserialize(wire, d.Context);
+            var back = await ReadBack(await Kept(d), d.Context);
             await Assert.That(((await back.Opened("signature")))?.ToString()).IsEqualTo("not-the-outer-sig");
         }
         finally { dispose(); }
@@ -225,8 +243,7 @@ public class PropertiesWireShapeTests
         try
         {
             d.Properties["name"] = "metadata-name";
-            var wire = (await plang.Serialize(d, d.Context).Value())!.Clr<string>()!;
-            var back = plang.Deserialize(wire, d.Context);
+            var back = await ReadBack(await Kept(d), d.Context);
             await Assert.That(((await back.Opened("name")))?.ToString()).IsEqualTo("metadata-name");
         }
         finally { dispose(); }
@@ -239,17 +256,16 @@ public class PropertiesWireShapeTests
         await Assert.That((await back.Opened("k"))).IsTypeOf<long>();
     }
 
-    // Properties ride inside the signed value: real signing refuses a tampered Properties value at its first open.
+    // What is on the value is inside the signature: real signing refuses a tampered one at its first open.
     [Test] public async Task OuterSignature_AfterPropertiesValueTamper_FailsVerify()
     {
         await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
             System.IO.Path.GetTempPath(), "plang-propwire-" + System.Guid.NewGuid().ToString("N")[..8])).TestIdentity();
         var ctx = app.actor.list.User.Context;
         var plang = ctx.Format("application/plang");
-        var d = new global::app.data.@this("thing", "v", context: ctx);
-        d.Properties["cost"] = 100L;
+        var d = new global::app.data.@this("thing", new Dictionary<string, object?> { ["total"] = 424242L }, context: ctx);
         var wire = (await plang.Serialize(d, ctx).Value())!.Clr<string>()!;
-        var tampered = wire.Replace("\"cost\":100", "\"cost\":999");
+        var tampered = wire.Replace("424242", "999999");
         await Assert.That(tampered).IsNotEqualTo(wire);
         // the same Data signed again (its own nonce) reads back untampered
         var again = plang.Deserialize((await plang.Serialize(d, ctx).Value())!.Clr<string>()!, ctx);
@@ -270,8 +286,7 @@ public class PropertiesWireShapeTests
         {
             d.Properties["cost"] = 100L;
             d.Properties["model"] = "claude";
-            var wire = (await plang.Serialize(d, d.Context).Value())!.Clr<string>()!;
-            var rec = Inner(wire);
+            var rec = Inner(await Kept(d));
             var props = rec.GetProperty("properties");
             // Each Property value is a primitive — no signature objects under properties.
             foreach (var p in props.EnumerateObject())
@@ -289,10 +304,11 @@ public class PropertiesWireShapeTests
         try
         {
             d.Properties["k"] = "v";
-            var wire = (await plang.Serialize(d, d.Context).Value())!.Clr<string>()!;
+            var wire = await Kept(d);
             // Inject a top-level field at the start of the object.
             var injected = wire.Replace("{\"name\":", "{\"traceId\":\"abc\",\"name\":");
-            var back = plang.Deserialize(injected, d.Context);
+            await Assert.That(injected).IsNotEqualTo(wire);
+            var back = await ReadBack(injected, d.Context);
             // Properties dictionary doesn't capture the unknown field.
             await Assert.That(back.Properties.ContainsKey("traceId")).IsFalse();
         }
