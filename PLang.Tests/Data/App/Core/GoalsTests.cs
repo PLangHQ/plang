@@ -13,7 +13,7 @@ public class GoalsTests : System.IAsyncDisposable
 
     private global::app.goal.list.@this Goals() => new(app.actor.list.User.Context.App);
 
-    // a goal at path — a setup goal is one by its place (/setup/) or its name (Setup)
+    // a goal at path — the setup goal is the one at /Setup.goal or /setup/Setup.goal
     private Goal Named(string name, string path, string? comment = null)
         => new(app.type.list) { Name = name, Path = global::app.type.item.path.@this.Resolve(path, app.actor.list.User.Context), Comment = comment };
 
@@ -59,9 +59,9 @@ public class GoalsTests : System.IAsyncDisposable
     {
         var goals = Goals();
         goals.Add(Named("Setup", "/Setup.goal"));
-        goals.Add(Named("Setup", "/Setup/Setup.goal"));
+        goals.Add(Named("Setup", "/setup/Setup.goal"));
 
-        await Assert.That(goals.Setup.Goals.Count()).IsEqualTo(2);
+        await Assert.That(goals.Items().Count(goal => goal.IsSetup)).IsEqualTo(2);
     }
 
     [Test]
@@ -74,16 +74,6 @@ public class GoalsTests : System.IAsyncDisposable
     public async Task Add_ThrowsWhenPathIsEmptyString()
     {
         await Assert.That(() => Goals().Add(Named("TestGoal", ""))).ThrowsException();
-    }
-
-    [Test]
-    public async Task Setup_ReturnsOnlySetupGoals()
-    {
-        var goals = Goals();
-        goals.Add(Named("SetupGoal", "/setup/SetupGoal.goal"));
-        goals.Add(Named("NormalGoal", "/NormalGoal.goal"));
-
-        await Assert.That(goals.Setup.Goals.Select(g => g.Name).ToList()).IsEquivalentTo(new[] { "SetupGoal" });
     }
 
     // ---- Find: the goal a call names ----
@@ -124,10 +114,13 @@ public class GoalsTests : System.IAsyncDisposable
     public async Task Find_NeverASetupGoal()
     {
         var goals = Goals();
+        goals.Add(Named("Setup", "/setup/Setup.goal"));
         goals.Add(Named("SetupDb", "/setup/SetupDb.goal"));
         goals.Add(Named("NormalGoal", "/NormalGoal.goal"));
 
-        await Assert.That(await goals.Find("SetupDb").Found()).IsNull();
+        await Assert.That(await goals.Find("Setup").Found()).IsNull();
+        // the rest of the folder is ordinary goals
+        await Assert.That(await goals.Find("setup/SetupDb").Found()).IsNotNull();
         await Assert.That(await goals.Find("NormalGoal").Found()).IsNotNull();
     }
 
@@ -189,9 +182,9 @@ public class GoalsTests : System.IAsyncDisposable
     {
         // rooted where Named's paths resolve, so the held goal's .pr is the one loaded
         await using var app = global::PLang.Tests.Parent.App(this.app.filesystem.root.Absolute).Testing();
-        app.goal.list.Add(Named("SetupDb", "/setup/SetupDb.goal"));
+        app.goal.list.Add(Named("Setup", "/setup/Setup.goal"));
 
-        var result = await app.goal.Load("/setup/SetupDb.goal");
+        var result = await app.goal.Load("/setup/Setup.goal");
 
         await Assert.That(result.Error?.Key).IsEqualTo("SetupGoal");
     }

@@ -550,6 +550,9 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         if (!loaded.Success) return loaded;
         var goal = ((await loaded.Value()) as Goal)!;
 
+        // what the app sets up once, before any goal of its own; the test runner's goal is no app's
+        if (!testing && await this.goal.list.Setup.Start(user) is var setup && (!setup.Success || setup.Exits)) return setup;
+
         // User code executes under the User actor's context — the app starts running through its on.start: a
         // before that fails or cancels is the answer and the goal doesn't start; every after runs on the result.
         var on = await actor.list.User.@event.On(this);

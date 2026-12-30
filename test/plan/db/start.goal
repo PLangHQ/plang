@@ -63,6 +63,10 @@ Start
 - call /plan/db/module/db/setup/AlreadyThereGoesOn
 / each step in Setup runs once in the app's life
 - call /plan/db/module/db/setup/RunsOnceInAnAppsLife
+/ Setup makes a table, a row and a file once, with no other database
+- call /plan/db/module/db/setup/SetupAlone
+/ each save can wait for the disk
+- call /plan/db/module/db/setting/EachSaveWaits
 / a user nobody has written for has nothing
 - call /plan/db/module/db/setup/NobodyHasWritten
 / a step added between others runs alone

@@ -10,7 +10,7 @@ public sealed record create : @this
 {
     public override string Name => "create";
 
-    public override bool Allows(act.@this act) => act.Code switch
+    protected override bool Names(act.@this act) => act.Code switch
     {
         raw.SQLITE_CREATE_TABLE or raw.SQLITE_CREATE_INDEX or raw.SQLITE_CREATE_VIEW => act.IsMain,
         raw.SQLITE_INSERT or raw.SQLITE_UPDATE => act.IsMain && act.IsMaster,

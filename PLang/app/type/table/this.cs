@@ -64,7 +64,7 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
 
     /// <summary>Rows of it are a table with its columns, laid out as any that are put in it. O(their values).</summary>
     internal override global::app.type.item.list.@this Of(ImmutableList<object?> rows, global::app.actor.context.@this context)
-        => new @this(Column.Take(rows, context, out var cells), cells, Type);
+        => new @this(Column.Lay(rows, context, out var cells), cells, Type);
 
     // ---- its rows: each kept as its values alone, in an array, where the columns stand. No array leaves the table.
 
@@ -91,7 +91,7 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
     /// rows that are there have nothing in it. O(its values).</summary>
     private protected override global::app.type.item.list.@this Taking(object? slot, global::app.actor.context.@this? context, out object? row)
     {
-        var column = Column.Take(slot, context, out var cell);
+        var column = Column.Lay(slot, context, out var cell);
         row = cell;
         return Of(column);
     }
@@ -100,7 +100,7 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
     /// values).</summary>
     private protected override global::app.type.item.list.@this Taking(global::app.type.item.list.@this other,
         global::app.actor.context.@this? context, out ImmutableList<object?> rows)
-        => Of(Column.Take(other.Slots(), context, out rows));
+        => Of(Column.Lay(other.Slots(), context, out rows));
 
     // The same rows under `column`, which begin as its own do: the arrays are as they were, and end where they did.
     private @this Of(column.list.@this column) => ReferenceEquals(column, Column) ? this : new(column, base.Lent, Type);
@@ -113,7 +113,7 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
         if (Column[key] != null) return First(context) is { } row ? await row.Get(key) : context.NotFound(key);
         if (int.TryParse(key, out var index)) return At(index, context) ?? context.NotFound(key);
 
-        var hint = IsColumn(key) || Listed(key, context) != null
+        var hint = IsColumn(key) || IsCount(key) || Listed(key, context) != null
             ? $" What is the table's own is written with !: %{parent.Name}!{key.ToLowerInvariant()}%." : "";
         return context.Error(new global::app.error.@this(
             $"%{parent.Name}% (a table) has no column '{key}'. {Column.Sentence}{hint}", "VariableNotFound", 404));
@@ -135,12 +135,18 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
             ? new(At(index, parent.Context) ?? parent.Context.NotFound(key))
             : Get(parent, key);
 
-    /// <summary>What is the table's own, read with <c>!</c>: <c>column</c>, and what a list answers of itself
-    /// (<c>count</c>, <c>first</c>, <c>last</c>, <c>random</c>, <c>all</c>).</summary>
+    /// <summary>How many rows it has, read as <c>%order!count%</c>. No list of members says it, since each of those is read
+    /// with a dot, and a dot is a column.</summary>
+    public new global::app.type.item.number.@this Count => base.Count;
+
+    /// <summary>What is the table's own, read with <c>!</c>: <c>column</c>, <c>count</c>, and what a list answers of itself
+    /// (<c>first</c>, <c>last</c>, <c>random</c>, <c>all</c>).</summary>
     internal override System.Threading.Tasks.ValueTask<Data?> Fact(string key, Data parent)
         => IsColumn(key)
             ? new(new Data(key, new column.@this(this, parent.Context.App.type.list[typeof(column.@this)]), parent: parent))
-            : Member(parent, key);
+            : IsCount(key) ? new(new Data(key, Count, parent: parent)) : Member(parent, key);
+
+    private static bool IsCount(string key) => string.Equals(key, nameof(Count), System.StringComparison.OrdinalIgnoreCase);
 
     private static bool IsColumn(string key) => string.Equals(key, nameof(column), System.StringComparison.OrdinalIgnoreCase);
 

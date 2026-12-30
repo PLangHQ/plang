@@ -15,7 +15,7 @@ public class GoalTests : System.IAsyncDisposable
         {
             Name = "TestGoal",
             Comment = "This is a comment",
-            Path = global::app.type.item.path.@this.Resolve("/setup/to/goal.goal", _app.actor.list.User.Context),
+            Path = global::app.type.item.path.@this.Resolve("/setup/Setup.goal", _app.actor.list.User.Context),
             Hash = "abc123",
             Step = new GoalSteps(_app.type.list)
             {
@@ -29,8 +29,8 @@ public class GoalTests : System.IAsyncDisposable
         await Assert.That(goal.Name).IsEqualTo("TestGoal");
         await Assert.That(goal.Comment).IsEqualTo("This is a comment");
         await Assert.That(goal.Visibility.Value).IsEqualTo(Visibility.Public);
-        await Assert.That(goal.Path?.ToString()).IsEqualTo("/setup/to/goal.goal");
-        await Assert.That(goal.Pr.ToString()).IsEqualTo("/setup/to/.build/goal.pr");
+        await Assert.That(goal.Path?.ToString()).IsEqualTo("/setup/Setup.goal");
+        await Assert.That(goal.Pr.ToString()).IsEqualTo("/setup/.build/setup.pr");
         await Assert.That(goal.Hash).IsEqualTo("abc123");
         await Assert.That(goal.IsSetup).IsTrue();
         await Assert.That(goal.Child.CountRaw).IsEqualTo(2);
@@ -82,10 +82,12 @@ public class GoalTests : System.IAsyncDisposable
         finally { System.IO.Directory.Delete(root, true); }
     }
 
-    // what a goal is, it answers from where it lives: /system/, /setup/ (or named Setup), a .test.goal
+    // what a goal is, it answers from where it lives: /system/, /Setup.goal or /setup/Setup.goal, a .test.goal
     [Test]
     [Arguments("/system/error/Show.goal", "Show", true, false, false)]
-    [Arguments("/setup/Db.goal", "Db", false, true, false)]
+    [Arguments("/setup/Db.goal", "Db", false, false, false)]
+    [Arguments("/setup/Setup.goal", "Setup", false, true, false)]
+    [Arguments("/shop/Setup.goal", "Setup", false, false, false)]
     [Arguments("/Setup.goal", "Setup", false, true, false)]
     [Arguments("/test/a.test.goal", "A", false, false, true)]
     [Arguments("/Start.goal", "Start", false, false, false)]

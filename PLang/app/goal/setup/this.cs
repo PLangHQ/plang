@@ -1,135 +1,84 @@
-using app.actor.context;
-using app.error;
+using File = global::app.type.item.path.file.@this;
 
 namespace app.goal.setup;
 
 /// <summary>
-/// Run-once setup execution system.
-/// Setup goals execute once-per-step at app startup. Steps are tracked
-/// persistently in the "setup" table of the app's store (.data/data.sqlite),
-/// keyed by step.Hash. New steps run on next startup. Changed steps (different hash) re-run.
+/// The app's Setup: the goal <c>/Setup.goal</c> or <c>/setup/Setup.goal</c>, whose steps run before the app's own goal, each
+/// once in the app's life. Whether one has run is asked where it did its work: the database, which marks it as it saves the
+/// work, or the app's store, which marks every other.
 /// </summary>
 public sealed class @this
 {
-    private readonly global::app.goal.list.@this _goals;
+    // the store's table of what has run
     private const string Table = "setup";
 
+    private readonly global::app.goal.list.@this _goals;
+    private readonly app.@this _app;
+
+    /// <summary>The Setup among <paramref name="goals"/>.</summary>
     public @this(global::app.goal.list.@this goals)
     {
         _goals = goals;
+        _app = goals.App;
     }
 
     /// <summary>
-    /// Setup goals, ordered: goal named "Setup" first, then alphabetical.
+    /// Runs what of Setup hasn't run, for <paramref name="context"/>'s actor, whose variables it leaves alone. A step that
+    /// fails is the answer, and so is one that waits for an answer; the next start goes on from it.
     /// </summary>
-    public IEnumerable<goal.@this> Goals => _goals.Items()
-        .Where(g => g.IsSetup)
-        .OrderBy(g => g.Name.Equals("Setup", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-        .ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Discovers setup goals by convention, each read from the .pr it is built to:
-    /// 1. /Setup.goal (the app's main setup)
-    /// 2. /Setup/Setup.goal (a dedicated Setup/ folder)
-    /// Does NOT scan all .pr files — there could be thousands.
-    /// </summary>
-    private async Task<data.@this> Discover(app.@this app, CancellationToken ct = default)
+    internal async Task<data.@this> Start(actor.context.@this context)
     {
-        var context = app.actor.list.System.Context!;
-        var candidates = new global::app.type.item.path.@this[]
-        {
-            global::app.type.item.path.file.@this.Resolve("/Setup.goal", context).Pr,
-            global::app.type.item.path.file.@this.Resolve("/Setup/Setup.goal", context).Pr,
-        };
+        if (IsShared) return context.Ok();
+        var found = await Find();
+        if (!found.Success || await found.Value() is not goal.@this goal) return found;
 
-        foreach (var file in candidates)
-        {
-            // asked through the gate, which lets an app read in its own folder with no permission; these are in it
-            var exists = await file.Exists(context);
-            if (!exists.Success) return exists;
-            if (!await exists.ToBooleanAsync()) continue;
-
-            // read as the app's goals read every .pr (through the goal's on.load, stamped, held); a setup file that
-            // doesn't read or parse is the answer — setup doesn't run past it
-            // a candidate is setup's by its path, the convention that names it, so what it holds is setup's: asked
-            // before anything is read
-            var read = await _goals.Read(file, context);
-            if (!read.Success) return read;
-        }
-
-        return context.Ok();
+        var done = await new global::app.module.db.source.@this(context).Setup();
+        if (!done.Success) return done;
+        var run = new run.@this(this, [.. (await done.Value())!.Items(context).Select(key => key.Peek().ToString()!)]);
+        using var child = context.Child(context.Actor, context.CancellationToken);
+        return await goal.Start(child, null, run);
     }
 
-    /// <summary>
-    /// Starts all setup goals. Sets context.Setup for the duration so the steps
-    /// can check run-once semantics. Any goal called from within setup execution
-    /// inherits the setup context (context.Setup propagates through goal.call).
-    /// </summary>
-    public async Task<data.@this> Start(app.@this app, actor.context.@this context, CancellationToken ct = default)
+    // Whether the app has the stores of the app it is made from, whose folder it is in: then all has run there. One that
+    // runs tests ran no Setup.
+    private bool IsShared => _app.origin is actor.@this { App: var maker } && maker.test?.Enabled.Value != true
+        && maker.filesystem.root.Equals(_app.filesystem.root);
+
+    // The goal, read from its .pr; empty when the app has none.
+    private async Task<data.@this> Find()
     {
-        var discoverResult = await Discover(app, ct);
-        if (!discoverResult.Success) return discoverResult;
+        var context = _app.actor.list.System.Context;
+        File[] place = [At("/Setup.goal"), At("/setup/Setup.goal")];
+        var there = new List<File>();
+        foreach (var source in place)
+            if (await IsThere(source)) there.Add(source);
+        var isBuilt = there.Count == 0;
+        // an app may come without its .goal files, and then its .pr says it has one
+        if (there.Count == 0)
+            foreach (var source in place)
+                if (await IsThere(source.Pr)) there.Add(source);
 
-        if (!Goals.Any()) return context.Ok();
+        if (there.Count == 0) return context.Ok();
+        if (there.Count > 1)
+            return context.Error(new Error($"The app has two setups, {there[0]} and {there[1]}, and it runs one: put the steps in one of them.", "SetupTwice", 400));
+        if (!isBuilt && !await IsThere(there[0].Pr))
+            return context.Error(new Error($"Goal {there[0]} isn't built; run plang build", "GoalNotBuilt", 404));
+        return await _goals.Read(there[0].Pr, context);
 
-        context.Setup = this;
-        try
-        {
-            foreach (var goal in Goals)
-            {
-                var result = await goal.Start(context);
-                if (!result.Success) return result;
-            }
-            return context.Ok();
-        }
-        finally
-        {
-            context.Setup = null;
-        }
+        File At(string path) => (File)global::app.type.item.path.@this.Resolve(path, context);
+
+        // the app reads in its own folder with no permission, and both are in it
+        async Task<bool> IsThere(global::app.type.item.path.@this file) => await (await file.Exists(context)).ToBooleanAsync();
     }
 
-    /// <summary>
-    /// Checks if a step has already been executed (by hash lookup in system DataSource).
-    /// </summary>
-    public async Task<bool> IsExecuted(Step step, app.@this app)
+    /// <summary>Whether the store has the mark of the step <paramref name="key"/> names.</summary>
+    internal async Task<data.@this> IsMarked(string key) => await _app.store.Exists(Table, key);
+
+    /// <summary>Marks <paramref name="step"/>, by <paramref name="key"/>, in the store.</summary>
+    internal Task<data.@this> Mark(Step step, string key)
     {
-        if (string.IsNullOrEmpty(step.Hash)) return false;
-
-        var result = await app.store.Exists(Table, step.Hash);
-        return result.Success && await result.ToBooleanAsync();
-    }
-
-    /// <summary>
-    /// Checks if a step error is automatically tolerable during setup.
-    /// "already exists" (table/index) and "duplicate column name"
-    /// are expected in idempotent setup re-runs and should not abort.
-    /// </summary>
-    public bool IsTolerableError(data.@this result)
-    {
-        if (result.Success) return false;
-        var message = result.Error?.Message;
-        if (string.IsNullOrEmpty(message)) return false;
-        return message.Contains("already exists", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("duplicate column name", StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>
-    /// Records a step execution in the system DataSource.
-    /// Returns Data so the caller can detect recording failures.
-    /// </summary>
-    public async Task<data.@this> Record(Step step, app.@this app, global::app.error.@this? error = null)
-    {
-        if (string.IsNullOrEmpty(step.Hash)) return app.actor.list.System.Context.Ok();
-
-        var metadata = new Dictionary<string, object?>
-        {
-            ["goalPath"] = step.Goal?.Path,
-            ["stepIndex"] = step.Index,
-            ["stepText"] = step.Text,
-            ["executedAt"] = DateTime.UtcNow.ToString("O"),
-            ["error"] = error?.Message
-        };
-
-        return await app.store.Set(Table, step.Hash, new data.@this(step.Hash, metadata, context: app.actor.list.System.Context));
+        var context = _app.actor.list.System.Context;
+        return _app.store.Set(Table, key, new data.@this(key,
+            new Dictionary<string, object?> { ["text"] = step.Text, ["at"] = DateTimeOffset.UtcNow }, context: context));
     }
 }

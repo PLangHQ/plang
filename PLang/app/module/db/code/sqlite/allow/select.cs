@@ -7,7 +7,7 @@ public record select : @this
 {
     public override string Name => "select";
 
-    public override bool Allows(act.@this act) => act.Code switch
+    protected override bool Names(act.@this act) => act.Code switch
     {
         raw.SQLITE_SELECT or raw.SQLITE_RECURSIVE => true,
         raw.SQLITE_READ => act.IsMain,

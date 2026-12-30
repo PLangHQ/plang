@@ -3,7 +3,6 @@ using app;
 using app.@event;
 using Goal = app.goal.@this;
 using Action = app.goal.step.action.@this;
-using Setup = app.goal.setup.@this;
 using TraceContext = app.actor.context.trace.@this;
 using app.error;
 using ActorType = app.actor.@this;
@@ -111,13 +110,6 @@ public sealed class @this : IDisposable
     /// Properties are extensible — results, summary can be GoalCalls.
     /// </summary>
     public data.@this? Test { get; set; }
-
-    /// <summary>
-    /// Set during setup execution, null otherwise.
-    /// Steps check this to implement run-once semantics.
-    /// Propagates through goal.call since Goal.RunAsync uses the same context object.
-    /// </summary>
-    public Setup? Setup { get; set; }
 
     /// <summary>
     /// The settings this context reads now (the <c>%!%</c> door): the layer the step running here named for its own run

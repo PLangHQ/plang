@@ -14,11 +14,11 @@ public class SqlGateTests : PLang.Tests.App.Modules.permission.GateFixture
     public async Task AFileBesideIt_ThatTheGateRefuses_StopsTheOpen(string suffix)
     {
         var file = At("app", "sub", "shop.sqlite");
-        using (var made = new database(await Asked(file), User(_sub))) await made.Make();
+        using (var made = new database(await Asked(file), User(_sub))) await made.Make(User(_sub));
         System.IO.File.CreateSymbolicLink(file + suffix, At("app", "secret.txt"));
         using var database = new database(await Asked(file), User(_sub));
 
-        var refused = await Assert.That(async () => await database.connection.Take()).Throws<global::app.error.AppException>();
+        var refused = await Assert.That(async () => await database.connection.Take(User(_sub))).Throws<global::app.error.AppException>();
 
         await Assert.That(refused!.Error.Key).IsEqualTo("PermissionDenied");
         await Assert.That(Shown).Contains("secret.txt");

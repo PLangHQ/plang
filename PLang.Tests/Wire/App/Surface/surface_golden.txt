@@ -3292,6 +3292,7 @@ class app.type.table.column.this : app.type.item.this [PlangType]
   static Internal : System.Boolean { get; }
 
 class app.type.table.row.this : app.type.item.dict.this, app.type.item.ICreate<app.type.table.row.this> [PlangType]
+  Count : app.type.item.number.this { get; }
   override Copy() : app.type.item.this
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override Set(System.String key, System.Boolean isIndex, System.Object value, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.this>
@@ -3308,6 +3309,7 @@ static class app.type.table.serializer.csv
   static Read(System.Object raw, System.String kind, app.actor.context.this context) : System.Object
 
 class app.type.table.this : app.type.item.list.this, app.type.item.ICreate<app.type.table.this>, app.type.item.IEncode<app.type.table.this> [Format, Kinds, PlangType]
+  Count : app.type.item.number.this { get; }
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override Get(app.data.this parent, System.String key, System.Boolean isIndex) : System.Threading.Tasks.ValueTask<app.data.this>
   override Set(System.String key, System.Boolean isIndex, System.Object value, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.this>
@@ -3596,6 +3598,8 @@ type app.module.build
   .setting : app.module.build.setting
 
 type app.module.build.setting
+
+type app.module.db.setting
 
 type app.module.debug
   .enabled : bool
@@ -3901,7 +3905,6 @@ type query
 type redirect
 
 type row
-  .count : number
 
 type screen
   .title : text
@@ -3948,7 +3951,6 @@ type step
 type store
 
 type table
-  .count : number
   .first : item
   .last : item
   .random : item
@@ -4135,6 +4137,19 @@ action crypto.verify
   Data : item required
   Hash : item required
   Algorithm : choice<hash>
+
+action db.create
+  Sql : text required
+  Value : dict
+
+action db.insert
+  Sql : text required
+  Value : dict
+
+action db.select
+  Sql : text required
+  Value : dict
+  One : bool
 
 action debug.tag
   Tags : dict required

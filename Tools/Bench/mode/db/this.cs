@@ -7,8 +7,9 @@ namespace Bench.mode.db;
 /// <summary>What a database costs, each number beside the same work done by SQLite alone in this process
 /// (<see cref="alone"/>): an insert and a select of one row by its id (a connection taken and given back each time), 10,000
 /// inserts in a loop on one connection, and 100,000 rows of five columns, the first of them and all; time and bytes, the
-/// median of 9 rounds after 5 warm ones and half a second, and what all the rows weigh once read. Then what SQLite has no part in: a walk
-/// over those rows, a csv of 20,000 rows, a <c>where</c> on it, and a sort of it.</summary>
+/// median of 9 rounds after 5 warm ones and half a second, and what all the rows weigh once read. Then the insert,
+/// the select and the 10,000 once more, said in a goal's steps (<see cref="step"/>), and what SQLite has no part in: a walk over
+/// those rows, a csv of 20,000 rows, a <c>where</c> on it, and a sort of it.</summary>
 internal sealed class @this(setting.@this setting) : mode.@this(setting)
 {
     /// <summary>The rows there are to read, and the inserts in a loop.</summary>
@@ -22,7 +23,7 @@ internal sealed class @this(setting.@this setting) : mode.@this(setting)
     private sealed record everything : allow.@this
     {
         public override string Name => "everything";
-        public override bool Allows(allow.act.@this act) => true;
+        protected override bool Names(allow.act.@this act) => true;
     }
 
     private readonly everything _all = new();
@@ -40,19 +41,20 @@ internal sealed class @this(setting.@this setting) : mode.@this(setting)
         using var database = new database(_context);
         using var alone = new alone.@this(Table);
 
-        using var connection = await database.connection.Take();
+        using var connection = await database.connection.Take(_context);
         await Do(connection, $"create table product {Table}");
         await Do(connection, $"create table sale {Table}");
         await Do(connection, $"with recursive n(x) as (select 1 union all select x + 1 from n where x < {Rows}) "
             + "insert into product select x, 'product number ' || x, x * 0.25, x % 2, '2026-12-29 10:00:00' from n");
 
-        Said("insert", await Each(Many, async () => { using var taken = await database.connection.Take(); await Insert(taken); }),
+        Said("insert", await Each(Many, async () => { using var taken = await database.connection.Take(_context); await Insert(taken); }),
             await Each(Many, () => { alone.Insert(); return Task.CompletedTask; }));
-        Said("one", await Each(Many, async () => { using var taken = await database.connection.Take(); await One(taken); }),
+        Said("one", await Each(Many, async () => { using var taken = await database.connection.Take(_context); await One(taken); }),
             await Each(Many, () => { alone.One(); return Task.CompletedTask; }));
         Said("loop", await Each(1, async () => { for (var i = 0; i < Loop; i++) await Insert(connection); }),
             await Each(1, () => { for (var i = 0; i < Loop; i++) alone.Insert(); return Task.CompletedTask; }));
-        Said("first", await Each(Many, async () => (await Select(connection)).First(_context)),
+        // of two rows: what a select has left is read to its end before the next one on the connection, and isn't measured here
+        Said("first", await Each(Many, async () => ((global::app.type.table.@this)(await Do(connection, "select * from product limit 2")).Peek()).First(_context)),
             await Each(Many, () => { alone.First(); return Task.CompletedTask; }));
         Said("all", await Each(1, async () => _ = (await Select(connection)).CountRaw),
             await Each(1, () => { alone.All(); return Task.CompletedTask; }));
@@ -63,6 +65,12 @@ internal sealed class @this(setting.@this setting) : mode.@this(setting)
         var read = await Select(connection);
         _ = read.CountRaw;
         Said("each", await Each(1, async () => { foreach (var row in read.Items(_context)) await (await row.Get("name")).Value(); }));
+
+        // the same three said in steps
+        var step = await db.step.@this.Made(app, Table);
+        Said("step", await Each(Many / db.step.@this.Times, step.Insert, db.step.@this.Times));
+        Said("stepone", await Each(Many / db.step.@this.Times, step.One, db.step.@this.Times));
+        Said("steploop", await Each(1, step.Loop));
 
         // a csv read, and those of its rows a field holds in: a ninth of them
         const string price = "7.25";
@@ -122,8 +130,8 @@ internal sealed class @this(setting.@this setting) : mode.@this(setting)
         => FormattableString.Invariant($"{(cost.Us < 1000 ? $"{cost.Us:F1}_us" : $"{cost.Us / 1000:F1}_ms")},_")
             + FormattableString.Invariant($"{(cost.Bytes < 1024 ? $"{cost.Bytes:F0}_B" : cost.Bytes < 1024 * 1024 ? $"{cost.Bytes / 1024:F1}_KB" : $"{cost.Bytes / 1024 / 1024:F1}_MB")}");
 
-    // `work` `count` times a round: the median round's time and its bytes, for one
-    private static async Task<(double Us, double Bytes)> Each(int count, Func<Task> work)
+    // `work`, which does its thing `times` times, `count` times a round: the median round's time and its bytes, for one
+    private static async Task<(double Us, double Bytes)> Each(int count, Func<Task> work, int times = 1)
     {
         var rounds = new List<(double Us, double Bytes)>();
         // warm by the clock too: .NET compiles what runs often once more, behind, a tenth of a second after it got busy
@@ -133,7 +141,7 @@ internal sealed class @this(setting.@this setting) : mode.@this(setting)
             var meter = new meter.@this();
             for (var i = 0; i < count; i++) await work();
             var us = meter.Elapsed.TotalMicroseconds;
-            if (round >= Warm && warm.ElapsedMilliseconds > WarmMs) rounds.Add((us / count, meter.All / (double)count));
+            if (round >= Warm && warm.ElapsedMilliseconds > WarmMs) rounds.Add((us / count / times, meter.All / (double)count / times));
         }
         return rounds.OrderBy(round => round.Us).ElementAt(Rounds / 2);
     }

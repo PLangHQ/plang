@@ -4,11 +4,13 @@ namespace app.module.db.code.sqlite.statement.answer;
 
 /// <summary>
 /// The rows a statement answers, each read as it is asked for. Rows its connection had to read before anybody asked (it
-/// was about to change something, or went back) wait here. An error on the way comes after the rows that were read before
-/// it, and is thrown every time it is come to. One asker at a time; its connection may read ahead beside it.
+/// was about to do something else, or went back) wait here. An error on the way comes after the rows that were read before
+/// it, and is thrown every time it is come to. A run that is stopped between two rows stops whoever asks, and the rows go
+/// on when they are asked for again. One asker at a time; its connection may read ahead beside it.
 /// </summary>
 internal sealed class @this : IEnumerator<object?>
 {
+    private readonly connection.@this _connection;
     private readonly connection.handle.@this _handle;
     private readonly statement.@this _statement;
     private readonly actor.context.@this _context;
@@ -21,10 +23,11 @@ internal sealed class @this : IEnumerator<object?>
     private volatile bool _isDone;
     private object?[]? _current;
 
-    /// <summary>The answer of <paramref name="statement"/>, which <paramref name="handle"/> runs for
-    /// <paramref name="context"/>.</summary>
-    internal @this(connection.handle.@this handle, statement.@this statement, actor.context.@this context)
+    /// <summary>The answer of <paramref name="statement"/>, which <paramref name="handle"/>, now
+    /// <paramref name="connection"/>'s, runs for <paramref name="context"/>.</summary>
+    internal @this(connection.@this connection, connection.handle.@this handle, statement.@this statement, actor.context.@this context)
     {
+        _connection = connection;
         _handle = handle;
         _statement = statement;
         _context = context;
@@ -34,7 +37,7 @@ internal sealed class @this : IEnumerator<object?>
     /// <summary>The columns every row has.</summary>
     internal global::app.type.table.column.list.@this Column { get; private set; }
 
-    /// <summary>What stops it while it is read: the run that asked for it.</summary>
+    /// <summary>What stops whoever reads it: the run that asked for it, as it is now.</summary>
     internal CancellationToken Stop => _context.CancellationToken;
 
     public object? Current => _current;
@@ -42,7 +45,7 @@ internal sealed class @this : IEnumerator<object?>
     public bool MoveNext()
     {
         // done, no connection is asked: another may be using it
-        _current = _isDone ? Ahead() : _handle.Next(this);
+        _current = _isDone ? Ahead() : _connection.Next(this);
         if (_current == null && _error != null) throw new global::app.error.AppException(_error);
         return _current != null;
     }
@@ -58,12 +61,19 @@ internal sealed class @this : IEnumerator<object?>
     // ---- its connection's, under the connection's lock
 
     /// <summary>The next row: one read ahead, else read now; null when there are no more.</summary>
-    internal object?[]? Next() => Ahead() ?? Read();
-
-    /// <summary>One more row read ahead; false when there are no more.</summary>
-    internal bool Fill()
+    internal object?[]? Next()
     {
-        if (Read() is not { } row) return false;
+        if (Ahead() is { } row) return row;
+        if (_isDone) return null;
+        if (Stop.IsCancellationRequested) throw new global::app.error.AppException(global::app.error.GoalError.Cancelled());
+        return Read(Stop, long.MaxValue);
+    }
+
+    /// <summary>One more row read ahead, whether its run is stopped or not, until <paramref name="until"/>; false when there
+    /// are no more.</summary>
+    internal bool Fill(long until)
+    {
+        if (_isDone || Read(CancellationToken.None, until) is not { } row) return false;
         (_ahead ??= new()).Enqueue(row);
         return true;
     }
@@ -71,7 +81,7 @@ internal sealed class @this : IEnumerator<object?>
     /// <summary>The first row read ahead. What stopped it is the answer: nobody has the rows yet.</summary>
     internal connection.fault.@this? Start()
     {
-        var isRow = _handle.Step(_statement, Stop, out var fault);
+        var isRow = _handle.Step(_statement, Stop, long.MaxValue, out var fault);
         if (fault != null) return fault;
         try
         {
@@ -88,12 +98,11 @@ internal sealed class @this : IEnumerator<object?>
         catch (Exception unread) { return new(Error.FromException(unread)); }
     }
 
-    private object?[]? Read()
+    private object?[]? Read(CancellationToken stop, long until)
     {
-        if (_isDone) return null;
         try
         {
-            if (_handle.Step(_statement, Stop, out var fault)) return _statement.Row();
+            if (_handle.Step(_statement, stop, until, out var fault)) return _statement.Row();
             End(fault?.Error);
         }
         catch (Exception unread)
@@ -103,8 +112,8 @@ internal sealed class @this : IEnumerator<object?>
         return null;
     }
 
-    // SQLite is done with it, so its statement is free.
-    private void End(Error? error)
+    /// <summary>It is at its end, or <paramref name="error"/> ended it before: its statement is free.</summary>
+    internal void End(Error? error)
     {
         _error = error;
         _handle.End(_statement);

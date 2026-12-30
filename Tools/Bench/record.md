@@ -75,8 +75,13 @@ Each number is plang's / SQLite's alone, in one process, a database in memory (`
 row take a connection and give it back; the loop is 10,000 inserts on one. The rows are 100,000 of five columns. The last
 two have no SQLite in them.
 
-| Date | Branch | Commit | Load | Insert | One by id | 10,000 inserts | First of the rows | All the rows | What they weigh | csv, 20,000 rows | `where` on it | Each row once more | csv sorted |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+The three said in **a step** (from run 4 on) are the insert and the select in a goal of a hundred such steps, each step's
+share of it, and one step that goes over a list of 10,000. **First of the rows** is of a select of two rows from run 4 on:
+a select's rows are read to their end before the next one in its run, which over 100,000 rows would be the number. A row
+before it is compared by its bytes only with that in mind.
+
+| Date | Branch | Commit | Load | Insert | One by id | 10,000 inserts | First of the rows | All the rows | What they weigh | csv, 20,000 rows | `where` on it | Each row once more | csv sorted | Insert, a step | One by id, a step | 10,000 inserts, a step |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- db rows -->
 | 2026-12-30 | db-stage1 | ebf9e5497 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v9) | 1.85 | 3.7 us, 1.2 KB / 2.2 us, 64 B | 4.0 us, 1.9 KB / 1.2 us, 264 B | 35.8 ms, 11.4 MB / 22.1 ms, 625.3 KB | 24.4 us, 6.0 KB / 1.1 us, 256 B | 104.7 ms, 22.6 MB / 91.6 ms, 27.2 MB | 20.6 MB / 26.2 MB | 8.3 ms, 4.3 MB | 18.8 ms, 20.2 MB | 83.7 ms, 147.2 MB | 52.2 ms, 20.1 MB |
 | 2026-12-30 | db-stage1 | 465d0efcf (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, run 3) | 1.66 | 3.8 us, 1.2 KB / 2.2 us, 64 B | 4.4 us, 1.9 KB / 1.3 us, 264 B | 36.6 ms, 11.4 MB / 22.3 ms, 625.3 KB | 24.3 us, 6.0 KB / 1.0 us, 256 B | 105.5 ms, 22.6 MB / 93.6 ms, 27.2 MB | 20.6 MB / 26.2 MB | 6.1 ms, 4.3 MB | 19.4 ms, 20.2 MB | 87.5 ms, 147.2 MB | 54.4 ms, 20.1 MB |

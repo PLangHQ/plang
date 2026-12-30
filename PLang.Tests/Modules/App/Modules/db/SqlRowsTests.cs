@@ -23,7 +23,7 @@ public class SqlRowsTests
     {
         await using var opened = await Opened.Memory();
         var context = opened.User;
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var rows = await Opened.Table(await connection.Run(Endless + " limit 100000", null, new allow.select(), context));
         await Assert.That(Read(rows)).IsEqualTo(0);
 
@@ -47,7 +47,7 @@ public class SqlRowsTests
     [Test] public async Task HowMany_ReadsTheRest_AndARowIsReadOnce()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var rows = await opened.Rows(connection, Endless + " limit 1000");
         var third = X(rows.At(2, opened.User));
 
@@ -62,7 +62,7 @@ public class SqlRowsTests
     [Test] public async Task RowsAChangeHasTaken_AreKeptOnce()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var rows = await opened.Rows(connection, $"{Opened.Numbers} select x from n limit 10");
 
         var turned = rows.Reverse();
@@ -77,7 +77,7 @@ public class SqlRowsTests
     [Test] public async Task NoRows_IsEmpty_WithItsColumns()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
 
         var rows = await opened.Rows(connection, "select 1 as x where 1 = 0");
 
@@ -92,7 +92,7 @@ public class SqlRowsTests
     [Test] public async Task EveryListStep_AnswersAsForRowsThatAreThere()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var context = opened.User;
         var type = opened.App.type.list["table"];
         Func<table, Task<object?>>[] asks =
@@ -136,7 +136,7 @@ public class SqlRowsTests
     [Test] public async Task ManyWhoAskAtOnce_ShareTheReading()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var rows = await opened.Rows(connection, Endless + " limit 20000");
 
         var seen = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => rows.Items(opened.User).Select(X).ToArray())));
@@ -157,7 +157,7 @@ public class SqlRowsTests
     public async Task TheSameConnectionChanges_TheRowsAreAsTheyWere(string sql)
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(connection, $"create table product as {Opened.Numbers} select x, 1 as price from n limit 1000")).IsSuccess();
         var rows = await opened.Rows(connection, "select x, price from product");
         await Assert.That(X(rows.At(5, opened.User))).IsEqualTo(6L);
@@ -173,7 +173,7 @@ public class SqlRowsTests
     [Test] public async Task AnotherActionsStatementBetweenTwoReads_ChangesNothingForEither()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         // read as a table, so SQLite asks about it again while it runs
         await (await opened.Run(connection, "create table product(a, b, c, d)")).IsSuccess();
         var rows = await Opened.Table(await connection.Run("pragma table_info(product)", null, new allow.query(), opened.User));
@@ -191,7 +191,7 @@ public class SqlRowsTests
     [Test] public async Task AFieldAddedToOneRow_IsInNoOther()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var rows = await opened.Rows(connection, Endless + " limit 3");
         var row = (dict)rows.At(1, opened.User)!.Peek();
 
@@ -207,7 +207,7 @@ public class SqlRowsTests
     [Test] public async Task ANewColumn_InATableStillBeingRead()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var rows = await opened.Rows(connection, Opened.Numbers + " select x, x * 2 as twice from n limit 1000");
         await Assert.That(X(rows.First(opened.User))).IsEqualTo(1L);
 
@@ -229,7 +229,7 @@ public class SqlRowsTests
         await using var opened = await Opened.Memory();
         table rows, unread;
         object handle;
-        using (var connection = await opened.Database.connection.Take())
+        using (var connection = await opened.Database.connection.Take(opened.User))
         {
             handle = Opened.Handle(connection);
             rows = await opened.Rows(connection, Endless + " limit 1000");
@@ -237,8 +237,8 @@ public class SqlRowsTests
             unread = await opened.Rows(connection, Endless + " limit 500");
         }
         // back in the pool it owes nobody a row
-        await Assert.That(((System.Collections.ICollection)Opened.Field(handle, "_open")!).Count).IsEqualTo(0);
-        using var next = await opened.Database.connection.Take();
+        await Assert.That(Opened.Field(handle, "_open")).IsNull();
+        using var next = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(next, "create table product(name text)")).IsSuccess();
 
         await Assert.That(rows.Items(opened.User).Sum(X)).IsEqualTo(500_500L);
@@ -249,7 +249,7 @@ public class SqlRowsTests
     [Test] public async Task ARollback_TheRowsAreAsTheyWere()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(connection, "create table product(id integer primary key)")).IsSuccess();
         await (await opened.Run(connection, "begin")).IsSuccess();
         await (await opened.Run(connection, $"insert into product {Opened.Numbers} select x from n limit 1000")).IsSuccess();
@@ -269,7 +269,7 @@ public class SqlRowsTests
         await using var opened = await Opened.Memory();
         using var limit = new CancellationTokenSource(10_000);
         using var run = opened.User.Child(opened.App.actor.list.User, limit.Token);
-        var connection = await opened.Database.connection.Take();
+        var connection = await opened.Database.connection.Take(opened.User);
 
         for (var i = 0; i < 3; i++)
         {
@@ -307,7 +307,7 @@ public class SqlRowsTests
     public async Task AnErrorOnTheWay_IsThrownToWhoeverAsksForThoseRows(bool isGivenBack)
     {
         await using var opened = await Opened.Memory();
-        var connection = await opened.Database.connection.Take();
+        var connection = await opened.Database.connection.Take(opened.User);
         var rows = await opened.Rows(connection, Failing);
         if (isGivenBack) connection.Dispose();
 
@@ -330,7 +330,7 @@ public class SqlRowsTests
     [Test] public async Task AnErrorAtTheFirstRow_IsTheRunsOwn()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
 
         await Assert.That((await opened.Run(connection, "select abs(-9223372036854775807 - 1) as v")).Error!.Key).IsEqualTo("SqlInvalid");
     }
@@ -346,7 +346,7 @@ public class SqlRowsTests
         await On("table", tables);
         await On("dict", dicts);
         await On("row", ones);
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
 
         var rows = await opened.Rows(connection, Endless + " limit 100");
         await Assert.That(rows.CountRaw).IsEqualTo(100);
@@ -359,7 +359,17 @@ public class SqlRowsTests
             "create", global::app.@event.When.after, (_, data, _) => { born.Add(data.Peek()); return Task.FromResult(data); }, user, global::app.@event.code.@this.Always));
     }
 
-    // ---- what they weigh (19f)
+    // a column named as what plang marks a value's own layer with
+    [Test] public async Task AColumnPlangKeepsTheNameOf_IsRefused()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take(opened.User);
+
+        await Assert.That((await opened.Run(connection, "select 1 as \"@schema\"")).Error!.Key).IsEqualTo("ReservedKey");
+        await Assert.That(await opened.Cell(connection, "select 1 as one")).IsEqualTo(1L);
+    }
+
+    // ---- what they weigh
 
     // a table keeps a row as its values in an array, and nothing beside them. All a row weighs is made on the thread that asks
     // for it, so it weighs no more than what that thread makes, which no other test and no collection changes: 230 to 270 B a
@@ -371,7 +381,7 @@ public class SqlRowsTests
     {
         const int Rows = 10_000;
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var csv = "id,name,price,sold,created\n" + string.Concat(Enumerable.Range(1, Rows).Select(i => $"{i},n{i},{i}.5,1,2026\n"));
         // what is made once is made
         Made();
