@@ -1,27 +1,29 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v17 (run 5, third review). **Verdict: PASS, tester next.** Code `461bb9aae`. Report: `v17/report.md`
-(the run-wide review is `v15/report.md`).
+**Version:** v18 (run 6, the build knows the tables). **Verdict: FAIL, coder next.** Code `e0e2dee14`. Report:
+`v18/report.md`.
 
 ## What this is
 
-Run 5 gives a program's database `update`, `delete`, `upsert`, `query`, `execute`, `alter` and `drop`, and lets `insert`,
-`update` and `upsert` take a whole list or a form (`Row`, with `Field`).
+A build makes the app's tables in memory from `Setup`, checks every db step's SQL on them, shows them to the writer and
+writes in the `.pr` what each step touches.
 
 ## What was done
 
-- v15 failed on a silently dropped `Field` name and four shape things; all closed in v16.
-- v16 failed on the cost of one of them: plang's new id was judged as a sent value. Closed in v17: it is a `long` again.
-- Bench row for `461bb9aae`: insert step 40.8 KB, lists of 10,000 42.1 and 61.9 MB, as before v16.
-- With the architect, not blocking: unused `Value` key, `or replace`, 137's count of reads, "has fields" on `item`.
+- Blocking: (1) a view over a dropped table makes `build.table` and the db steps fail; behind it, a failed column rename is
+  read as "the SQL names no column", so a non-unique upsert would build. (2) Point 22: `create index` and `drop` write
+  `table` into the `.pr`.
+- Same round: the build finds an action's allow list a second way (by name and type); a few names; `Holds`/`Is`; one 5 s
+  limit for all of `Setup`.
+- Bench: insert, select by id and lists as before; root birth 2227 to 2248 KB against the parent.
+- The builder's part is otherwise right; `columnschange`'s setup is rebuilt after (2).
 
 ## Code example
 
 ```
-var id = write.IsNew ? await rows.Id(each, context) : null;                 // what a row brings: judged
-long? snowflake = write.IsNew && id == null ? _handle.id.Next() : null;     // plang's own: bound as it is
+Setup: create table orders…; create view w as select user from orders; drop table orders   -> the build fails on db steps
 ```
 
 ## Next
 
-Security and tester.
+Coder. The builder's part is only the rebuild of `columnschange`'s setup.
