@@ -702,6 +702,24 @@ public class SignedSnapshotTests
         await Assert.That(await Saw(await Resume(again, context), "s1")).IsEqualTo("second");
     }
 
+    // really gone on with: the step after the save runs, and sees the variable as the run held it
+    [Test]
+    public async Task ASavedRunEncrypted_ReadAndSavedToAnother_GoesOnAsItWas()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("run", await Saved(app));
+        await Did(context, "file.save(Path=\"closed.plang\", Value=%run%, Encryption={})");
+        var read = await Did(context, "file.read(Path=\"closed.plang\")");
+        var again = await Refiled(read, context, "other.plang");
+        await context.Variable.Set("note", "changed since");
+
+        var result = await Resume(again, context);
+
+        await Assert.That(await Saw(result, "s1")).IsEqualTo("second");
+        await Assert.That(await Saw(result, "note")).IsEqualTo("original");
+    }
+
     [Test]
     public async Task ASavedRunKeptInAStoreRow_GoesOn()
     {
