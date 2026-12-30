@@ -160,7 +160,7 @@ Keys:
 
 Names (decision 14):
 
-17. A name that arrives is dropped by the reader of the type that owns it: an identity, a key, one inside a permission. What a person who must trust somebody is shown is the public key, at least 20 characters of it; an app that asks for a permission is shown by its folder (18). One whose signature covers a name is refused, since the hash is of the value as it is read, with no name in it. That is right: nothing is kept that an older app signed with its name.
+17. A name that arrives is dropped by the reader of the type that owns it: an identity, a key, one inside a permission. What a person who must trust somebody is shown is the public key, at least 20 characters of it; an app that asks for a permission is shown by its folder (18). One whose signature covers a name is refused, since the hash is of the value as it is read, with no name in it. That is right: nothing is kept that an older app signed with its name. Deep inside a dict the same identity arrives, since unread content is hashed by its bytes, and its name is dropped when it's read. Neither way does the name show (`NameFromOutsideTests`), so the difference stands.
 18. (Out.) The question that asks for permission stays as it is: it names the app by the folder it is in, and never by its key (Ingi, `identity` 199, 2026-12-22: a bare key tells a person little, and the app can't make its folder up). Security's N2 and I had asked for the key to be shown, without reading that decision first. The path is safe too: in quotes, and one that could forge the question is never asked for.
 
 The layer (decision 15):
