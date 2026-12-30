@@ -1,4 +1,5 @@
 using System.Buffers.Text;
+using System.Security.Cryptography;
 using app.Attributes;
 using app.module.crypto.code;
 using Binary = global::app.type.item.binary.@this;
@@ -41,14 +42,14 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>What a value closed with the key's own part says it was closed with: random, and it says nothing about the
     /// key. Kept, never sent.</summary>
-    [LlmBuilder, Store] public string Id{ get; init; } = "";
+    [LlmBuilder, Store] public string Id { get; init; } = "";
 
     /// <summary>The kind of pair the public half is of: a half of one kind closes nothing for another, though they look the
     /// same.</summary>
     [Out, Store] public string Algorithm { get; init; } = "";
 
     /// <summary>The public half of the pair, URL-safe base64 (- and _, no =): what a friend closes with.</summary>
-    [LlmBuilder, Out, Store] public string PublicKey{ get; init; } = "";
+    [LlmBuilder, Out, Store] public string PublicKey { get; init; } = "";
 
     /// <summary>The name of the lock that closed the two secrets, the only one that opens them.</summary>
     [Store] public string Lock { get; init; } = "";
@@ -66,24 +67,36 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     internal @this Public => new(Type) { Id = Id, Algorithm = Algorithm, PublicKey = PublicKey };
 
     /// <summary>This key holding <paramref name="secret"/> and <paramref name="privateKey"/>, each closed by
-    /// <paramref name="lock"/>; why, when the lock can't close one.</summary>
+    /// <paramref name="lock"/>; why, when the lock can't close one. The bytes given are wiped, whatever the answer.</summary>
     internal async Task<data.@this<@this>> Close(ILock @lock, byte[] secret, byte[] privateKey, actor.context.@this context)
-        => data.@this<@this>.From(await (await @lock.Close(secret, Bound("secret"), context)).Use(async first =>
-            await (await @lock.Close(privateKey, Bound("privateKey"), context)).Use(second =>
-                Task.FromResult<data.@this>(context.Ok<@this>(new(this, Name, Written(first, context), Written(second, context)))))));
+    {
+        try
+        {
+            return data.@this<@this>.From(await (await @lock.Close(secret, Bound("secret"), context)).Use(async first =>
+                await (await @lock.Close(privateKey, Bound("privateKey"), context)).Use(second =>
+                    Task.FromResult<data.@this>(context.Ok<@this>(new(this, Name, Written(first, context), Written(second, context)))))));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(secret);
+            CryptographicOperations.ZeroMemory(privateKey);
+        }
+    }
 
-    // what a lock binds a secret to: the lock's name, this key's id and which of its secrets it is, each after its length,
-    // so no two sets of them are ever the same bytes. The first is the form's version
+    // what a lock binds a secret to: the lock's name, this key's id, its pair's kind, the SHA-256 of its public half as it
+    // is kept, and which of its secrets it is, each after its length, so no two sets of them are ever the same bytes. The
+    // first is the form's version. A public half swapped in the saved row opens neither secret
     private Binary Bound(string part)
     {
+        var utf8 = System.Text.Encoding.UTF8;
         using var bytes = new System.IO.MemoryStream();
-        foreach (var field in (string[])["plang encryption.key 1", Lock, Id, part])
+        foreach (var field in (byte[][])[utf8.GetBytes("plang encryption.key 1"), utf8.GetBytes(Lock), utf8.GetBytes(Id),
+            utf8.GetBytes(Algorithm), SHA256.HashData(utf8.GetBytes(PublicKey)), utf8.GetBytes(part)])
         {
-            var text = System.Text.Encoding.UTF8.GetBytes(field);
             var length = new byte[4];
-            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(length, text.Length);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(length, field.Length);
             bytes.Write(length);
-            bytes.Write(text);
+            bytes.Write(field);
         }
         return bytes.ToArray();
     }

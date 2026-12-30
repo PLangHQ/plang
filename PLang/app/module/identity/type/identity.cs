@@ -26,9 +26,9 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     Identity global::app.module.setting.named.INamed<Identity>.Rename(string name)
         => new(name, Secret, Type) { PublicKey = PublicKey, Created = Created };
 
-    /// <summary>What the app calls the identity (e.g., "default", "work"). It never leaves the app: kept, never sent. Set at
-    /// birth only.</summary>
-    [LlmBuilder, Store] public string Name { get; init; } = "Identity";
+    /// <summary>What the app calls the identity (e.g., "default", "work"). It never leaves the app: kept, never sent. Empty
+    /// for one that isn't the app's. Set at birth only.</summary>
+    [LlmBuilder, Store] public string Name { get; init; } = "";
 
     /// <summary>The Ed25519 public key, URL-safe base64 (- and _, no =) — what the identity is, used as it is as a path
     /// segment, a URL part or a file name. A key in the standard alphabet reads in that form. Set at birth only: it is
@@ -75,7 +75,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     {
         if (Secret is not { } secret)
             return context.Error(new global::app.error.@this(
-                $"The identity '{Name}' ({PublicKey}) has no private key in this app: it is not one of the app's identities.",
+                $"The identity {PublicKey} has no private key in this app: it is not one of the app's identities.",
                 "NoPrivateKey", 404));
         var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
         if (signer == null) return context.Error(missing!);

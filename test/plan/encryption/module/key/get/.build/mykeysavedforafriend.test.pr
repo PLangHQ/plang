@@ -346,9 +346,41 @@
           ]
         }
       ]
+    },
+    {
+      "index": 6,
+      "text": "delete file 'friend.plang'",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "friend.plang"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "MyKeySavedForAFriend.test.goal",
-  "hash": "43e0c247bfd55d80c1613122da261089e3b2263e7321b0ce06d8172faa4a609c"
+  "hash": "9749606339e8b6108f76ec3071422a73269535c2a0773c57cdb28962d71ec8bc"
 }

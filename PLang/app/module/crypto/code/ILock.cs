@@ -11,9 +11,10 @@ namespace app.module.crypto.code;
 [Named]
 public interface ILock : ICode
 {
-    /// <summary><paramref name="secret"/> closed, bound to <paramref name="bound"/> (the lock's name, the key's id and
-    /// which of its secrets this is, as bytes): it opens again with the same bound bytes alone. A lock that can't close it
-    /// answers why, and the key is not saved.</summary>
+    /// <summary><paramref name="secret"/> closed, bound to <paramref name="bound"/> (the lock's name, the key's id, its
+    /// pair's kind and public half, and which of its secrets this is, as bytes): it opens again with the same bound bytes
+    /// alone. What the lock needs to open it (a salt, a cost) goes into the closed bytes. The secret's own bytes are wiped
+    /// once the lock has answered. A lock that can't close it answers why, and the key is not saved.</summary>
     Task<data.@this<Binary>> Close(Binary secret, Binary bound, actor.context.@this context);
 
     /// <summary>What <see cref="Close"/> closed, open again; the answer is the error when <paramref name="bound"/> isn't

@@ -134,8 +134,8 @@ public class IdentityAnswersForItselfTests
     }
 
     // an identity in text is its public key, never the name its app chose: inside a text, and written out to a text
-    // channel. As json it is its name and its key.
-    [Test] public async Task AnIdentity_InText_IsItsPublicKey_InJson_ItsNameAndKey()
+    // channel. As json it is its key alone.
+    [Test] public async Task AnIdentity_InText_IsItsPublicKey_InJson_ItsKeyAlone()
     {
         var root = Folder();
         try
@@ -160,7 +160,7 @@ public class IdentityAnswersForItselfTests
             await Assert.That(await Written(all, "text/plain")).IsEqualTo($"[\"{key}\"]");
 
             var json = System.Text.Json.Nodes.JsonNode.Parse(await Written(mine, "application/json"))!;
-            await Assert.That(json["name"]!.GetValue<string>()).IsEqualTo("default");
+            await Assert.That(json["name"]).IsNull();
             await Assert.That(json["publicKey"]!.GetValue<string>()).IsEqualTo(key);
         }
         finally { System.IO.Directory.Delete(root, recursive: true); }

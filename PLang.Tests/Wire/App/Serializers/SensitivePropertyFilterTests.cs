@@ -204,6 +204,7 @@ public class SensitivePropertyFilterTests
         // Also check the escaped form of the private key isn't present
         var escapedPrivateKey = JsonSerializer.Serialize(privateKey).Trim('"');
         await Assert.That(json).DoesNotContain(escapedPrivateKey);
-        await Assert.That(deserialized.GetProperty("name").GetString()).IsEqualTo("e2e");
+        // its name is for its own app: it isn't written out
+        await Assert.That(deserialized.TryGetProperty("name", out _)).IsFalse();
     }
 }
