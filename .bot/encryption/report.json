@@ -1108,6 +1108,27 @@
         "status": "16 red until decision 61 is built",
         "health": "EncryptionTests and SignedSnapshotTests run, no full run"
       }
+    },
+    {
+      "id": "7c1d9a52-4f3e-4b8a-9c41-2e6f0b7d5a11",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T18:55:00Z",
+      "timestamp_end": "2026-12-30T19:42:00Z",
+      "intent": "Review decision 61 (e26a81587..619ee7f26)",
+      "plan": ".bot/encryption/codeanalyzer/v11/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/encryption/codeanalyzer/v11/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, mutations and one test-helper change, all reverted; request bench A B A B"
+        }
+      ],
+      "after": {
+        "status": "FAIL, coder next",
+        "notes": "v11/report.md"
+      }
     }
   ]
 }

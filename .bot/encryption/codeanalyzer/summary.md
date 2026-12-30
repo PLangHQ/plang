@@ -1,16 +1,15 @@
 # codeanalyzer: encryption
 
-**Version:** v10, the fixes to v9 on `encryption-shape` (e26a81587). **Verdict: FAIL**, coder next.
+**Version:** v11, decision 61 on `encryption-shape` (e26a81587..619ee7f26). **Verdict: FAIL**, coder next.
 
 ## What this is
-Signatures lie over each other: `%x!signature.list%` is who signed, `%x!sender%` who sent it. What the app closed for itself opens by itself only from its own files.
+The app's signature says "I closed this" or "this is my run" only over what it made itself, and only that opens or goes on.
 
 ## What was done
-Review only: `v10/report.md`. v9's sign and encrypt ways are closed, and its missing test is there. One blocks: another who has the app's encrypted file closes it again for the app; it opens to the old closed value, and a save makes a file that opens as the app's own. A `decrypt` step does the same.
+Review only: `v11/report.md`. The rule holds against the ways round v10. Two block: the app's own run, once encrypted, no longer goes on after it is saved or kept in a row again (regression); and the `SavedRun()` test helper makes a run that can never go on, so its refusals prove nothing. With a real run one test goes red: a run signed with a contract goes on.
 
 ## Code example
 ```csharp
-// data/this.Transport.cs, and plang's Opened: after an open the sender does not lie over the signatures inside,
-// so identity.Signed's guard keeps nothing of it
-opened.Signature = new list(opened.Signature!.Top, read.Sender);
+// a run the app took, the one a test of "does not go on" needs
+await Ctx.Variable.Set("run", await _app.Snapshot(Ctx));
 ```
