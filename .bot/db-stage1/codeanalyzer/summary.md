@@ -1,25 +1,28 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v9 (run 3). **Verdict: PASS.** Judged `ebf9e5497`. Next: tester. Full findings: `v9/report.md`.
+**Version:** v10 (run 4). **Verdict: FAIL.** Judged `7136c74bf`. Next: coder. Full findings: `v10/report.md`.
 
 ## What this is
 
-Run 3 of stage 1: a table's row is its own plang type, `row`, built on `dict`; a table keeps each row as an array of its
-values and makes the `row` when asked.
+Run 4 of stage 1: a program gets a database of its own (`Setup`, `db.create`, `db.insert`, `db.select`).
 
 ## What was done
 
-Read the diff, `table/`, `row/`, `column.list` and `list/this.cs`; probed edge cases; one mutation (red, reverted); ran
-the bench's `db birth request` and added the rows to `Tools/Bench/record.md`. No source changed.
+Read Setup, the SQLite provider and `call/this.cs`; ran the bench's `db birth request` (rows in `record.md`); probed with
+a throwaway C# test (removed). No source changed.
 
-```csharp
-// a table keeps [ "Lamp", 20 ]; the row is made at each ask
-private protected override object? Read(object? slot) => Column.Row((object?[])slot!);
+## For the coder
+
+1. `Setup/Setup.goal`: `goal.IsSetup` ignores case, `setup.Find` doesn't, so it never runs.
+2. `insert or ignore` that adds nothing answers an id (`module/db/code/sqlite/this.cs:92`).
+3. Names: `isBuilt`, `asker`/`there`/`given`/`said`/`held`, `Begin`/`End` overloads in `handle`, `ToString()` for a value's text.
+
+```plang
+Setup
+- create table users, columns: name(text)     / in Setup/Setup.goal: nothing happens, nothing is said
 ```
 
 ## Left
 
-- For the architect: `where`/`foreach` slower and storage kept; a row's own properties dropped when put in a table;
-  `%row% as dict` refused; the type listing says `row` has `.count : number`.
-- Nits for the coder: add-column-if-absent written three times; two `Of` in `table`; `(19f)` in `SqlRowsTests`.
-- Sub app birth 39 → 41 KB, parts not measured.
+For the architect: root request +54 KB and birth +48 KB since run 3, outside the band, no decision; a second list in a
+select isn't checked. The select's cost by parts is in the report (Debug build, proportions only).
