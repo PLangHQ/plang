@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "461bb9aae0f41150d29dd26520c46895bd2c6fa4",
+  "summary": "v16's finding is closed: plang's own id is bound as a long again, lists read 42.1 and 61.9 MB as before. Nothing new; tester next."
+}

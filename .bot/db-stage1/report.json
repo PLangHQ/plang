@@ -2574,6 +2574,44 @@
       "after": {
         "status": "done"
       }
+    },
+    {
+      "id": "cea746cc-3fff-474b-a1c5-a9a1e7f1d288",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T08:12:00Z",
+      "intent": "Re-review db-stage1 run 5 after the v16 fix",
+      "before": {
+        "assumptions": "v16 failed on one thing, the id's cost; coder 74d605da5 fixed it; builder had nothing",
+        "risk": "the fix touches which id is bound and which is answered"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v17/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v17/report.md",
+            ".bot/db-stage1/codeanalyzer/v17/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "v16 closed; reverted mutation of the id bind turns 10 db tests red"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "db bench rows for 461bb9aae"
+        }
+      ],
+      "after": {
+        "status": "PASS, tester next",
+        "health": "clean",
+        "notes": "report entry written at the end of the session, not at its start"
+      },
+      "timestamp_end": "2026-12-30T08:15:49Z"
     }
   ]
 }
