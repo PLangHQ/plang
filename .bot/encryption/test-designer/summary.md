@@ -43,5 +43,10 @@ The layer's field names used: `v`, `type`, `part`, `key`, `salt`, `nonce`, `valu
 - Rule 28: a store row with no signature. Rule 31: a sent property named `!encryption`.
 - Rule 29's closing of a snapshot or cache (read as 2b). `%order!signature%` on an opened value (decision 30, Ingi's).
 
+## Security v11's ways (`EncryptionTests.Doors.cs`)
+An arrived value stays closed however the app signs or keeps it. With `settled.Signature = null;` taken out of
+`Identity.Signed`, the loaded-only, cache and sub app cases go red, with the coder's two signing cases. `encrypt`,
+snapshot and setting stay green: there the value is inside something, so they guard "closed" and not that line.
+
 ## Next
-plang-builder builds the 9 goals.
+Nothing open for stage 2a.
