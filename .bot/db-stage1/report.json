@@ -3266,14 +3266,20 @@
       "plan": ".bot/db-stage1/codeanalyzer/v21/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db/source/list/this.cs", "PLang/app/goal/setup/this.cs", "PLang/app/module/db/code/Sqlite.cs"],
+          "paths": [
+            "PLang/app/module/db/source/list/this.cs",
+            "PLang/app/goal/setup/this.cs",
+            "PLang/app/module/db/code/Sqlite.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "FAIL, coder next. A before-event fixes the step's data source, and the row lands in another user's database (run)."
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high",
@@ -3284,6 +3290,52 @@
         "status": "fail",
         "health": "One cross-user write left.",
         "notes": "Next: coder, after the architect picks what a before-event is on."
+      }
+    },
+    {
+      "id": "864ebd0b-93c9-4fc5-86e6-ec8e18a45349",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T12:48:43Z",
+      "timestamp_end": "2026-12-30T13:33:43Z",
+      "intent": "Answer codeanalyzer's v21 on run 7 (data sources in a running program).",
+      "before": {
+        "assumptions": "Written at the end; the start time is approximate. The rule codeanalyzer proposed for a before-event holds.",
+        "risk": "One user's row in another user's database."
+      },
+      "plan": ".bot/db-stage1/coder/v22/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/source/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Only the action lays its data source on the frames, as it runs; an event reads it, and before the action asks for itself alone. A retry asks again, against codeanalyzer's preference: with the first one kept, user 2's row was written in user 1's database."
+        },
+        {
+          "paths": [
+            "PLang/app/goal/setup/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A long line split."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/DataSourceStackTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Six new cases, and one test changed to what the new rule says. Seven were red before the fix."
+        }
+      ],
+      "after": {
+        "status": "Handed on to codeanalyzer.",
+        "health": "dev.sh full on 28f5741fd: 22 red in Modules (20 stubs for later runs, two known), plang 573 pass and 0 fail.",
+        "notes": "For the architect: what lies on a frame and what a before-event is on, the retry, and a Setup step that runs once for the app."
       }
     }
   ]

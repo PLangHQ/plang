@@ -1,11 +1,12 @@
-# db-stage1, coder: v21 (run 7, data sources in a running program, after codeanalyzer's v20)
+# db-stage1, coder: v22 (run 7, data sources in a running program, after codeanalyzer's v21)
 
-Code: a270da138, and 10df24512 for the review. The gate: `v21/gate-tests.md`. The brief: `../architect/plan/brief-run-7.md`.
+Code: a270da138, and for the reviews 10df24512 and 28f5741fd. The gate: `v22/gate-tests.md`. The brief:
+`../architect/plan/brief-run-7.md`.
 
-## For the architect: two things to look at
+## For the architect: three things to look at
 
-**1. A third thing now lies on a frame: the data source a step said.** The brief's line for the reviewer names two, `set` and the
-setup's run. Without it an event's goal can write in another user's database, which point 15 forbids:
+**1. A third thing now lies on a frame: the data source a step wrote in.** The brief's line for the reviewer names two, `set` and
+the setup's run. Without it an event's goal can write in another user's database, which point 15 forbids:
 
 ```plang
 AddOrder
@@ -13,10 +14,24 @@ AddOrder
 / an event after the step calls a goal that sets %id% = 2 and then inserts: that one is on users/1 too
 ```
 
-The name is worked out once a run of the step, by whoever asks first (the step or an event of it), and lies on the action's
-frame and the step's. A step that names none lays nothing. `call` has no new member.
+Only the action lays it, as it runs, on its own frame and the step's. A step that names none lays nothing. `call` has no new
+member. The rule for its events:
 
-**2. `Setup` and a name with a variable.** codeanalyzer asked for a choice: refuse such a step, or keep its mark in the app's
+| The event runs | It is on |
+|---|---|
+| after the action, or anywhere later in the step | the one the step wrote in |
+| before the action | the one the name says at that moment, for the event alone. The step asks again for itself |
+| before, and the name can't be told yet | what holds where the step stands (`set data source`, else `data`) |
+
+So a step that sets `%id%` itself and then inserts writes where it does without the event, while a line the event's goal logged
+before it is in the old user's database.
+
+**2. A retry works the name out again. codeanalyzer would have kept the first one, and I had it so.** A retry reads all the step's
+values again. With the first try's data source kept, `insert … product=%user.product% in data source users/%user.id%` wrote
+user 2's row in user 1's database, when what `on error` calls had changed `%user%`. A test shows it
+(`ARetriedStep_IsOnWhatItsNameSaysThen`).
+
+**3. `Setup` and a name with a variable.** codeanalyzer asked for a choice: refuse such a step, or keep its mark in the app's
 store. I kept the mark in the store, so nothing is taken from the developer:
 
 ```plang
@@ -29,6 +44,8 @@ Setup
 At the second start `set %id%` isn't run again, so the third step's name couldn't be told, and every start stopped. What follows:
 - If the program dies between the save of the row and the mark in the store, the step runs again at the next start, with no
   value in `%id%`, and stops there.
+- **Such a step runs once for the app, not once for each database.** If its name says another one at a later start (a variable
+  from the environment), it isn't run there.
 - If the user's database is deleted, this step isn't run again for it. One written out (`users/5`) is.
 
 ## What this is
@@ -48,20 +65,17 @@ AddOrder
 
 It is C# alone. What the build says of it, the teaching and the plang tests are run 8.
 
-## What the review found, and what was done
+## What the last review (v21) found, and what was done
 
 | Finding | Done |
 |---|---|
-| 1. An event's goal writes in another user's database | Fixed, above. Four test cases, red before |
-| 2. `Setup` fails from the second start | Fixed, above. A test, red before |
-| 3. A step on `data` costs 3 us more than run 6 | 1 us is left, told by its parts below |
-| 4. What a step says was read in two places | One member, `Says(step)` in `source/list`, which asks the action's type (`ISql`) |
-| 5. A name in the step is built again each time | The last one made is kept: an insert 68 to 56 us, a select 44 to 34 us |
-| 6. A data source can't be widened or removed | In `.bot/architect/backlog.md`, with codeanalyzer's two notes for security |
-| The small ones | All done. `run.sh` writes the rows for the part `source`; only its cells were tried, not a whole run |
+| 1. A before-event decides which database the step writes to | Fixed, by codeanalyzer's rule, above. Six cases, red before |
+| 2. A retried step keeps the database of its first try | Changed: it asks again, above. An event before the second try does too |
+| 3. A `Setup` step with a variable in its name runs once for the app | As it is; for the architect, above |
+| A root request takes 24 KB more | Told by its parts below |
+| Small | The names: the record `said` is gone, the frame holds the data source itself; `Said` and `Came` are `Of` and `Event`. The long line is split |
 
-A sixth case is an event after a step with a loop: the loop's items are each on their own data source, so the step is on none of
-them, and the event's goal is on what holds where the step stands.
+An event after a step with a loop is on what holds where the step stands: the loop's items are each on their own.
 
 ## Measured
 
@@ -69,12 +83,13 @@ planghost (11th Gen i5-11300H), a Release build, `TieredPGO` off, run 6 (34c4702
 
 | Step on `data` | Run 6 | Now |
 |---|---|---|
-| insert, four values | 85.0 us, 40.6 KB | 86.2 us, 40.5 KB |
+| insert, four values | 85.4 us, 40.6 KB | 86.4 us, 40.6 KB |
 | insert, no values | 19.7 us, 5.8 KB | 20.3 us, 5.8 KB |
-| select by id | 36.4 us, 15.6 KB | 37.8 us, 15.5 KB |
-| an insert in a loop | 93.5 us | 94.9 us |
+| select by id | 36.0 us, 15.6 KB | 37.7 us, 15.5 KB |
+| an insert in a loop | 95.0 us | 95.1 us |
 
-One tree moves by up to 2 us between its own runs. **What is left, timed in a select:**
+One tree moves by up to 2 us between its own runs. The brief says `data` costs what it did, so this is the architect's to accept.
+**What is left, timed in a select in v21, 1 us of it:**
 - **0.3 us: the option `Source`** on each db action, asked of the settings and the defaults when the step leaves it out. Any
   option costs this (decision 96).
 - **0.3 us: finding the data source,** the walk out over the frames (three here) for `set`, a setup or an event.
@@ -84,12 +99,23 @@ One tree moves by up to 2 us between its own runs. **What is left, timed in a se
 
 Run 6 had a small lookup of its own that isn't taken off here.
 
+**A root app takes 24 KB more a request** (codeanalyzer's rows, 3,722 to 3,746 KB). 17 KB of it is at the app's birth, counted at
+the places that allocate it, against run 6:
+- **9.4 KB: three types** in the type list, some 3.1 KB each: `db.name` (what `Source` holds), `db.set` (what `set` lays on a frame)
+  and `db.source` (a row in the app's store).
+- **3.0 KB: two actions** in the module registry, `source` and `set`, 1.5 KB each.
+- **4.6 KB: 68 more classes** in the assembly, most of them C#'s own for async methods and lambdas. Each root app goes through all
+  4,276 (in the backlog since run 2).
+
+The other 7 KB I didn't find; two births of one tree differ by up to 14 KB. None of the 17 can go while the actions are there.
+A request app made from another has none of it.
+
 **A database for each user,** on one that is open, now:
 
 | | `users/5`, said in the step | `users/5`, set above | `data` |
 |---|---|---|---|
-| insert | 56 us, 17 KB | 50 us, 15 KB | 49 us, 15 KB |
-| select by id | 34 us, 12 KB | 30 us, 10 KB | 29 us, 10 KB |
+| insert | 53 us, 16 KB | 49 us, 15 KB | 48 us, 15 KB |
+| select by id | 33 us, 12 KB | 30 us, 10 KB | 28 us, 10 KB |
 
 - The first write for a new user takes 5.1 ms, the first read for one nobody has written for 1.7 ms, and a step on a database that
   was closed 2.6 ms. An open one holds 16 KB in .NET, 177 KB in SQLite and 3 files, so the 64 that may be open hold 12 MB.
@@ -105,14 +131,14 @@ public Task<data.@this> Start() => Context.App.goal.list.Setup.source.Do(this, s
 
 - **Where the list lives:** `app.goal.list.Setup.source` (internal, `module/db/source/list`). Setup's steps make the data sources,
   so its owner is Setup, and nothing new stands on `app`. It is loaded by the first who names one that isn't `data`.
-- **Which one a step uses** is asked when it runs. The one it says is `Said`; with none, `Of(context)` goes outward over the call
+- **Which one a step uses** is asked when it runs. The one it says is `Of(action, name, context)`; with none, `Of(context)` goes outward over the call
   stack. What `set` lays there is `db.set`, a value in the frame's `property`, with its place (the step and action it was said in).
 - **The name** is `db.name` (`source/name`), its parts `source/name/part`. The parts become a folder in `code/sqlite/folder`.
 - **The setup goal** runs by `goal/setup/run`, which is Setup's too. Who keeps the marks is handed to it (`goal/setup/IMark`).
 - **The provider** (`code/Sqlite.cs`) holds the open databases, and knows no goals. The data source knows no SQLite.
 - **`call`:** no new member. `property` lies among the frame's items, so `GetItem` asks for it without making one.
 
-New names this round, all private or internal: `said` (the record on the frame), `Said`, `Came`, `Says`, `IsFixed`, `Written`, `Named`.
+New names from the reviews, all private or internal, in `source/list`: `Event`, `Says`, `IsFixed`, `Written`, `Named`.
 
 ## Settled here, smaller than a question
 
@@ -125,7 +151,6 @@ New names this round, all private or internal: `said` (the record on the frame),
 - A bad name in a `.pr` stops when the step is read, before it runs.
 
 **Which one a step uses**
-- A step that is tried again (`on error, retry`) stays on the data source it said first (by reading, no test).
 - An event of an action that names none, in a step where another does, goes outward and doesn't take the other's.
 - An event's goal that asks the person something and goes on in a saved run: which data source it is on then isn't tested.
 - A program can write in a frame's `property`. What isn't of `set`'s form is refused, and its parts are judged as a step's.
@@ -144,6 +169,7 @@ New names this round, all private or internal: `said` (the record on the frame),
 
 ## What's left
 
-- The architect's yes to the two at the top.
+- The architect's yes to the three at the top.
+- `run.sh` writes the rows for the part `source` now; codeanalyzer ran it whole.
 - **`scratchdb/`** is where it was, not opened and not deleted. `NoBuiltGoalIsRefused` is red for it, here only.
 - Run 8: the build's part. The 18 stubs in `BuildCheckTests` are its, and the 2 in `SelectReadingTests` are stage 3's.
