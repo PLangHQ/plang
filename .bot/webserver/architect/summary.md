@@ -112,6 +112,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - `%!webserver.setting.origin%`, the other websites whose pages may call this one from the browser (CORS). A browser refuses it with none named. v0.1 has nothing for it.
 - **How 37 is met** (the architect's): identity, data and developer are all on the user by a dot (18, 31), so the address is too. `!` stays for how the data came (`%!user.data!headers%`, `!method`). Alone it is the address as text; `.ip4` and `.ip6` are the address in that form, `.proxy` the proxy it came through, the word its setting has (36), where Ingi said "forwarder". One connection has one address, so one of `.ip4` and `.ip6` is usually empty. A type of the module's own.
 - **How 38 is met** (the architect's): the browser keeps the file and asks each time whether it changed (`ETag`, 304), as in v0.1, so a new version is seen at once. A route may say how long the browser needn't ask: `add static route "/img/**", cache 30 days`. A file whose path has an event (9) is kept by that user's browser alone, never by a proxy in between (`private`), or the next one would get it without the check. With nothing written: text files (html, css, js, json) are sent compressed, an image or a film never, since it already is; and a part of a file is sent when a part is asked for (206), as in v0.1. One file: `add static route "/css/**"` and `add static route "/css/font.css", cache 1 year`; the exact path wins (23). A pattern works too, `/img/icon-*.png`. An event is found by the path, whichever route serves the file.
+- **Stopping lets the running requests finish** (the architect's suggestion): on a stop (Ctrl+C, a service being stopped or restarted, or a step `stop webserver %plang%`) the server takes no new requests, lets those that run finish for up to 30 s (a setting), then ends. Runtime2's console handles only Ctrl+C today, not the signal a service is stopped with (SIGTERM); that part is the console's, not the core's. **Taking over without a gap** is suggested for the backlog: v0.1 has it in three parts the app puts together itself, the new process started with `--standby`, `reuse port` on the start step (Linux only), and `drain app` in the old one (one second of answers that say the connection closes, then no new ones, then a wait of up to 30 s). Without it a restart has a gap from when the old one stops until the new one has its routes (5). Asked 2026-12-30.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
@@ -124,7 +125,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 7. Limits: 35.
 8. Other sites and proxies: 36, 37. Left: a browser's safety headers.
 9. Static files: 38.
-10. Running: stop, a new version without losing requests, a log of requests and its numbers.
+10. Running: stop and a new version asked. Left: a log of requests and its numbers.
 11. The open connection to the page, and forms that ask the user (parked).
 
 ### Parked
