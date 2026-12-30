@@ -1,0 +1,39 @@
+{
+  "name": "CountIsANumber",
+  "comment": "return 1 with one column gives the value itself: a count is a number",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/select/countisanumber', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/select/countisanumber"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "CountIsANumber.test.goal",
+  "hash": "d22a80828730ea21da238c6f661edc3f38cb7b3863dfecae03bd17e983e5a942"
+}

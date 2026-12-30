@@ -1,0 +1,39 @@
+{
+  "name": "NoRowIsEmpty",
+  "comment": "return 1 where no row is: the step goes well and the variable is empty",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/select/norowisempty', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/select/norowisempty"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "NoRowIsEmpty.test.goal",
+  "hash": "986c52c218010c2f8087db37d8f066f124e4c6d04524af24e3c649b276b70e93"
+}

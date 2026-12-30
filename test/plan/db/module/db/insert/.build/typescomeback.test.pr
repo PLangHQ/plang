@@ -1,0 +1,39 @@
+{
+  "name": "TypesComeBack",
+  "comment": "a number, a yes/no, a datetime, a text and an empty value each come back as the type they went in as",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/insert/typescomeback', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/insert/typescomeback"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "TypesComeBack.test.goal",
+  "hash": "92ace4e802a6dcb6481a4544db2201a6f275bc6b539f08da23eb36f7d5e07192"
+}

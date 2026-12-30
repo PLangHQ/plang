@@ -1668,6 +1668,43 @@
         "health": "gate on 444f24551: the same 108 reds in Modules (107 stubs), 0 elsewhere; plang 550 pass, 27 stale",
         "notes": "insert by a step 75 us, 41 KB; about 7 us of it not found"
       }
+    },
+    {
+      "id": "058d334f-032e-4acb-9852-fa500bb11d93",
+      "bot": "builder",
+      "timestamp_start": "2026-12-30T04:29:25Z",
+      "intent": "db-stage1 run 4 round 2: build the nine db tests",
+      "before": {
+        "assumptions": "Sql is Implied (127)",
+        "risk": "low: measured with a probe in v4"
+      },
+      "plan": ".bot/db-stage1/builder/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "os/system/modules/db"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "limit 1 with One: the real reason (128)"
+        },
+        {
+          "paths": [
+            "test/plan/db/module/db"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "nine tests built uncached, 94/94 steps first answer"
+        }
+      ],
+      "timestamp_end": "2026-12-30T04:32:21Z",
+      "after": {
+        "status": "done",
+        "health": "plang --test 559 pass, 0 fail, 18 stale, 1 skipped",
+        "notes": "C# suite not rerun"
+      }
     }
   ]
 }
