@@ -1,38 +1,40 @@
 # encryption: coder's summary
 
-**Version:** stage 1, with the fixes of codeanalyzer's review (`.bot/encryption/codeanalyzer/v1/report.md`, decisions 23 to 26). The plan is `.bot/encryption/architect/plan/start.md`.
+**Version:** stage 2a, with the fixes of security's review (`security/v10`) and codeanalyzer's (`codeanalyzer/v4`, decision 32). Stage 1 is closed. The plan is `.bot/encryption/architect/plan/start.md`; how 2a is built is `trace-4-the-layer.md` with decision 29.
 
 ## What this is
 
-The app gets encryption keys of its own: made, renamed, archived, listed, and saved so they can be read for years. `encrypt` and `decrypt` still refuse; they are stage 2. The same stage stops an identity's name from crossing between apps.
+`encrypt` closes a value for the app itself, with one of the app's keys; `decrypt` opens it. A file the app encrypted opens by itself where it is read, and `%x!encryption%` says it came encrypted. A friend's key and a password still refuse (501).
 
 ## What was done
 
-- **The lock** (`PLang/app/module/crypto/code/ILock.cs`, `None.cs`, `module/crypto/setting/this.cs`): closes a key's secrets when the key is made and is asked for by name alone (`[Named]`, `module/code/NamedAttribute.cs`), so it has no default and `code.setDefault` refuses one.
-- **One class for named things** (`module/setting/named/this.cs`, `INamed.cs`, `code/this.cs`): what the identities' setting and its provider held. `identity` and `key` derive from it. It reads its rows itself (`Load`); before, identity's were read only as a side effect of checking who signed the row.
-- **The key** (`module/crypto/type/encryption/key/this.cs`, `pair/this.cs`, `serializer/Reader.cs`; `module/key/setting`, `module/key/code`): an id, the pair's kind (`xwing-11`), the public half, two secrets as the lock closed them, the lock's name, when it was made. The secrets are held closed in memory too, so saving the list again never locks one anew.
-- **Names from outside** (`module/identity/type/identity.cs`, `module/identity/serializer/Reader.cs`): a record is read as its read's view shows it. The store gives all of it, anything else the public key. The reader is eager, so a signature over a name doesn't hold. One that arrives has an empty name.
-- **The permission question** is as it was before the branch: it names the app by its folder (rule 18 is out).
+- **The kinds** (`PLang/app/module/crypto/type/encryption/kind/`): `xchacha20-poly1305` and `aes-256-gcm`, each its own math. `encrypt`'s `Algorithm` is a choice of them.
+- **The value and its layer** (`type/encryption/this.cs`, `bound/`): every field outside the closed bytes is bound into them. An algorithm the app doesn't have is only its characters, never a kind in the type list.
+- **The key** (`type/encryption/key/this.cs`): closes with a key derived for one value; an archived key, or one whose lock isn't the setting's, only opens.
+- **The layer's reader** (`PLang/app/data/schema/encryption.cs`): strict. Every malformed layer is one error that names nothing.
+- **`Data.Encrypt`, `Decrypt`, `Encryption`** (`PLang/app/data/this.Transport.cs`): the one addition to the locked core (decision 20).
+- **The opening** (`PLang/app/type/item/wire/kind/plang/this.cs`, `Opened`): only from a file or plang's store, under the app's signature or one in `%!crypto.setting.trust%`.
+- **A closed value that arrived** is a layer only under the signature it came with. A change, a new signature by the app (`identity.cs`, before the hash) or a literal makes it a value inside a `data`, which never opens by itself.
+- **A dump** shows how an opened value was encrypted, not what is in it.
 
-## What the review changed
+## What the reviews changed
 
-- **A record is a key only with a public half** (1 and 8): a known kind, base64url, 1,216 bytes. `key.Wrong` says what is wrong, for every record, a program's, an arrived one and the store's. The standard alphabet reads as the same key. A null `publicKey` is none, for an identity too.
-- **A text is a key's name only in a view that shows `Name`** (2): the store and a snapshot take it, any other view refuses it (`key.IsNamed`). A key held by its name alone writes itself as that name there, and stops the write anywhere else.
-- **A key in a snapshot is written whole**, so a run that goes on later holds the same one. It was written as its public half alone, which read back as a name.
-- **The only one in use is never archived** (3), by force either, a key or an identity.
-- **The rows are read once for a setting** (4), by the first asker: an identity's ask is 1,480 bytes, 2,280 before (`NamedTests`).
-- **`Archived` is one property on the shared base** (6); `NotInUse` is gone.
+- Signing an arrived closed value and saving it wrote the app's own layer, which opened at the next read. Now it is a value.
+- `{"form": %back%}` and `[%back%]` keep what the value came encrypted with.
+- An arrived identity whose `publicKey` is no text is refused.
+- A made-up algorithm name leaves nothing in the app.
 
 ## What is left
 
-- Stage 2, when Ingi has answered. `trace-3-the-data-says-it.md` has one question to settle first: a layer that arrives and stays closed.
+- **2b, which waits for Ingi:** closing a value again when it is saved. Until it is in, a value opened from an encrypted file is saved open. Security: 2a doesn't ship without it.
+- In the backlog: a stranger's file saved before it was opened is signed by the app; a property of a file nobody has opened isn't found.
+- A signature doesn't survive in a literal (`{"form": %signed%}`), though it does when set afterwards. Left as it is.
 
 ## Code example
 
 ```csharp
-// both the app's identities and its keys
-public sealed class @this : global::app.module.setting.named.@this<Key>
-
-// a name is kept, never sent
-[LlmBuilder, Store] public string Name { get; init; } = "";
+// the old signature goes before the hash is made, and an arrived layer's mark with it
+settled = await data.Settle(view ?? global::app.View.Use);
+settled.Signature = null;
+digest = await settled.Digest(...);
 ```

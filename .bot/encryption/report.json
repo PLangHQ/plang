@@ -252,8 +252,42 @@
           "category": "code",
           "confidence": "high",
           "context": "stage 1's review, decisions 23 to 26: a record needs a good public half, an arrived text is no key, the only one in use stays, rows read once, one Archived"
+        },
+        {
+          "paths": [
+            "PLang/app/module/crypto",
+            "PLang/app/data",
+            "PLang/app/type/item/wire/kind/plang/this.cs",
+            "PLang/app/type/item/variable/code/Property.cs",
+            "PLang/app/View.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 2a: encrypt and decrypt for the app itself, the layer and its strict reader, the opening at a read; the golden re-pinned for decision 20's three"
+        },
+        {
+          "paths": [
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/data/schema/encryption.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Signed.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Names.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "2a's two reviews: signing drops an arrived layer's mark before the hash, a literal keeps the mark, an unknown algorithm coins no kind"
         }
-      ]
+      ],
+      "after": {
+        "status": "stage 2a built, both reviews' findings fixed; 2b waits for Ingi",
+        "health": "full gate at 2ac9c377e: 12,369 C# with the standing root one red, 583 plang with 582 pass and 1 skipped",
+        "notes": "2a does not ship without 2b: a value opened from an encrypted file is saved open"
+      },
+      "timestamp_end": "2026-12-30T07:19:00Z"
     },
     {
       "id": "6f1d3b92-8c47-4a5e-b0e3-2d9a71c4e8f5",
