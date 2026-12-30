@@ -100,7 +100,8 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - What it asks for: writing the row to `%user%` keeps what plang says of the user, where any other variable's `!` facts come with the value written to it. So `user` becomes a name plang knows, as `Identity` and `Now` are.
   - A loop's `%user%` (`foreach %users%, call Show item=%user%`) is somebody else: there `%user!identity%` and `%user!developer%` must be empty, never the caller's. To be tried.
   - Straight into `%!user%` doesn't work: the actor has a `Name` of its own ("User"), and `name` is every users table's column.
-  - Asked 2026-12-30.
+  - **The architect steps back from it** (Ingi asked: "we are basically reserving the user variable name … Would developers be happy with that?"). An admin who opens `/user/5` loads somebody else's row into `%user%`: then `%user.name%` is hers and `%user!identity%` the admin's, half of each in one variable, and nothing tells that write from `LoadUser`'s. Every plang program would pay for the name, the console's too, and a `%user%` nobody set would no longer be told.
+  - **Suggested instead: two names, since they are two things.** `%!user%` is who is here: plang's, as `%!error%` and `%!event%` are, the same through the whole request. `%user%` is a row the app loaded, and can be anybody's. Often it's the same person, not always. Day to day the first is hardly written: `%Identity%` is the shortcut for who is here (18), `set user as developer` is a step, and `%!user.data%` is what is left. `%!user.name%` answers "User" today (the actor's own name), so a slip there should be told at the build. Asked 2026-12-30.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
