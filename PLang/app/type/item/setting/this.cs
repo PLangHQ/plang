@@ -155,9 +155,10 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
 
     /// <summary>What a step's write, save or remove of this setting is denied with, when its class is an actor's own
     /// (<see cref="OwnAttribute"/>): only its owner's code writes its row — a permission is given through `give permission`, an
-    /// identity changes through the identity actions. Null for any other setting.</summary>
+    /// identity changes through the identity actions, an encryption key through the key actions. Null for any other
+    /// setting.</summary>
     internal global::app.error.@this? Refusal => System.Attribute.IsDefined(GetType(), typeof(OwnAttribute))
-        ? new($"'{Path}' is the actor's own: no step writes, saves or removes it — a permission is given through `give permission`; an identity changes through the identity actions.",
+        ? new($"'{Path}' is the actor's own: no step writes, saves or removes it — a permission is given through `give permission`; an identity changes through the identity actions; an encryption key through the key actions.",
             "PermissionDenied", 403)
         : null;
 
