@@ -78,6 +78,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 42 | The numbers are on the web server instance, not on the app, under `metric` | "You're correct. Of course, it should live on the web server instance, not on the app. would you then add a property to web server instance that's called metric? I find it kind of strange, this web server .time." | Ingi |
 | 43 | `%!user.data%` is only what the user submits. What the browser sends along is on the user itself: `%!user.cookie.theme%`, `%!user.header…%` | "Wouldn't it just be !user.cookie? … Isn't data only what the user submits? The cookie and header and all of that, that's not what he's really submitting by himself. That's more browser related." | Ingi |
 | 44 | The answer's status and headers are steps: `set response status 201`, `set response header "X-Robots-Tag" to "noindex"`, and a cookie the same way | "I think those set statements are correct. Set response status and set response header." | Ingi (he named two; the cookie's step was in the same sketch) |
+| 45 | The page they asked for is `%!user.path%`, an object: alone it is the path, and more is behind a dot, the query string and so on | "Yes, that path is correct. I'm wondering if that path is an object with more detail in it. And if we just do dot path, we just get path. But then if we do maybe dot path dot query string and so on." | Ingi; what is in it is asked |
 
 ### Leaning, not settled
 
@@ -90,7 +91,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 - **How 18 is met** (the architect's suggestions):
   - `%!user%` is a shortcut goal, as `%!event%` is: `return %!app.actor["user"]%`. `data` on the actor is new on the locked core, and it is Ingi's own.
   - The body isn't read until it's used, as `http.request`'s answer isn't. How it came is on the user, not here (43). A file in a form is a field of it. A signed request's signature is the Data's own, so `%!user.identity%` is who signed `%!user.data%`.
-  - **The query (19):** `/search?q=shoes` has no body, so the query is the data; with a body, the body is the data and the query is `%!user.data!query%`. Mixed, a url could add a field to a body the caller signed or a program checked.
+  - **The query (19):** `/search?q=shoes` has no body, so the query is the data; with a body, the body is the data and the query is in the address, `%!user.path.query%` (45). Mixed, a url could add a field to a body the caller signed or a program checked.
   - `%Identity%` today is the asker's actor's, so in a goal run as System it's the app's own (`code-modules.md`). As a shortcut to `%!user.identity%` it is the caller's there too, and `%MyIdentity%` stays the app's. To confirm.
   - Agreed earlier with Ingi (backlog, the schema entry): `set %form% = %!user.data% as createUser.schema.json`, and an empty input from a form is null. `docs/modules/variable.md` and `schema.md` still say `%request%`: for the docs pass.
 
@@ -143,12 +144,17 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - The time runs from when the request came in until its answer was sent, the wait for a turn (35) with it.
   - Kept in memory: a goal file's reload keeps them, a restart starts over. An app that wants them longer saves them from a goal on a timer; hours' P95s can't be averaged into a day's.
 - **How 42 is met** (the architect's): `%!webserver.metric.hour.p95%` (the last hour), `%!webserver.metric.day.p95%` (the last 24 hours), `%!webserver.route["/search"].metric.hour.p95%`. Each route counts itself, a static one too (`%!webserver.route["/img/**"].metric%`); the server's own are its goals', so the files need no word of their own. Not on `app`: each request is an app of its own, whose `%!app…%` is gone with it. `app.diagnostic` (Ingi's idea of 2026-11-03, a draft: `.bot/bench-notes/codeanalyzer/diagnostic.md`) is off until turned on and measures goals, steps and actions; when it's built it shows these from here and takes the type that counts.
-- **How 43 is met** (the architect's): `%!user.header["User-Agent"]%`, singular as `ip` and `cookie` are. The address they asked for goes the same way, `%!user.path%` (suggested, asked 2026-12-30). The method needs no word at first: the route says it (`POST`). What the server puts on a request's user (`data`, `ip`, `cookie`, `header`, `path`) can be properties added to it, as a program adds its own (`actor.property`), so the locked actor gets no new member for them, and a console's user has none of them; by reading, to be tried. The query beside a body (`%!user.data!query%`, a leaning under 19) is what the user submitted, so it stays with the data.
+- **How 43 is met** (the architect's): `%!user.header["User-Agent"]%`, singular as `ip` and `cookie` are. The method needs no word at first: the route says it (`POST`). What the server puts on a request's user (`data`, `ip`, `cookie`, `header`, `path`) can be properties added to it, as a program adds its own (`actor.property`), so the locked actor gets no new member for them, and a console's user has none of them; by reading, to be tried.
+- **How 45 is met** (the architect's suggestion): `%!user.path%` is `/product/5`, `.query` is `page=2&sort=price` and `.query.page` one of them, `.url` the whole address, a plang `url` (for a link in an email). `query`, not `query string`: one word, as `ip.proxy` is.
+  - A type of the module's own, never plang's `path`: that is a place, so `/product/5` would be a file in the app, `if %!user.path%` would look for it on disk and `read %!user.path%` would read a file the caller chose.
+  - A goal still reads what was sent in one way, `%!user.data.q%` (20). The query in the path is for what stands in the address beside a body (`POST /order/create?from=mail`), and for writing down what was asked.
+  - plang.js sends its requests with the address as the address bar has it, or the query in the path would be there on a first visit and gone on the next (20's rule).
+  - Asked 2026-12-30.
 - **How 44 is met** (the architect's): three steps of the module, `set response status 201`, `set response header "X-Robots-Tag" to "noindex"`, `set cookie "theme" to "dark", expires in 30 days` (and `delete cookie "theme"`; read as `%!user.cookie.theme%`, 43). Not options on `write out`: that writes to any channel, the console too, which has no status. With none said it's 200, and an error's own status when one is thrown (29). A cookie is for this site only, over https, and a script on the page can't read it, as in v0.1 (`HttpOnly`, `Secure`). They go before the page, so a step that comes after `write out` has begun to send fails and says so; v0.1 has the cookie set by plang.js then, and nothing for a browser without it. Who somebody is never comes from a cookie: that's `%!user.identity%`. The words are to be measured with the builder, since `set …` is `variable.set`'s.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
-1. The request: 18, 19, 20, 43. `%!user.path%` asked.
+1. The request: 18, 19, 20, 43, 45. What is in the path, asked.
 2. Routes: done (22, 23, 24).
 3. The answer: 25 to 28, 44.
 4. Errors: 29.
