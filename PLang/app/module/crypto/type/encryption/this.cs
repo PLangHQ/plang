@@ -7,7 +7,7 @@ namespace app.module.crypto.type.encryption;
 /// <summary>
 /// An encrypted value: closed bytes, and what the one who opens them needs. Its kind is the algorithm, one the app has. It
 /// says how it was closed and nothing of what is in it: no name, no type, no property. Which part of a key closed it is its
-/// class, decided at its birth (<see cref="Own"/>), and each has fields of its own. It writes itself as its own layer of
+/// class, decided at its birth (<see cref="Own"/>, <see cref="XWing"/>), and each has fields of its own. It writes itself as its own layer of
 /// plang's format:
 /// <code>
 /// { "@schema":"encryption", "v":1, "type":"xchacha20-poly1305", "part":"…", …its part's fields…, "nonce":"…",
@@ -22,6 +22,10 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
 
     /// <summary>The <c>@schema</c> value of its layer.</summary>
     internal const string Schema = "encryption";
+
+    /// <summary>What a contract of plang's own begins with, in the signature inside an encrypted value: no program's
+    /// does.</summary>
+    internal const string Contract = "plang encryption";
 
     /// <summary>The version of its form: there is one.</summary>
     internal const long Version = 1;

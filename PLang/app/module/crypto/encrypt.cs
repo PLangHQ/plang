@@ -4,7 +4,7 @@ using Encryption = global::app.module.crypto.type.encryption.@this;
 namespace app.module.crypto;
 
 /// <summary>
-/// Encrypts a value for the app itself, with one of its keys. For somebody else's key, or with a password, plang can't yet,
+/// Encrypts a value for the app itself, with one of its keys, or for a friend, with theirs. With a password plang can't yet,
 /// and refuses: what it is given never comes back as if it were encrypted.
 /// </summary>
 [Action("encrypt", Cacheable = false)]
@@ -39,10 +39,8 @@ public partial class Encrypt : IContext
         if (Key is not { IsInitialized: true }) return await Closed(await Keys.Default(Context), algorithm.Value);
         return data.@this<Encryption>.From(await Key.Use(async key =>
         {
-            // one that holds a public half is somebody's to encrypt for; a name is one of the app's own
-            if (key.PublicKey.Length > 0)
-                return Context.Error(new global::app.error.@this(
-                    "plang can't encrypt for somebody else's key yet: nothing was encrypted", "EncryptNotSupported", 501));
+            // one that holds a public half is somebody's to encrypt for, by that half alone; a name is one of the app's own
+            if (key.PublicKey.Length > 0) return await Value.Encrypt(key.Public, algorithm.Value);
             return await Closed(await Keys.Get(key, Context), algorithm.Value);
         }));
     }

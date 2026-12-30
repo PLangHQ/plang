@@ -39,7 +39,7 @@ public sealed class Own : @this
     public override string Part => Word;
 
     /// <summary>The id of the app's key that closed it.</summary>
-    public new string Key { get; }
+    [LlmBuilder] public new string Key { get; }
 
     /// <summary>What its key was derived with, random for each value.</summary>
     internal string Salt { get; }

@@ -24,27 +24,36 @@ public partial class @this
 
     /// <summary>
     /// This Data encrypted by <paramref name="key"/> with <paramref name="algorithm"/>: a new Data that holds the closed
-    /// value. What is closed is this one whole (its type, value and properties) as plang's own store writes it, signed by
+    /// value. What is closed is this one whole (its type, value and properties) as the key says it is written, signed by
     /// the app; its variables are read first. This Data stays as it is, with the signature it had, which doesn't go along.
     /// </summary>
     public async System.Threading.Tasks.Task<@this> Encrypt(global::app.module.crypto.type.encryption.key.@this key,
         global::app.module.crypto.type.encryption.kind.@this algorithm)
     {
-        var copy = Copy();
-        copy.Signature = null;
-        copy = await copy.Settle();
-        if (!copy.Success) return copy;
-        // content not read yet (a file) is read: what is closed is the content, not where it was
-        await copy.Value();
-        if (!copy.Success) return copy;
-        copy.Signature = null;
+        try
+        {
+            // judged as the step wrote it, before its variables are read: what it names is told by them
+            var (data, view) = await key.View.Judge(this, _context);
+            var copy = data.Copy();
+            copy.Signature = null;
+            copy = await copy.Settle();
+            if (!copy.Success) return copy;
+            // content not read yet (a file) is read: what is closed is the content, not where it was
+            await copy.Value();
+            if (!copy.Success) return copy;
+            copy.Signature = null;
 
-        using var bytes = new System.IO.MemoryStream();
-        var written = await _context.App.type.list.Plang.Encode(bytes, copy, _context, global::app.View.Store);
-        if (!written.Success) return written;
-        var closed = await key.Encrypt(bytes.ToArray(), algorithm, _context);
-        closed._encryption = await closed.Value();
-        return closed;
+            var signed = await (await _context.App.actor.list.System.Identity(_context))
+                .Use(identity => identity.Sign(copy, view, null, key.Contracts(_context), _context));
+            if (signed.Signature is not { } signature) return signed;
+            using var bytes = new System.IO.MemoryStream();
+            var written = await _context.App.type.list.Plang.Encode(bytes, signed, _context, view);
+            if (!written.Success) return written;
+            var closed = await key.Encrypt(bytes.ToArray(), signature.Identity, algorithm, _context);
+            closed._encryption = await closed.Value();
+            return closed;
+        }
+        catch (global::app.error.AppException ex) { return _context.Error(ex.Error); }
     }
 
     /// <summary>

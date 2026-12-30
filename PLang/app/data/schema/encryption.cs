@@ -3,7 +3,9 @@ namespace app.data.schema;
 using System.Buffers.Text;
 using Data = global::app.data.@this;
 using Encryption = global::app.module.crypto.type.encryption.@this;
+using Identity = global::app.module.identity.Identity;
 using Own = global::app.module.crypto.type.encryption.Own;
+using XWing = global::app.module.crypto.type.encryption.XWing;
 
 /// <summary>
 /// The <c>@schema:encryption</c> reader: a closed value, and what its opener needs. It opens nothing: the read is sync, so
@@ -57,6 +59,13 @@ internal sealed class encryption : ISchemaReader
             && field.TryGetValue("key", out var key) && Is(key, global::app.module.crypto.type.encryption.key.@this.IdLength)
             && field.TryGetValue("salt", out var salt) && Is(salt, Own.SaltLength))
             value = new Own(type, algorithm, key, salt, nonce, closed);
+        else if (part == XWing.Word && field.Count == 3
+            && field.TryGetValue("identity", out var identity) && identity.Length <= XWing.IdentityLength && IsBase64Url(identity)
+            && field.TryGetValue("ciphertext", out var ciphertext)
+            && Is(ciphertext, global::app.module.crypto.type.encryption.key.pair.@this.CiphertextLength)
+            && field.TryGetValue("check", out var check) && Is(check, XWing.CheckLength))
+            value = new XWing(type, algorithm, new Identity(context.App.type.list[typeof(Identity)]) { PublicKey = identity },
+                ciphertext, check, nonce, closed);
         else throw Malformed();
         return new Data("", value, context: context) { Encryption = value };
     }

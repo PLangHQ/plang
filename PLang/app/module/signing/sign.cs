@@ -24,7 +24,14 @@ public partial class sign : IContext
         // signing uses the value, so it opens it: a value still held as it arrived (a step's literal, a read not yet
         // parsed) is signed as the value it stands for, the form every later read of it holds
         await Data!.Value();
-        return await (await Context.App.actor.list.System.Identity(Context))
+        var signed = await (await Context.App.actor.list.System.Identity(Context))
             .Use(identity => identity.Sign(Data!, null, Expires, Contracts, Context));
+        // asked of what was signed: a contract that is a variable may read as another the next time
+        const string word = global::app.module.crypto.type.encryption.@this.Contract;
+        if (signed.Signature?.ContractStrings().Any(contract => contract.StartsWith(word, System.StringComparison.OrdinalIgnoreCase)) != true)
+            return signed;
+        return Context.Error(new global::app.error.@this(
+            $"A contract that begins with '{word}' says who an encrypted value is for, and only `encrypt` makes one: nothing was signed.",
+            "ContractReserved", 400));
     }
 }
