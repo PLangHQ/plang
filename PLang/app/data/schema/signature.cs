@@ -4,8 +4,8 @@ using Data = global::app.data.@this;
 
 /// <summary>
 /// The <c>@schema:signature</c> reader — an attestation layer wrapping inner data. STREAMS the
-/// layer's fields off the reader and reads the inner <c>value</c> through the data reader, and
-/// answers that inner Data holding the layer. It verifies nothing: the read is sync, so the async door that
+/// layer's fields off the reader and reads the inner <c>value</c> through the reader of the layer it is, and
+/// answers that inner Data holding the signature. It verifies nothing: the read is sync, so the async door that
 /// started it (plang's Decode) checks the signature it set before answering.
 /// </summary>
 public sealed class signature : ISchemaReader
@@ -17,8 +17,8 @@ public sealed class signature : ISchemaReader
         var context = reader.Context;
 
         // Stream the layer's fields off the reader (no FromWire/DOM). The inner `value` IS a
-        // Data — it reads through the data reader (recurse), so the verify re-hashes the same
-        // reconstruction the writer produced.
+        // Data, read by its own layer's reader, so the verify re-hashes the same reconstruction the
+        // writer produced.
         var text = context.App.type.list[typeof(global::app.type.item.text.@this)];
         global::app.type.item.text.@this algorithm = new("ed25519", text), nonce = new("", text);
         // the signer, read as a key (someone else's: it holds no private key)
@@ -70,7 +70,7 @@ public sealed class signature : ISchemaReader
                     break;
                 }
                 case "signature": sig = new(global::app.type.item.signature.@this.SafeBase64(reader.String()), binary); break;
-                case "value": inner = new global::app.data.reader.@this().Read(ref reader); break;
+                case "value": inner = Under(ref reader); break;
                 default: reader.Skip(); break;
             }
         }
@@ -104,5 +104,18 @@ public sealed class signature : ISchemaReader
         // read checks before it answers.
         inner.Signature = layer;
         return inner;
+    }
+
+    // What the signature is over, read by the layer it says it is: a record, or a closed value. Never another signature.
+    private Data Under(ref global::app.type.item.kind.json.Reader reader)
+    {
+        var probe = reader;
+        ISchemaReader layer = new global::app.data.reader.@this();
+        if (probe.Peek() == global::app.type.format.TokenKind.Object
+            && probe.NextName(out var first) && first == Data.WireSchema) layer = @this.Instance.Reader(probe.String());
+        if (layer.Schema == Schema)
+            throw new global::app.error.DeclinedException(new global::app.error.@this(
+                "a signature is over a value, never over another signature", "SignatureInvalid", 400));
+        return layer.Read(ref reader);
     }
 }
