@@ -46,7 +46,7 @@ public class EveryTypeTests : System.IAsyncDisposable
         "app.module.window.type.window.list", "process", "app.module.terminal.setting", "app.module.signing.setting",
         "screen", "element", "app.module.screen.type.element.list", "app.module.screen.setting", "permission", "ask",
         "app.module.math.setting", "app.module.math.setting.equal", "tool.call", "message", "limit", "exchange",
-        "conversation", "app.module.llm.setting", "query", "identity", "app.module.identity.setting", "redirect",
+        "conversation", "app.module.llm.setting", "query", "identity", "encryption.key", "app.module.identity.setting", "redirect",
         "progress", "entity", "app.module.debug", "app.module.debug.setting", "app.module.debug.setting.llm",
         "app.module.debug.setting.length", "hash", "code.dll", "code.dll.loaded", "code.dll.added", "app.module.build",
         "app.module.build.setting", "cursor", "app.module.browser.type.cdp", "app.module.browser.type.cdp.session",

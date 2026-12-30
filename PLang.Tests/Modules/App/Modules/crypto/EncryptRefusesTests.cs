@@ -16,7 +16,7 @@ public class EncryptRefusesTests
         var context = app.actor.list.User.Context;
         await context.Variable.Set("password", new global::app.type.item.binary.@this("hunter2"u8.ToArray(), app.type.list["binary"]));
 
-        var result = await (await context.Action($"crypto.{name}(Input=%password%)")).Start(context);
+        var result = await (await context.Action($"crypto.{name}(Value=%password%)")).Start(context);
 
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo(key);
