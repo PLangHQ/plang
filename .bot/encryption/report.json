@@ -980,6 +980,32 @@
         "status": "one red: TwoSignersWithOneNonce_BothArrive",
         "health": "changed classes run, no full run"
       }
+    },
+    {
+      "id": "b7d1a3c4-9e2f-4a81-9b0d-6f3c2e8a5d17",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T16:35:00Z",
+      "timestamp_end": "2026-12-30T17:18:00Z",
+      "intent": "Review the signature layers on encryption-shape (13d8322db, decisions 51 to 57)",
+      "before": { "assumptions": "the coder's full run on 13d8322db stands", "risk": "the shape every signature has from now on" },
+      "plan": ".bot/encryption/codeanalyzer/v9/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/type/item/signature", "PLang/app/module/identity/type/identity.cs", "PLang/app/module/crypto/type/encryption/Secret.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and mutations, all reverted; the saved-run variant of finding 1 by reading only"
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "parent and tip alternately, bytes only"
+        }
+      ],
+      "after": { "status": "FAIL, coder next", "notes": "v9/report.md" }
     }
   ]
 }

@@ -1,20 +1,16 @@
 # codeanalyzer: encryption
 
-**Version:** v8, stage 4 mended. **Verdict: PASS**, tester next.
+**Version:** v9, the signature layers on `encryption-shape` (13d8322db, decisions 51 to 57). **Verdict: FAIL**, coder next.
 
 ## What this is
-`encrypt %x% with password %pw%` (Argon2id), and the fixes to the v7 review.
+Signatures lie over each other: `%x!signature.list%` is who signed, `%x!sender%` who sent it, and a send signs over what is there.
 
 ## What was done
-Review only: `v8/report.md`. Stage 4's two findings are mended and every earlier stage is closed. Left, not blocking: an asker with the lower `parallel` can wait for ever under a steady stream of askers with a higher one; `encrypt` with no algorithm asks for the crypto setting twice. Root request 3,180 KB.
+Review only: `v9/report.md`. Three block: a `sign` step (or `encrypt` then `decrypt`) on the app's own file sent in by another makes it open as the app's own after a save; the sender check in `Secret.Opens` has no test; a root request is 16 to 21 KB more with no reason given. Decision 57 and the order of the check are held by tests.
 
 ## Code example
 ```csharp
-// module/key/code/Default.cs: one count, each asker by its own number
-lock (_gate)
-{
-    if (_working < parallel) { _working++; return; }
-    left = _left.Task;
-}
-await left.WaitAsync(cancellation);
+// tried for finding 1, in identity.Signed, before `over` is asked: the foreign sender stays under
+if (over != null && settled.Signature is { Sender: { } from } all && !from.Identity.Equals(this) && guarded)
+    settled.Signature = all.Under(from).From(from);
 ```
