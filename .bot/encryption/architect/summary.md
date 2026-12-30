@@ -12,9 +12,16 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 |---|---|---|
 | 0 | the wordings measured | started |
 | 1 | names from outside, keys | started: its tests |
-| 2 | encrypt and decrypt for the app itself | waits for security's v7, and for Ingi on rule 33 (tomorrow) |
+| 2 | encrypt and decrypt for the app itself | waits for Ingi (below) |
 | 3 | for a friend | pending |
 | 4 | with a password | pending |
+
+For Ingi, one at a time, before stage 2:
+
+1. An order that came encrypted is put in a report and the report is saved: is the whole report encrypted (my suggestion), or only the order in it, which then needs `decrypt` each time the report is read?
+2. The setting that lets others through: a list of public keys (security's, and mine), not one switch that lets everybody through.
+
+With the webserver, not now: who signs for a visitor with no key, and whether bytes saved to a `.plang` name are written as a value.
 
 Example:
 
