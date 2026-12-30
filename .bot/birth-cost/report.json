@@ -12,6 +12,20 @@
         { "paths": ["PLang.Tests/Runtime/App/Context/BirthTests.cs", "PLang.Tests/Runtime/App/Settings/OwnRowSignatureTests.cs", "PLang.Tests/Runtime/App/Goals/LoaderAsksTests.cs"], "type": "modify", "category": "test", "confidence": "high" }
       ],
       "after": { "status": "done", "health": "9 red for their own reasons, 39 green in the three classes", "notes": ".bot/birth-cost/test-designer/summary.md" }
+    },
+    {
+      "id": "c3b7e0a2-6d41-4f5e-9a88-2b1f7d0e4c19",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T02:15:00Z",
+      "intent": "The one review of birth-cost at 6760dd8fb, with birth and request bench rows",
+      "before": { "assumptions": "Behaviour is unchanged but for the loader's asks", "risk": "The loader's stat moved before what is bound before a goal loads; lazy fields read by parallel runs" },
+      "plan": ".bot/birth-cost/codeanalyzer/v1/plan.md",
+      "actions": [
+        { "paths": ["PLang/app/goal/list/this.cs", "PLang/app/goal/setup/this.cs", "PLang/app/goal/step/action/this.cs", "PLang/app/call/this.cs", "PLang/app/actor/context/this.cs", "PLang/app/actor/context/trace/this.cs", "PLang/app/actor/setting/this.cs", "PLang/app/event/list/this.cs", "PLang/app/type/this.cs", "PLang/app/type/list/this.cs"], "type": "review", "category": "code", "confidence": "high", "context": "OBP and behaviour review; 8 mutations caught and reverted; one throwaway probe deleted" },
+        { "paths": ["Tools/Bench/record.md"], "type": "modify", "category": "doc", "confidence": "high", "context": "Rows for 13682d2fa and 6760dd8fb; row 6 measured apart in a second tree, since removed" }
+      ],
+      "timestamp_end": "2026-12-30T03:05:00Z",
+      "after": { "status": "PASS", "health": "Root request -321 KB, sub request -34 KB, held flat", "notes": "Take row 6 out; four minor findings. Next: coder, then tester." }
     }
   ]
 }
