@@ -560,11 +560,11 @@ public partial class EncryptionTests
         await Assert.That(Exists("again.plang")).IsFalse();
     }
 
-    // a sub app saves it as it would encrypt it: encrypted, or not at all
+    // a sub app has keys of its own, and closes with those
     [Test]
-    public async Task FromASubApp_ItIsSavedEncryptedOrNotAtAll()
+    public async Task FromASubApp_ItIsSavedEncryptedByTheSubAppsOwnKey()
     {
-        await CameEncrypted();
+        var first = await CameEncrypted();
         await Holds("got");
         var got = await Ctx.Variable.Get("got");
         var sub = _app.actor.list.User.Sub(System.IO.Directory.CreateDirectory(File("sub")).FullName);
@@ -573,15 +573,16 @@ public partial class EncryptionTests
         _app = sub;
         await Ctx.Variable.Set("form", got.Copy("form"));
 
-        var encrypted = await Run("crypto.encrypt(Value=%form%)");
-        var saved = await Run("file.save(Path=\"again.plang\", Value=%form%)");
+        await Done("file.save(Path=\"again.plang\", Value=%form%)");
 
-        var written = System.IO.Directory.GetFiles(_dir, "again.plang", System.IO.SearchOption.AllDirectories);
         _app = maker;
-        await Assert.That(saved.Success).IsEqualTo(encrypted.Success).Because(saved.Error?.Message ?? "it was saved");
-        await Assert.That(saved.Error?.Key).IsEqualTo(encrypted.Error?.Key);
-        await Assert.That(written.Length).IsEqualTo(saved.Success ? 1 : 0);
-        foreach (var file in written) await Assert.That(System.IO.File.ReadAllText(file)).DoesNotContain(Content);
+        // wherever the sub app's root puts it
+        var written = System.IO.Directory.GetFiles(_dir, "again.plang", System.IO.SearchOption.AllDirectories);
+        await Assert.That(written.Length).IsEqualTo(1);
+        var again = Layer(System.IO.Path.GetRelativePath(System.IO.Path.Combine(_dir, Anna), written[0]));
+        await Assert.That(again["part"]!.GetValue<string>()).IsEqualTo("secret");
+        await Assert.That(again["key"]!.GetValue<string>()).IsNotEqualTo(first["key"]!.GetValue<string>());
+        await Assert.That(System.IO.File.ReadAllText(written[0])).DoesNotContain(Content);
     }
 
     // ---- the setting and decrypt ----

@@ -107,6 +107,11 @@ public partial class EncryptionTests
 
     // ---- on a value still closed ----
 
+    // what lies next to a closed value's signature is the encryption, so the one signature answers both ways
+    private async Task TheTwoAreOne(string at)
+        => await Assert.That((await SignatureAt(at + "!signature"))?.Nonce.ToString())
+            .IsEqualTo((await SignatureAt(at + "!encryption!signature"))?.Nonce.ToString());
+
     // the signature answers, and nothing under it gives away what is closed
     private async Task GivesNothingAway(string at)
     {
@@ -129,6 +134,7 @@ public partial class EncryptionTests
         await Load("pw.plang", "got");
 
         await Assert.That(await Read("got!encryption!signature.identity")).IsEqualTo(me);
+        await TheTwoAreOne("got");
 
         await GivesNothingAway("got");
         await Closed("got");
@@ -144,6 +150,7 @@ public partial class EncryptionTests
         await Load("message.plang", "got");
 
         await Assert.That(await Read("got!encryption!signature.identity")).IsEqualTo(bob);
+        await TheTwoAreOne("got");
 
         await GivesNothingAway("got");
         await Closed("got");
