@@ -82,7 +82,6 @@ public partial class EncryptionTests
     [Arguments("set as members", "properties", "an open file")]
     // nothing unknown in hers, only written otherwise than plang writes it
     [Arguments("set as members", "an escaped letter", "a file saved encrypted")]
-    [Arguments("set as members", "a number as 5.0", "a file saved encrypted")]
     [Arguments("set as members", "a space between", "a file saved encrypted")]
     public async Task BobsText_IsThereInTheNextRun_WhateverEvePutInHers(string how, string field, string kept)
     {
@@ -102,6 +101,20 @@ public partial class EncryptionTests
         var why = asked.Success ? "" : $"{asked.Error!.Key}; decrypt answers {(await Run($"crypto.decrypt(Value=%{name}%)")).Error?.Key ?? "ok"}";
         await Assert.That(asked.Success).IsTrue().Because($"{eves}; {why}");
         await Assert.That((await (await Ctx.Variable.Get("text")).Value())?.ToString()).IsEqualTo("hello").Because(eves);
+    }
+
+    // a number her record calls a long, written 5.0, doesn't read as its own type: the save says so and writes nothing,
+    // and the goal still holds Bob's
+    [Test]
+    public async Task APartThatDoesntReadAsItsType_StopsTheSave_AndBobsIsStillHeld()
+    {
+        var (_, eves) = await KeptMessages("a number as 5.0", "set as members");
+
+        var saved = await Run("file.save(Path=\"messages.plang\", Value=%messages%, Encryption={})");
+
+        await Assert.That(saved.Success).IsFalse().Because($"{eves}; it was saved");
+        await Assert.That(Exists("messages.plang")).IsFalse();
+        await Assert.That(await Read("messages.bob.text")).IsEqualTo("hello");
     }
 
     // hers alone, as it came: what the app couldn't open again it doesn't write. The step says so, and there is no file
