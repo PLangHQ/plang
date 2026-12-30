@@ -1,8 +1,8 @@
-# What run 8 and the events must not forget
+# What run 9 and the events must not forget
 
-Notes for the briefs, not a brief. Run 7 has its own, `brief-run-7.md`.
+Notes for the briefs, not a brief. Run 8 has its own, `brief-run-8.md`: row ids, how many databases are open, and `db.remove` in C#.
 
-**Run 8, the build on data sources:**
+**Run 9, the build on data sources (175):**
 
 - What the build says about them (62, and rows 17 to 18e in `start.md`): the 18 stubs in `BuildCheckTests`. The build's database is `Setup`'s own today, one for each `Setup` (143, 144). Now there is one for each data source too, and a goal that says none is judged against all of them.
 - The notes and examples for `db.source`, `db.set` and `in data source …`, measured in English and Icelandic. The writer is shown each data source's tables, by its name (151).
@@ -16,49 +16,14 @@ Notes for the briefs, not a brief. Run 7 has its own, `brief-run-7.md`.
   - Letters outside a to z keep their case here, as in `contains`, though `if` takes them as the same. It stays so (167): no function of plang's for it.
 - Plang tests for these and for `like`, built by the builder (rows 9b to 9e in `start.md`). The builder measures them in English and Icelandic, and that the writer keeps `like` where the step says it.
 
-- **`delete data source users/%user.id%`** (172): a new action, `db.remove`, C# and teaching, as `start.md` has it under data sources; rows 13b, 26c and 26d. It lets go of the open database the way number 1 of `brief-run-7-end.md` does. Three steps now begin with the same word or mean nearly the same, `delete … from users`, `drop table` and `delete data source`: the builder measures that each gets its own action, in English and Icelandic. The answer a test gives to the question is the test's own, never a setting that turns it off.
+- **The words for `db.remove`** (172, built in run 8), and row 13b. Three steps now begin with the same word or mean nearly the same, `delete … from users`, `drop table` and `delete data source`: the builder measures that each gets its own action, in English and Icelandic. The answer a test gives to the question is the test's own (`set input channel as Answer`), never a setting that turns it off.
 
 **From run 7** (its end is in `brief-run-7-end.md`):
 
 - `on/cache.examples.md` says a called goal's own variable isn't seen by the key. It should say the same of a data source the goal sets itself (170), with the way that works: pass the id, or `by "read-%user.id%"`.
 - For the docs page: a key the step names has no user in it by itself, so `cache 5 minutes by "orders"` on a user's database is one answer for all of them. And 170, until it's settled.
 
-**When run 8 is started:** semgrep is in planghost's image since 2026-12-30, but security's container on this branch is older and has none (`me`). Ask `me` for a new container for security before run 8, once `host` says its memory is kept or copied out first.
-
-**How many databases are kept open (160), measured 2026-12-30,** settled as 173 the same day. A probe in the scratchpad on planghost, SQLite 3.53.3 alone with no plang, 8 threads, load 7 to 16, two connections for each database:
-
-| Open at once | Insert, median | Select, median | Files |
-|---|---|---|---|
-| 64 | 0.041 ms | 0.047 ms | 324 |
-| 1,000 | 0.053 ms | 0.044 ms | 5,004 |
-| 10,000 | 0.040 ms | 0.047 ms | 50,004 |
-
-2,000 users coming at random, each request one select and one insert, two rounds:
-
-| Kept open | Requests a second | Median |
-|---|---|---|
-| 64, closed one at a time (as `Trim` does, under the provider's lock) | 585, 630 | 12.9, 12.3 ms |
-| 64, closed side by side | 1,557, 1,573 | 5.2, 5.2 ms |
-| 1,000, closed side by side | 2,331, 2,652 | 3.9, 2.1 ms |
-| 2,000, none closed | 59,565, 73,847 | 0.09, 0.09 ms |
-
-- So how many are open costs nothing in time, only memory. What costs is a close and an open for each request, which any limit under the number of users at once brings.
-- **The 209 KB for each are of a nearly empty database.** One with 4 MB in it is 150 KB in SQLite when one row was read and 2.1 MB when all were: SQLite keeps up to 2 MB of pages for each connection, and a database may have 16. So a number of databases says little about memory.
-- Whoever closes one outside the lock has to keep a step that asks for it meanwhile waiting: SQLite answers "busy" to an open while the last connection is closed (seen in the probe).
-
-**Ingi's direction, 2026-12-30** (after a first suggestion of 1,000 for all): "Could we figure out dynamically how much memory we have? … check that and set it for the first time when we kind of need that information … We can start with something, and then when it grows we can check the memory and see if we can grow further and have some max connections in the settings." Settled (173, "Let's do that"):
-
-1. Up to 64 are open and nothing is asked.
-2. From then on, each time one more is to be opened, it's asked how much of the machine's memory (or the container's) is in use, by everything on it. While a fifth or more is free, it's opened and none is closed.
-3. Else the one used longest ago that nobody uses is closed for it, as now, but outside the provider's lock.
-4. SQLite is told what it has now and what is free above that fifth as its own limit (`sqlite3_soft_heap_limit64`, in SQLitePCLRaw), at the same moment. It then keeps fewer pages by itself: 200 databases read whole held 414 MB without it and 113 MB with a limit of 100, and a select, an insert and a whole read were as fast.
-5. A setting under `%!db.setting%` for the most that may be open; not set, memory alone decides. Its name is one word or a dot path, never two glued; the brief says which.
-
-Replaced the same day: a quarter of the machine's memory for databases, the number doubling. Ingi: "Quarter, I'm not sure. I feel like it's low … we can see it's 16 gigabytes, but how much is being used? Isn't that the question?" The fifth is the architect's.
-
-To check when it's built: `GC.GetGCMemoryInfo()` is of the last collection and all zeros before the first, by .NET's docs, and its `TotalAvailableMemoryBytes` is the collector's own limit where one is set (a part of a container's memory). With no answer it stays at 64. The bench gets a row through plang's own door: more users than are kept.
-
-**For run 8's brief, about the rounds:** in run 7's end the codeanalyzer failed three rounds in a row, the last (v26) for one test that stays green without the line it names, while the production code passed. Security and the tester hadn't had their turn, with one round left. A finding that changes no production code and hides no fault goes in the report with a pass, and the coder takes it with what the next reviewer finds.
+**About the rounds,** in every brief from run 8 on: a finding that changes no production code and hides no fault goes in the report with a pass.
 
 **Left from run 6,** all in the build:
 
@@ -73,7 +38,7 @@ To check when it's built: `GC.GetGCMemoryInfo()` is of the last collection and a
 
 **A place for throwaway apps:** `/workspace/plang/scratch/`, which git leaves out and where a bot may delete what it made (Ingi, 2026-12-30, through `host`). It's on planghost since the same day; nobody has tried a delete there yet. **Stand outside a folder when you delete it:** Claude Code asks for a yes when the shell stands in it, and in a chain nobody is there to give one. That is what stopped the delete of `scratchdb/` in run 6 (`host`), and no rule of ours. `scratchdb/` goes the same way if it's still there: Ingi has said yes to that. `NoBuiltGoalIsRefused` calls every `.pr` outside `os/` and `test/` an error, so `scratch` goes in its list, `Apart` in `BuiltGoalWalkTests`; until that is merged, a built app there is deleted before the full test run.
 
-**After run 8** stage 1 is done: the auditor, docs and the merge into runtime2.
+**After run 9** stage 1 is done: the auditor, docs and the merge into runtime2.
 
 **For docs, the db module's page for developers** (`os/system/modules/db/start.md`, which isn't there yet). Besides each "the docs say so" in `start.md` beside this file, a part with what surprises people, and first in it (Ingi, 2026-12-30: "just one of those gotchas that we need to write down for the developer"):
 
@@ -86,7 +51,7 @@ To check when it's built: `GC.GetGCMemoryInfo()` is of the last collection and a
 >
 > `lower(name)` in the SQL doesn't do it: that is SQLite's own, and it leaves `É` as it is.
 
-Only what a test has shown goes on the page: row 9e in `start.md` is this example, in run 8.
+Only what a test has shown goes on the page: row 9e in `start.md` is this example, in run 9. Two more for the page: a database is replaced, or a backup put back, with its programs stopped (`cp` over an open one isn't seen, and two programs on one folder can lose a row then; codeanalyzer v24, security 14); and `%!db.setting.open.max%`, when a server is shared.
 
 **Events on tables:** a table keeps a row as its values alone, so a property put on a row's data is gone when the row is in a table (123). An event hands over a table of the rows that changed, and `%user!old%` is read on each. So the old rows have to be the table's to give, not something put on a row. And before plang has a temporary table of its own on a connection: a read that names no column names no database either (`select count(*) from …`), and the list takes it as the program's own (security, finding 2). The same for `pragma table_info(x)` with no database named, which answers a temporary table. What an event matches is 141's `table`: `after select` has to settle whether an `update` whose `where` reads the column counts, since `read` says both.
 
