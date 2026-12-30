@@ -1,5 +1,9 @@
 # db-stage1, run 6: for the builder
 
+**After the first review (b4a392e26), one thing to build:** `test/plan/db/module/db/setup/columnschange`, its `Setup`, with
+`--build.setting.cache=skip`. Its `drop table old_users` has a `table` in the `.pr`, and `create`, `alter` and `drop` have none now
+(your finding). No other `.pr` in `test/` is touched by the round. The rest below is as it was.
+
 The build now checks every db step on the tables `Setup` makes, shows them to the writer, and writes in the `.pr` what a step
 touches. How it judges: `Documentation/v0.2/build-checks.md`, "SQL".
 
