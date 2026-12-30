@@ -148,6 +148,27 @@ public partial class @this
             "GoalNotAllowed", 403));
     }
 
+    /// <summary>Runs this goal call, held by a step (an event's, a route's, a web server's <c>on start</c>), in
+    /// <paramref name="context"/>: <paramref name="goal"/> is the one it calls, as <see cref="Pick"/> found it, and all else
+    /// the step gave it (its parameters, its actor, whether it runs on its own) is read in <paramref name="caller"/>. One
+    /// whose goal wasn't found answers why.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Start(global::app.data.@this<global::app.goal.@this> goal,
+        global::app.actor.context.@this caller, global::app.actor.context.@this context)
+    {
+        if (!goal.Success || goal.Exits) return goal;
+        var (handler, unbound) = await Bind(caller);
+        if (unbound != null) return context.Error(unbound);
+        if (handler is not global::app.module.goal.Call call)
+            return context.Error(new global::app.error.@this($"{Module}.{Name} is no goal call", "GoalNotNamed", 400));
+        return await new composed.@this(new global::app.module.goal.Call(context)
+        {
+            Name = goal,
+            Parameter = call.Parameter,
+            Actor = call.Actor,
+            Parallel = call.Parallel,
+        }, context).Start(context);
+    }
+
     // The list of goals the step may call, on an action that calls one; null when it has none.
     private global::app.type.property.@this? Allow
         => this["Allow"] is { Value.IsNull: false } allow && Property.Any(Declares) ? allow : null;

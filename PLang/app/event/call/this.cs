@@ -70,13 +70,6 @@ public sealed class @this : global::app.@event.@this
         // needs one, never selected as a goal in the running context.
         var goal = await call.Pick(context, Actor.App.goal.list, action.Step?.Goal);
         if (!goal.Success || goal.Exits) return goal;
-        // the call as it was written, whole — every property its step gave it (its parameters, its actor, whether it runs
-        // on its own) and what its build froze — with only the goal it names found here: the seed holds the name alone
-        var composed = new global::app.goal.step.action.composed.@this(new global::app.module.goal.Call(context) { Name = goal }, context)
-        {
-            Property = call.Property,
-            Default = call.Default,
-        };
 
         var running = new global::app.data.@this("!event", this, context: context);
         running.Properties.Set("item", item);
@@ -91,7 +84,7 @@ public sealed class @this : global::app.@event.@this
             && await data.Peek().Get(context) is { } whole) data = whole.Copy("!data");
         await using var frame = context.call.Push([data], await context.call.Setting());
         frame.Event = running;
-        return await composed.Start(context);
+        return await call.Start(goal, context, context);
     }
 
     /// <summary>It writes whose it is, the action that bound it and whether a sub app takes it in: <c>{actor, action,

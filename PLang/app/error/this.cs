@@ -200,6 +200,10 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// is refused, not failed.</summary>
     public virtual bool Unanswered => false;
 
+    /// <summary>True when a step of the program made this error (<c>throw "sold out", status 409</c>): what it says is said
+    /// on purpose. One a step only throws on keeps what it was born as.</summary>
+    internal bool IsThrown { get; init; }
+
     /// <summary>Whether this error keeps the variables as they are when it is recorded — an error keeps them
     /// under <c>--debug</c> only; an assertion always does (its report shows them).</summary>
     protected internal virtual bool Keeps(actor.context.@this context) => context.App.debug?.Enabled.Value == true;

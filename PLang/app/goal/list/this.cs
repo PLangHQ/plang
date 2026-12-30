@@ -170,16 +170,16 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         {
             // The .pr is a file, born through its type (what is bound on a file's create sees it); its value is the
             // content its format decodes — a goal. The stat said it is there, so it isn't asked again (path.Read would).
-            var read = await App.type.list["file"].Create(pr, context, pr.Name.ToString());
-            var content = read.Success ? await read.Value() : null;
-            if (!read.Success || content is null || content.IsNull)
-                return context.Error(read.Error ?? new global::app.error.@this($"Failed to read goal file: {pr}"));
+            var file = await App.type.list["file"].Create(pr, context, pr.Name.ToString());
+            var content = file.Success ? await file.Value() : null;
+            if (!file.Success || content is null || content.IsNull)
+                return context.Error(file.Error ?? new global::app.error.@this($"Failed to read goal file: {pr}"));
             if (content is not goal.@this goal)
-                return context.Error(read.Error ?? new global::app.error.@this(
+                return context.Error(file.Error ?? new global::app.error.@this(
                     $"Failed to parse goal file: {pr} — read produced {content.Type.Name}, not a goal"));
 
             Add(goal, new stamp(stat));
-            return await (await context.Actor!.@event.On(goal)).load.after.Start(goal, read, context);
+            return await (await context.Actor!.@event.On(goal)).load.after.Start(goal, file, context);
         }
         // a refused .pr names itself — its reader was born knowing the file
         catch (Exception ex)

@@ -12,7 +12,9 @@ Start
 Answers
 / the on start goal runs before the port opens, so the first request finds its route
 - call /plan/webserver/module/webserver/start/RoutesAreThereFirst
-/ an on start goal that fails: the server doesn't start, and the step gives that error
+/ on start call ConfigureGiven address=%page%: the goal is given the address, read where the step stands
+- call /plan/webserver/module/webserver/start/OnStartIsGiven
+/ an on start goal that fails:the server doesn't start, and the step gives that error
 - call /plan/webserver/module/webserver/start/OnStartFails
 / two servers in one app, each with its own routes and its own before request
 - call /plan/webserver/module/webserver/start/TwoServers

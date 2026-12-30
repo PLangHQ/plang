@@ -19,17 +19,20 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private readonly string _query;
 
     // where the server answers, by its own name: http://plang.is
-    private readonly string _server;
+    private readonly string _address;
 
     /// <summary>The path <paramref name="target"/> is, what a request's first line asks for, on the server that answers at
-    /// <paramref name="server"/>. One that can't be read as a single path is refused, thrown.</summary>
-    internal @this(string target, string server, global::app.type.@this type) : base(type)
+    /// <paramref name="address"/>. One that can't be read as a single path is refused, thrown.</summary>
+    internal @this(string target, string address, global::app.type.@this type) : base(type)
     {
         var at = target.IndexOf('?');
         _query = at < 0 ? "" : target[at..];
-        _server = server;
+        _address = address;
         _segment = Settled(Decoded(at < 0 ? target : target[..at]));
     }
+
+    /// <summary>A path is one text: it is written so.</summary>
+    public override bool IsLeaf => true;
 
     /// <summary>The names between its slashes, decoded.</summary>
     internal IReadOnlyList<string> Segment => _segment;
@@ -38,7 +41,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     [global::app.LlmBuilder, Out, Store] public string Text => "/" + string.Join('/', _segment);
 
     /// <summary>The whole address, with the server's own name and never one the request gave.</summary>
-    [global::app.LlmBuilder, Out] public string Url => _server + "/" + string.Join('/', _segment.Select(System.Uri.EscapeDataString)) + _query;
+    [global::app.LlmBuilder, Out] public string Url => _address + "/" + string.Join('/', _segment.Select(System.Uri.EscapeDataString)) + _query;
 
     public override string ToString() => Text;
 
@@ -69,11 +72,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             i += 2;
         }
         string text;
-        try { text = new System.Text.UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes, 0, count); }
-        catch (System.Text.DecoderFallbackException) { throw Refused(); }
+        // an é written as one character or as two is the same é. Bytes that are no UTF-8, and a character Unicode keeps
+        // for no one (U+FFFE), are an ArgumentException
+        try { text = new System.Text.UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes, 0, count).Normalize(); }
+        catch (System.ArgumentException) { throw Refused(); }
         if (text.Any(c => char.IsControl(c) || c == '\\')) throw Refused();
-        // an é written as one character or as two is the same é
-        return text.Normalize();
+        return text;
     }
 
     // The names the path goes through: an empty one and a . say nothing, a .. takes the one before it back. One that

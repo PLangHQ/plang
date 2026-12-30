@@ -224,6 +224,91 @@ public class StartStopTests : ServerFixture
             => (await app.actor.list.User.Context.Setting.Get<global::app.module.webserver.setting.@this>()).Stop.Wait.Value;
     }
 
+    // `on start call Configure size=%mine%`: what it is given is read in the step that starts the server
+    [Test]
+    public async Task OnStart_IsGivenWhatTheStepReads()
+    {
+        await Saved("Configure", "file.save(Path=\"given.txt\", Value=\"%size% %text% %written%\")");
+        await Ctx.Variable.Set("mine", "7");
+
+        var started = await Run("webserver.start(Port=0, OnStart=goal.call(Name=\"Configure\", Parameter=[{size: %mine%}, {text: \"is %mine%\"}, {written: \"9\"}]))");
+
+        await Assert.That(started.Success).IsTrue().Because(Why(started));
+        await Assert.That(await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Dir, "given.txt"))).IsEqualTo("7 is 7 9");
+    }
+
+    // a variable of the starting app the step doesn't give isn't there in the goal, and no server is left
+    [Test]
+    public async Task OnStart_DoesNotSeeWhatItIsNotGiven()
+    {
+        await Saved("Configure", "file.save(Path=\"given.txt\", Value=%other%)");
+        await Ctx.Variable.Set("other", "made-up");
+
+        await Stops(await Run("webserver.start(Port=0, OnStart=goal.call(Name=\"Configure\"))"), "%other%");
+        await Assert.That(IsThere("given.txt")).IsFalse();
+        await Assert.That(App.actor.list.User.Task.list.Any()).IsFalse();
+    }
+
+    // `on start call Configure size=%missing%`: the step's own missing variable, and the goal never runs
+    [Test]
+    public async Task OnStart_GivenAVariableNeverSet_IsTheStepsError()
+    {
+        await Saved("Configure", "file.save(Path=\"in.txt\", Value=\"in\")");
+
+        await Stops(await Run("webserver.start(Port=0, OnStart=goal.call(Name=\"Configure\", Parameter=[{size: %missing%}]))"), "%missing%");
+        await Assert.That(IsThere("in.txt")).IsFalse();
+    }
+
+    // the actor the call names is read in the step too, and is the server's
+    [Test]
+    public async Task OnStart_RunsAsTheActorTheStepNames()
+    {
+        await Saved("Configure", "file.save(Path=\"who.txt\", Value=%!app.actor.current.name%)");
+        await Ctx.Variable.Set("who", "system");
+
+        var started = await Run("webserver.start(Port=0, OnStart=goal.call(Name=\"Configure\", Actor=%who%))");
+
+        await Assert.That(started.Success).IsTrue().Because(Why(started));
+        await Assert.That((await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Dir, "who.txt"))).ToLowerInvariant()).IsEqualTo("system");
+    }
+
+    // the goal that sets the server up stops it: the port never opens, and the step says why
+    [Test]
+    public async Task AServerItsOnStartGoalStops_NeverOpens()
+    {
+        var port = Free();
+        await Saved("Configure", "webserver.stop(Webserver=%!webserver%)");
+
+        var started = await Run($"webserver.start(Port={port}, OnStart=goal.call(Name=\"Configure\"))");
+
+        await Assert.That(started.Error?.Key).IsEqualTo("WebserverStopped").Because(Why(started));
+        await Assert.That(await Connects(IPAddress.Loopback, port)).IsFalse();
+        await Assert.That(App.actor.list.User.Task.list.Any()).IsFalse();
+    }
+
+    // a page that stops the server it runs in is answered whole, never waiting for itself, and the server ends
+    [Test]
+    public async Task APageThatStopsItsServer_IsAnswered_AndTheServerEnds()
+    {
+        await Saved("Bye", "webserver.stop(Webserver=%!webserver%)", "output.write(Data=\"bye\")");
+        var server = await Serve(Route("/bye", "Bye"));
+
+        await Assert.That(await Get(server, "/bye").WaitAsync(System.TimeSpan.FromSeconds(15))).IsEqualTo((200, "bye"));
+        await App.Settle().WaitAsync(System.TimeSpan.FromSeconds(15));
+        await Assert.That(await Connects(IPAddress.Loopback, server.Port.ToInt32())).IsFalse();
+    }
+
+    // a step that names a stopped server is refused, saying so
+    [Test]
+    public async Task ARouteForAStoppedServer_IsRefused()
+    {
+        await Saved("Page", "output.write(Data=\"here\")");
+        await Ctx.Variable.Set("server", await Serve(Route("/", "Page")));
+        await (await Run("webserver.stop(Webserver=%server%)")).IsSuccess();
+
+        await Assert.That((await Run(Route("/more", "Page", ", Webserver=%server%"))).Error?.Key).IsEqualTo("WebserverStopped");
+    }
+
     // a page that says it runs, waits, and ends its answer
     private Task SlowPage(string wait) => Saved("Slow", "output.write(Data=\"begun, \")", "file.save(Path=\"in.txt\", Value=\"in\")",
         $"timer.sleep(Duration=\"{wait}\")", "output.write(Data=\"done\")");

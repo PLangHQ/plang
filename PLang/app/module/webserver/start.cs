@@ -47,27 +47,12 @@ public partial class start : IContext
         return started is { Success: true, Exits: false } ? Context.Ok(webserver) : data.@this<type.webserver.@this>.From(started);
     }
 
-    // The goal that sets the server up, run as the server's own user: found from the goal this step sits in, and what it
-    // is given read here, since none of this app's variables are there.
-    private async Task<data.@this> Configure(global::app.actor.context.@this server)
+    // The goal that sets the server up, run in `context`, the server's own user's: found from the goal this step sits in,
+    // and what it is given read here, since none of this app's variables are there.
+    private async Task<data.@this> Configure(global::app.actor.context.@this context)
     {
-        if (OnStart == null || await OnStart.Given() is null) return server.Ok();
+        if (OnStart == null || await OnStart.Given() is null) return context.Ok();
         return await OnStart.Use(async call =>
-        {
-            var goal = await call.Pick(Context, Context.App.goal.list, __action!.Step!.Goal);
-            if (!goal.Success || goal.Exits) return goal;
-            var parameter = call["Parameter"]?.Data(Context).As<global::app.type.item.list.@this>();
-            var given = new List<data.@this>();
-            if (await new global::app.module.goal.Call(Context) { Name = goal, Parameter = parameter }.Bind(server, given) is { } failed) return failed;
-            return await new global::app.goal.step.action.composed.@this(new global::app.module.goal.Call(server)
-            {
-                Name = goal,
-                Parameter = server.Ok(new global::app.type.item.list.@this(given, server.App.type.list[typeof(global::app.type.item.list.@this)])),
-            }, server)
-            {
-                Property = call.Property,
-                Default = call.Default,
-            }.Start(server);
-        });
+            await call.Start(await call.Pick(Context, Context.App.goal.list, __action!.Step!.Goal), Context, context));
     }
 }

@@ -96,7 +96,7 @@ public partial class Throw : IContext
             }
         }
 
-        return Error(new ServiceError(text, key, status) { Data = attached, FixSuggestion = fix, list = causes });
+        return Error(new ServiceError(text, key, status) { Data = attached, FixSuggestion = fix, list = causes, IsThrown = true });
     }
 
     // What an option the error shows holds, as the value it is: a text with a secret in it is no plain text, and an error

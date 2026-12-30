@@ -92,9 +92,8 @@ public partial class Call : IContext
         });
     }
 
-    /// <summary>The call's parameters, settled in the caller, into <paramref name="bound"/>; the failure that stops the
-    /// call, or null.</summary>
-    internal async Task<data.@this?> Bind(global::app.actor.context.@this execContext, List<data.@this> bound)
+    // The call's parameters, settled in the caller, into `bound`; the failure that stops the call, or null.
+    private async Task<data.@this?> Bind(global::app.actor.context.@this execContext, List<data.@this> bound)
     {
         // The parameters are the variables the goal's frame is born with: they are the callee's for as long as it
         // runs and gone when it returns; any other write the callee makes reaches its memory as it would without
@@ -108,12 +107,15 @@ public partial class Call : IContext
         // at run (`Parameter=%asked.parameters%`) — read as what the reference names, never converted to a list.
         // a null holds no parameters: it binds nothing, as none written does
         if (Parameter == null) return null;
-        var given = await Parameter.Follow(Context);
+        // the caller is where the parameters were written, which another context's call is made from too (a web server's
+        // `on start`); a list C# made says none: it is this call's
+        var caller = Parameter.Context ?? Context;
+        var given = await Parameter.Follow(caller);
         var parameters = await given.Value();
         if (!given.Success) return given;
         if (parameters is null or { IsNull: true }) return null;
         if (Unnamed(parameters) is { } unnamed) return Context.Error(unnamed);
-        foreach (var parameter in parameters.Rows(Context)!)
+        foreach (var parameter in parameters.Rows(caller)!)
         {
             if (execContext.Variable.Supplies(__action, parameter.Name)) continue;
             // A parameter is read where it is written, in the caller, as a set reads its value: a reference

@@ -17,7 +17,8 @@ public sealed partial class @this
     internal sealed class Code
     {
         private readonly System.Collections.Concurrent.ConcurrentDictionary<Assembly, Lazy<Library>> _library = new();
-        private readonly System.Collections.Concurrent.ConcurrentDictionary<System.Type, Class> _class = new();
+        // made with room for a birth's classes: one that grows into them copies every entry at each doubling
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<System.Type, Class> _class = new(-1, 512);
 
         /// <summary>The facts <paramref name="assembly"/>'s classes give, read on the first ask.</summary>
         internal Library this[Assembly assembly]

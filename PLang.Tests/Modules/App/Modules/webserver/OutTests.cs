@@ -10,6 +10,7 @@ public class OutTests : ServerFixture
     [Arguments("output.write(Data=[1, 2])", "application/json; charset=utf-8", "[1,2]")]
     [Arguments("variable.set(Name=%n%, Value={\"a\": \"b\"}); output.write(Data=%n%)", "application/json; charset=utf-8", "{\"a\":\"b\"}")]
     [Arguments("output.write(Data=5)", "text/plain; charset=utf-8", "5")]
+    [Arguments("output.write(Data=%!user.path%)", "text/plain; charset=utf-8", "/page")]
     [Arguments("variable.set(Name=%x%, Value=1)", null, "")]
     public async Task WhatAGoalWrites_IsItsAnswer(string step, string? content, string body)
     {
@@ -54,11 +55,21 @@ public class OutTests : ServerFixture
         await Saved("Page", "output.write(Data=\"ran\")");
         var server = await Serve(Route("/page", "Page"), Route("/page", "Page", ", Method=POST, Unsigned=true"));
 
-        var (request, answer) = await Asked(server, "DELETE", "/page");
+        var answer = await Asked(server, "DELETE", "/page");
 
         await Assert.That(answer.Status).IsEqualTo(405);
         await Assert.That(answer.Allow!.Split(", ").Order()).IsEquivalentTo(new[] { "GET", "HEAD", "POST" });
-        await Assert.That(request.App).IsNull();
+        await Assert.That(await MakesAnApp(server, "DELETE", "/page")).IsFalse();
+    }
+
+    // an error a goal only throws on is what it was: a goal that isn't there is the app's own trouble, whoever throws it
+    [Test]
+    public async Task AnErrorThrownOn_IsA500_AsItWas()
+    {
+        await Saved("Page", "goal.call(Name=\"ThereIsNoSuchGoal\"); on.error(Recovery=[error.throw(Data=%!error%)])");
+        var server = await Serve(Route("/page", "Page"));
+
+        await Assert.That(await Get(server, "/page")).IsEqualTo((500, ""));
     }
 
     // `start webserver` alone: it runs, and has no address yet

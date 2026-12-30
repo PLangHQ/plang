@@ -75,10 +75,10 @@ public class IncomingTests : ServerFixture
         await Assert.That(raw).DoesNotContain("100 Continue");
         await Assert.That(IsThere("ran.txt")).IsFalse();
 
-        var (request, answer) = await Asked(server, method, "/save");
+        var answer = await Asked(server, method, "/save");
         await Assert.That(answer.Status).IsEqualTo(401);
         await Assert.That(answer.Text).IsEmpty();
-        await Assert.That(request.App).IsNull();
+        await Assert.That(await MakesAnApp(server, method, "/save")).IsFalse();
     }
 
     // HEAD on a GET route: the headers alone

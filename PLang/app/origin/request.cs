@@ -35,7 +35,7 @@ internal sealed class request : server
     /// was started from.</summary>
     public override void Wire(global::app.channel.list.@this channels)
     {
-        channels.Register(new global::app.channel.type.request.@this(channels, global::app.channel.list.@this.Output, global::app.channel.ChannelDirection.Output, _answer));
-        channels.Register(new global::app.channel.type.request.@this(channels, global::app.channel.list.@this.Input, global::app.channel.ChannelDirection.Input, _answer));
+        channels.Register(new global::app.module.webserver.channel.@this(channels, global::app.channel.list.@this.Output, global::app.channel.ChannelDirection.Output, _answer));
+        channels.Register(new global::app.module.webserver.channel.@this(channels, global::app.channel.list.@this.Input, global::app.channel.ChannelDirection.Input, _answer));
     }
 }

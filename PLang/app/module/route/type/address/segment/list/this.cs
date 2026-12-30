@@ -69,7 +69,7 @@ internal sealed class @this
         // what a visitor sends is made into a plain value only: a path or a goal would be one the visitor picks
         if (types[rest[1..^1]] is not { Name: "text" or "number" or "bool" or "datetime" } type)
             throw Refused($"{variable.Text}{rest} in '{_text}': a value in an address is a text, a number, a bool or a datetime");
-        return new segment.value.@this(variable.Name, type);
+        return type.Name == "number" ? new segment.value.number.@this(variable.Name, type) : new segment.value.@this(variable.Name, type);
     }
 
     private static global::app.error.AppException Refused(string why) => new(new global::app.error.@this(why, "AddressRefused", 400));

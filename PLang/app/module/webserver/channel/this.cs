@@ -1,17 +1,17 @@
-namespace app.channel.type.request;
+namespace app.module.webserver.channel;
 
 /// <summary>
-/// The channels of a request to a web server: its <c>output</c> is its answer, each write sent at once, a dict or a list as json and anything
-/// else as text; its <c>input</c> is nobody's. A question asked in a request has no one to answer it yet, so it is
-/// refused, and nothing of the run's state leaves with it.
+/// The channel a web server's answer is written to, the <c>output</c> of who asked: each write is sent at once, a dict or a
+/// list as json and anything else as text. Their <c>input</c> is one too, which nobody is at. A question asked on it has no
+/// one to answer it yet, so it is refused, and nothing of the run's state leaves with it.
 /// </summary>
 internal sealed class @this : global::app.channel.type.message.@this
 {
-    private readonly global::app.module.webserver.type.answer.@this _answer;
+    private readonly type.answer.@this _answer;
 
-    /// <summary>The channel <paramref name="name"/> of a request's actor, over its <paramref name="answer"/>.</summary>
+    /// <summary>The channel <paramref name="name"/> of who asked, over their <paramref name="answer"/>.</summary>
     internal @this(global::app.channel.list.@this channels, string name, global::app.channel.ChannelDirection direction,
-        global::app.module.webserver.type.answer.@this answer)
+        type.answer.@this answer)
         : base(channels) => (Name, Direction, _answer) = (name, direction, answer);
 
     /// <summary>What leaves is what the value stands for, read now and opened, before the answer is held: what the read runs

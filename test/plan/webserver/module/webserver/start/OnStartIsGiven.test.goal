@@ -1,0 +1,13 @@
+/ the on start goal is given what the step names, read where the step stands
+OnStartIsGiven
+- set %page% = "/given"
+- start webserver, port 0, on start call ConfigureGiven address=%page%, write to %server%
+- get http://127.0.0.1:%server.port%/given, write to %answer%
+- assert %answer% equals "here"
+- stop webserver %server%
+
+ConfigureGiven
+- add route %address%, call Given
+
+Given
+- write out "here"

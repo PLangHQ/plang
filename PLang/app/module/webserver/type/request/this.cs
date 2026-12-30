@@ -21,9 +21,6 @@ internal sealed class @this
     /// <summary>The server it came to.</summary>
     internal webserver.@this Webserver { get; }
 
-    /// <summary>The app it runs in; null when it was refused, or before its route runs it.</summary>
-    internal global::app.@this? App { get; private set; }
-
     /// <summary>The end of its answer. What its goal started on its own may run on.</summary>
     internal System.Threading.Tasks.Task Answered => _answered.Task;
 
@@ -51,12 +48,12 @@ internal sealed class @this
         var (route, given) = routes.FirstOrDefault(each => each.Route.Takes(_method));
         if (route == null)
         {
-            await End(405, string.Join(", ", routes.Select(each => each.Route.Method)
+            await End(405, string.Join(", ", routes.Select(each => each.Route.Method.ToString())
                 .SelectMany(method => method == "GET" ? new[] { "GET", "HEAD" } : [method]).Distinct()));
             return;
         }
         // what writes is signed, so it is known who asks: nobody's signature is taken yet
-        if (_method is not ("GET" or "HEAD") && !route.IsUnsigned) { await End(401); return; }
+        if (_method is not ("GET" or "HEAD") && !route.Unsigned.IsTruthy()) { await End(401); return; }
         await route.Start(this, given);
     }
 
@@ -65,8 +62,7 @@ internal sealed class @this
     internal async System.Threading.Tasks.Task Run(
         System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>> work)
     {
-        await using var app = Webserver.Made(_answer);
-        App = app;
+        await using var app = Webserver.Make(_answer);
         var user = app.actor.list.User;
         user.property.Add("path", new global::app.data.@this("path", _path, context: user.Context));
 
@@ -93,5 +89,5 @@ internal sealed class @this
     // The status an error answers with: its own when a step threw it, for the visitor, and it is an error's on the web. Any
     // other is the app's own trouble, whatever its status is: a goal or a variable that isn't there is no address that isn't.
     private static int Status(global::app.error.@this error)
-        => error.Action is { Module.Name: "error", Name: "throw" } && error.Status.Code.ToInt32() is >= 400 and <= 599 and var status ? status : 500;
+        => error.IsThrown && error.Status.Code.ToInt32() is >= 400 and <= 599 and var status ? status : 500;
 }

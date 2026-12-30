@@ -1,8 +1,8 @@
 namespace app.module.route.type.address.segment.value;
 
-/// <summary>A value in an address — <c>%id%(number)</c>: it takes a name its type can be made from, and gives it under its
-/// own name. One with no type is a text, which takes any.</summary>
-internal sealed class @this(string name, global::app.type.@this type) : segment.@this
+/// <summary>A value in an address — <c>%id%(datetime)</c>: it takes a name its type can be made from, and gives it under its
+/// own name. One with no type is a text, which takes any; a number is <see cref="number.@this"/>.</summary>
+internal class @this(string name, global::app.type.@this type) : segment.@this
 {
     /// <summary>The name the goal reads it by.</summary>
     internal string Name => name;
@@ -19,15 +19,13 @@ internal sealed class @this(string name, global::app.type.@this type) : segment.
         global::app.type.item.@this? value;
         try { value = type.Make(text, asked); }
         catch (global::app.error.AppException) { return false; }
-        if (value is null || !asked.Success || IsEndless(value)) return false;
+        if (value is null || !asked.Success || !Takes(value)) return false;
         given.Add(new global::app.data.@this(name, value, context: context));
         return true;
     }
 
-    // A number no other kind holds is as long as whoever sent it likes, and so is the work of counting with it.
-    private static bool IsEndless(global::app.type.item.@this value)
-        => value is global::app.type.item.number.@this number
-           && (number.Kind.Names("biginteger") || !double.IsFinite(number.ToDouble()));
+    /// <summary>Whether it takes <paramref name="value"/>, what its type read the name as: any its type makes.</summary>
+    protected virtual bool Takes(global::app.type.item.@this value) => true;
 
     internal override bool IsSame(segment.@this other) => other is @this value && value.Type.Equals(type);
 

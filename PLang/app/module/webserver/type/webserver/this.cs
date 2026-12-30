@@ -29,6 +29,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private System.Threading.Tasks.Task? _ending;
     private global::app.task.@this? _task;
 
+    // told to stop before it ran, by a goal that sets it up
+    private bool _isStopped;
+
     /// <summary>The server <paramref name="actor"/> starts, not yet listening: at <paramref name="host"/>, this machine only
     /// when it is null; on <paramref name="port"/>, when null 443 with a <paramref name="certificate"/> and else 8080;
     /// <paramref name="code"/> listens for it.</summary>
@@ -63,7 +66,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     internal route.list.@this Route { get; } = new();
 
     /// <summary>Whether it has stopped, or is stopping.</summary>
-    internal bool HasEnded => System.Threading.Volatile.Read(ref _ending) != null;
+    internal bool HasEnded { get { lock (_gate) return _isStopped || _ending != null; } }
 
     /// <summary>Where it answers, by its own name: <c>http://localhost:8080</c>. Never by a name a request gives.</summary>
     internal string Address => new System.UriBuilder(_certificate != null ? "https" : "http", Host.ToString(), _listener.Port)
@@ -110,8 +113,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     }
 
     /// <summary>Runs <paramref name="setup"/>, which sets the server up, as the user of its app, then opens the port: from
-    /// then on it runs as a task of the actor that started it, for <paramref name="goal"/>. What fails is the answer, and
-    /// nothing of the server is left.</summary>
+    /// then on it runs as a task of the actor that started it, for <paramref name="goal"/>. What fails is the answer, a
+    /// setup that stops the server too, and nothing of the server is left.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this> Start(global::app.goal.@this goal,
         System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>> setup)
     {
@@ -123,7 +126,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             var ready = await setup(App.actor.list.User.Context);
             if (!ready.Success || ready.Exits) return ready;
             // the task first, so whoever reaches the server through its open port can stop it
-            _task = _actor.Task.Start(goal, Run);
+            lock (_gate)
+                if (!_isStopped) _task = _actor.Task.Start(goal, Run);
+            if (_task == null)
+                return _actor.Context.Error(new global::app.error.@this($"the web server {this} never started: its `on start` goal stopped it", "WebserverStopped", 409));
             var opened = await _listener.Open(_actor.Context);
             if (!opened.Success) return opened;
             _list.Hold(this);
@@ -146,14 +152,13 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>Stops it: nothing new is taken, and what runs gets to finish, for as long as its setting
     /// <c>stop.wait</c> says. Answers when it has ended; asked by a goal the server runs, at once, since that goal is among
-    /// what is waited for.</summary>
+    /// what is waited for. One that doesn't run yet, asked by the goal that sets it up, never does.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this> Stop(global::app.actor.context.@this asker)
     {
-        if (_task is { } task)
-        {
-            await task.Cancel();
-            if (!ReferenceEquals(Here(asker), this)) await task.Done;
-        }
+        lock (_gate) _isStopped = true;
+        if (_task is not { } task) return asker.Ok();
+        await task.Cancel();
+        if (!ReferenceEquals(Here(asker), this)) await task.Done;
         return asker.Ok();
     }
 
@@ -205,7 +210,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>The app one request runs in, made over this server's: its user the caller, nobody while no signature is
     /// taken, its output <paramref name="answer"/>.</summary>
-    internal global::app.@this Made(answer.@this answer)
+    internal global::app.@this Make(answer.@this answer)
     {
         var app = new global::app.@this(App.filesystem.root, new global::app.origin.request(App.actor.list.User, _life.Token,
             new global::app.actor.role.user(), answer, _actor.App));

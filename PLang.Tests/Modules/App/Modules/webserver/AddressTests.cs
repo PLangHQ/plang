@@ -20,6 +20,7 @@ public class AddressTests : ServerFixture
     [Arguments("/%zz")]
     [Arguments("/..")]
     [Arguments("/a\\b")]
+    [Arguments("/%EF%BF%BE")]
     public async Task AnAddressThatCantBeOnePath_IsA400_NoAppMade(string written)
     {
         await Saved("Any", "output.write(Data=\"ran\")");
@@ -29,12 +30,12 @@ public class AddressTests : ServerFixture
         await Assert.That(Status(raw)).IsEqualTo(400).Because(raw);
         await Assert.That(raw).DoesNotContain("ran");
 
-        var (request, answer) = await Asked(server, "GET", written);
+        var answer = await Asked(server, "GET", written);
         await Assert.That(answer.Status).IsEqualTo(400);
         await Assert.That(answer.Text).IsEmpty();
-        await Assert.That(request.App).IsNull();
-        // one that can be a path does make one, so the null above says something
-        await Assert.That((await Asked(server, "GET", "/ab")).Request.App).IsNotNull();
+        await Assert.That(await MakesAnApp(server, "GET", written)).IsFalse();
+        // one that can be a path does make one, so the no above says something
+        await Assert.That(await MakesAnApp(server, "GET", "/ab")).IsTrue();
     }
 
     [Test]

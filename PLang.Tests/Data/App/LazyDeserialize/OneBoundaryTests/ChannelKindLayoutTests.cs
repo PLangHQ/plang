@@ -5,7 +5,8 @@ using TUnit.Assertions.Extensions;
 
 namespace PLang.Tests.App.LazyDeserialize.OneBoundaryTests;
 
-// All channel kinds — stream/session/message/goal/noop/test — live under `channel/type/`.
+// The core's channel kinds — stream/session/message/goal/noop/test — live under `channel/type/`; a module's own is that
+// module's `channel` (a web server's, which knows its answer), and nowhere else.
 public class ChannelKindLayoutTests
 {
     [Test] public async Task ChannelKinds_AllLiveUnder_channel_type()
@@ -16,7 +17,7 @@ public class ChannelKindLayoutTests
             .ToList();
         await Assert.That(kinds).IsNotEmpty();
         foreach (var k in kinds)
-            await Assert.That(k.Namespace!.StartsWith("app.channel.type."))
-                .IsTrue().Because($"{k.FullName} is a channel kind and must live under app.channel.type.*");
+            await Assert.That(k.Namespace!.StartsWith("app.channel.type.") || k.Namespace.Split('.') is ["app", "module", _, "channel"])
+                .IsTrue().Because($"{k.FullName} is a channel kind and must live under app.channel.type.*, or be its module's own app.module.<name>.channel");
     }
 }
