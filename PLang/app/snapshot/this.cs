@@ -55,9 +55,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             return new global::app.error.@this($"%{data.Name}% is not signed: a run goes on only from a snapshot this app saved",
                 "SnapshotUnsigned", 403);
         var (identities, missing) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
-        if (identities == null) return missing;
-        var listed = await identities.List(context);
-        if (await listed.Value() is not { } list) return listed.Error;
+        var listed = identities == null ? null : await identities.List(context);
+        // with no list nobody can say whose run it is, and one that answered nothing gave no error of its own
+        if (listed == null || await listed.Value() is not { } list)
+            return missing ?? listed?.Error ?? new global::app.error.@this(
+                "the app's identities were asked for and none were given, so nothing says whose run this is", "IdentitiesMissing", 500);
         foreach (var signature in signatures.All.Append(data.Sender ?? signatures.First))
             if (!(await list.Contains(signature.Identity, context)).Value)
                 return new global::app.error.@this(

@@ -528,6 +528,36 @@ public partial class EncryptionTests
             .Because(resumed.Error?.Message ?? "it went on");
     }
 
+    // an identity provider whose list fails, or is a success that holds nothing
+    private sealed class NoList(bool fails) : global::PLang.Tests.Shared.OneIdentity("no-list"), global::app.module.identity.code.IIdentity
+    {
+        public new Task<global::app.data.@this<global::app.module.identity.type.list>> List(global::app.actor.context.@this context)
+            => Task.FromResult(fails
+                ? context.Error<global::app.module.identity.type.list>(new global::app.error.@this("no list today", "NoListToday", 503))
+                : context.Ok<global::app.module.identity.type.list>(null!));
+    }
+
+    // with no list of the app's identities nobody can say whose run it is: it doesn't go on, and nothing is written of it,
+    // so its word isn't either
+    [Test]
+    [Arguments(true, "NoListToday")]
+    [Arguments(false, "IdentitiesMissing")]
+    public async Task ARun_WithNoListOfTheAppsIdentities_NeitherGoesOnNorIsSaved(bool fails, string key)
+    {
+        At(Anna);
+        await _app.Code.Register<global::app.module.identity.code.IIdentity>(new NoList(fails)).IsSuccess();
+        await _app.Code.SetDefault<global::app.module.identity.code.IIdentity>("no-list").IsSuccess();
+        await TakenRun();
+
+        var resumed = await Run("snapshot.resume(Snapshot=%run%)");
+        var saved = await Run("file.save(Path=\"run.plang\", Value=%run%)");
+
+        await Assert.That(resumed.Error?.Key).IsEqualTo(key).Because(resumed.Error?.Message ?? "it went on");
+        await Assert.That(saved.Error?.Key).IsEqualTo(key).Because(saved.Error?.Message ?? "it was saved");
+        if (System.IO.File.Exists(File("run.plang")))
+            await Assert.That(System.IO.File.ReadAllText(File("run.plang"))).DoesNotContain("plang snapshot");
+    }
+
     // the app signs as another now than when it saved the run, in use still or archived: what the earlier one says of the
     // run goes too when somebody else sent it
     [Test]
