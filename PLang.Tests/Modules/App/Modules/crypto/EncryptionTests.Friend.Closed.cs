@@ -175,7 +175,7 @@ public partial class EncryptionTests
         wrong.Add(("an identity too long", With(l => l["identity"] = new string('A', 4097))));
         wrong.Add(("v 2", With(l => l["v"] = 2)));
         wrong.Add(("a later draft's part", With(l => l["part"] = "xwing-12")));
-        wrong.Add(("the own part's name", With(l => l["part"] = "own")));
+        wrong.Add(("the own part's name", With(l => l["part"] = "secret")));
 
         // the one error there is: the own part's layer with a field too many
         var mine = await LayerOfSecret("mine.plang");
