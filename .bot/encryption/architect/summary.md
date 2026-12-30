@@ -11,7 +11,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 | Stage | What | Status |
 |---|---|---|
 | 0 | the wordings measured | done: all 10 of 10 (fdd6357a4) |
-| 1 | names from outside, keys | built (d39f7147b); four older tests to turn round, then the review |
+| 1 | names from outside, keys | built; security v8 passed and its fixes are in (707e7a556); the review (d689e6019) found two, being fixed; then the gate |
 | 2 | encrypt and decrypt for the app itself | waits for Ingi (below) |
 | 3 | for a friend | pending |
 | 4 | with a password | pending |
