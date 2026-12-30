@@ -58,6 +58,10 @@ Stage2b
 - call /plan/encryption/module/file/save/EncryptionAskedOfAJsonStops
 / a read value says who signed the file it opened from
 - call /plan/encryption/module/crypto/decrypt/AReadOrderSaysWhoSignedIt
+/ a message seen before is an error, and on error decrypts it and goes on with it
+- call /plan/encryption/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError
+/ a late message is an error, and on error decrypts it and goes on with it
+- call /plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError
 
 Stage3
 / encrypted for a key, and decrypted by who holds its other half

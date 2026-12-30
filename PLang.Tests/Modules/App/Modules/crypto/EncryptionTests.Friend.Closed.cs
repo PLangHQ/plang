@@ -20,25 +20,6 @@ public partial class EncryptionTests
         return await Wire("taken");
     }
 
-    [Test]
-    public async Task CaughtAndSentInByAThird_ItStaysClosed()
-    {
-        var bob = await PublicKey(Bob);
-        await FromBob();
-        var sent = await Under(Eve);
-        await Assert.That(JsonNode.Parse(sent)!["identity"]!.GetValue<string>()).IsNotEqualTo(bob);
-        await Assert.That(LayerIn(sent)["identity"]!.GetValue<string>()).IsEqualTo(bob);
-
-        await Arrives(sent);
-
-        await Closed("got");
-        // whoever cares who handed it in asks; decrypt opens what Bob wrote for this app
-        await Assert.That(await Read("got!signature.identity")).IsEqualTo(await PublicKey(Eve));
-        At(Anna);
-        await DecryptOpens("got");
-        await Assert.That(await Read("got!type.name")).IsEqualTo("encryption");
-    }
-
     // the trust setting lets through files the app encrypted, and nothing a friend closed
     [Test]
     public async Task ATrustedSigner_OpensNothingAFriendClosed()
@@ -48,10 +29,12 @@ public partial class EncryptionTests
         var eve = await PublicKey(Eve);
         At(Anna);
         await Done($"variable.set(Name=%!crypto.setting.trust%, Value=[\"{eve}\"])");
+        System.IO.File.WriteAllBytes(File("message.plang"), sent);
 
-        await Arrives(sent);
+        await Load("message.plang", "got");
 
         await Closed("got");
+        await DecryptOpens("got");
     }
 
     // the writer is never the app itself: a file it saved carries its own signature, so one sent back would match

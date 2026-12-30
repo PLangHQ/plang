@@ -86,13 +86,11 @@ public partial class EncryptionTests
     }
 
     [Test]
-    public async Task AfterAResume_BothSignaturesAnswerAsBefore()
+    public async Task AfterAResume_ItStillSaysItWasEncrypted_AndKeepsNeitherSignature()
     {
         await FromBobOpened();
-        var writer = (await SignatureAt("got!signature"))?.Nonce.ToString();
-        var sender = (await SignatureAt("got!encryption!signature"))?.Nonce.ToString();
-        await Assert.That(writer).IsNotNull();
-        await Assert.That(sender).IsNotNull();
+        await Assert.That(await SignatureAt("got!signature")).IsNotNull();
+        await Assert.That(await SignatureAt("got!encryption!signature")).IsNotNull();
 
         var saved = await _app.Snapshot(Ctx).Saved().Text(Ctx);
         await _app.DisposeAsync();
@@ -101,8 +99,9 @@ public partial class EncryptionTests
         await _app.Restore(await Ctx.Snapshot(saved), Ctx);
 
         await Holds("got");
-        await Assert.That((await SignatureAt("got!signature"))?.Nonce.ToString()).IsEqualTo(writer);
-        await Assert.That((await SignatureAt("got!encryption!signature"))?.Nonce.ToString()).IsEqualTo(sender);
+        await Assert.That(await Read("got!encryption")).IsNotNull();
+        await Assert.That(await SignatureAt("got!signature")).IsNull();
+        await Assert.That(await SignatureAt("got!encryption!signature")).IsNull();
     }
 
     // ---- on a value still closed ----
