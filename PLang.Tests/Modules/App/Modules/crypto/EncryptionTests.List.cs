@@ -572,19 +572,31 @@ public partial class EncryptionTests
         await Assert.That(verified.Error?.Key).IsEqualTo("ContractMismatch").Because(verified.Error?.Message ?? "it verified");
     }
 
-    // %run%: a saved run of the app's own
+    // %run%: a run the app took itself, between steps: it holds no frame
     private async Task SavedRun()
     {
         At(Anna);
-        var text = await _app.Snapshot(Ctx).Saved().Text(Ctx);
-        await Ctx.Variable.Set("run", await Ctx.Snapshot(text));
+        await Ctx.Variable.Set("run", await _app.Snapshot(Ctx));
     }
 
+    // one that goes on is past whose it is, and finds it holds no frame
     private async Task Resumes(string name, bool goesOn)
     {
         var resumed = await Run($"snapshot.resume(Snapshot=%{name}%)");
-        await Assert.That(resumed.Error?.Key).IsEqualTo(goesOn ? null : "SnapshotNotTheApps")
+        await Assert.That(resumed.Error?.Key).IsEqualTo(goesOn ? "NoFrameToResume" : "SnapshotNotTheApps")
             .Because(resumed.Error?.Message ?? "it went on");
+    }
+
+    // what shows that the refusals below can fail
+    [Test]
+    public async Task ASavedRun_SavedAndLoadedByTheAppAlone_GoesOn()
+    {
+        await SavedRun();
+        await Save("run", "run.plang");
+        await NextRun();
+        await Load("run.plang", "got");
+
+        await Resumes("got", goesOn: true);
     }
 
     [Test]
@@ -599,12 +611,110 @@ public partial class EncryptionTests
     }
 
     [Test]
-    public async Task ASavedRunSignedAgainWithAContract_DoesNotGoOn()
+    public async Task ASavedRunSignedAgainWithAContract_GoesOn()
     {
         await SavedRun();
         await Into("run", "signing.sign(Data=%run%, Contract=[\"I have seen it\"])");
 
+        // the first signature on it still says it is the app's run
+        await Resumes("run", goesOn: true);
+    }
+
+    // what a goal edited has no signature, so the one with a contract is the first: it says the contract, not the word
+    [Test]
+    public async Task ASavedRunAGoalEdited_SignedWithAContract_DoesNotGoOn()
+    {
+        await SavedRun();
+        await Done("variable.set(Name=%run!note%, Value=\"mine\")");
+        await Into("run", "signing.sign(Data=%run%, Contract=[\"I have seen it\"])");
+
         await Resumes("run", goesOn: false);
+    }
+
+    // ---- encrypted, and kept again ----
+
+    // %got%: %name% encrypted, by a step or by the save itself, and read in the next run
+    private async Task EncryptedAndReadInTheNextRun(string name, string how)
+    {
+        if (how == "a step")
+        {
+            await Into("secret", $"crypto.encrypt(Value=%{name}%)");
+            await Save("secret", "closed.plang");
+        }
+        else await Done($"file.save(Path=\"closed.plang\", Value=%{name}%, Encryption={{}})");
+        await NextRun();
+        await Load("closed.plang", "got");
+    }
+
+    [Test]
+    [Arguments("a step", "a file")]
+    [Arguments("a step", "a store row")]
+    [Arguments("the save", "a file")]
+    [Arguments("the save", "a store row")]
+    public async Task TheAppsOwnRun_EncryptedAndKeptAgain_GoesOn(string how, string kept)
+    {
+        await SavedRun();
+        await EncryptedAndReadInTheNextRun("run", how);
+        var name = "got";
+        if (kept == "a store row") name = await Through("got", "a store row");
+        else
+        {
+            await Save("got", "again.plang");
+            await NextRun();
+            await Load("again.plang", name = "again");
+        }
+
+        await Resumes(name, goesOn: true);
+    }
+
+    [Test]
+    [Arguments("a step")]
+    [Arguments("the save")]
+    public async Task APaperAStepSigned_EncryptedReadAndKeptInARow_KeepsBoth(string how)
+    {
+        var anna = await PublicKey(Anna);
+        At(Anna);
+        await Done(Paper);
+        await Into("order", "signing.sign(Data=%order%)");
+        await EncryptedAndReadInTheNextRun("order", how);
+
+        var row = await Through("got", "a store row");
+
+        await Assert.That(await Read(row + "!signature.identity")).IsEqualTo(anna);
+        await Assert.That(await Read(row + "!encryption")).IsNotNull();
+        await Done($"signing.verify(Data=%{row}%)");
+    }
+
+    // ---- signed many times ----
+
+    [Test]
+    public async Task ARunAStepSignsThreeHundredTimes_HoldsTwoSignatures_AndGoesOn()
+    {
+        await SavedRun();
+
+        for (var time = 0; time < 300; time++) await Into("run", "signing.sign(Data=%run%)");
+
+        await Assert.That(await Count("run")).IsEqualTo("2");
+        await Resumes("run", goesOn: true);
+    }
+
+    [Test]
+    public async Task ARunSignedByCarolInBetween_KeepsHers_AndDoesNotGoOn()
+    {
+        var carol = await PublicKey(Carol);
+        await SavedRun();
+        await Into("run", "signing.sign(Data=%run%)");
+        await Arrives(await Wire("run"), Carol, "passing");
+        await Into("passing", "signing.sign(Data=%passing%)");
+        await Arrives(await Wire("passing"), Anna);
+
+        for (var time = 0; time < 3; time++) await Into("got", "signing.sign(Data=%got%)");
+
+        var count = int.Parse(await Count("got"));
+        var signers = new List<string?>();
+        for (var at = 0; at < count; at++) signers.Add(await Signer("got", at));
+        await Assert.That(signers).Contains(carol);
+        await Resumes("got", goesOn: false);
     }
 
     // encrypted by the app, sent in by another and decrypted by a step: it still says who sent it
