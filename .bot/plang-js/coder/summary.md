@@ -1,6 +1,6 @@
 # coder, plang-js
 
-**Version:** v2
+**Version:** v3
 
 **What this is:** stage 1 of plang.js, the browser side of plang 2. It reads, holds, writes and signs a Data in plang's own format, so a page and plang can speak the same values. Nothing is seen on a page yet; that is stage 2.
 
@@ -14,9 +14,9 @@
 
 **Decided (architect, 2026-12-30):** a database that doesn't answer fails the signing (`StoreUnavailable`); it stays. Writing a large number as text is moved to stage 3.
 
-**Reviews:** codeanalyzer and security pass. Neither sent anything back to build.
+**What the auditor flagged, and what changed (v3):** the `long` kind refused a text with white space around the number (`"42\n"`), which it read before this branch. It reads it again, as `int` and `decimal` do; the test goes through the type's own door. Details: `v3/result.md`.
 
-**Next:** the tester, then the auditor (blocked until the tester has run). The bench's `build` part is still owed. Four tests stay skipped until the signature branch.
+**Next:** the auditor again. Codeanalyzer, security and the tester pass. The bench's `build` part is still owed. Four tests stay skipped until the signature branch.
 
 **Code example:** a property is a whole record, not a dict's entry.
 

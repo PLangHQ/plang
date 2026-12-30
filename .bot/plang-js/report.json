@@ -418,14 +418,24 @@
       "plan": ".bot/plang-js/auditor/v2/plan.md",
       "actions": [
         {
-          "paths": ["js/plang", "PLang/app/type/item/number/kind", "PLang/app/module/browser", "plang.js.targets", "dev.sh"],
+          "paths": [
+            "js/plang",
+            "PLang/app/type/item/number/kind",
+            "PLang/app/module/browser",
+            "plang.js.targets",
+            "dev.sh"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "Seams traced; Wire 799 with 0 fail; a probe of the number text read, with an announced and restored mutation"
         },
         {
-          "paths": [".bot/plang-js/auditor/v2/report.md", ".bot/plang-js/auditor/v2/verdict.json", ".bot/plang-js/auditor/summary.md"],
+          "paths": [
+            ".bot/plang-js/auditor/v2/report.md",
+            ".bot/plang-js/auditor/v2/verdict.json",
+            ".bot/plang-js/auditor/summary.md"
+          ],
           "type": "decision",
           "category": "doc",
           "confidence": "high",
@@ -436,6 +446,35 @@
         "status": "fail, next coder",
         "health": "good apart from one small regression",
         "notes": "No developer step found that reaches it"
+      }
+    },
+    {
+      "id": "50fe999e-79a6-4749-b2a0-9c210e887dcf",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T23:49:29+00:00",
+      "timestamp_end": "2026-12-30T23:56:28Z",
+      "intent": "Fix the auditor's finding: the long kind refuses text with white space",
+      "before": {
+        "assumptions": "Only .bot/ changed since d247e357f",
+        "risk": "None beyond the one read"
+      },
+      "plan": ".bot/plang-js/coder/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/number/kind/long",
+            "PLang.Tests/Wire/App/Serialization"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "NumberStyles.Integer; a test through the type's door, red for long before"
+        }
+      ],
+      "after": {
+        "status": "fixed",
+        "health": "dev.sh full on a00117b1b: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil)",
+        "notes": "timestamp_start is the fix's commit; the session began shortly before"
       }
     }
   ]
