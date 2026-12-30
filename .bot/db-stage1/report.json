@@ -2434,7 +2434,34 @@
         "risk": "a Field name refused that a built test goal relies on"
       },
       "plan": ".bot/db-stage1/coder/v16/plan.md",
-      "actions": []
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/statement/this.cs",
+            "PLang/app/module/db/row/list/this.cs",
+            "PLang.Tests/Modules/App/Modules/db/ListAndFormTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a Field name the SQL lacks stops the step (FieldUnread), before any row; test seen red first"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the handle answers the ids' counter, a new row's id is always a data, one empty database in memory for create and alter"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "C#: the same 92 red as before (91 stubs); plang 572 pass, 0 fail, 9 stale, 1 skipped",
+        "notes": "the cost of judging plang's own id is not measured; an unused key in Value is the architect's question"
+      },
+      "timestamp_end": "2026-12-30T07:49:47Z"
     }
   ]
 }
