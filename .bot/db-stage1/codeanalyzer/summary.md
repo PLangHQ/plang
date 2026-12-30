@@ -1,7 +1,7 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v27 (run 7, the end, fourth round). **Status: PASS → security, then the tester.** HEAD `952d81059`.
-Report: `v27/report.md`.
+**Version:** v28 (run 7, the end, fifth round). **Status: PASS → tester.** HEAD `eb74a2ebf`.
+Report: `v28/report.md`.
 
 ## What this is
 
@@ -10,16 +10,18 @@ does what a restart would, and no write answers success and is lost (decision 16
 
 ## What was done (the review)
 
-v24 to v26 reviewed the production code and its fix rounds (`v24/` to `v26/report.md`); it passed at v26 (`95dd830f6`).
-v26's one finding, a test that passed without the line it names, is fixed: announced mutation, one red, reverted.
+v24 to v27 reviewed the production code, its fix rounds and a test; it passed at v27 (`952d81059`). Tester v27 then found
+two parts of the plan no test held: a parallel call on another actor (point 15), and a step under a setup that names its
+database (point 24). The coder added tests only. v28: each new test goes red when its line in `source/list/this.cs` is
+broken (announced, reverted).
 
 ## Code example
 
 ```csharp
-var other = opened.At("sub/other.sqlite");   // inside the app: the gate has nothing against it
-System.IO.File.CreateSymbolicLink(opened.At("sub/shop.sqlite"), other);
-...
-await Assert.That(stopped!.Error.Key).IsEqualTo(place.Moved.Key);
+await (await program.Run(Is(1), On(User), Order("hat"),
+    As("call /Log as system in parallel", Do("goal", "call", ("Name", "/Log"), ("Actor", "system"), ("Parallel", true)), Set("task", "%!data%")),
+    Do("task", "wait", ("Task", "%task%")), Line("own"))).IsSuccess();
+await Assert.That(program.Ask(Lines)).IsEqualTo("system");
 ```
 
 ## Open, not blocking
