@@ -3,6 +3,7 @@ namespace app.data.schema;
 using System.Buffers.Text;
 using Data = global::app.data.@this;
 using Encryption = global::app.module.crypto.type.encryption.@this;
+using Own = global::app.module.crypto.type.encryption.Own;
 
 /// <summary>
 /// The <c>@schema:encryption</c> reader: a closed value, and what its opener needs. It opens nothing: the read is sync, so
@@ -17,53 +18,51 @@ internal sealed class encryption : ISchemaReader
     public Data Read(ref global::app.type.item.kind.json.Reader reader)
     {
         long version = 0;
-        string? algorithm = null, part = null, id = null, salt = null, nonce = null, closed = null;
-        var read = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+        var field = new System.Collections.Generic.Dictionary<string, string>(System.StringComparer.Ordinal);
 
         reader.BeginObject();
         while (reader.NextName(out var name))
         {
-            if (!read.Add(name)) throw Malformed();
             if (name == "v")
             {
-                if (reader.Peek() != global::app.type.format.TokenKind.Number
+                if (version != 0 || reader.Peek() != global::app.type.format.TokenKind.Number
                     || !long.TryParse(reader.RawValue(), System.Globalization.NumberStyles.None,
-                        System.Globalization.CultureInfo.InvariantCulture, out version)) throw Malformed();
+                        System.Globalization.CultureInfo.InvariantCulture, out version)
+                    || version != Encryption.Version) throw Malformed();
                 continue;
             }
-            if (reader.Peek() != global::app.type.format.TokenKind.String) throw Malformed();
-            var text = reader.String();
-            switch (name)
-            {
-                case Data.WireSchema: break;
-                case "type": algorithm = text; break;
-                case "part": part = text; break;
-                case "key": id = text; break;
-                case "salt": salt = text; break;
-                case "nonce": nonce = text; break;
-                case "value": closed = text; break;
-                default: throw Malformed();
-            }
+            if (reader.Peek() != global::app.type.format.TokenKind.String || !field.TryAdd(name, reader.String())) throw Malformed();
         }
         reader.EndObject();
 
-        if (version != Encryption.Version || part != Encryption.Own || !IsAlgorithm(algorithm)
-            || !IsBase64Url(id) || Base64Url.GetMaxDecodedLength(id!.Length) != global::app.module.crypto.type.encryption.key.@this.IdLength
-            || !IsBase64Url(salt) || Base64Url.GetMaxDecodedLength(salt!.Length) != Encryption.SaltLength
-            || !IsBase64Url(nonce) || !IsBase64Url(closed)) throw Malformed();
+        field.Remove(Data.WireSchema);
+        if (version == 0 || !field.Remove("type", out var algorithm) || !IsAlgorithm(algorithm)
+            || !field.Remove("part", out var part)
+            || !field.Remove("nonce", out var nonce) || !IsBase64Url(nonce)
+            || !field.Remove("value", out var closed) || !IsBase64Url(closed)) throw Malformed();
 
         var context = reader.Context;
         var type = context.App.type.list[typeof(Encryption)];
         // an algorithm this app doesn't have is no kind of its, and nothing of it is kept in the app: it says nothing of
         // its nonce, so the value reads, and stays closed
-        if (type.kind[algorithm!] is global::app.module.crypto.type.encryption.kind.@this known)
+        if (type.kind[algorithm] is global::app.module.crypto.type.encryption.kind.@this known)
         {
-            if (Base64Url.GetMaxDecodedLength(nonce!.Length) != known.Nonce) throw Malformed();
+            if (Base64Url.GetMaxDecodedLength(nonce.Length) != known.Nonce) throw Malformed();
             type = type.Kinded(known.Name);
         }
-        var value = new Encryption(type, algorithm!, part, id, salt, nonce!, closed!, arrived: true);
+
+        // what is left are its part's own fields: those, each as long as it is written, and no others
+        Encryption value;
+        if (part == Own.Word && field.Count == 2
+            && field.TryGetValue("key", out var key) && Is(key, global::app.module.crypto.type.encryption.key.@this.IdLength)
+            && field.TryGetValue("salt", out var salt) && Is(salt, Own.SaltLength))
+            value = new Own(type, algorithm, key, salt, nonce, closed);
+        else throw Malformed();
         return new Data("", value, context: context) { Encryption = value };
     }
+
+    // Whether it is base64url of this many bytes
+    private bool Is(string text, int length) => IsBase64Url(text) && Base64Url.GetMaxDecodedLength(text.Length) == length;
 
     // Whether it is written as an algorithm's name is, known here or not
     private bool IsAlgorithm(string? text)

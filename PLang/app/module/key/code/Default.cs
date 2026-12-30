@@ -2,7 +2,8 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using app.error;
 using app.module.crypto.code;
-using Key = global::app.module.crypto.type.encryption.key.@this;
+using Encryption = global::app.module.crypto.type.encryption.@this;
+using Key =global::app.module.crypto.type.encryption.key.@this;
 using Pair = global::app.module.crypto.type.encryption.key.pair.@this;
 
 namespace app.module.key.code;
@@ -28,8 +29,18 @@ public sealed class Default : global::app.module.setting.named.code.@this<Key, s
     {
         var (setting, error) = await Setting(context);
         if (error != null) return context.Error<Key>(error);
-        if ((key.Name.Length > 0 ? setting!.Get(key.Name) : setting!.Of(key.Id)) is { } found) return context.Ok<Key>(found);
-        return context.Error<Key>(setting.Missing(key.Name.Length > 0 ? key.Name : key.Id));
+        if (setting!.Get(key.Name) is { } found) return context.Ok<Key>(found);
+        return context.Error<Key>(setting.Missing(key.Name));
+    }
+
+    public async Task<data.@this> Decrypt(Encryption value, actor.context.@this context)
+    {
+        // the keys are loaded by the ask: a message may be the first of a run that needs one
+        var (setting, error) = await Setting(context);
+        if (error != null) return context.Error(error);
+        foreach (var key in setting!.Key.Items().Concat(setting.Archived.Items()))
+            if (await value.Decrypt(key, context) is { } opened) return opened;
+        return context.Error(new ActionError("none of the app's encryption keys opens this value", "DecryptFailed", 400));
     }
 
     public async Task<data.@this<Key>> Create(Create action)

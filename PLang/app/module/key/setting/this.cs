@@ -21,10 +21,6 @@ public sealed class @this : global::app.module.setting.named.@this<Key>
     private protected override global::app.type.item.list.@this<Key> InUse { get => Key; set => Key = value; }
     private protected override string Word => "encryption key";
 
-    /// <summary>The key whose id is <paramref name="id"/>, in use or archived; null when there is none.</summary>
-    internal Key? Of(string id)
-        => Key.Items().Concat(Archived.Items()).FirstOrDefault(key => string.Equals(key.Id, id, System.StringComparison.Ordinal));
-
     internal override global::app.error.@this Unusable(string name)
         => new global::app.error.ActionError($"Cannot set archived encryption key '{name}' as default", "ArchivedKey", 400);
 }

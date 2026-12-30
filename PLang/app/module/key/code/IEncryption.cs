@@ -1,5 +1,6 @@
 using app.module.code;
-using Key = global::app.module.crypto.type.encryption.key.@this;
+using Encryption = global::app.module.crypto.type.encryption.@this;
+using Key =global::app.module.crypto.type.encryption.key.@this;
 
 namespace app.module.key.code;
 
@@ -9,9 +10,13 @@ public interface IEncryption : ICode
     /// <summary>The public half of the key named, or of the default when none is.</summary>
     Task<data.@this<Key>> Get(Get action);
 
-    /// <summary>The app's key that <paramref name="key"/> names, whole, in use or archived: by its name when it holds one,
-    /// else by its id.</summary>
+    /// <summary>The app's key that <paramref name="key"/> names, whole, in use or archived.</summary>
     Task<data.@this<Key>> Get(Key key, actor.context.@this context);
+
+    /// <summary>What was closed in <paramref name="value"/>, open by the first of the app's keys that the value says opens it,
+    /// those in use before the archived, holding the signature inside; the error when none does. No key is made for
+    /// it.</summary>
+    Task<data.@this> Decrypt(Encryption value, actor.context.@this context);
 
     /// <summary>A new key, its secrets closed by the lock the crypto setting names.</summary>
     Task<data.@this<Key>> Create(Create action);

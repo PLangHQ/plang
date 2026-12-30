@@ -124,13 +124,13 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
         return data.@this<Encryption>.From(await (await Open(context)).Use(secret =>
         {
-            var salt = RandomNumberGenerator.GetBytes(Encryption.SaltLength);
+            var salt = RandomNumberGenerator.GetBytes(Own.SaltLength);
             var nonce = RandomNumberGenerator.GetBytes(algorithm.Nonce);
             var derived = Derived(secret.Value, salt, algorithm.Name);
             CryptographicOperations.ZeroMemory(secret.Value);
             var type = context.App.type.list[typeof(Encryption)].Kinded(algorithm.Name);
             Encryption closed;
-            try { closed = new(type, Id, salt, nonce, value => algorithm.Encrypt(derived, nonce, value.Bound, plain)); }
+            try { closed = new Own(type, Id, salt, nonce, value => algorithm.Encrypt(derived, nonce, value.Bound, plain)); }
             finally { CryptographicOperations.ZeroMemory(derived); }
             return Task.FromResult<data.@this>(closed.IsOver(setting)
                 ? context.Error<Encryption>(new global::app.error.ActionError(
@@ -142,7 +142,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>What this key's own part closed in <paramref name="value"/>, open; null when it doesn't open: the lock is
     /// not loaded or refuses, the algorithm is none this app has, or the bytes aren't what this key closed.</summary>
-    internal async Task<byte[]?> Decrypt(Encryption value, actor.context.@this context)
+    internal async Task<byte[]?> Decrypt(Own value, actor.context.@this context)
     {
         if (value.Type.kind is not kind.@this { IsSupported: true } algorithm) return null;
         var nonce = Base64Url.DecodeFromChars(value.Nonce);
@@ -168,7 +168,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private byte[] Derived(byte[] secret, byte[] salt, string algorithm)
     {
         var utf8 = System.Text.Encoding.UTF8;
-        var info = new bound.@this("plang encryption key 1", utf8.GetBytes(algorithm), utf8.GetBytes(Encryption.Own));
+        var info = new bound.@this("plang encryption key 1", utf8.GetBytes(algorithm), utf8.GetBytes(Own.Word));
         return HKDF.DeriveKey(HashAlgorithmName.SHA256, secret, 32, salt, info.Bytes);
     }
 

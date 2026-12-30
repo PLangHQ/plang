@@ -114,10 +114,10 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         }
     }
 
-    // What was read, an encrypted value whole, opened when it is one that the app closed for itself, kept where it was read from
-    // (plang's own store, or a place a signature has no end in: a file, never a url or a message), under the signature of
-    // the app or of one it trusts. The opened Data says what it came encrypted with. Anything else is answered as it was
-    // read, whatever the reason: an encrypted value that stays closed is no failure, as the app may only be passing it on.
+    // What was read, an encrypted value whole, opened when the value says it opens by itself here: under the signature over
+    // it, and kept where it was read from (plang's own store, or a place a signature has no end in: a file) or sent (a
+    // message, a url). The opened Data says what it came encrypted with. Anything else is answered as it was read,
+    // whatever the reason: an encrypted value that stays closed is no failure, as the app may only be passing it on.
     private async System.Threading.Tasks.Task<global::app.data.@this> Opened(global::app.data.@this read,
         global::app.module.crypto.type.encryption.@this encryption, global::app.View view,
         global::app.actor.context.@this context, global::app.type.item.path.@this? origin)
@@ -128,13 +128,10 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             read.Encryption = null;
             return read;
         }
-        if (view != global::app.View.Store)
-        {
-            if (origin == null) return read;
-            var window = origin.Window(await context.Setting.Get<global::app.module.signing.setting.@this>(), context);
-            if (!window.Success || !window.Peek().IsNull) return read;
-        }
-        if (!await (await context.Setting.Get<global::app.module.crypto.setting.@this>()).IsTrusted(signature, context)) return read;
+        var kept = view == global::app.View.Store
+            || origin?.Window(await context.Setting.Get<global::app.module.signing.setting.@this>(), context)
+                is { Success: true } window && window.Peek().IsNull;
+        if (!await encryption.Opens(signature, kept, context)) return read;
 
         var opened = await encryption.Decrypt(context);
         if (!opened.Success) return read;

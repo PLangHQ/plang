@@ -6,16 +6,17 @@ namespace app.module.crypto.type.encryption;
 
 /// <summary>
 /// An encrypted value: closed bytes, and what the one who opens them needs. Its kind is the algorithm, one the app has. It
-/// says how it was closed and nothing of what is in it: no name, no type, no property. It writes itself as its own layer of plang's
-/// format:
+/// says how it was closed and nothing of what is in it: no name, no type, no property. Which part of a key closed it is its
+/// class, decided at its birth (<see cref="Own"/>), and each has fields of its own. It writes itself as its own layer of
+/// plang's format:
 /// <code>
-/// { "@schema":"encryption", "v":1, "type":"xchacha20-poly1305", "part":"own", "key":"…", "salt":"…", "nonce":"…",
+/// { "@schema":"encryption", "v":1, "type":"xchacha20-poly1305", "part":"…", …its part's fields…, "nonce":"…",
 ///   "value":"&lt;the closed bytes&gt;" }
 /// </code>
 /// Every field but the last is bound into the closed bytes, so one changed opens nothing.
 /// </summary>
 [global::app.Attributes.PlangType("encryption")]
-public sealed class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>, System.IEquatable<@this>
+public abstract class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>, System.IEquatable<@this>
 {
     public static string Shape => "object";
 
@@ -25,53 +26,33 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The version of its form: there is one.</summary>
     internal const long Version = 1;
 
-    /// <summary>The part of a key that closes what the app keeps for itself.</summary>
-    internal const string Own = "own";
-
-    /// <summary>How many bytes its salt is.</summary>
-    internal const int SaltLength = 32;
-
     /// <summary>An encrypted value as its fields say, born holding <paramref name="type"/>, the app's <c>{encryption,
     /// &lt;algorithm&gt;}</c>, or <c>{encryption}</c> alone when <paramref name="algorithm"/> is none this app has: that one
     /// is only its characters. The bytes among them are base64url. <paramref name="arrived"/>: it was read as the layer it
     /// is, not made here.</summary>
-    internal @this(global::app.type.@this type, string algorithm, string part, string key, string salt, string nonce,
-        string closed, bool arrived) : base(type)
+    private protected @this(global::app.type.@this type, string algorithm, string nonce, string closed, bool arrived) : base(type)
     {
         Algorithm = algorithm;
-        Part = part;
-        Key = key;
-        Salt = salt;
         Nonce = nonce;
         Value = closed;
         Arrived = arrived;
     }
 
-    /// <summary>One closed now by a key's own part: <paramref name="close"/> is that key's math over the bound bytes of the
-    /// fields it is born with.</summary>
-    internal @this(global::app.type.@this type, string key, byte[] salt, byte[] nonce, System.Func<@this, byte[]> close)
-        : this(type, type.kind.Name, Own, key, Base64Url.EncodeToString(salt), Base64Url.EncodeToString(nonce), "", arrived: false)
-    {
-        Value = Base64Url.EncodeToString(close(this));
-    }
+    /// <summary>Closes the value as it is born, once its other fields are set: <paramref name="close"/> is its key's math over
+    /// the bound bytes.</summary>
+    private protected void Close(System.Func<@this, byte[]> close) => Value = Base64Url.EncodeToString(close(this));
 
     /// <summary>The algorithm's name.</summary>
     public string Algorithm { get; }
 
     /// <summary>Which part of a key closed it.</summary>
-    public string Part { get; }
-
-    /// <summary>The id of the app's key that closed it.</summary>
-    public new string Key { get; }
-
-    /// <summary>What its key was derived with, random for each value.</summary>
-    internal string Salt { get; }
+    public abstract string Part { get; }
 
     /// <summary>The algorithm's nonce.</summary>
     internal string Nonce { get; }
 
     // the closed bytes, still characters: they are decoded when it is opened
-    private string Value { get; }
+    private string Value { get; set; }
 
     /// <summary>It was read as the layer it is, so it stands as one only under the signature it came with.</summary>
     internal bool Arrived { get; }
@@ -79,42 +60,49 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The closed bytes.</summary>
     internal byte[] Closed => Base64Url.DecodeFromChars(Value);
 
+    /// <summary>The fields of its part, as they are bound.</summary>
+    private protected abstract byte[][] Bytes { get; }
+
     /// <summary>Everything outside the closed bytes, as they are bound to it.</summary>
-    internal byte[] Bound => new bound.@this($"plang encryption {Version}", System.Text.Encoding.UTF8.GetBytes(Algorithm),
-        System.Text.Encoding.UTF8.GetBytes(Part), System.Text.Encoding.UTF8.GetBytes(Key),
-        Base64Url.DecodeFromChars(Salt), Base64Url.DecodeFromChars(Nonce)).Bytes;
+    internal byte[] Bound => new bound.@this($"plang encryption {Version}", [System.Text.Encoding.UTF8.GetBytes(Algorithm),
+        System.Text.Encoding.UTF8.GetBytes(Part), .. Bytes, Base64Url.DecodeFromChars(Nonce)]).Bytes;
 
     /// <summary>What <paramref name="setting"/> says is too big to open, told by its characters, before one of them is
     /// decoded.</summary>
     internal bool IsOver(global::app.module.crypto.setting.@this setting) => Value.Length > setting.Max.Value;
 
-    /// <summary>What was closed, open: its layer taken off, one and no more, and the signature inside checked, which must be
-    /// the app's own or one it trusts. That signature covers the form plang's store writes, so the answer holds none, and
-    /// nothing of the answer is kept here. Whatever stops it, the answer is the same error.</summary>
+    /// <summary>Whether it opens by itself where it is read: <paramref name="signature"/> is the one over it, which holds, and
+    /// <paramref name="kept"/> is whether it was read from where things are kept (a file, plang's own store) and not
+    /// sent. No secret is used to tell.</summary>
+    internal abstract System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool kept,
+        actor.context.@this context);
+
+    /// <summary>What was closed, open: its layer taken off, one and no more, by the one of the app's keys that opens it. The
+    /// signature inside was checked and covers the form it was closed in, so the answer holds none; no hash covers a name, so
+    /// one written in there is dropped. Nothing of the answer is kept here. Whatever stops it, the answer is the same
+    /// error.</summary>
     internal async System.Threading.Tasks.Task<Binding> Decrypt(actor.context.@this context)
     {
         var failed = context.Error(new global::app.error.@this(
-            "This value can't be decrypted here: it isn't one of the app's own, its key isn't there, or it was changed.",
-            "DecryptFailed", 400));
+            "This value can't be decrypted here: none of the app's keys opens it, or it was changed.", "DecryptFailed", 400));
         try
         {
-            var setting = await context.Setting.Get<global::app.module.crypto.setting.@this>();
-            if (IsOver(setting)) return failed;
+            if (IsOver(await context.Setting.Get<global::app.module.crypto.setting.@this>())) return failed;
             var (keys, _) = context.App.Code.Get<IEncryption>();
             if (keys == null) return failed;
-            var named = new key.@this(context.App.type.list[typeof(key.@this)]) { Id = Key };
-            if (await (await keys.Get(named, context)).Value() is not { } key) return failed;
-            if (await key.Decrypt(this, context) is not { } bytes) return failed;
-
-            var read = new global::app.data.Wire(global::app.View.Store, context).ReadBuffered(bytes);
-            if (read?.Signature is not { } signature || await signature.Check(read) != null
-                || !await setting.IsTrusted(signature, context)) return failed;
-            read.Signature = null;
-            return read;
+            var opened = await keys.Decrypt(this, context);
+            if (!opened.Success) return failed;
+            opened.Signature = null;
+            opened.Name = "";
+            return opened;
         }
         catch (global::app.error.AppException) { return failed; }
         catch (System.Text.Json.JsonException) { return failed; }
     }
+
+    /// <summary>What was closed, open by <paramref name="key"/>, holding the signature inside, which was checked; null when
+    /// this one doesn't open it.</summary>
+    internal abstract System.Threading.Tasks.Task<Binding?> Decrypt(key.@this key, actor.context.@this context);
 
     /// <summary>A structure, not a single-token leaf.</summary>
     public override bool IsLeaf => false;
@@ -133,13 +121,15 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         writer.Name("v"); writer.Long(Version);
         writer.Name("type"); writer.String(Algorithm);
         writer.Name("part"); writer.String(Part);
-        writer.Name("key"); writer.String(Key);
-        writer.Name("salt"); writer.String(Salt);
+        Layer(writer);
         writer.Name("nonce"); writer.String(Nonce);
         writer.Name("value"); writer.String(Value);
         writer.EndObject();
         return default;
     }
+
+    /// <summary>The fields of its part, written into its layer.</summary>
+    private protected abstract void Layer(global::app.type.format.IWriter writer);
 
     /// <summary>Two are equal when they are the same closed bytes with the same fields: the same value closed twice is two
     /// that differ. They have no order.</summary>
@@ -149,10 +139,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             : Equals(value) ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
 
     public bool Equals(@this? other)
-        => ReferenceEquals(this, other) || (other is not null && Algorithm == other.Algorithm
-            && Part == other.Part && Key == other.Key && Salt == other.Salt && Nonce == other.Nonce && Value == other.Value);
+        => ReferenceEquals(this, other) || (other is not null && Value == other.Value && Bound.AsSpan().SequenceEqual(other.Bound));
     public override bool Equals(object? obj) => Equals(obj as @this);
-    public override int GetHashCode() => System.HashCode.Combine(Key,Salt, Nonce);
+    public override int GetHashCode() => System.HashCode.Combine(Nonce, Value);
 
     /// <summary>An encrypted value is one already, or is read from the layer it was written as: none is made from anything
     /// else.</summary>
