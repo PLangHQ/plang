@@ -20,7 +20,7 @@ ALateMessageIsDecryptedOnError
 Play
 - set %url% = "http://127.0.0.1:%!data%"
 - run app '/plan/encryption/module/crypto/decrypt/latebob', goal=Send, url=%url%, write to %bob%
-- set %!signing.setting.expiry% = "2 seconds"
+- set %!signing.setting.expiry% = "2s"
 - wait 3 seconds
 - get %url%/message, on error key 'Expired' call goal Open, write to %order%
 - get %url%/done

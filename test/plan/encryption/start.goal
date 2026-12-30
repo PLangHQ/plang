@@ -62,6 +62,16 @@ Stage2b
 - call /plan/encryption/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError
 / a late message is an error, and on error decrypts it and goes on with it
 - call /plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError
+/ all who signed a paper stand in one list on it
+- call /plan/encryption/module/signing/sign/ThreePeopleSignOnePaper
+/ a message sent on says who wrote it and who sent it
+- call /plan/encryption/module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt
+/ a changed message sent on says only who sent it
+- call /plan/encryption/module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt
+/ what a sign step said arrives with what is sent
+- call /plan/encryption/module/signing/sign/ASignStepsContractAndEndArrive
+/ an order read past the end its signer named is expired
+- call /plan/encryption/module/signing/sign/AnOrderReadPastItsEndIsExpired
 
 Stage3
 / encrypted for a key, and decrypted by who holds its other half

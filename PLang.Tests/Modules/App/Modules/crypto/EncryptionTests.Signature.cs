@@ -84,6 +84,7 @@ public partial class EncryptionTests
         await Done("variable.set(Name=%got.total%, Value=9)");
 
         await Assert.That(await Read("got!signature")).IsNull();
+        await NobodySigned("got");
         await Assert.That(await Read("got!encryption")).IsNotNull();
     }
 
@@ -103,6 +104,7 @@ public partial class EncryptionTests
         await Holds("got");
         await Assert.That(await Read("got!encryption")).IsNotNull();
         await Assert.That(await SignatureAt("got!signature")).IsNull();
+        await NobodySigned("got");
     }
 
     // ---- on a value still closed ----
@@ -192,9 +194,29 @@ public partial class EncryptionTests
         await Assert.That(await Read("back!signature.identity")).IsEqualTo(bob);
         await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
         await Assert.That(await Read("got!signature.list.last.identity")).IsEqualTo(eve);
+        // the step's answer lists them all, as when it opens by itself
+        await Assert.That(await Read("back!signature.list.count")).IsEqualTo("2");
+        await Assert.That(await Read("back!signature.list.last.identity")).IsEqualTo(eve);
     }
 
-    // ---- it never goes out under a signature it came with ----
+    // one that stayed closed, decrypted by a step: the writer, then who the file was signed by
+    [Test]
+    public async Task AFriendsFileDecrypted_ListsTheWriterAndTheSender()
+    {
+        var bob = await PublicKey(Bob);
+        var message = await FromBob();
+        At(Anna);
+        System.IO.File.WriteAllBytes(File("message.plang"), message);
+        await Load("message.plang", "got");
+
+        await DecryptOpens("got");
+
+        await Assert.That(await Read("back!signature.list.count")).IsEqualTo("2");
+        await Assert.That(await Read("back!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Read("back!signature.list.last.identity")).IsEqualTo(bob);
+    }
+
+    // ---- sent on, the writer's goes along and the app's goes over it ----
 
     private static IEnumerable<string> AsWritten(Signature signature)
     {
@@ -203,50 +225,56 @@ public partial class EncryptionTests
         yield return System.Buffers.Text.Base64Url.EncodeToString(bytes);
     }
 
-    // both signatures the opened message holds, as a writer would spell them
-    private async Task<List<string>> Theirs(JsonObject arrived)
+    // the two signatures the opened message holds, as a writer would spell them: the writer's, and the one over the
+    // encryption it came in
+    private async Task<(List<string> writer, List<string> over)> Theirs(JsonObject arrived)
     {
         var writer = await SignatureAt("got!signature");
-        var sender = await SignatureAt("got!signature.list.last");
+        var over = await SignatureAt("got!signature.list.last");
         await Assert.That(writer).IsNotNull();
-        await Assert.That(sender).IsNotNull();
-        // the spelling is the wire's: the sender's is found in it
-        await Assert.That(AsWritten(sender!).Any(each => arrived["signature"]!.ToString().StartsWith(each))).IsTrue();
-        return [.. AsWritten(writer!), .. AsWritten(sender)];
+        await Assert.That(over).IsNotNull();
+        // the spelling is the wire's: the one on top is found in it
+        await Assert.That(AsWritten(over!).Any(each => arrived["signature"]!.ToString().StartsWith(each))).IsTrue();
+        return ([.. AsWritten(writer!)], [.. AsWritten(over)]);
     }
 
-    // what was written is the app's, holds neither signature it came with nor who sent it
-    private async Task IsTheAppsOwn(string written, List<string> theirs, string bob)
+    // what was written is under the app's signature, with the writer's next to the data; the one that lay over the
+    // encryption doesn't go along
+    private async Task IsUnderTheApps(string written, (List<string> writer, List<string> over) theirs, string bob)
     {
         At(Anna);
-        await Assert.That(JsonNode.Parse(written)!["identity"]!.GetValue<string>()).IsEqualTo(await Me());
-        foreach (var each in theirs) await Assert.That(written).DoesNotContain(each);
-        await Assert.That(written).DoesNotContain(bob);
+        var top = JsonNode.Parse(written)!;
+        await Assert.That(top["identity"]!.GetValue<string>()).IsEqualTo(await Me());
+        await Assert.That(top["value"]!["identity"]!.GetValue<string>()).IsEqualTo(bob);
+        await Assert.That(theirs.writer.Any(written.Contains)).IsTrue().Because(written);
+        foreach (var each in theirs.over) await Assert.That(written).DoesNotContain(each);
     }
 
-    private async Task ReadsBackAtCarols(string written)
+    private async Task ReadsBackAtCarols(string written, string bob)
     {
         var anna = await PublicKey(Anna);
         await Arrives(System.Text.Encoding.UTF8.GetBytes(written), Carol, "onward");
         await Holds("onward");
-        await Assert.That(await Read("onward!signature.identity")).IsEqualTo(anna);
+        await Assert.That(await Read("onward!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Read("onward!signature.list.last.identity")).IsEqualTo(anna);
+        await Assert.That(await Read("onward!signature.list.count")).IsEqualTo("2");
         At(Anna);
     }
 
     [Test]
-    public async Task SentOnInAMessage_ItIsSignedByTheApp()
+    public async Task SentOnInAMessage_TheAppsGoesOverTheWriters()
     {
         var bob = await PublicKey(Bob);
         var theirs = await Theirs(await FromBobOpened());
 
         var written = System.Text.Encoding.UTF8.GetString(await Wire("got"));
 
-        await IsTheAppsOwn(written, theirs, bob);
-        await ReadsBackAtCarols(written);
+        await IsUnderTheApps(written, theirs, bob);
+        await ReadsBackAtCarols(written, bob);
     }
 
     [Test]
-    public async Task SentOnInAnHttpBody_ItIsSignedByTheApp()
+    public async Task SentOnInAnHttpBody_TheAppsGoesOverTheWriters()
     {
         using var server = new HttpTestServer();
         var url = server.NewResourceUrl();
@@ -258,30 +286,34 @@ public partial class EncryptionTests
 
         using var http = new System.Net.Http.HttpClient();
         var written = await http.GetStringAsync(url);
-        await IsTheAppsOwn(written, theirs, bob);
-        await ReadsBackAtCarols(written);
+        await IsUnderTheApps(written, theirs, bob);
+        await ReadsBackAtCarols(written, bob);
     }
 
     [Test]
-    public async Task SentOnInAFile_ItIsSignedByTheApp()
+    public async Task SentOnInAFile_TheAppsGoesOverTheWriters()
     {
         var bob = await PublicKey(Bob);
         var theirs = await Theirs(await FromBobOpened());
 
         await Save("got", "onward.plang");
 
-        await IsTheAppsOwn(System.IO.File.ReadAllText(File("onward.plang")), theirs, bob);
+        await IsUnderTheApps(System.IO.File.ReadAllText(File("onward.plang")), theirs, bob);
         var me = await Me();
         await NextRun();
         await Load("onward.plang", "kept");
         await Holds("kept");
+        await Assert.That(await Read("kept!signature.identity")).IsEqualTo(bob);
         await Assert.That(await Read("kept!signature.list.last.identity")).IsEqualTo(me);
+        await Assert.That(await Read("kept!signature.list.count")).IsEqualTo("2");
     }
 
+    // a store row is no send: it keeps what the value held, and nothing is signed over it
     [Test]
-    public async Task KeptInAStoreRow_ItIsSignedByTheApp()
+    public async Task KeptInAStoreRow_ItReadsBackUnderTheWritersSignature()
     {
-        var theirs = await Theirs(await FromBobOpened());
+        var bob = await PublicKey(Bob);
+        await FromBobOpened();
         await Done("variable.set(Name=%!terminal.setting.environment%, Value={\"form\": %got%})");
 
         await Done("setting.save(Setting=%!terminal.setting%)");
@@ -289,31 +321,27 @@ public partial class EncryptionTests
 
         await Into("kept", "variable.set(Name=%kept%, Value=%!terminal.setting.environment%)");
         await Holds("kept.form");
-        foreach (var file in System.IO.Directory.GetFiles(System.IO.Path.Combine(_dir, Anna), "*", System.IO.SearchOption.AllDirectories))
-        {
-            using var stream = new System.IO.FileStream(file, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete);
-            using var bytes = new System.IO.MemoryStream();
-            await stream.CopyToAsync(bytes);
-            foreach (var each in theirs)
-                await Assert.That(bytes.ToArray().AsSpan().IndexOf(System.Text.Encoding.UTF8.GetBytes(each))).IsEqualTo(-1).Because(file);
-        }
+        await Assert.That(await Read("kept.form!signature.identity")).IsEqualTo(bob);
     }
 
+    // the step signs over the writer's as a send does, and a send after it leaves one of the app's, not two
     [Test]
-    public async Task SignedAgainByAStep_ItGoesWithThatSignatureAndItsContract()
+    public async Task SignedAgainByAStep_ItGoesOverTheWriters_AndASendLeavesOneOfTheApps()
     {
         var bob = await PublicKey(Bob);
         var theirs = await Theirs(await FromBobOpened());
+        var me = await Me();
 
-        await Into("got", "signing.sign(Data=%got%, Contracts=[\"approved by anna\"])");
+        await Into("got", "signing.sign(Data=%got%, Contract=[\"approved by anna\"])");
 
-        var mine = (await SignatureAt("got!signature"))!;
+        await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Read("got!signature.list.count")).IsEqualTo("2");
         var written = System.Text.Encoding.UTF8.GetString(await Wire("got"));
-        await IsTheAppsOwn(written, theirs, bob);
-        await Assert.That(AsWritten(mine).Any(written.Contains)).IsTrue().Because(written);
-        await Assert.That(written).Contains("approved by anna");
+        await IsUnderTheApps(written, theirs, bob);
         await Arrives(System.Text.Encoding.UTF8.GetBytes(written), Carol, "onward");
         await Holds("onward");
-        await Assert.That((await SignatureAt("onward!signature"))!.Contracts).IsNotNull();
+        await Assert.That(await Read("onward!signature.list.count")).IsEqualTo("2");
+        await Assert.That(await Read("onward!signature.list.last.identity")).IsEqualTo(me);
+        await Assert.That(await Read("onward!signature.list.last.contract")).IsEqualTo("approved by anna");
     }
 }

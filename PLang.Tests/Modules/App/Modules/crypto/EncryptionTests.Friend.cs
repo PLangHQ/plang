@@ -121,9 +121,9 @@ public partial class EncryptionTests
         await Opens("got");
     }
 
-    // sent on, it goes under the app's own signature, never the writer's
+    // sent on, the writer's stays next to the data and the app's goes over it
     [Test]
-    public async Task AnOpenedMessage_SentOn_GoesUnderTheAppsOwn()
+    public async Task AnOpenedMessage_SentOn_GoesUnderTheAppsOwn_OverTheWriters()
     {
         var bob = await PublicKey(Bob);
         await Arrives(await FromBob());
@@ -132,7 +132,9 @@ public partial class EncryptionTests
         var sent = JsonNode.Parse(await Written("got", global::app.View.Out))!;
 
         await Assert.That(sent["identity"]!.GetValue<string>()).IsEqualTo(await Me());
-        await Assert.That(sent.ToJsonString()).DoesNotContain(bob);
+        await Assert.That(sent["value"]!["identity"]!.GetValue<string>()).IsEqualTo(bob);
+        // the one that lay over the encryption doesn't go along
+        await Assert.That(sent["value"]!["value"]!["@schema"]!.GetValue<string>()).IsNotEqualTo("signature");
     }
 
     [Test]
@@ -286,9 +288,9 @@ public partial class EncryptionTests
     public async Task ASignWithPlangsOwnContractWord_IsRefused(string contract)
     {
         await Done(Message);
-        await Done("signing.sign(Data=%message%, Contracts=[\"my own contract\"])");
+        await Done("signing.sign(Data=%message%, Contract=[\"my own contract\"])");
 
-        var signed = await Run($"signing.sign(Data=%message%, Contracts=[\"{contract}\"])");
+        var signed = await Run($"signing.sign(Data=%message%, Contract=[\"{contract}\"])");
 
         await Assert.That(signed.Error?.Key).IsEqualTo("ContractReserved").Because($"'{contract}' was signed");
         await Assert.That(signed.Peek().IsNull).IsTrue();
