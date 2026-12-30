@@ -6,49 +6,66 @@ namespace app.module.db.code.sqlite.medium;
 
 /// <summary>
 /// A database in a file, at the place the gate said yes to writing: SQLite writes beside it when it only reads too. It is
-/// opened without leave to make it, so only <see cref="Make"/> does.
+/// opened without leave to make it, so only <see cref="Make"/> does. What it does to the disk it does as the app that asks,
+/// not as the actor whose step it is: the file is the app's own.
 /// </summary>
 internal sealed class @file : @this
 {
     private readonly Place _place;
-    private readonly actor.context.@this _context;
     // the file and the ones SQLite opens by name beside it, once the gate said yes to all of them
     private IReadOnlyList<Place>? _all;
+    // whether the file was there once
+    private volatile bool _isThere;
 
-    internal @file(Place place, actor.context.@this context)
+    internal @file(Place place)
     {
         if (place.Verb != Verb.write) throw new ArgumentException("a database is opened where the gate allowed a write", nameof(place));
         _place = place;
-        _context = context;
     }
 
     internal override bool IsJournaled => true;
 
-    internal override async ValueTask<sqlite3> Open() => Open(await All(), raw.SQLITE_OPEN_READWRITE);
+    internal override async ValueTask<sqlite3> Open(actor.context.@this asker)
+    {
+        var context = asker.App.actor.list.System.Context;
+        return Open(await All(context), raw.SQLITE_OPEN_READWRITE, context);
+    }
+
+    /// <summary>Whether the file is there. Once it was, it isn't asked about again: one that is gone since can't be opened,
+    /// and that says so.</summary>
+    internal override async ValueTask<bool> IsThere(actor.context.@this asker)
+    {
+        if (_isThere) return true;
+        var exists = await _place.Exists(asker.App.actor.list.System.Context);
+        Allowed(exists);
+        return _isThere = exists.ToBoolean();
+    }
 
     /// <summary>The file, empty, and its folder; a folder made for it is its owner's alone (0700), which covers what
     /// SQLite puts beside it. One that is there is left as it is.</summary>
-    internal override async Task Make()
+    internal override async Task Make(actor.context.@this asker)
     {
-        var all = await All();
+        if (await IsThere(asker)) return;
+        var context = asker.App.actor.list.System.Context;
+        var all = await All(context);
         if (_place.Written.Parent is filepath folder)
         {
-            var exists = await folder.Exists(_context);
+            var exists = await folder.Exists(context);
             Allowed(exists);
             if (!exists.ToBoolean())
             {
-                Allowed(await folder.Mkdir(_context));
-                Allowed(await folder.Mode((System.IO.UnixFileMode)0b111_000_000, _context));
+                Allowed(await folder.Mkdir(context));
+                Allowed(await folder.Mode((System.IO.UnixFileMode)0b111_000_000, context));
             }
         }
         // SQLite makes the file as it opens it, so two that make it at once open the one
-        raw.sqlite3_close_v2(Open(all, raw.SQLITE_OPEN_READWRITE | raw.SQLITE_OPEN_CREATE));
+        raw.sqlite3_close_v2(Open(all, raw.SQLITE_OPEN_READWRITE | raw.SQLITE_OPEN_CREATE, context));
     }
 
     // Opened: SQLite opens each by its name, so they are looked at last of all, right before it does
-    private sqlite3 Open(IReadOnlyList<Place> all, int flags)
+    private sqlite3 Open(IReadOnlyList<Place> all, int flags, actor.context.@this context)
     {
-        foreach (var place in all) _context.Filesystem.Look(place);
+        foreach (var place in all) context.Filesystem.Look(place);
         return Open(_place.Absolute, flags);
     }
 
@@ -56,16 +73,22 @@ internal sealed class @file : @this
         ? new Error($"There is no database at {_place.Written}, or its file can't be opened.", "DatabaseMissing", 404)
         : base.Failed(code);
 
-    // The file, and the three more SQLite opens by name beside it, where the file itself is: each asked about once.
-    private async ValueTask<IReadOnlyList<Place>> All()
+    // The file, and the three more SQLite opens by name beside it, where the file itself is: each asked about once. One
+    // that is a link to somewhere else is refused, wherever it leads: SQLite would write there.
+    private async ValueTask<IReadOnlyList<Place>> All(actor.context.@this context)
     {
         if (_all != null) return _all;
         List<Place> places = [_place];
         foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
         {
-            var answer = await _place.At(_place.Absolute + suffix).Authorize(Verb.write, _context);
+            var answer = await _place.At(_place.Absolute + suffix).Authorize(Verb.write, context);
             Allowed(answer);
-            places.Add((Place)answer.Peek());
+            var place = (Place)answer.Peek();
+            if (place.Absolute != _place.Absolute + suffix)
+                throw new global::app.error.AppException(new Error(
+                    $"The file {place.Written} beside the database is a link to another place, and the database writes in it: it isn't opened.",
+                    "DatabaseLinked", 403));
+            places.Add(place);
         }
         return _all = places;
     }

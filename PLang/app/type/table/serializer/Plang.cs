@@ -30,9 +30,10 @@ internal sealed class Plang : global::app.type.reader.ITypeReader
                 case "headers":
                     reader.BeginArray();
                     // the names are all that is written of a column, so what is in one may be any
+                    List<global::app.type.property.@this> header = [];
                     while (reader.NextElement())
-                        if (reader.String() is var header && column.At(header) == null)
-                            column = column.Add(new global::app.type.property.@this { Name = header, Type = context.App.type.list["item"] });
+                        header.Add(new global::app.type.property.@this { Name = reader.String(), Type = context.App.type.list["item"] });
+                    column = new(column.Concat(header), context.App.type.list["row"]);
                     reader.EndArray();
                     break;
                 case "rows":

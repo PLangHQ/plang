@@ -30,7 +30,7 @@ internal sealed class @this : IReadOnlyList<Property>
         var index = ImmutableDictionary.CreateBuilder<string, int>(StringComparer.OrdinalIgnoreCase);
         var kept = ImmutableArray.CreateBuilder<Property>();
         foreach (var each in column)
-            if (index.TryAdd(each.Name, kept.Count)) kept.Add(each);
+            if (index.TryAdd(each.Name, kept.Count)) kept.Add(Named(each));
         _column = kept.ToImmutable();
         _index = index.ToImmutable();
         _row = row;
@@ -53,13 +53,29 @@ internal sealed class @this : IReadOnlyList<Property>
     /// <summary>Where the column named <paramref name="name"/> stands; null when there is none.</summary>
     internal int? At(string name) => _index.TryGetValue(name, out var at) ? at : null;
 
-    /// <summary>These and one more, last: <paramref name="column"/>, whose name none of them has.</summary>
-    internal @this Add(Property column) => new(_column.Add(column), _index.Add(column.Name, _column.Length), _row);
+    // `column`, when its name is one a column may have: a row is written as an object, and `@schema` in one says what the
+    // object is.
+    private Property Named(Property column)
+        => string.Equals(column.Name, Data.WireSchema, StringComparison.OrdinalIgnoreCase)
+            ? throw new global::app.error.DeclinedException(new global::app.error.@this(
+                $"A column can't be named {Data.WireSchema}: plang keeps that name for itself. Give the column another one.", "ReservedKey", 400))
+            : column;
 
-    /// <summary>These and one more, last, named as <paramref name="value"/>, the first value in it, and of its type; a value
-    /// that is empty says no type.</summary>
-    internal @this Add(Data value)
-        => Add(new Property { Name = value.Name, Type = value.Type.IsNull ? value.Context.App.type.list["item"] : value.Type });
+    /// <summary>Puts <paramref name="value"/> in <paramref name="cell"/>, a row's values, where the column
+    /// <paramref name="name"/> stands. The answer is these columns, or, when none has that name, these and one more, last,
+    /// of <paramref name="type"/>, for which <paramref name="cell"/> is made longer.</summary>
+    internal @this Put(string name, global::app.type.@this type, object? value, ref object?[] cell)
+    {
+        var column = this;
+        if (At(name) is not { } at)
+        {
+            at = Count;
+            column = new(_column.Add(Named(new Property { Name = name, Type = type })), _index.Add(name, at), _row);
+        }
+        if (at >= cell.Length) Array.Resize(ref cell, column.Count);
+        cell[at] = value;
+        return column;
+    }
 
     /// <summary>The row whose values are <paramref name="cell"/>, each where its column stands. One that is shorter than the
     /// columns is empty in the rest. O(columns).</summary>
@@ -70,10 +86,11 @@ internal sealed class @this : IReadOnlyList<Property>
         return new(this, ImmutableList.Create<KeyValuePair<string, object?>>(entry.AsSpan()), _index, _row);
     }
 
-    /// <summary>These, and one more for each name the row <paramref name="slot"/> is has and they don't; its values are
-    /// <paramref name="cell"/>, each where its column stands. A value that says nothing beside itself is kept as itself; one
-    /// with a signature or a property of its own keeps them. O(its values).</summary>
-    internal @this Take(object? slot, global::app.actor.context.@this? context, out object?[] cell)
+    /// <summary>The row <paramref name="slot"/> is, laid out by these columns: its values are <paramref name="cell"/>, each
+    /// where its column stands. The answer is these, and one more for each name it has and they don't, of its value's type;
+    /// a value that is empty says no type. A value that says nothing beside itself is kept as itself; one with a signature
+    /// or a property of its own keeps them. O(its values).</summary>
+    internal @this Lay(object? slot, global::app.actor.context.@this? context, out object?[] cell)
     {
         context = (slot as Data)?.Context ?? context
             ?? throw new InvalidOperationException("a table opens what is put in it, so its maker hands a context");
@@ -85,27 +102,20 @@ internal sealed class @this : IReadOnlyList<Property>
         var column = this;
         cell = new object?[Count];
         foreach (var value in values)
-        {
-            if (column.At(value.Name) is not { } at)
-            {
-                at = column.Count;
-                column = column.Add(value);
-                Array.Resize(ref cell, column.Count);
-            }
-            cell[at] = value is { Carried: null, Signature: null, Success: true, IsInitialized: true } ? value.Peek() : value;
-        }
+            column = column.Put(value.Name, value.Type.IsNull ? context.App.type.list["item"] : value.Type,
+                value is { Carried: null, Signature: null, Success: true, IsInitialized: true } ? value.Peek() : value, ref cell);
         return column;
     }
 
-    /// <summary>As <see cref="Take(object?, global::app.actor.context.@this?, out object?[])"/>, for each of
+    /// <summary>As <see cref="Lay(object?, global::app.actor.context.@this?, out object?[])"/>, for each of
     /// <paramref name="slots"/>, whose values are <paramref name="cells"/>.</summary>
-    internal @this Take(IEnumerable<object?> slots, global::app.actor.context.@this? context, out ImmutableList<object?> cells)
+    internal @this Lay(IEnumerable<object?> slots, global::app.actor.context.@this? context, out ImmutableList<object?> cells)
     {
         var column = this;
         var taken = ImmutableList.CreateBuilder<object?>();
         foreach (var slot in slots)
         {
-            column = column.Take(slot, context, out object?[] cell);
+            column = column.Lay(slot, context, out object?[] cell);
             taken.Add(cell);
         }
         cells = taken.ToImmutable();

@@ -9,9 +9,11 @@ internal sealed class memory : @this
 
     internal override bool IsJournaled => false;
 
-    internal override ValueTask<sqlite3> Open()
+    internal override ValueTask<sqlite3> Open(actor.context.@this asker)
         => new(Open(_name, raw.SQLITE_OPEN_READWRITE | raw.SQLITE_OPEN_CREATE | raw.SQLITE_OPEN_URI));
 
-    /// <summary>It is there once a connection is.</summary>
-    internal override Task Make() => Task.CompletedTask;
+    /// <summary>It is there for whoever opens a connection.</summary>
+    internal override ValueTask<bool> IsThere(actor.context.@this asker) => new(true);
+
+    internal override Task Make(actor.context.@this asker) => Task.CompletedTask;
 }

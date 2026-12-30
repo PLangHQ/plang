@@ -44,7 +44,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     private readonly Variables? _store;
     // A diff keeps a deep copy of the value before (the diff.deep setting when pushed), else a summary.
     private bool _deep;
-    private Dictionary<global::System.Type, object>? _items;
+    // What lies on this frame, by its type; steps that run beside each other may lay on one frame.
+    private System.Collections.Concurrent.ConcurrentDictionary<global::System.Type, object>? _items;
 
     // The frame's facts as it holds them — a frame is pushed per action, so its plang faces below are made
     // when read, never at push.
@@ -415,13 +416,10 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>
     /// Stores a typed metadata value on this Call. Lazy-allocates the bag on first call.
-    /// Last-write-wins per type.
+    /// Last-write-wins per type. One that is disposable is disposed when the frame ends.
     /// </summary>
     public void SetItem<T>(T value) where T : class
-    {
-        _items ??= new Dictionary<global::System.Type, object>();
-        _items[typeof(T)] = value!;
-    }
+        => System.Threading.LazyInitializer.EnsureInitialized(ref _items, () => new(concurrencyLevel: 1, capacity: 3))[typeof(T)] = value;
 
     /// <summary>
     /// This frame and its callers, outward: <c>[this, Caller, …, the root]</c> — the frames as they are, not copies,
@@ -489,7 +487,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>
     /// Disposes the Call: stops the stopwatch, ends its diff capture, restores
-    /// AsyncLocal Current, and (when history off) removes self from Caller.Children.
+    /// AsyncLocal Current, (when history off) removes self from Caller.Children, and
+    /// disposes what lies on it.
     /// </summary>
     public ValueTask DisposeAsync()
     {
@@ -509,7 +508,17 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         // has its own Current, we leave that alone.
         _stack.Leave(this, _previousCurrent);
 
-        return ValueTask.CompletedTask;
+        // nearly every frame has nothing on it, and it ends here
+        return _items == null ? ValueTask.CompletedTask : Dispose(_items.Values);
+    }
+
+    // Disposes those of `items`, what lies on this frame, that can be. Apart from the restore above, which an async method
+    // would undo as it returns.
+    private async ValueTask Dispose(ICollection<object> items)
+    {
+        foreach (var item in items)
+            if (item is IAsyncDisposable asked) await asked.DisposeAsync();
+            else (item as IDisposable)?.Dispose();
     }
 
     /// <summary>A frame passes through; a stored frame comes back through its own kind's Create (a goal's, a step's, an

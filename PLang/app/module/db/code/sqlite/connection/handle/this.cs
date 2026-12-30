@@ -6,7 +6,8 @@ namespace app.module.db.code.sqlite.connection.handle;
 /// SQLite's own open connection, which holds go on while the pool hands it from one to the next. It has one holder at a
 /// time, and does what that one asks and nobody else. SQLite asks it what a statement may do, when the statement is
 /// prepared and again while it runs, and it answers from the list the statement came with. Between statements the list is
-/// <see cref="allow.nothing"/>, so a connection in the pool refuses everything. One thing at a time is done on it.
+/// <see cref="allow.nothing"/>, so a connection in the pool refuses everything. One thing at a time is done on it, and one
+/// answer at most is being read from it: whatever comes next reads that one to its end first.
 /// </summary>
 internal sealed class @this
 {
@@ -21,6 +22,9 @@ internal sealed class @this
     // How long, in milliseconds, opening waits for another program that is opening the same file.
     private const int Opening = 1000;
 
+    // How long, in milliseconds, rows nobody has asked for are read.
+    private const int Patience = 5000;
+
     private readonly Lock _gate = new();
     private readonly sqlite3 _handle;
     private readonly global::app.type.list.@this _type;
@@ -28,18 +32,23 @@ internal sealed class @this
     private readonly strdelegate_authorizer _authorizer;
     private readonly delegate_progress _progress;
 
-    private readonly allow.@this _nothing = new allow.nothing();
-    // What a statement may do now, the first thing it was refused, and what stops it.
+    private readonly allow.@this _nothing = new allow.nothing(), _plang = new allow.plang();
+    // What a statement may do now, the first thing it was refused, what it makes, and whether it reads a list's values.
     private allow.@this _allow;
-    private allow.act.@this? _refused;
+    private allow.act.@this? _refused, _made;
+    private bool _isListed;
+    // What stops the statement that runs: its run, or the time (Environment.TickCount64) it may take.
     private CancellationToken _stop;
+    private long _until = long.MaxValue;
+    // Whether SQLite was last told to wait for the disk at each save.
+    private bool _isFull;
 
     // The one it does things for; null while nobody has it.
     private connection.@this? _holder;
 
     private readonly statement.list.@this _statement = new();
-    // The ones whose answers aren't read to their end.
-    private readonly List<statement.@this> _open = [];
+    // The one whose rows aren't read to their end; null when there is none.
+    private statement.@this? _open;
 
     /// <summary>Over <paramref name="handle"/>, just opened, whose database is to keep its journal in WAL when
     /// <paramref name="isJournaled"/>. Its rows are of the app's <paramref name="type"/>s.</summary>
@@ -49,7 +58,7 @@ internal sealed class @this
         _type = type;
         _allow = _nothing;
         _authorizer = Asked;
-        _progress = _ => _stop.IsCancellationRequested ? 1 : 0;
+        _progress = _ => _stop.IsCancellationRequested || Environment.TickCount64 >= _until ? 1 : 0;
 
         // a setting SQLite doesn't take leaves the connection open to what it shuts out, so it isn't used
         if (Shut(isJournaled) is not { } error) return;
@@ -66,6 +75,8 @@ internal sealed class @this
         raw.sqlite3_limit(_handle, raw.SQLITE_LIMIT_ATTACHED, 0);
         raw.sqlite3_limit(_handle, raw.SQLITE_LIMIT_LENGTH, ValueLimit);
         raw.sqlite3_limit(_handle, raw.SQLITE_LIMIT_SQL_LENGTH, SqlLimit);
+        // some of what follows reads the database, where another may be writing just now
+        raw.sqlite3_busy_timeout(_handle, Opening);
 
         var setting = !Set(raw.SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION, 0) ? "no extensions"
             : !Set(raw.SQLITE_DBCONFIG_DEFENSIVE, 1) ? "no writes to its own tables"
@@ -73,11 +84,16 @@ internal sealed class @this
             : !Set(raw.SQLITE_DBCONFIG_ENABLE_FKEY, 1) ? "foreign keys on"
             : raw.sqlite3_limit(_handle, raw.SQLITE_LIMIT_ATTACHED, -1) != 0 ? "no other database attached"
             : isJournaled && !Journal() ? "its journal in WAL"
+            : raw.sqlite3_exec(_handle, "pragma synchronous=normal") != raw.SQLITE_OK ? "how it saves"
+            // SQLite makes the table a list is read through at its first use, and asks for more than reading then
+            : raw.sqlite3_exec(_handle, "select value from json_each('[]')") != raw.SQLITE_OK ? "how a list is read"
             : raw.sqlite3_set_authorizer(_handle, _authorizer, null) != raw.SQLITE_OK ? "a list of what each statement may do"
             : null;
         if (setting != null)
             return new Error($"The database isn't opened, since SQLite didn't take one of its settings: {setting}.", "DatabaseFailed", 500);
 
+        // from here on who waits holds no thread
+        raw.sqlite3_busy_timeout(_handle, 0);
         raw.sqlite3_progress_handler(_handle, Between, _progress, null);
         return null;
 
@@ -89,11 +105,7 @@ internal sealed class @this
     // it is set once in its life.
     private bool Journal()
     {
-        raw.sqlite3_busy_timeout(_handle, Opening);
-        var isWal = Mode("pragma journal_mode") || Mode("pragma journal_mode=wal");
-        // from here on who waits holds no thread
-        raw.sqlite3_busy_timeout(_handle, 0);
-        return isWal;
+        return Mode("pragma journal_mode") || Mode("pragma journal_mode=wal");
 
         bool Mode(string sql)
         {
@@ -108,6 +120,8 @@ internal sealed class @this
     private int Asked(object user, int code, string? first, string? second, string? database, string? inside)
     {
         var act = new allow.act.@this(code, first, second, database);
+        if (act.IsMaking) _made ??= act;
+        _isListed |= act.IsListed;
         if (_allow.Allows(act)) return raw.SQLITE_OK;
         _refused ??= act;
         return raw.SQLITE_DENY;
@@ -115,20 +129,24 @@ internal sealed class @this
 
     // ---- who has it
 
+    /// <summary>The one it does things for; null while nobody has it.</summary>
+    internal connection.@this? Holder => _holder;
+
     /// <summary>From now on it is <paramref name="holder"/>'s, and nobody else's.</summary>
     internal void Hold(connection.@this holder)
     {
         lock (_gate) _holder = holder;
     }
 
-    /// <summary>Nobody's any more, once every open answer is read to its end; false when <paramref name="holder"/>
-    /// doesn't have it.</summary>
+    /// <summary>Nobody's any more, once its open answer is read to its end and a transaction that isn't ended is undone;
+    /// false when <paramref name="holder"/> doesn't have it.</summary>
     internal bool Release(connection.@this holder)
     {
         lock (_gate)
         {
             if (_holder != holder) return false;
-            Read(CancellationToken.None);
+            Finish();
+            Undo();
             _holder = null;
             return true;
         }
@@ -150,28 +168,31 @@ internal sealed class @this
     // ---- its statements
 
     /// <summary><paramref name="sql"/>, one statement, prepared under <paramref name="allow"/>, for
-    /// <paramref name="holder"/>'s run alone until it is given back: the one kept, else one prepared now. Null with what
-    /// stopped it.</summary>
+    /// <paramref name="holder"/>: the one kept, else one prepared now. Null with what stopped it.</summary>
     internal statement.@this? Take(connection.@this holder, string sql, allow.@this allow, out fault.@this? fault)
     {
         lock (_gate)
         {
             Held(holder);
+            Finish();
             fault = null;
-            var statement = _statement[sql, allow];
-            // one more row is often the end of it (a select of one row), and then it is free
-            if (statement != null && _open.Contains(statement)) Fill(statement);
-            if (statement is null or { IsTaken: true })
-            {
-                // each that nobody reads any more is let go before there is one more
-                for (var i = _open.Count - 1; i >= 0; i--)
-                    if (_open[i].Answer == null) End(_open[i]);
-                statement = Prepared(sql, allow, out fault);
-                if (statement == null) return null;
-                _statement.Add(statement);
-            }
-            statement.IsTaken = true;
+            if (_statement[sql, allow] is { } kept) return kept;
+            var statement = Prepared(sql, allow, out fault);
+            if (statement != null) _statement.Add(statement);
             return statement;
+        }
+    }
+
+    /// <summary>What <paramref name="sql"/> would make, under <paramref name="allow"/>, by the name SQLite asks about; it is
+    /// asked even when a thing by that name is there already. Null when SQLite names none.</summary>
+    internal allow.act.@this? Made(connection.@this holder, string sql, allow.@this allow)
+    {
+        lock (_gate)
+        {
+            Held(holder);
+            Finish();
+            Prepared(sql, allow, out _)?.Close();
+            return _made;
         }
     }
 
@@ -179,7 +200,8 @@ internal sealed class @this
     private statement.@this? Prepared(string sql, allow.@this allow, out fault.@this? fault)
     {
         fault = null;
-        _refused = null;
+        _refused = _made = null;
+        _isListed = false;
         _allow = allow;
         int code = raw.sqlite3_prepare_v3(_handle, sql, raw.SQLITE_PREPARE_PERSISTENT, out var handle, out string rest);
         _allow = _nothing;
@@ -187,7 +209,7 @@ internal sealed class @this
         if (IsEmpty(handle)) { fault = new(new Error("There is no statement in the SQL.", "SqlEmpty", 400)); return null; }
         try
         {
-            if (IsBlank(rest)) return new(handle, sql, allow, _type);
+            if (IsBlank(rest)) return new(handle, sql, allow, _isListed, _type);
             fault = new(new Error("The SQL holds more than one statement. A step runs one: write each in a step of its own.", "SqlManyStatements", 400));
         }
         catch (global::app.error.AppException refused) { fault = new(refused.Error); }
@@ -219,9 +241,9 @@ internal sealed class @this
     }
 
     /// <summary>Runs <paramref name="statement"/> for <paramref name="context"/>: one that reads, to its first row, and
-    /// <paramref name="answer"/> is where the rest is; any other to its end, after every open answer is read to its own,
-    /// since it may change what they read. What stopped it, or null. Busy, it is as it was, and may be run again.</summary>
-    internal fault.@this? Start(connection.@this holder, statement.@this statement, actor.context.@this context,
+    /// <paramref name="answer"/> is where the rest is; any other to its end, waiting for the disk when it saves if
+    /// <paramref name="isFull"/>. What stopped it, or null. Busy, it is as it was, and may be run again.</summary>
+    internal fault.@this? Start(connection.@this holder, statement.@this statement, bool isFull, actor.context.@this context,
         out statement.answer.@this? answer)
     {
         lock (_gate)
@@ -229,31 +251,99 @@ internal sealed class @this
             Held(holder);
             answer = null;
             var stop = context.CancellationToken;
-            if (!statement.IsReading && !Read(stop)) return new(raw.SQLITE_INTERRUPT, null);
+            if (stop.IsCancellationRequested) return new(raw.SQLITE_INTERRUPT, null);
+            if (!statement.IsReading && Tell(isFull) is { } untold) return untold;
             fault.@this? fault;
             // no rows, so nobody is handed any
             if (statement.Column.Count == 0)
             {
-                while (Step(statement, stop, out fault)) { }
+                while (Step(statement, stop, long.MaxValue, out fault)) { }
                 if (fault != null) raw.sqlite3_reset(statement.Handle);
                 return fault;
             }
 
-            var rows = new statement.answer.@this(this, statement, context);
+            var rows = new statement.answer.@this(holder, this, statement, context);
             if ((fault = rows.Start()) != null)
             {
                 raw.sqlite3_reset(statement.Handle);
                 return fault;
             }
             answer = rows;
-            if (statement.IsReading) return null;
             // what is changed is changed now, however many of its rows are asked for
-            while (rows.Fill()) { }
+            while (!statement.IsReading && rows.Fill(long.MaxValue)) { }
             return rows.Failed is { } stopped ? new(stopped) : null;
         }
     }
 
-    // ---- its open answers
+    // ---- its transaction
+
+    /// <summary>Begins a transaction that has the database's place to write from its start, and waits for the disk when it
+    /// is saved if <paramref name="isFull"/>. What stopped it, or null; busy, it may be begun again.</summary>
+    internal fault.@this? Begin(connection.@this holder, bool isFull)
+    {
+        lock (_gate)
+        {
+            Held(holder);
+            Finish();
+            return Tell(isFull) ?? Do("begin immediate");
+        }
+    }
+
+    /// <summary>Saves the transaction <paramref name="holder"/> began. What stopped it, or null.</summary>
+    internal fault.@this? Save(connection.@this holder)
+    {
+        lock (_gate)
+        {
+            Held(holder);
+            Finish();
+            return Do("commit");
+        }
+    }
+
+    /// <summary>Undoes the transaction <paramref name="holder"/> began, when it isn't saved.</summary>
+    internal void Undo(connection.@this holder)
+    {
+        lock (_gate)
+        {
+            if (_holder == holder) Undo();
+        }
+    }
+
+    // A transaction that isn't ended is undone, with all that was done in it.
+    private void Undo()
+    {
+        if (IsInTransaction) Do("rollback");
+    }
+
+    private bool IsInTransaction => raw.sqlite3_get_autocommit(_handle) == 0;
+
+    // SQLite told how a save is written, when it was last told otherwise. In a transaction it takes no word of it, and the
+    // one that began the transaction has told it.
+    private fault.@this? Tell(bool isFull)
+    {
+        if (isFull == _isFull || IsInTransaction) return null;
+        if (Do(isFull ? "pragma synchronous=full" : "pragma synchronous=normal") is { } fault) return fault;
+        _isFull = isFull;
+        return null;
+    }
+
+    // One of plang's own statements, which answers nothing.
+    private fault.@this? Do(string sql)
+    {
+        _refused = null;
+        _allow = _plang;
+        var code = raw.sqlite3_exec(_handle, sql);
+        _allow = _nothing;
+        return code == raw.SQLITE_OK ? null : Stopped(code, _plang);
+    }
+
+    // ---- its open answer
+
+    /// <summary>Whether there are rows left to read.</summary>
+    internal bool IsOpen
+    {
+        get { lock (_gate) return _open != null; }
+    }
 
     /// <summary>The next row of <paramref name="answer"/>; null when there are no more.</summary>
     internal object?[]? Next(statement.answer.@this answer)
@@ -265,57 +355,89 @@ internal sealed class @this
     internal void Begin(statement.@this statement, statement.answer.@this answer)
     {
         statement.Answer = answer;
-        _open.Add(statement);
+        _open = statement;
     }
 
-    /// <summary>The answer of <paramref name="statement"/> is read to its end, so the statement is free.</summary>
+    /// <summary>The answer of <paramref name="statement"/> is at its end, so the statement is free.</summary>
     internal void End(statement.@this statement)
     {
-        _open.Remove(statement);
+        _open = null;
         statement.Give();
     }
 
-    // One more row of an open answer read ahead; one nobody has any more is ended instead.
-    private void Fill(statement.@this statement)
+    /// <summary>Ends the open answer of <paramref name="holder"/> where it is, as if there were no more rows.</summary>
+    internal void End(connection.@this holder)
     {
-        if (statement.Answer is { } answer) answer.Fill();
+        lock (_gate)
+        {
+            if (_holder == holder && _open is { } statement) End(statement, null);
+        }
+    }
+
+    // Ends the open answer, of `statement`, where it is; whoever asks for more rows gets `error`, or none when it is null.
+    private void End(statement.@this statement, Error? error)
+    {
+        if (statement.Answer is { } answer) answer.End(error);
         else End(statement);
     }
 
-    /// <summary>Reads what is open to its end, so that another connection can write; false when there was nothing, or
-    /// it is busy just now.</summary>
-    internal bool Read()
+    /// <summary>Reads what is open to its end for somebody else, who waits until <paramref name="until"/> or
+    /// <paramref name="stop"/>; false when there was nothing to read, or it is busy just now.</summary>
+    internal bool Read(long until, CancellationToken stop)
     {
         if (!_gate.TryEnter()) return false;
-        try { return _open.Count > 0 && Read(CancellationToken.None); }
+        try
+        {
+            if (_open == null) return false;
+            Fill(until, stop);
+            return true;
+        }
         finally { _gate.Exit(); }
     }
 
-    // Every open answer read to its end; false when `stop` came first.
-    private bool Read(CancellationToken stop)
+    // Reads on in the open answer; whether it came to its end. One nobody has any more is ended.
+    private bool Fill(long until, CancellationToken stop)
     {
-        while (_open.Count > 0)
-            if (stop.IsCancellationRequested) return false;
-            else Fill(_open[^1]);
+        while (_open is { } statement)
+        {
+            if (Environment.TickCount64 >= until || stop.IsCancellationRequested) return false;
+            if (statement.Answer is { } answer) answer.Fill(until);
+            else End(statement);
+        }
         return true;
     }
 
+    // The open answer at its end: read there, unless its run is stopped or it takes too long; then it is ended where it is.
+    private void Finish()
+    {
+        if (_open is not { } statement) return;
+        var isStopped = statement.Answer is { Stop.IsCancellationRequested: true };
+        if (!isStopped && Fill(Environment.TickCount64 + Patience, CancellationToken.None)) return;
+        End(statement, isStopped ? global::app.error.GoalError.Cancelled() : Late);
+    }
+
+    // Why rows nobody had asked for in time aren't there.
+    private Error Late => new($"The rest of the rows weren't read: the step after them ran, or their goal ended, and "
+        + $"reading them took more than {Patience / 1000} seconds. Select fewer, or use them before that.", "RowsUnread", 408);
+
     // ---- a statement's step
 
-    /// <summary>One step of <paramref name="statement"/> under its own list, until <paramref name="stop"/>: whether it
-    /// stands on a row. Asked inside the lock.</summary>
-    internal bool Step(statement.@this statement, CancellationToken stop, out fault.@this? fault)
+    /// <summary>One step of <paramref name="statement"/> under its own list, until <paramref name="stop"/> or
+    /// <paramref name="until"/>: whether it stands on a row. Asked inside the lock.</summary>
+    internal bool Step(statement.@this statement, CancellationToken stop, long until, out fault.@this? fault)
     {
         fault = null;
-        if (stop.IsCancellationRequested) { fault = new(raw.SQLITE_INTERRUPT, null); return false; }
         _refused = null;
         _allow = statement.Allow;
         _stop = stop;
+        _until = until;
         var code = raw.sqlite3_step(statement.Handle);
         _allow = _nothing;
         _stop = default;
+        _until = long.MaxValue;
         if (code == raw.SQLITE_ROW) return true;
-        if (code != raw.SQLITE_DONE) fault = Stopped(code, statement.Allow);
+        if (code != raw.SQLITE_DONE)
+            fault = (code & 0xff) == raw.SQLITE_INTERRUPT && !stop.IsCancellationRequested ? new(Late) : Stopped(code, statement.Allow);
         return false;
     }
 

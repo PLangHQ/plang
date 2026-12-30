@@ -26,18 +26,10 @@ internal sealed class Reader : global::app.type.reader.ITypeReader
         where TReader : global::app.type.format.IReader, allows ref struct
     {
         var context = reader.Context;
+        var type = context.App.type.list["item"];
         var cell = new object?[column.Count];
         reader.BeginObject();
-        while (reader.NextName(out var name))
-        {
-            if (column.At(name) is not { } at)
-            {
-                at = column.Count;
-                column = column.Add(new global::app.type.property.@this { Name = name, Type = context.App.type.list["item"] });
-                System.Array.Resize(ref cell, column.Count);
-            }
-            cell[at] = context.Json.Entry(ref reader);
-        }
+        while (reader.NextName(out var name)) column = column.Put(name, type, context.Json.Entry(ref reader), ref cell);
         reader.EndObject();
         return cell;
     }

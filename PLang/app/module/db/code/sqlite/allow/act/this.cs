@@ -18,8 +18,25 @@ public readonly record struct @this(int Code, string? First, string? Second, str
     /// loads a file as code, one gives an address.</summary>
     public bool IsPlain => Code == raw.SQLITE_FUNCTION && Second?.ToLowerInvariant() is not (null or "load_extension" or "fts3_tokenizer");
 
+    /// <summary>Whether it is done to the table of what Setup has run (<see cref="mark.list.@this.Table"/>), whatever it is.</summary>
+    public bool IsMark => IsMarks(First) || Code switch
+    {
+        raw.SQLITE_CREATE_INDEX or raw.SQLITE_CREATE_TEMP_INDEX or raw.SQLITE_CREATE_TRIGGER or raw.SQLITE_CREATE_TEMP_TRIGGER
+            or raw.SQLITE_DROP_INDEX or raw.SQLITE_DROP_TEMP_INDEX or raw.SQLITE_DROP_TRIGGER or raw.SQLITE_DROP_TEMP_TRIGGER
+            or raw.SQLITE_ALTER_TABLE or raw.SQLITE_PRAGMA => IsMarks(Second),
+        _ => false,
+    };
+
+    private bool IsMarks(string? table) => string.Equals(table, mark.list.@this.Table, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether it makes a table, a view or an index.</summary>
+    public bool IsMaking => Code is raw.SQLITE_CREATE_TABLE or raw.SQLITE_CREATE_VIEW or raw.SQLITE_CREATE_INDEX;
+
+    /// <summary>Whether it reads the values of a list, given as its json.</summary>
+    public bool IsListed => Code == raw.SQLITE_READ && string.Equals(First, "json_each", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
-    /// What it does, in words: <c>alter the table users</c>. SQLite asks about its own list first when something is made
+    /// What it does, in words:<c>alter the table users</c>. SQLite asks about its own list first when something is made
     /// or dropped, before it names the thing, so a write there is said as what it is for.
     /// </summary>
     public override string ToString() => Code switch

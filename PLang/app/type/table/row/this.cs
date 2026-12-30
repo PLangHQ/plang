@@ -49,24 +49,30 @@ public sealed class @this : global::app.type.item.dict.@this, global::app.type.i
     {
         var context = parent.Context;
         if (Get(key, context) is { } value) return new(value);
-        var hint = IsKey(key) || Listed(key, context) != null
+        var hint = IsKey(key) || IsCount(key) || Listed(key, context) != null
             ? $" What is the row's own is written with !: %{parent.Name}!{key.ToLowerInvariant()}%." : "";
         return new(context.Error(new global::app.error.@this(
             $"%{parent.Name}% (a row) has no column '{key}'. {_column.Sentence}{hint}", "VariableNotFound", 404)));
     }
 
-    /// <summary>What is the row's own, read with <c>!</c>: <c>key</c>, and what a dict answers of itself (<c>count</c>).</summary>
-    internal override ValueTask<Data?> Fact(string key, Data parent) => IsKey(key) ? base.Fact(key, parent) : Member(parent, key);
+    /// <summary>How many columns it has, read as <c>%order!count%</c>. No list of members says it, since each of those is read
+    /// with a dot, and a dot is a column.</summary>
+    public new global::app.type.item.number.@this Count => base.Count;
+
+    /// <summary>What is the row's own, read with <c>!</c>: <c>key</c>, <c>count</c>, and what a dict answers of itself.</summary>
+    internal override ValueTask<Data?> Fact(string key, Data parent)
+        => IsKey(key) ? base.Fact(key, parent) : IsCount(key) ? new(new Data(key, Count, parent: parent)) : Member(parent, key);
 
     private static bool IsKey(string key) => string.Equals(key, "key", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsCount(string key) => string.Equals(key, nameof(Count), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The row with <paramref name="value"/> in the column <paramref name="key"/>; a name that is no column is one
     /// more, last, in the row that is answered. O(columns).</summary>
     public override ValueTask<Data> Set(string key, bool isIndex, object? value, global::app.actor.context.@this context)
     {
         // the dict's own change, with what it refuses
-        var changed = Set(key, value);
-        return new(context.Ok((_column.At(key) == null ? _column.Add(changed.Get(key, context)!) : _column)
-            .Row([.. changed.KeyNames.Select(changed.Stored)])));
+        var column = _column.Lay(Set(key, value), context, out object?[] cell);
+        return new(context.Ok(column.Row(cell)));
     }
 }

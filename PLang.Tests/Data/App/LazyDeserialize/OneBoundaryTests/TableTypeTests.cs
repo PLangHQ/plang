@@ -227,6 +227,43 @@ public class TableTypeTests
         await Assert.That(string.Join(" | ", said)).IsEqualTo(rows);
     }
 
+    // two headers of one name are one column, where the first stands, and the last one's field is in it
+    [Test] public async Task TwoHeadersOfOneName_AreOneColumn_WithTheLastField()
+    {
+        await using var app = NewApp();
+
+        await Assert.That($"{await Text(app, "a,A,b\n1,2,3\n", "%t.a%")} {await Text(app, "a,A,b\n1,2,3\n", "%t.b%")}").IsEqualTo("2 3");
+    }
+
+    // a name a row can't have where it is written: said when the columns are made, not when a row is saved
+    [Test]
+    [Arguments("@schema,b\n1,2\n")]
+    [Arguments("a,@Schema\n1,2\n")]
+    public async Task AHeaderPlangKeepsForItself_IsRefused(string csv)
+    {
+        await using var app = NewApp();
+
+        var read = await Read(app, csv, "%t%");
+        await read.Value();
+
+        await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("ReservedKey");
+        await Assert.That(read.Error.Message).Contains("@schema");
+    }
+
+    // what the builder reads of them: a dot is a column, so neither offers a count of its own there
+    [Test]
+    [Arguments("table")]
+    [Arguments("row")]
+    public async Task CountIsNoListedMember(string type)
+    {
+        await using var app = NewApp();
+        var clr = type == "table" ? typeof(table) : typeof(global::app.type.table.row.@this);
+
+        await Assert.That(app.type.list.Member(clr).Any(member => string.Equals(member.Name, "count", StringComparison.OrdinalIgnoreCase))).IsFalse();
+        await Assert.That(app.type.list.Member(typeof(global::app.type.item.dict.@this)).Any(member => string.Equals(member.Name, "count", StringComparison.OrdinalIgnoreCase))).IsTrue();
+    }
+
     // the rows are the table, and the columns are `!column`
     [Test]
     [Arguments("rows")]

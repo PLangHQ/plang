@@ -25,7 +25,7 @@ public class SqlStatementTests
     [Test] public async Task OneStepRunAThousandTimes_IsPreparedOnce()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var asked = new List<int>();
 
         for (var i = 0L; i < 1000; i++)
@@ -42,7 +42,7 @@ public class SqlStatementTests
     [Test] public async Task TheSameSqlUnderAnotherList_IsPreparedAgain_AndRefusedWhenThatSaysSo()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         List<int> one = [], other = [];
         const string sql = "select 1 as one";
 
@@ -61,7 +61,7 @@ public class SqlStatementTests
     [Test] public async Task AKeptStatement_IsHeldToItsListWhenItRunsAgain()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(connection, "create table product(name text)")).IsSuccess();
         await (await Run(opened, connection, "select * from product", new allow.select())).IsSuccess();
         // the table changes, so SQLite prepares it again as it runs, and asks again: under the statement's own list
@@ -76,7 +76,7 @@ public class SqlStatementTests
     [Test] public async Task MoreThanAConnectionKeeps_TheOneUsedLongestAgoGoes()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var most = global::app.module.db.code.sqlite.statement.list.@this.Most;
         var asked = new List<int>();
         var list = new Opened.counting(asked);
@@ -99,7 +99,7 @@ public class SqlStatementTests
     public async Task SqlThatIsLong_IsntKept(int length, int prepared)
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var asked = new List<int>();
         var sql = $"select '{new string('a', length)}' as word";
 
@@ -112,7 +112,7 @@ public class SqlStatementTests
     [Test] public async Task AValueFromTheRunBefore_IsNeverThere()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var list = new allow.select();
         const string sql = "select @secret as secret";
         await Assert.That((await Opened.Table(await Run(opened, connection, sql, list, ("secret", "abc")))).CountRaw).IsEqualTo(1);
@@ -123,7 +123,7 @@ public class SqlStatementTests
         var handle = (global::app.module.db.code.sqlite.connection.handle.@this)Opened.Handle(connection);
         var statement = handle.Take(connection, sql, list, out _)!;
         await Assert.That(ReferenceEquals(statement.Handle, kept)).IsTrue();
-        await Assert.That(handle.Step(statement, default, out _)).IsTrue();
+        await Assert.That(handle.Step(statement, default, long.MaxValue, out _)).IsTrue();
         await Assert.That(raw.sqlite3_column_type(kept, 0)).IsEqualTo(raw.SQLITE_NULL);
         handle.Give(statement);
         // and a run that gives none is told so
@@ -135,7 +135,7 @@ public class SqlStatementTests
     [Test] public async Task AKeptStatement_HoldsNoRowItGave()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var list = new allow.select();
         const string sql = "select @a || @b as word";
         WeakReference? word = null;
@@ -166,7 +166,7 @@ public class SqlStatementTests
         raw.sqlite3_exec(other, $"pragma encoding='{encoding}'; create table note(name text, at datetime, day date, done bool)");
         raw.sqlite3_close(other);
         using var database = new global::app.module.db.code.sqlite.@this(await opened.Asked("other.sqlite"), opened.User);
-        using var connection = await database.connection.Take();
+        using var connection = await database.connection.Take(opened.User);
         await Assert.That(await opened.Cell(connection, "pragma encoding")).IsEqualTo(encoding);
 
         const string sql = "insert into note values (@name, '2026-12-29 10:30:00', '2026-12-29', 'maybe')";
@@ -184,7 +184,7 @@ public class SqlStatementTests
     [Test] public async Task ALongText_IsLaidOutAtItsLength()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var values = opened.Values(("text", new string('a', 1_000_000)));
         const string sql = "select length(@text) as length";
         await (await connection.Run(sql, values, new allow.select(), opened.User)).IsSuccess();
@@ -200,7 +200,7 @@ public class SqlStatementTests
     [Test] public async Task TheSameSqlWhileItsFirstAnswerIsHalfRead_BothAreWhole()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var sql = $"{Opened.Numbers} select x + @more as x from n limit 1000";
 
         var first = await opened.Rows(connection, sql, ("more", 0L));
@@ -223,8 +223,8 @@ public class SqlStatementTests
     public async Task AKeptStatement_HoldsNoOldView(string medium)
     {
         await using var opened = await Opened.In(medium);
-        using var reader = await opened.Database.connection.Take();
-        using var writer = await opened.Database.connection.Take();
+        using var reader = await opened.Database.connection.Take(opened.User);
+        using var writer = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(reader, "create table product(id integer primary key)")).IsSuccess();
 
         for (var i = 0L; i < 3; i++)
@@ -238,7 +238,7 @@ public class SqlStatementTests
     [Test] public async Task AColumnThatIsAdded_IsInAKeptSelect()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(connection, "create table product(id integer primary key)")).IsSuccess();
         await (await opened.Run(connection, "insert into product default values")).IsSuccess();
         await Assert.That((await opened.Rows(connection, "select * from product")).Column.Count).IsEqualTo(1);
@@ -255,7 +255,7 @@ public class SqlStatementTests
     [Test] public async Task AValue_IsNeverSql()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(connection, "create table product(name text)")).IsSuccess();
         const string name = "'); drop table product; -- %name% @name";
 
@@ -273,7 +273,7 @@ public class SqlStatementTests
     public async Task AValueWithNoNameOfItsOwn_IsRefused(string sql)
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
 
         await Assert.That((await opened.Run(connection, sql, ("a", 1L), ("b", 2L))).Error!.Key).IsEqualTo("SqlInvalid");
     }
@@ -312,7 +312,7 @@ public class SqlStatementTests
     public async Task AValue_ComesBackAsItsColumnIsDeclared(string declared, object? value, string kept, object? back, string type)
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(connection, $"create table t(v {declared})")).IsSuccess();
 
         await (await opened.Run(connection, "insert into t values (@v)", ("v", value))).IsSuccess();
@@ -331,7 +331,7 @@ public class SqlStatementTests
     public async Task Bytes_ComeBackAsBytes(int count)
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(connection, "create table t(v blob)")).IsSuccess();
         var bytes = Enumerable.Range(0, count).Select(i => (byte)i).ToArray();
 
@@ -347,24 +347,59 @@ public class SqlStatementTests
     [Test] public async Task APlangValue_GoesInAsWhatItIs()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var types = opened.App.type.list;
 
         await Assert.That(await Given(global::app.type.item.@this.Create(5, opened.User))).IsEqualTo(5L);
         await Assert.That(await Given(opened.User.Ok(global::app.type.item.@this.Create("hat", opened.User)))).IsEqualTo("hat");
         await Assert.That(await Given(new global::app.type.item.@null.@this(types["null"]))).IsNull();
-        await Assert.That(await Given(new List<object?> { 1, "two" })).IsEqualTo("[1,\"two\"]");
+        await Assert.That(await opened.Cell(connection, "select group_concat(value || typeof(value)) as v from json_each(@v)",
+            ("v", new List<object?> { 1, "two" }))).IsEqualTo("1integer,twotext");
         await Assert.That(await Given(new Dictionary<string, object?> { ["a"] = 1 })).IsEqualTo("{\"a\":1}");
         await Assert.That((await opened.Rows(connection, "select 1 as v")).Column[0].Type.Name).IsEqualTo("item");
 
         Task<object?> Given(object? value) => opened.Cell(connection, "select @v as v", ("v", value));
     }
 
+    // a list a select never reads would find nothing and say nothing; what only stores it takes it whole
+    [Test] public async Task AListThatIsntRead_IsRefused_InASelectAlone()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take(opened.User);
+        await (await opened.Run(connection, "create table users(id integer primary key, tag text)")).IsSuccess();
+        var ids = new List<object?> { 1, 2 };
+
+        await (await opened.Run(connection, "insert into users(tag) values (@tag)", ("tag", ids))).IsSuccess();
+        await Assert.That(await opened.Cell(connection, "select tag from users")).IsEqualTo("[1,2]");
+        var refused = await opened.Run(connection, "select id from users where id in (@ids)", ("ids", ids));
+        await Assert.That(refused.Error!.Key).IsEqualTo("SqlListUnread");
+        await Assert.That(refused.Error.Message).Contains("json_each(@ids)");
+        // each time it is asked, the statement being kept
+        await Assert.That((await opened.Run(connection, "select id from users where id in (@ids)", ("ids", ids))).Error!.Key).IsEqualTo("SqlListUnread");
+        await Assert.That(await opened.Cell(connection, "select id from users where id in (select value from json_each(@ids))", ("ids", ids))).IsEqualTo(1L);
+        await Assert.That((await opened.Rows(connection, "select id from users where id in (select value from json_each(@ids))", ("ids", new List<object?>()))).CountRaw).IsEqualTo(0);
+    }
+
+    // a date in a list is written as a date in a column is, so the two are the same
+    [Test] public async Task ADateInAList_IsAsADateInAColumn()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take(opened.User);
+        await (await opened.Run(connection, "create table orders(id integer primary key, created datetime, day date, took time)")).IsSuccess();
+        var at = new DateTimeOffset(2026, 3, 4, 15, 6, 7, 120, TimeSpan.FromHours(2));
+        object[] values = [at, new DateOnly(2026, 3, 4), new TimeOnly(9, 5, 1)];
+        await (await opened.Run(connection, "insert into orders values (1, @created, @day, @took)", ("created", values[0]), ("day", values[1]), ("took", values[2]))).IsSuccess();
+
+        foreach (var (column, value) in new[] { "created", "day", "took" }.Zip(values))
+            await Assert.That((await opened.Rows(connection, $"select id from orders where {column} in (select value from json_each(@list))",
+                ("list", new List<object?> { value }))).CountRaw).IsEqualTo(1).Because(column);
+    }
+
     // a secret the step names goes with its characters; one inside something bigger stops the step
     [Test] public async Task ASecret_GoesWhole_AndOneInsideStops()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var secret = new global::app.type.item.sensitive.@this("made-up-for-this-test", opened.App.type.list["sensitive"]);
 
         await Assert.That(await opened.Cell(connection, "select @v as v", ("v", secret))).IsEqualTo("made-up-for-this-test");
@@ -377,7 +412,7 @@ public class SqlStatementTests
     [Test] public async Task ANumberADatabaseCantHold_IsRefused()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
 
         foreach (var number in new object[] { ulong.MaxValue, BigInteger.Pow(2, 63), Int128.MinValue, double.NaN })
         {
@@ -393,7 +428,7 @@ public class SqlStatementTests
     [Test] public async Task TwoColumnsOfOneName_AreRefused()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
 
         var twice = await opened.Run(connection, "select 1 as id, 2 as ID");
 
@@ -405,7 +440,7 @@ public class SqlStatementTests
     [Test] public async Task AChangeThatAnswersRows_IsMadeWhole()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(connection, "create table product(id integer primary key)")).IsSuccess();
 
         var rows = await opened.Rows(connection, $"insert into product {Opened.Numbers} select x from n limit 500 returning id");

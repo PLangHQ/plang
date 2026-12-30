@@ -1396,21 +1396,30 @@
       "plan": ".bot/db-stage1/codeanalyzer/v9/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/type/table", "PLang/app/type/item/list/this.cs", "PLang/app/type/item/dict/this.cs"],
+          "paths": [
+            "PLang/app/type/table",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/dict/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "read, probed with a throwaway test (deleted), one reverted mutation of table.Again"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high",
           "context": "bench rows for db, birth, request at ebf9e5497"
         },
         {
-          "paths": [".bot/db-stage1/codeanalyzer/v9/report.md", ".bot/db-stage1/codeanalyzer/v9/verdict.json"],
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v9/report.md",
+            ".bot/db-stage1/codeanalyzer/v9/verdict.json"
+          ],
           "type": "decision",
           "category": "doc",
           "confidence": "high",
@@ -1429,25 +1438,163 @@
       "timestamp_start": "2026-12-30T01:55:00Z",
       "timestamp_end": "2026-12-30T02:56:00Z",
       "intent": "Judge run 3's tests by breaking each point of row and the table's arrays.",
-      "before": { "assumptions": "the coder's gate and the codeanalyzer's pass hold", "risk": "row guarded only by tests written after the code" },
+      "before": {
+        "assumptions": "the coder's gate and the codeanalyzer's pass hold",
+        "risk": "row guarded only by tests written after the code"
+      },
       "plan": ".bot/db-stage1/tester/v9/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/type/table"],
+          "paths": [
+            "PLang/app/type/table"
+          ],
           "type": "review",
           "category": "test",
           "confidence": "high",
           "context": "temporary mutations, all reverted"
         },
         {
-          "paths": [".bot/db-stage1/tester/v9/result.md", ".bot/db-stage1/tester/v9/verdict.json", ".bot/db-stage1/test-report.json", ".bot/db-stage1/tester/summary.md"],
+          "paths": [
+            ".bot/db-stage1/tester/v9/result.md",
+            ".bot/db-stage1/tester/v9/verdict.json",
+            ".bot/db-stage1/test-report.json",
+            ".bot/db-stage1/tester/summary.md"
+          ],
           "type": "decision",
           "category": "doc",
           "confidence": "high",
           "context": "pass, two minor gaps"
         }
       ],
-      "after": { "status": "pass", "health": "good", "notes": "next: architect" }
+      "after": {
+        "status": "pass",
+        "health": "good",
+        "notes": "next: architect"
+      }
+    },
+    {
+      "id": "3e4269bc-eaf0-4eb7-84d0-f9492999f193",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T03:07:51.884980Z",
+      "timestamp_end": "2026-12-30T04:00:34Z",
+      "intent": "db-stage1 run 4: Setup, create, insert and select on the main database",
+      "before": {
+        "assumptions": "run 3 stands; no new member on the locked core is needed",
+        "risk": "the start of every app and every goal's frame are touched; request apps must not pay"
+      },
+      "plan": ".bot/db-stage1/coder/v10/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "select, insert, create, the data source, the setting, SQLite's provider, ids, marks; one open answer in a run"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/setup",
+            "PLang/app/goal/this.cs",
+            "PLang/app/this.cs",
+            "PLang/app/call/this.cs",
+            "PLang/app/actor/context/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Setup runs at the start, each step once; a frame disposes what lies on it; context.Setup is gone"
+        },
+        {
+          "paths": [
+            "PLang/app/type/table"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "points 27 to 29: count not listed, one Put on the columns, @schema refused"
+        },
+        {
+          "paths": [
+            "PLang.Tests"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "SetupRun, DatabaseRun and SelectReading tests; surface re-pinned (decision 124, the db module), decider's first page re-pinned"
+        },
+        {
+          "paths": [
+            "os/system/modules/db",
+            "test/plan/db"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "teaching for the module and its actions; two goals for the builder"
+        },
+        {
+          "paths": [
+            "Tools/Bench"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "insert, select and 10,000 inserts through a step; the rows for run 4"
+        }
+      ],
+      "after": {
+        "status": "done, handed to the builder",
+        "health": "no new red; 107 stubs and one old red in Modules; plang 550 pass, 27 stale",
+        "notes": "root birth 47 KB heavier; handle, connection and list grew"
+      }
+    },
+    {
+      "id": "dad974a5-4c4d-4861-b869-aff2dc059d78",
+      "bot": "builder",
+      "timestamp_start": "2026-12-30T04:01:18.319729Z",
+      "intent": "db-stage1 run 4: build the nine db tests",
+      "before": {
+        "assumptions": "coder's 8c17e2045 is complete; nothing of db has run from a built goal",
+        "risk": "first builds of a new module"
+      },
+      "plan": ".bot/db-stage1/builder/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "os/system/modules/db"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "return 1: the SQL also ends with limit 1, so the check finds the step's 1"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "temporary [Implied] probe, reverted: 94/94 steps first answer, 9/9 tests pass"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/builder/v4"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "question to the architect: Implied on db Sql is C#"
+        }
+      ],
+      "timestamp_end": "2026-12-30T04:09:14Z",
+      "after": {
+        "status": "blocked",
+        "health": "db steps do not build until Sql is Implied",
+        "notes": "no .pr committed"
+      }
     }
   ]
 }

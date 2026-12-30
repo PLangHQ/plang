@@ -21,7 +21,7 @@
 #   sweep    the C# suites, `./dev.sh test --force`: wall time and the suites red
 #   build    the C# build, clean (every project rebuilt) and incremental (one internal file of PLang touched)
 #   db       a database in memory: an insert, a select of one row by its id, 10,000 inserts in a loop, 100,000 rows (the
-#            first, all, and what they weigh once read), each beside SQLite alone; a csv of 20,000 rows, a `where` on it and a sort of it;
+#            first, all, and what they weigh once read), each beside SQLite alone; the insert, the select and the loop said in steps; a csv of 20,000 rows, a `where` on it and a sort of it;
 #            and a walk over the 100,000 rows once they are read.
 #            Its rows are in a table of their own in record.md
 #
@@ -106,7 +106,7 @@ d_row=""; d_load=""
 if want db; then
   calm; d_load=$load
   out=$("$bench" db root 2>"$work/last-db.err" < /dev/null)
-  for k in insert one loop first all weigh csv where each sort; do
+  for k in insert one loop first all weigh csv where each sort step stepone steploop; do
     v="$(field "$out" $k)"; v="${v//_/ }"; d_row="$d_row ${v/\// / } |"
   done
 fi

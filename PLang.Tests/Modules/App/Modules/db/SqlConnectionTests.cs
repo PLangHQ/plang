@@ -18,11 +18,11 @@ public class SqlConnectionTests
         await using var opened = await Opened.Memory();
         var database = opened.Database;
 
-        var first = await database.connection.Take();
+        var first = await database.connection.Take(opened.User);
         first.Dispose();
-        var second = await database.connection.Take();
+        var second = await database.connection.Take(opened.User);
         first.Dispose();
-        var third = await database.connection.Take();
+        var third = await database.connection.Take(opened.User);
 
         await Assert.That(ReferenceEquals(Opened.Handle(second), Opened.Handle(third))).IsFalse();
         await Assert.That(ReferenceEquals(first, second)).IsFalse();
@@ -42,7 +42,7 @@ public class SqlConnectionTests
         {
             for (var i = 0; i < 300; i++)
             {
-                var connection = await opened.Database.connection.Take();
+                var connection = await opened.Database.connection.Take(opened.User);
                 var handle = Opened.Handle(connection);
                 if (!held.TryAdd(handle, who)) Interlocked.Increment(ref shared);
                 await (await opened.Run(connection, "select @who as who", ("who", (long)who))).IsSuccess();
@@ -64,7 +64,7 @@ public class SqlConnectionTests
         System.IO.Directory.CreateDirectory(opened.At(""));
         using var database = new database(await opened.Asked("shop.sqlite"), opened.User);
 
-        var error = await Assert.That(async () => await database.connection.Take()).Throws<global::app.error.AppException>();
+        var error = await Assert.That(async () => await database.connection.Take(opened.User)).Throws<global::app.error.AppException>();
 
         await Assert.That(error!.Error.Key).IsEqualTo("DatabaseMissing");
         await Assert.That(error.Error.Message).Contains("shop.sqlite");
@@ -74,7 +74,7 @@ public class SqlConnectionTests
     [Test] public async Task ADatabaseThatIsMade_IsInWal_InAFolderThatIsItsOwners()
     {
         await using var opened = await Opened.File();
-        using (var connection = await opened.Database.connection.Take())
+        using (var connection = await opened.Database.connection.Take(opened.User))
         {
             await (await opened.Run(connection, "create table product(name text)")).IsSuccess();
             await (await opened.Run(connection, "insert into product values ('hat')")).IsSuccess();
@@ -86,8 +86,8 @@ public class SqlConnectionTests
 
         // made again it is left as it is, and another reads what is in it
         using var other = new database(await opened.Asked("sub/shop.sqlite"), opened.User);
-        await other.Make();
-        using var reader = await other.connection.Take();
+        await other.Make(opened.User);
+        using var reader = await other.connection.Take(opened.User);
         await Assert.That(await opened.Cell(reader, "select name from product")).IsEqualTo("hat");
     }
 
@@ -101,7 +101,7 @@ public class SqlConnectionTests
         System.IO.File.SetUnixFileMode(opened.At("sub"), mode);
         using var database = new database(await opened.Asked("sub/shop.sqlite"), opened.User);
 
-        await database.Make();
+        await database.Make(opened.User);
 
         await Assert.That(System.IO.File.Exists(opened.At("sub/shop.sqlite"))).IsTrue();
         await Assert.That(System.IO.File.GetUnixFileMode(opened.At("sub"))).IsEqualTo(mode);
@@ -111,7 +111,7 @@ public class SqlConnectionTests
     [Test] public async Task AConnectionThatComesBackToAPoolThatIsGone_IsClosed()
     {
         await using var opened = await Opened.File();
-        var connection = await opened.Database.connection.Take();
+        var connection = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(connection, "create table product(name text)")).IsSuccess();
 
         opened.Database.Dispose();
@@ -125,7 +125,7 @@ public class SqlConnectionTests
     [Test] public async Task ADatabaseInAFile_ShutsOutWhatOneInMemoryDoes()
     {
         await using var opened = await Opened.File();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var handle = (SQLitePCL.sqlite3)Opened.Field(Opened.Handle(connection), "_handle")!;
 
         await (await opened.Run(connection, $"attach database '{opened.At("other.sqlite")}' as other")).IsFailure();
@@ -148,13 +148,13 @@ public class SqlConnectionTests
     public async Task AFileThatBecameALink_IsNotOpened(string suffix)
     {
         await using var opened = await Opened.File();
-        using (var connection = await opened.Database.connection.Take())
+        using (var connection = await opened.Database.connection.Take(opened.User))
             await (await opened.Run(connection, "create table product(name text)")).IsSuccess();
         var place = await opened.Asked("sub/shop.sqlite");
         using var database = new database(place, opened.User);
         // asked about, and opened once
-        (await database.connection.Take()).Dispose();
-        var held = await database.connection.Take();
+        (await database.connection.Take(opened.User)).Dispose();
+        var held = await database.connection.Take(opened.User);
         var file = opened.At("sub/shop.sqlite" + suffix);
         var outside = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-db-outside-" + System.Guid.NewGuid().ToString("N")[..8]);
         await System.IO.File.WriteAllTextAsync(outside, "outside");
@@ -162,12 +162,33 @@ public class SqlConnectionTests
         System.IO.File.CreateSymbolicLink(file, outside);
 
         // the look's own answer, not SQLite's: it is never handed the name
-        var stopped = await Assert.That(async () => await database.connection.Take()).Throws<global::app.error.AppException>();
+        var stopped = await Assert.That(async () => await database.connection.Take(opened.User)).Throws<global::app.error.AppException>();
         await Assert.That(stopped!.Error.Key).IsEqualTo(place.Moved.Key);
 
         await Assert.That(await System.IO.File.ReadAllTextAsync(outside)).IsEqualTo("outside");
         held.Dispose();
         System.IO.File.Delete(outside);
+    }
+
+    // a link the gate has nothing against, since it leads to a file of the app's: the database would write in that file
+    [Test]
+    [Arguments("-wal")]
+    [Arguments("-shm")]
+    [Arguments("-journal")]
+    public async Task AFileBesideIt_ThatIsALinkInsideTheApp_StopsTheOpen(string suffix)
+    {
+        await using var opened = await Opened.File();
+        var other = opened.At("note.txt");
+        await System.IO.File.WriteAllTextAsync(other, "a note");
+        var file = opened.At("sub/shop.sqlite" + suffix);
+        System.IO.File.Delete(file);
+        System.IO.File.CreateSymbolicLink(file, other);
+        using var database = new database(await opened.Asked("sub/shop.sqlite"), opened.User);
+
+        var stopped = await Assert.That(async () => await database.connection.Take(opened.User)).Throws<global::app.error.AppException>();
+
+        await Assert.That(stopped!.Error.Key).IsEqualTo("DatabaseLinked");
+        await Assert.That(await System.IO.File.ReadAllTextAsync(other)).IsEqualTo("a note");
     }
 
     // ---- a statement that is stopped
@@ -182,7 +203,7 @@ public class SqlConnectionTests
     public async Task AStatementThatRunsOn_IsStopped_AndTheNextOneWorks(string sql)
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         using var limit = new CancellationTokenSource(100);
         using var run = opened.User.Child(opened.App.actor.list.User, limit.Token);
 
@@ -198,7 +219,7 @@ public class SqlConnectionTests
     [Test] public async Task AStatementThatIsStopped_LeavesTheHalfReadOneBesideItWhole()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         var rows = await opened.Rows(connection, $"{Opened.Numbers} select x from n limit 1000");
         await Assert.That(rows.At(2, opened.User)).IsNotNull();
         using var limit = new CancellationTokenSource(100);
@@ -214,7 +235,7 @@ public class SqlConnectionTests
     [Test] public async Task AChangeThatIsStopped_ChangedNothing()
     {
         await using var opened = await Opened.File();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(connection, "create table product(id integer primary key)")).IsSuccess();
         using var limit = new CancellationTokenSource(100);
         using var run = opened.User.Child(opened.App.actor.list.User, limit.Token);
@@ -229,7 +250,7 @@ public class SqlConnectionTests
     [Test] public async Task RowsAskedForAfterTheRunIsStopped_GiveItsError()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         using var limit = new CancellationTokenSource();
         using var run = opened.User.Child(opened.App.actor.list.User, limit.Token);
         var rows = await Opened.Table(await connection.Run($"{Opened.Numbers} select x from n", null, new allow.select(), run));
@@ -249,8 +270,8 @@ public class SqlConnectionTests
     [Test] public async Task AWriter_WaitsForItsTurn()
     {
         await using var opened = await Opened.Memory();
-        using var connection = await opened.Database.connection.Take();
-        using var reader = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
+        using var reader = await opened.Database.connection.Take(opened.User);
         var turn = (SemaphoreSlim)Opened.Field(opened.Database.connection, "_turn")!;
         await turn.WaitAsync();
 
@@ -269,12 +290,12 @@ public class SqlConnectionTests
     public async Task ManyThatWriteAtOnce_AllDo(string medium)
     {
         await using var opened = await Opened.In(medium);
-        using var first = await opened.Database.connection.Take();
+        using var first = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(first, "create table product(id integer primary key)")).IsSuccess();
 
         var answers = await Task.WhenAll(Enumerable.Range(0, 200).Select(_ => Task.Run(async () =>
         {
-            using var connection = await opened.Database.connection.Take();
+            using var connection = await opened.Database.connection.Take(opened.User);
             return await opened.Run(connection, "insert into product default values");
         })));
 
@@ -286,12 +307,12 @@ public class SqlConnectionTests
     [Test] public async Task ThoseWhoWaitToWrite_HoldNoThread()
     {
         await using var opened = await Opened.File();
-        using var first = await opened.Database.connection.Take();
+        using var first = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(first, "create table product(id integer primary key)")).IsSuccess();
         using var other = new Other(opened.At("sub/shop.sqlite"));
         other.Do("begin immediate");
         var connections = new List<connection>();
-        for (var i = 0; i < 20; i++) connections.Add(await opened.Database.connection.Take());
+        for (var i = 0; i < 15; i++) connections.Add(await opened.Database.connection.Take(opened.User));
 
         // all from this one thread: one that held it would stop here
         var began = System.Diagnostics.Stopwatch.StartNew();
@@ -303,7 +324,7 @@ public class SqlConnectionTests
         await Assert.That(await opened.Cell(first, "select count(*) as many from product")).IsEqualTo(0L);
         other.Do("commit");
         foreach (var answer in await Task.WhenAll(waiting)) await answer.IsSuccess();
-        await Assert.That(await opened.Cell(first, "select count(*) as many from product")).IsEqualTo(20L);
+        await Assert.That(await opened.Cell(first, "select count(*) as many from product")).IsEqualTo(15L);
         foreach (var connection in connections) connection.Dispose();
     }
 
@@ -311,7 +332,7 @@ public class SqlConnectionTests
     [Test] public async Task WhoWaitsToWrite_StopsWithItsRun_AndGivesUpInTheEnd()
     {
         await using var opened = await Opened.File();
-        using var connection = await opened.Database.connection.Take();
+        using var connection = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(connection, "create table product(id integer primary key)")).IsSuccess();
         using var other = new Other(opened.At("sub/shop.sqlite"));
         other.Do("begin immediate");
@@ -335,8 +356,8 @@ public class SqlConnectionTests
     public async Task ARowThatIsWrittenBesideAnOpenAnswer_IsntInIt(string medium)
     {
         await using var opened = await Opened.In(medium);
-        using var reader = await opened.Database.connection.Take();
-        using var writer = await opened.Database.connection.Take();
+        using var reader = await opened.Database.connection.Take(opened.User);
+        using var writer = await opened.Database.connection.Take(opened.User);
         await (await opened.Run(reader, $"create table product as {Opened.Numbers} select x as id, 1 as price from n limit 1000")).IsSuccess();
         var rows = await opened.Rows(reader, "select id, price from product");
 

@@ -1,11 +1,12 @@
 using System.Globalization;
+using System.Text.Json;
 using SQLitePCL;
 
 namespace app.module.db.code.sqlite.statement;
 
 /// <summary>
-/// One statement SQLite has prepared, under one list, and kept to be run again. It is one run's at a time; between runs it
-/// holds no value, and no view of the database. The connection it is prepared on runs it, and nothing here runs it.
+/// One statement SQLite has prepared, under one list, and kept to be run again. Between runs it holds no value, and no view
+/// of the database. The connection it is prepared on runs it, and nothing here runs it.
 /// </summary>
 internal sealed class @this
 {
@@ -18,12 +19,17 @@ internal sealed class @this
     // how many times SQLite had prepared it again when its columns were read
     private int _prepared;
 
-    /// <summary><paramref name="handle"/>, prepared from <paramref name="sql"/> under <paramref name="allow"/>.</summary>
-    internal @this(sqlite3_stmt handle, string sql, allow.@this allow, global::app.type.list.@this type)
+    // whether it reads the values of a list
+    private readonly bool _isListed;
+
+    /// <summary><paramref name="handle"/>, prepared from <paramref name="sql"/> under <paramref name="allow"/>; it reads the
+    /// values of a list when <paramref name="isListed"/>.</summary>
+    internal @this(sqlite3_stmt handle, string sql, allow.@this allow, bool isListed, global::app.type.list.@this type)
     {
         Handle = handle;
         Sql = sql;
         Allow = allow;
+        _isListed = isListed;
         _type = type;
         Column = new(handle, type);
         IsReading = Column.Count > 0 && raw.sqlite3_stmt_readonly(handle) != 0;
@@ -48,9 +54,6 @@ internal sealed class @this
     /// <summary>Whether it only reads rows. Anything else (a change, the start and the end of a transaction) may change
     /// what is read, or end it.</summary>
     internal bool IsReading { get; }
-
-    /// <summary>Whether a run has it now.</summary>
-    internal bool IsTaken { get; set; }
 
     /// <summary>Whether it is kept when its run is done.</summary>
     internal bool IsKept { get; set; }
@@ -84,24 +87,30 @@ internal sealed class @this
         raw.sqlite3_reset(Handle);
         raw.sqlite3_clear_bindings(Handle);
         Answer = null;
-        IsTaken = false;
         if (!IsKept) Close();
     }
 
     /// <summary>Gone for good.</summary>
     internal void Close() => raw.sqlite3_finalize(Handle);
 
-    /// <summary>Gives each <c>@name</c> its value from <paramref name="value"/>, as a value and never as SQL. One that has
-    /// none there stops it.</summary>
-    internal async ValueTask Bind(dict? value, actor.context.@this context)
+    /// <summary>Gives each <c>@name</c> its value from <paramref name="value"/>, as a value and never as SQL, and
+    /// <c>@id</c> the value of <paramref name="id"/>, a new row's, which the SQL then has to name. One that has no value
+    /// stops it.</summary>
+    internal async ValueTask Bind(dict? value, global::app.data.@this? id, actor.context.@this context)
     {
+        if (id != null && !_name.Any(IsId))
+            throw new global::app.error.AppException(new Error(
+                "The SQL of an insert names the new row's id: insert into users (id, name) values (@id, @name). "
+                + "plang gives @id its value when the step says none.", "SqlIdMissing", 400));
         for (var i = 0; i < _name.Length; i++)
         {
             var name = _name[i];
-            if (value?.Has(name) != true)
+            var isId = id != null && IsId(name);
+            if (!isId && value?.Has(name) != true)
                 throw new global::app.error.AppException(new Error($"The SQL has @{name}, and no value is given for it.", "SqlValueMissing", 400));
             // a value held as C# has it is given as it is; any other is asked for it
-            var code = Bind(i + 1, value.Stored(name)) ?? await Bind(i + 1, value.Get(name, context)!, context);
+            var code = isId ? await Bind(i + 1, id!, context)
+                : Bind(i + 1, value!.Stored(name)) ?? await Bind(i + 1, value.Get(name, context)!, context);
             if (code == raw.SQLITE_OK) continue;
             throw new global::app.error.AppException(code == raw.SQLITE_TOOBIG
                 ? new Error($"The value of @{name} is longer than the database takes.", "SqlTooLong", 413)
@@ -110,8 +119,8 @@ internal sealed class @this
     }
 
     // SQLite's answer to the value `data` holds, judged once, as what leaves the program is: a secret the step names goes
-    // as its characters, and one inside something bigger stops the step. What the database has no form for (a list, a
-    // dict) goes as its text.
+    // as its characters, and one inside something bigger stops the step. A list goes as its json, and what else the
+    // database has no form for (a dict) as its text.
     private async ValueTask<int> Bind(int at, global::app.data.@this data, actor.context.@this context)
     {
         try
@@ -121,10 +130,77 @@ internal sealed class @this
             var item = await judged.Value();
             if (judged.Error is { } failed) throw new global::app.error.AppException(failed);
             if (item is null or { IsNull: true }) return raw.sqlite3_bind_null(Handle, at);
+            if (item.IsSequence) return await List(at, item, view, context);
             return Bind(at, item.IsLeaf ? item.Clr<object>() : item) ?? Text(at, await view.Text(judged, context) ?? "");
         }
         catch (global::app.type.item.sensitive.InsideException secret) { throw View.Send.Inside(secret, data.Name); }
     }
+
+    private bool IsId(string name) => string.Equals(name, "id", StringComparison.OrdinalIgnoreCase);
+
+    // ---- a list
+
+    // SQLite's answer to `list`, one value however long it is: its json, each value in it written as its column holds it.
+    // SQL that only compares with the json finds nothing and says nothing, so a select has to read the values in it.
+    private async ValueTask<int> List(int at, global::app.type.item.@this list, View view, actor.context.@this context)
+    {
+        if (IsReading && !_isListed)
+            throw new global::app.error.AppException(new Error(
+                $"@{_name[at - 1]} is a list, and the SQL doesn't read what is in it: where id in (select value from json_each(@{_name[at - 1]})).",
+                "SqlListUnread", 400));
+        await view.Look(list, context);
+        var json = new System.Buffers.ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(json, new JsonWriterOptions
+               { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping, SkipValidation = true }))
+            await Write(writer, at, list, view, context);
+        return raw.sqlite3_bind_text(Handle, at, json.WrittenSpan);
+    }
+
+    private async ValueTask Write(Utf8JsonWriter writer, int at, global::app.type.item.@this list, View view, actor.context.@this context)
+    {
+        writer.WriteStartArray();
+        foreach (var row in list.Rows(context)!)
+        {
+            var item = await row.Value();
+            if (row.Error is { } failed) throw new global::app.error.AppException(failed);
+            if (item is null or { IsNull: true }) writer.WriteNullValue();
+            else if (item.IsSequence) await Write(writer, at, item, view, context);
+            else if (Write(writer, at, item.IsLeaf ? item.Clr<object>() : item)) { }
+            else if (item.Rows(context) != null) writer.WriteRawValue(await view.Text(row, context) ?? "null", skipInputValidation: true);
+            else writer.WriteStringValue(await view.Text(row, context));
+        }
+        writer.WriteEndArray();
+    }
+
+    // `value`, in the list given at `at`, as a column holds it; false when it isn't one SQLite has a form for.
+    private bool Write(Utf8JsonWriter writer, int at, object? value)
+    {
+        switch (value)
+        {
+            case null: writer.WriteNullValue(); return true;
+            case string text: writer.WriteStringValue(text); return true;
+            case bool yes: writer.WriteBooleanValue(yes); return true;
+            case long number: writer.WriteNumberValue(number); return true;
+            case int or short or sbyte or byte or ushort or uint: writer.WriteNumberValue(Convert.ToInt64(value, CultureInfo.InvariantCulture)); return true;
+            case ulong number: writer.WriteNumberValue(Whole(number, at)); return true;
+            case Int128 number: writer.WriteNumberValue(Whole(number, at)); return true;
+            case UInt128 number: writer.WriteNumberValue(Whole(number, at)); return true;
+            case System.Numerics.BigInteger number: writer.WriteNumberValue(Whole(number, at)); return true;
+            case decimal number: writer.WriteNumberValue(number); return true;
+            case double or float or Half:
+                var fraction = value is Half half ? (double)half : Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                if (!double.IsFinite(fraction)) throw Refused("holds one that is no number", at);
+                writer.WriteNumberValue(fraction);
+                return true;
+            case byte[]: throw Refused("holds bytes, which a list in a database can't", at);
+            default:
+                if (Time(value) is not { } time) return false;
+                writer.WriteStringValue(time);
+                return true;
+        }
+    }
+
+    // ---- a value
 
     // SQLite's answer to `value` as the parameter at `at`; null when it isn't one SQLite has a form for.
     private int? Bind(int at, object? value) => value switch
@@ -134,18 +210,24 @@ internal sealed class @this
         bool yes => raw.sqlite3_bind_int64(Handle, at, yes ? 1 : 0),
         long number => raw.sqlite3_bind_int64(Handle, at, number),
         int or short or sbyte or byte or ushort or uint => raw.sqlite3_bind_int64(Handle, at, Convert.ToInt64(value, CultureInfo.InvariantCulture)),
-        ulong number => Whole(at, number),
-        Int128 number => Whole(at, number),
-        UInt128 number => Whole(at, number),
-        System.Numerics.BigInteger number => Whole(at, number),
+        ulong number => raw.sqlite3_bind_int64(Handle, at, Whole(number, at)),
+        Int128 number => raw.sqlite3_bind_int64(Handle, at, Whole(number, at)),
+        UInt128 number => raw.sqlite3_bind_int64(Handle, at, Whole(number, at)),
+        System.Numerics.BigInteger number => raw.sqlite3_bind_int64(Handle, at, Whole(number, at)),
         double number => Fraction(at, number),
         float number => Fraction(at, number),
         Half number => Fraction(at, (double)number),
         decimal number => Fraction(at, (double)number),
-        DateTimeOffset moment => Text(at, moment.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture)),
-        DateOnly day => Text(at, day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-        TimeOnly time => Text(at, time.ToString("HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture)),
         byte[] bytes => bytes.Length == 0 ? raw.sqlite3_bind_zeroblob(Handle, at, 0) : raw.sqlite3_bind_blob(Handle, at, bytes),
+        _ => Time(value) is { } time ? Text(at, time) : null,
+    };
+
+    // A moment, a day or a time of day, as a column holds one; null when `value` is none of them.
+    private string? Time(object value) => value switch
+    {
+        DateTimeOffset moment => moment.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture),
+        DateOnly day => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        TimeOnly time => time.ToString("HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture),
         _ => null,
     };
 
@@ -159,8 +241,8 @@ internal sealed class @this
         return raw.sqlite3_bind_text(Handle, at, (ReadOnlySpan<byte>)bytes[..encoding.GetBytes(text, bytes)]);
     }
 
-    private int Whole(int at, System.Numerics.BigInteger number)
-        => number >= long.MinValue && number <= long.MaxValue ? raw.sqlite3_bind_int64(Handle, at, (long)number)
+    private long Whole(System.Numerics.BigInteger number, int at)
+        => number >= long.MinValue && number <= long.MaxValue ? (long)number
             : throw Refused("is a whole number bigger than a database holds (64 bits)", at);
 
     private int Fraction(int at, double number)

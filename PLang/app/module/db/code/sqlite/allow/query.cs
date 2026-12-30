@@ -7,8 +7,8 @@ public sealed record query : select
 {
     public override string Name => "query";
 
-    public override bool Allows(act.@this act)
-        => act.Code == raw.SQLITE_PRAGMA ? Describes(act.First) : base.Allows(act);
+    protected override bool Names(act.@this act)
+        => act.Code == raw.SQLITE_PRAGMA ? Describes(act.First) : base.Names(act);
 
     // the pragmas that say what a table is; none of them sets anything, whatever it is given
     private static bool Describes(string? pragma) => pragma?.ToLowerInvariant()

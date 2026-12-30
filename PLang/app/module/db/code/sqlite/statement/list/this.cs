@@ -46,12 +46,11 @@ internal sealed class @this
         while (_order.First is { } node) Remove(node);
     }
 
-    // One a run has now is closed when the run gives it back.
+    // None is removed while it runs: a connection runs one at a time, and the one it runs is the one used last.
     private void Remove(LinkedListNode<statement.@this> node)
     {
         _order.Remove(node);
         _at.Remove((node.Value.Sql, node.Value.Allow));
-        node.Value.IsKept = false;
-        if (!node.Value.IsTaken) node.Value.Close();
+        node.Value.Close();
     }
 }

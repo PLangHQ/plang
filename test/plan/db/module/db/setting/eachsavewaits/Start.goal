@@ -1,0 +1,7 @@
+Start
+- assert %!db.setting.synchronous% equals "normal"
+- set %!db.setting.synchronous% = "full"
+- assert %!db.setting.synchronous% equals "full"
+- insert into users, name="Anna", write to %id%
+- select * from users where id=%id%, return 1, write to %user%
+- assert %user.name% equals "Anna"
