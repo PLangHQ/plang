@@ -103,5 +103,12 @@ Not pinned: the error key for a file that isn't `.plang` (only that it isn't `Sa
 key (only failed, no file); a closed value saved with the step's `Encryption`; `file.append`. Bare `use encryption` is
 taken to be `Encryption={}`.
 
+### Decision 46
+Pinned: `PlangFileNeeded`; a locked or missing key answers what `encrypt` does in that state; a closed value saved with
+`Encryption` gets a second layer; after a resume `!encryption` answers as before; the field a saved run writes says
+nothing on a record from a file or a message (that test looks for a JSON field named `encryption` in the saved run, so
+rename it there if the mend calls it otherwise). 299 green, 45 red, all in `Save.cs`. "Not pinned" above is now only
+`file.append`.
+
 ## Next
 Build 2b, then the goals by plang-builder; see every case that is red only for the stub go red against a broken build.
