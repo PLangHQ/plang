@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "a53873144a2e854dc051f1a073f608f4bdf815d0",
+  "summary": "Round 1's findings are fixed and the new tests go red without them; bench flat. Open for the architect: a whole-variable address stays literal in route.add and in a static list element, and is read in route.static(Path=%files%)."
+}

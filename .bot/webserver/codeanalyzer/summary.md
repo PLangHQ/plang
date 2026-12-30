@@ -1,20 +1,18 @@
 # webserver, codeanalyzer
 
-**Version:** v1. **Verdict: FAIL, next: coder.** Details in `v1/report.md`.
+**Version:** v2. **Verdict: PASS, next: tester.** Details in `v2/report.md`.
 
-**What this is.** Stage 1 of the web server: eight actions that answer `NotBuiltYet`, their teaching, and seven doubts tried. One runtime change: a called goal is read again when its file changed.
+**What this is.** Stage 1 of the web server: eight actions that answer `NotBuiltYet`, their teaching, and seven doubts tried. One runtime change: a called goal is read again when its file changed, and let go when its `.pr` is gone.
 
-**What was done.** Reviewed `3ef39a7a2..8d4dcb7cd`, probed with throwaway tests, ran the bench's birth and request parts (bytes down, nothing grown).
+**What was done.** v1 failed on two things: a gone `.pr` hid a built goal, and `route.static` read `%name%`. Both fixed; the new tests go red without the fixes. Bench birth and request flat.
 
-**Open for the coder**
-
-1. `goal/list/this.cs` `Find`: a held goal whose `.pr` is gone errors for good and hides a built replacement (a moved goal; a removed app copy of a `/system/` goal).
-2. `route.static` `Path` is `list<text>`, so `%name%` is a variable there, unlike `route.add` / `remove`.
-3. Small: names in `goal/list/this.cs`; say what one goal call costs now (7.1 KB against +1.7 KB).
+**Open**
+- Architect: an address from a variable. `add route %path%` registers the literal `%path%`; `add static route %files%` reads the list.
+- Stage 2: read a static route's addresses by rows, not the typed `Items()` (it throws on a list given by a variable).
 
 **Example**
 
 ```
-held /Tools.goal holds "Called"  →  moved to /Called.goal and rebuilt
-call Called  →  GoalNotBuilt: Goal /Tools.goal isn't built     (a fresh app finds /Called.goal)
+add route %address%, call X      →  a route at the text "%address%", no error
+add static route %files%         →  the addresses in %files%
 ```
