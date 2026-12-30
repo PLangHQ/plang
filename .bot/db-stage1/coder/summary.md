@@ -1,9 +1,24 @@
-# db-stage1, coder: v32 (run 9: the build and the data sources, and what run 8 left; the codeanalyzer's round 1)
+# db-stage1, coder: v33 (run 9: the build and the data sources, and what run 8 left; the tester's round 2)
 
-Code: c864e310e and 7724b6c6f. The gate: `v32/gate-tests.md`. The brief: `../architect/plan/brief-run-9.md`. Runs 1 to 8 are in this file's history and
+Code: c864e310e, 7724b6c6f and 9eab2335b. The gate: `v33/gate-tests.md`. The brief: `../architect/plan/brief-run-9.md`. Runs 1 to 8 are in this file's history and
 in `v1` to `v30`. The builder isn't in this run; what it needs is in `builder-handoff.md`.
 
-## After the review (v32)
+## After the tester (v33)
+
+The tester (v32) found no fault in the code, and eight things no test guarded. All have a test now, each seen red with its line broken.
+
+- **The one that couldn't fail:** what a step on two data sources touches. The first one had the whole answer alone. Now each has a table that
+  only its own delete reaches.
+- **New:** a create of `Setup` on another data source, `Setup` as a setup goal, a data source name too long to be shown, an `if` with a db
+  step under it in a setup goal, a variable the same step wrote, a column named `plang_none`, and the count of the open databases (two of one
+  name, one let go twice, what is left to close from before).
+- **Two older tests hung on the clock** and were red under load. They wait for each other now (`Program.Meet`): 24 of 24 green, 8 at once.
+- **One line of the code changed,** the codeanalyzer's carried one: a setup goal is a file's own goal, as in the run. One that stands under
+  another file's goal was found by the build alone, and the run would have stopped. `build/setup/this.cs`, `Top`.
+- **For the backlog, not done:** security's 17 (a new id that is taken, under `insert or ignore` or a false `where`) and 18 (the build takes a
+  path the run refuses).
+
+## After the codeanalyzer (v32)
 
 The codeanalyzer (v31) found that a goal named like a table was built before the setup goal it needs, so a first build stopped. The order
 was guessed from the words of `Setup`'s steps, since its code isn't there when the goals are listed.
