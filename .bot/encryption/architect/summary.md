@@ -2,7 +2,7 @@
 
 ## 2026-12-30, later: `!encryption` (Ingi, decision 18)
 
-A value that came encrypted opens where it is read, from a file too, holds `!encryption` beside `!signature`, and is encrypted again when it's saved as `.plang`. It replaces the file half of decision 16. Security read it (v6): PASS with rules 21 and 28 to 32. Rule 28 binds a file's place in, so one copied to another name needs `decrypt`: Ingi's to say. Then his yes to three things in the locked core (`Encryption` on `data`, `Encrypt`/`Decrypt`, the layer's reader), a fourth with rule 28 (`Encode` is given the place),, and his go to build.
+A value that came encrypted opens where it is read, from a file too, holds `!encryption` beside `!signature`, and is encrypted again when it's saved as `.plang`. It replaces the file half of decision 16. Security read it (v6): PASS with rules 21 and 28 to 32. Its rule 28 bound the file's path in; Ingi said no (decision 19): the signature over it must be the app's own, with a setting. That rule let a taken value in through a field of what somebody sends, so rule 33 is new, and both are with security (v7). Ingi said go before going to sleep (decision 20): stage 0 and stage 1 start now, stage 2 waits for v7.
 
 ## 2026-12-30: designed with Ingi, one question at a time
 
@@ -10,9 +10,9 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 
 | Stage | What | Status |
 |---|---|---|
-| 0 | security's answers, the wordings measured | security passed the layer and what arrives over the wire (v5); decision 18, a file that opens by itself and `!encryption`, too (v6), if rule 28 is in, which waits for Ingi |
-| 1 | keys | pending |
-| 2 | encrypt and decrypt for the app itself | pending |
+| 0 | the wordings measured | started |
+| 1 | names from outside, keys | started: its tests |
+| 2 | encrypt and decrypt for the app itself | waits for security's v7 on rules 28 and 33 |
 | 3 | for a friend | pending |
 | 4 | with a password | pending |
 
