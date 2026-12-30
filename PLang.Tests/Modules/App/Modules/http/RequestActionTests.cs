@@ -276,7 +276,7 @@ public class RequestActionTests
         await result.IsSuccess();
         await Assert.That((await result.Value())?.ToString()).IsEqualTo("hello");
         await Assert.That(result.Signature).IsNotNull();
-        await Assert.That(result.Signature!.Identity.ToString()).IsEqualTo(remoteKey);
+        await Assert.That(result.Signature!.First.Identity.ToString()).IsEqualTo(remoteKey);
     }
 
     // A signed answer is checked where it arrives, without parsing it: a value the program never uses stays unparsed.

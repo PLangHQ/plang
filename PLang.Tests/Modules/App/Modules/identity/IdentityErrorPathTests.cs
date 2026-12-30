@@ -180,13 +180,13 @@ public class IdentityErrorPathTests
         // the identities' row naming next first is signed by next, not by main, the app's identity before it saved
         var system = _app.actor.list.System;
         var identities = recording.Written[((await system.Setting.Get<global::app.module.identity.setting.@this>()).Path)];
-        await Assert.That(identities.Signature!.Identity.ToString()).IsEqualTo(next.PublicKey);
-        await Assert.That(identities.Signature!.Identity.ToString()).IsNotEqualTo(main.PublicKey);
+        await Assert.That(identities.Signature!.First.Identity.ToString()).IsEqualTo(next.PublicKey);
+        await Assert.That(identities.Signature!.First.Identity.ToString()).IsNotEqualTo(main.PublicKey);
         // any other row is signed by the app's identity: now next
         var signing = await system.Setting.Get<global::app.module.signing.setting.@this>();
         await (await system.Setting.Save(signing.Copy())).IsSuccess();
         var other = recording.Written[(signing.Path)];
-        await Assert.That(other.Signature!.Identity.ToString()).IsEqualTo(next.PublicKey);
+        await Assert.That(other.Signature!.First.Identity.ToString()).IsEqualTo(next.PublicKey);
     }
 
     // a change that leaves the identities as they are is as asked already: it answers the identity and writes no row
@@ -236,7 +236,7 @@ public class IdentityErrorPathTests
         await Assert.That(setting.Identity!.Count).IsEqualTo(1).Because("the first identity, made by create, is the only one");
         await Assert.That((await _app.Identity()).PublicKey).IsEqualTo(first.PublicKey).Because("the first identity is the default");
         var identities = recording.Written[(setting.Path)];
-        await Assert.That(identities.Signature!.Identity.ToString()).IsEqualTo(first.PublicKey);
+        await Assert.That(identities.Signature!.First.Identity.ToString()).IsEqualTo(first.PublicKey);
     }
 
     // making an identity is one row: the identity row holds it with its key, and a failed save leaves no identity and no

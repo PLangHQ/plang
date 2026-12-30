@@ -77,7 +77,7 @@ public class StreamWriteTests : variable.NeverSetFixture
         var signed = await Run("variable.set(Name=%order%, Value=\"an order\")",
             "signing.sign(Data=%order%); variable.set(Name=%signed%, Value=%!data%)");
         await Assert.That(signed.Success).IsTrue().Because(Why(signed));
-        var held = (await Ctx.Variable.Get("signed")).Signature?.Nonce.ToString();
+        var held = (await Ctx.Variable.Get("signed")).Signature?.First.Nonce.ToString();
         await Assert.That(held).IsNotNull().Because("the variable holds a signature");
 
         var went = await (await Goal("Send", "output.write(Data=%signed%, Channel=\"sink\")")).Start(Ctx);

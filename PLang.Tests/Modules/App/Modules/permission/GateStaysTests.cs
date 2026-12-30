@@ -102,7 +102,7 @@ public class GateStaysTests : GateFixture
         var signed = await me.Sign(given, global::app.View.Store,
             context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)TimeSpan.FromHours(hours)), null, context);
         await signed.IsSuccess();
-        await Assert.That(signed.Signature!.Expires!.Value > DateTimeOffset.UtcNow).IsEqualTo(opens);
+        await Assert.That(signed.Signature!.First.Expires!.Value > DateTimeOffset.UtcNow).IsEqualTo(opens);
         await _sub.Keep(signed);
 
         var read = await Reads(_sub, Secret);

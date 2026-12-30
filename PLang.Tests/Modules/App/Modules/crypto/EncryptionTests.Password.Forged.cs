@@ -148,7 +148,7 @@ public partial class EncryptionTests
             new("", (global::app.type.item.list.@this)(await (await Ctx.Variable.Get("contracts")).Value())!, context: Ctx), Ctx);
         // signed, and failed: the signature over a failed result is as good as any
         await Assert.That(signed.Signature).IsNotNull();
-        var inner = Encoding.UTF8.GetBytes(await Written(signed, global::app.View.Out));
+        var inner = await signed.AsSigned();
         await Assert.That(Encoding.UTF8.GetString(inner)).Contains("eve@example.com");
 
         var opened = await Opened(inner);

@@ -75,7 +75,7 @@ public class JustReadSignatureTests : schema.SchemaFixture
         await Saved();
         await Succeeds("file.save(Path=\"other.plang\", Value=%order%)", "file.read(Path=\"other.plang\"); variable.set(Name=%other%, Value=%!data%)", Read());
         var signature = (global::app.type.item.signature.@this)(await (await Asked("other!signature")).Value())!;
-        (await Ctx.Variable.Get("config")).Signature = signature;
+        (await Ctx.Variable.Get("config")).Signature = new global::app.type.item.signature.list.@this(signature);
 
         await Assert.That(ReferenceEquals(await (await Asked("config!signature")).Value(), signature)).IsTrue();
     }

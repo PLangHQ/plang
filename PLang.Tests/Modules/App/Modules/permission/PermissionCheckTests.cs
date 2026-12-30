@@ -414,7 +414,7 @@ public class PermissionCheckTests
             var context = app.actor.list.System.Context;
             var changed = context.Ok(Place(app, other));
             changed.Properties["permission"] = await given.Opened("permission");
-            await Hold(app, global::PLang.Tests.Shared.SignatureExtensions.Holding(changed, given.Signature!));
+            await Hold(app, global::PLang.Tests.Shared.SignatureExtensions.Holding(changed, given.Signature!.First));
             await Assert.That((await Checked(app, Place(app, other), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
 
             await Hold(app, await Given(app, me, Place(app, System.IO.Path.Combine(_dir, "outside", "*")), "read"));
@@ -437,9 +437,9 @@ public class PermissionCheckTests
         var me = await IdentityOf(app);
         var honest = await Given(stranger, me, Place(stranger, outside), "read");
         await honest.IsSuccess();
-        var by = honest.Signature!;
+        var by = honest.Signature!.First;
         var claimed = new global::app.type.item.signature.@this(by.Type, by.Data, by.Algorithm, by.Nonce, by.Created, me,
-            by.Hash, by.Signature, contracts: by.Contracts);
+            by.Hash, by.Signature, contract: by.Contract);
         var forged = global::PLang.Tests.Shared.SignatureExtensions.Holding(honest, claimed);
 
         await Hold(app, honest);
@@ -507,6 +507,31 @@ public class PermissionCheckTests
         await Assert.That((await Checked(app, Place(app, outside), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 
+    // A contract says what a signature is for, so one the right app made with any gives no permission: it isn't kept, and
+    // one in the store anyway counts for nothing.
+    [Test]
+    public async Task APermissionSignedWithAContract_IsNotKept_AndCountsForNothing()
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var context = app.actor.list.System.Context;
+        var place = Place(app, outside);
+        var given = await Given(app, await IdentityOf(app), place, "read");
+        var contracts = new global::app.data.@this<global::app.type.item.list.@this>("",
+            global::PLang.Tests.Shared.Make.List(new List<string> { "approved" }, context), context: context);
+        var signed = await (await IdentityOf(app)).Sign(given.Copy(), null, null, contracts, context);
+        await signed.IsSuccess();
+        var (provider, _) = app.Code.Get<global::app.module.permission.code.IPermission>();
+
+        await Assert.That((await provider!.Keep(signed.As<Path>(), context)).Error?.Key).IsEqualTo("ContractMismatch");
+
+        await (await app.store.Set(Default.Exact, Key(app, place, Verb.read), signed)).IsSuccess();
+        await Assert.That((await Checked(app, place, Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+        // the same one as it was given does
+        await Hold(app, given);
+        await (await Checked(app, place, Verb.read)).IsSuccess();
+    }
+
     // Keeping a row again keeps its giver's signature: read back from the store it is the giver's, held as stored (no
     // window to run past), and it still opens its path.
     [Test]
@@ -523,8 +548,8 @@ public class PermissionCheckTests
         await using var third = global::PLang.Tests.Root.App(folder);
         var context = third.actor.list.System.Context;
         var row = await Row(third, Place(third, outside), Verb.read);
-        await Assert.That(row.Signature!.Expires).IsNull();
-        await Assert.That(await (await IdentityOf(third)).Compare(row.Signature.Identity, context)).IsEqualTo(global::app.data.Comparison.Equal);
+        await Assert.That(row.Signature!.First.Expires).IsNull();
+        await Assert.That(await (await IdentityOf(third)).Compare(row.Signature.First.Identity, context)).IsEqualTo(global::app.data.Comparison.Equal);
         // %x!permission% read back is the permission itself, not a dict of its fields
         var permission = await row.Opened("permission");
         await Assert.That(permission).IsTypeOf<Permission>();
@@ -642,12 +667,12 @@ public class PermissionCheckTests
         };
         var given = await new global::app.goal.step.action.composed.@this(give, context).Start(context);
         await given.IsSuccess();
-        await Assert.That(given.Signature!.Expires).IsNotNull();
+        await Assert.That(given.Signature!.First.Expires).IsNotNull();
         await Hold(app, given);
         await (await Checked(app, Place(app, outside), Verb.read)).IsSuccess();
 
         // past the window, whatever the load the give, keep and first check ran under
-        while (DateTimeOffset.UtcNow <= given.Signature.Expires!.Value) await Task.Delay(200);
+        while (DateTimeOffset.UtcNow <= given.Signature.First.Expires!.Value) await Task.Delay(200);
         // the one answer is verify's: the row as given, never through the store, is refused as expired
         var verified = await new global::app.goal.step.action.composed.@this(
             new global::app.module.signing.verify(context) { Data = given }, context).Start(context);
@@ -658,7 +683,7 @@ public class PermissionCheckTests
     // given's signature waited out, and then `set %NowUtc%` to long before its end, in the asker's own memory and in System's
     private static async Task PastTheEnd_NowUtcSetBack(global::app.data.@this given, global::app.actor.context.@this asker)
     {
-        while (DateTimeOffset.UtcNow <= given.Signature!.Expires!.Value) await Task.Delay(100);
+        while (DateTimeOffset.UtcNow <= given.Signature!.First.Expires!.Value) await Task.Delay(100);
         var before = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
         await asker.SetNowUtc(before);
         await asker.App.actor.list.System.Context.SetNowUtc(before);

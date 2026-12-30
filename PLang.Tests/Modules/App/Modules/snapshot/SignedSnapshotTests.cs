@@ -103,6 +103,22 @@ public class SignedSnapshotTests
         await Assert.That(await Saw(result, "note")).IsEqualTo("original");
     }
 
+    // a contract says what a signature is for: the app's own with any is no word that it saved this run
+    [Test]
+    public async Task OneTheAppSignedWithAContract_IsNotGoneOnWith()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var saved = await Saved(app);
+        var identity = (Identity)(await (await app.actor.list.System.Identity(context)).Value())!;
+        var contracts = new global::app.data.@this<global::app.type.item.list.@this>("",
+            global::PLang.Tests.Shared.Make.List(new List<string> { "approved" }, context), context: context);
+        var signed = await identity.Sign(saved.Copy(), global::app.View.Snapshot, null, contracts, context);
+        await signed.IsSuccess();
+
+        await Assert.That((await Resume(signed, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
+    }
+
     // a program that got a key, or named one, and goes on later holds the same ones
     [Test]
     public async Task ARunThatHoldsEncryptionKeys_GoesOnWithTheSameOnes()
@@ -455,6 +471,25 @@ public class SignedSnapshotTests
         await Assert.That(result.Error!.Key).IsEqualTo("SnapshotNotTheApps");
     }
 
+    // what the app saved goes on for the app alone: sent back by somebody else, a goal that saves it makes it no more the app's
+    [Test]
+    public async Task TheAppsSnapshot_SentBackByAnotherAndSaved_IsRefused()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var file = await Plang(await Saved(app), context);
+        await using var other = App(new Keys("other"));
+        var theirs = other.actor.list.User.Context;
+        var arrived = await Read(await Plang(await Read(file, theirs), theirs), context);
+        await arrived.IsSuccess();
+        await Assert.That((await Resume(arrived, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
+
+        var kept = await Read(await Plang(arrived, context), context);
+
+        await kept.IsSuccess();
+        await Assert.That((await Resume(kept, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
+    }
+
     [Test]
     public async Task ASnapshotSignedByAnArchivedIdentity_IsRefused()
     {
@@ -515,7 +550,7 @@ public class SignedSnapshotTests
         var context = app.actor.list.User.Context;
         var saved = await Saved(app);
         await saved.IsSuccess();
-        await Put(app, name, await Plang(saved.Earlier(ago), context));
+        await Put(app, name, await saved.Earlier(ago).AsSigned());
     }
 
     private static async Task Put(global::app.@this app, string name, byte[] bytes)
@@ -565,7 +600,7 @@ public class SignedSnapshotTests
         await read.IsSuccess();
         await (await Resume(read, context)).IsSuccess();
 
-        while (DateTimeOffset.UtcNow <= signed.Signature!.Expires!.Value) await Task.Delay(100);
+        while (DateTimeOffset.UtcNow <= signed.Signature!.First.Expires!.Value) await Task.Delay(100);
         var result = await Resume(read, context);
 
         await result.IsFailure();
@@ -585,7 +620,7 @@ public class SignedSnapshotTests
         await read.IsSuccess();
         await (await Resume(read, context)).IsSuccess();
 
-        while (DateTimeOffset.UtcNow <= read.Signature!.Expires!.Value) await Task.Delay(100);
+        while (DateTimeOffset.UtcNow <= read.Signature!.First.Expires!.Value) await Task.Delay(100);
         var result = await Resume(read, context);
 
         await result.IsFailure();
@@ -617,7 +652,7 @@ public class SignedSnapshotTests
         var context = app.actor.list.User.Context;
         var secret = new global::app.type.item.sensitive.@this("the-secret", app.type.list[typeof(global::app.type.item.sensitive.@this)]);
         var login = new global::app.data.@this("login", new Dictionary<string, object?> { ["password"] = secret }, context: context);
-        var file = await Plang(await (await context.App.Identity()).Sign(login, global::app.View.Store, null, null, context), context);
+        var file = await (await (await context.App.Identity()).Sign(login, global::app.View.Store, null, null, context)).AsSigned();
 
         var read = await Read(file, context);
         await read.Value();

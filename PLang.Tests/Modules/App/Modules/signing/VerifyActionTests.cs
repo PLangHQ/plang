@@ -46,8 +46,8 @@ public class VerifyActionTests
         TimeSpan? expires = null, Dictionary<string, object>? headers = null)
     {
         var action = new sign(Ctx) { Data = new Data("", data, context: Ctx),
-            Contracts = contracts is null ? null : new global::app.data.@this<global::app.type.item.list.@this>("", global::PLang.Tests.Shared.Make.List(contracts, Ctx), context: Ctx),
-            Expires = expires.HasValue ? Ctx.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)expires.Value) : null,
+            Contract = contracts is null ? null : new global::app.data.@this<global::app.type.item.list.@this>("", global::PLang.Tests.Shared.Make.List(contracts, Ctx), context: Ctx),
+            Expires =expires.HasValue ? Ctx.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)expires.Value) : null,
         };
         return await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
     }
@@ -56,7 +56,7 @@ public class VerifyActionTests
         Dictionary<string, object>? headers = null)
     {
         var action = new verify(Ctx) { Data = signedData,
-            Contracts = contracts is null ? null : new global::app.data.@this<global::app.type.item.list.@this>("", global::PLang.Tests.Shared.Make.List(contracts, Ctx), context: Ctx),
+            Contract = contracts is null ? null : new global::app.data.@this<global::app.type.item.list.@this>("", global::PLang.Tests.Shared.Make.List(contracts, Ctx), context: Ctx),
         };
         return await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
     }
@@ -80,7 +80,7 @@ public class VerifyActionTests
     // signature bytes — verify then fails because the sig no longer covers the
     // changed metadata (or the changed field trips its own check first).
     private static global::app.type.item.signature.@this Layer(Data signed)
-        => signed.Signature!;
+        => signed.Signature!.First;
 
     private static Data Tampered(Data signed,
         global::app.type.item.text.@this? algorithm = null,
@@ -97,7 +97,7 @@ public class VerifyActionTests
         var rebuilt = new global::app.type.item.signature.@this(
             l.Type, l.Data, algorithm ?? l.Algorithm, l.Nonce, created ?? l.Created,
             l.Identity, hash ?? l.Hash, signature ?? l.Signature, l.Expires,
-            contractsNull ? null : l.Contracts,
+            contractsNull ? null : l.Contract,
             new global::app.type.item.signature.@this.Arrival(window is null ? global::app.View.Store : global::app.View.Out, null));
         return global::PLang.Tests.Shared.SignatureExtensions.Holding(signed, rebuilt);
     }
@@ -114,10 +114,7 @@ public class VerifyActionTests
     {
         var held = Tampered(signed, algorithm, created, hash, signature, contractsNull, window);
         var view = window is null ? global::app.View.Store : global::app.View.Out;
-        var plang = _app.type.list.Mime("application/plang");
-        using var wire = new System.IO.MemoryStream();
-        await (await plang.Encode(wire, held, Ctx, view)).IsSuccess();
-        return await plang.Decode(wire.ToArray(), Ctx, view);
+        return await _app.type.list.Mime("application/plang").Decode(await held.AsSigned(view), Ctx, view);
     }
 
     // The signature as it arrives from another actor: good for the signing setting's window.
@@ -214,8 +211,8 @@ public class VerifyActionTests
         var signer = await Signer();
 
         // the signer whole, as it was handed: its key and its private key
-        await Assert.That(signed.Signature!.Identity.Equals(signer)).IsTrue();
-        await Assert.That(signed.Signature.Identity.Secret?.Characters).IsEqualTo(signer.Secret!.Characters);
+        await Assert.That(signed.Signature!.First.Identity.Equals(signer)).IsTrue();
+        await Assert.That(signed.Signature.First.Identity.Secret?.Characters).IsEqualTo(signer.Secret!.Characters);
         var identity = await Read("signed!signature.identity");
         await identity.IsSuccess();
         await Assert.That(await identity.Value()).IsTypeOf<global::app.module.identity.Identity>();
@@ -256,7 +253,7 @@ public class VerifyActionTests
 
         var arrived = await plang.Decode(wire.ToArray(), Ctx, global::app.View.Out);
         await arrived.IsSuccess();
-        var identity = arrived.Signature!.Identity;
+        var identity = arrived.Signature!.First.Identity;
         await Assert.That(identity).IsNotSameReferenceAs(signer);
         await Assert.That(identity.Equals(signer)).IsTrue();
         await Assert.That(await identity.Compare(signer, Ctx)).IsEqualTo(global::app.data.Comparison.Equal);
@@ -282,7 +279,7 @@ public class VerifyActionTests
         await SignedOrder();
 
         await Assert.That((await (await Read("signed.total")).Value())?.ToString()).IsEqualTo("5");
-        await Assert.That((await Read("signed!signature")).Peek()).IsTypeOf<global::app.type.item.signature.@this>();
+        await Assert.That(await (await Read("signed!signature")).Value()).IsTypeOf<global::app.type.item.signature.@this>();
     }
 
     // %x!signature.identity% names the signer only of content it signed: a member written after signing drops the
@@ -620,7 +617,7 @@ public class VerifyActionTests
         var l = Layer(signed);
         var changed = new Data("", l.Data.Peek(), context: Ctx);
         changed.Properties.Set("note", "changed");
-        changed.Signature = l;
+        changed.Signature = new global::app.type.item.signature.list.@this(l);
 
         var result = await Arrived(changed);
         await result.IsFailure();

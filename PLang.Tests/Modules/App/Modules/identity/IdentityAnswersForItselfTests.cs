@@ -185,7 +185,7 @@ public class IdentityAnswersForItselfTests
             var identities = await system.Setting.Get<global::app.module.identity.setting.@this>();
             await Assert.That(identities.Identity.CountRaw).IsEqualTo(1);
             var identity = await app.Identity();
-            await Assert.That(signed.Signature!.Identity.ToString()).IsEqualTo(identity.PublicKey);
+            await Assert.That(signed.Signature!.First.Identity.ToString()).IsEqualTo(identity.PublicKey);
             await Assert.That(identity.Secret).IsNotNull();
 
             // read again from the store, as a next run reads them: the rows are the app's, signed by the key they hold
@@ -263,7 +263,7 @@ public class IdentityAnswersForItselfTests
             await Assert.That(await Name("MyIdentity")).IsEqualTo("second");
             await Assert.That(await Name("me")).IsEqualTo("first");
             // the signature made before names the identity that signed it
-            await Assert.That(signed.Signature!.Identity.ToString()).IsEqualTo(first.PublicKey);
+            await Assert.That(signed.Signature!.First.Identity.ToString()).IsEqualTo(first.PublicKey);
         }
         finally { System.IO.Directory.Delete(root, recursive: true); }
     }

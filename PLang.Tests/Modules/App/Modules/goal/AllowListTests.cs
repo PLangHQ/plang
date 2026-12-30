@@ -418,6 +418,7 @@ public class AllowListTests : variable.NeverSetFixture
             "app.module.screen.type.element.list", "app.module.browser.type.cdp", "app.module.browser.type.cdp.session",
             "browser", "cursor", "permission", "ask", "tool.call", "limit", "exchange", "query", "identity", "encryption", "encryption.key", "redirect",
             "progress", "entity", "held", "input", "modifier", "app.type.item.input.modifier.list", "signature",
+            "app.type.item.signature.list", "app.type.item.signature.contract",
         ]),
         ("a goal is what may name one: see AGoalInsteadOfAName_HasToBeOneOnTheListItself", ["goal", "app.goal.pattern"]),
         ("an abstract or internal type, with no value of its own",

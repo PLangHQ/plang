@@ -140,7 +140,7 @@ public class ArrivedSignatureTests
     public async Task AStepCachedUnderANonceThatArrived_DoesItsOwnWork()
     {
         var wire = await Sent();
-        var nonce = (await Arrived(wire)).Signature!.Nonce.ToString();
+        var nonce = (await Arrived(wire)).Signature!.First.Nonce.ToString();
 
         await (await CachedUnder(nonce, "after")).IsSuccess();
 
@@ -199,7 +199,7 @@ public class ArrivedSignatureTests
     public async Task AWireSeenOnce_IsAReplay_WhateverNowUtcIsSetTo()
     {
         var wire = await Sent();
-        var created = (await Ctx.Variable.Get("signed")).Signature!.Created.Value;
+        var created = (await Ctx.Variable.Get("signed")).Signature!.First.Created.Value;
         await Ctx.SetNowUtc(created.AddMinutes(5).AddMilliseconds(-1));
         await (await Opened(wire)).IsSuccess();
         await Task.Delay(50);
@@ -224,7 +224,7 @@ public class ArrivedSignatureTests
 
         await first.IsSuccess();
         await second.IsSuccess();
-        await Assert.That(second.Signature!.Nonce.ToString()).IsNotEqualTo(first.Signature!.Nonce.ToString());
+        await Assert.That(second.Signature!.First.Nonce.ToString()).IsNotEqualTo(first.Signature!.First.Nonce.ToString());
     }
 
     // a signature layer planted inside a signed value, claiming another signer: refused with the outer, or the inner
@@ -264,7 +264,7 @@ public class ArrivedSignatureTests
     {
         var arrived = await Arrived(await Sent());
 
-        await Assert.That(ReferenceEquals(arrived.Signature!.Data, arrived)).IsTrue();
+        await Assert.That(ReferenceEquals(arrived.Signature!.First.Data, arrived)).IsTrue();
     }
 
     // a value signed while its content is still unread (json not yet parsed, as a step's literal is) verifies after it is
@@ -302,13 +302,13 @@ public class ArrivedSignatureTests
         await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
         var signed = await Program("signing", "sign", ("Data", "%order%"), ("Expires", Ctx.Duration(TimeSpan.FromSeconds(3))));
         await signed.IsSuccess();
-        await Assert.That((await signed.Signature!.Expired(Ctx)).Value).IsFalse();
+        await Assert.That((await signed.Signature!.First.Expired(Ctx)).Value).IsFalse();
 
-        while (DateTimeOffset.UtcNow <= signed.Signature!.Expires!.Value) await Task.Delay(100);
+        while (DateTimeOffset.UtcNow <= signed.Signature!.First.Expires!.Value) await Task.Delay(100);
         await signed.Value();
 
         await signed.IsSuccess();
-        await Assert.That((await signed.Signature!.Expired(Ctx)).Value).IsTrue();
+        await Assert.That((await signed.Signature!.First.Expired(Ctx)).Value).IsTrue();
     }
 
     [Test]
@@ -556,7 +556,7 @@ public class ArrivedSignatureTests
         var second = await Sent(order);
         await first.IsSuccess();
         await second.IsSuccess();
-        await Assert.That(second.Signature!.Nonce.ToString()).IsNotEqualTo(first.Signature!.Nonce.ToString());
+        await Assert.That(second.Signature!.First.Nonce.ToString()).IsNotEqualTo(first.Signature!.First.Nonce.ToString());
     }
 
     [Test]
@@ -576,7 +576,7 @@ public class ArrivedSignatureTests
         var signed = await Program("signing", "sign", ("Data", "%order%"));
 
         await signed.IsSuccess();
-        await Assert.That(ReferenceEquals(signed.Signature!.Data, signed)).IsTrue();
+        await Assert.That(ReferenceEquals(signed.Signature!.First.Data, signed)).IsTrue();
     }
 
     // signing makes a new signed value: a literal is the program's, shared by every run, and a run never writes it — two
@@ -591,7 +591,7 @@ public class ArrivedSignatureTests
 
         await first.IsSuccess();
         await second.IsSuccess();
-        await Assert.That(first.Signature!.Nonce.ToString()).IsNotEqualTo(second.Signature!.Nonce.ToString());
+        await Assert.That(first.Signature!.First.Nonce.ToString()).IsNotEqualTo(second.Signature!.First.Nonce.ToString());
         await Assert.That(action["Data"]!.Data(Ctx).Signature).IsNull();
     }
 

@@ -41,7 +41,7 @@ public class SignedFileTests
         await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
         var signed = await (await Ctx.Action(expires == null ? "signing.sign(Data=%order%)" : $"signing.sign(Data=%order%, Expires=\"{expires}\")")).Start(Ctx);
         await signed.IsSuccess();
-        return await Written(signed.Earlier(ago));
+        return await signed.Earlier(ago).AsSigned();
     }
 
     private async Task<byte[]> Written(Data data)

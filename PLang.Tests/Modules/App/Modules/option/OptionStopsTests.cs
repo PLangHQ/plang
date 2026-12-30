@@ -43,7 +43,7 @@ public class OptionStopsTests : NeverSetFixture
     private static string? Beside(string option) => option switch
     {
         "on.error.RetryOver" => "RetryCount=1",
-        "signing.verify.Contracts" => "Data=%signed%",
+        "signing.verify.Contract" => "Data=%signed%",
         "http.request.StreamAs" or "http.request.MaxSSEBufferSize" => "OnStream=output.write(Data=\"a\")",
         _ => null,
     };

@@ -1,0 +1,297 @@
+using System.Text.Json.Nodes;
+using Identity = global::app.module.identity.Identity;
+using binary = global::app.type.item.binary.@this;
+using text = global::app.type.item.text.@this;
+
+namespace PLang.Tests.App.Modules.encrypting;
+
+/// <summary>What a list of signatures costs whoever reads it, what goes along when it is sent, and one of them kept as a
+/// value.</summary>
+public partial class EncryptionTests
+{
+    // the real signer, counting the signatures it checks
+    private sealed class CountingSigner : global::app.module.signing.code.ISigning
+    {
+        private readonly global::app.module.signing.code.Ed25519 _signer = new();
+        public string Name => "counting";
+        public bool IsBuiltIn { get; set; } = true;
+        public string? Source { get; set; }
+        public int Checked;
+
+        public (global::app.module.signing.code.KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => _signer.GenerateKeyPair();
+        public binary Sign(binary bytes, text secret) => _signer.Sign(bytes, secret);
+        public bool Verify(binary bytes, binary signature, text identity)
+        {
+            Checked++;
+            return _signer.Verify(bytes, signature, identity);
+        }
+    }
+
+    private CountingSigner Counted()
+    {
+        var counting = new CountingSigner();
+        _app.Code.Register<global::app.module.signing.code.ISigning>(counting);
+        _app.Code.SetDefault<global::app.module.signing.code.ISigning>(counting.Name);
+        return counting;
+    }
+
+    // ---- what a check costs ----
+
+    // each signature is math for who reads it, so a message seen before is told by the outermost alone
+    [Test]
+    public async Task OneOfManySignatures_SeenBefore_CostsTheMathOfOne()
+    {
+        await Deep(1);
+        await SignedBy(9);
+        var message = await Wire("order");
+        At(Carol);
+        var signer = Counted();
+        await Arrives(message, Carol);
+        await Assert.That(signer.Checked).IsEqualTo(10);
+        signer.Checked = 0;
+
+        var again = await _app.type.list.Plang.Decode(message, Ctx, global::app.View.Out);
+
+        await Assert.That(again.Error?.Key).IsEqualTo("NonceReplay");
+        await Assert.That(signer.Checked).IsEqualTo(1);
+    }
+
+    // a copy somebody damaged is refused by its hashes before its nonce counts, so the true one still arrives
+    [Test]
+    public async Task ADamagedCopyThatComesFirst_LeavesTheTrueOneItsNonce()
+    {
+        await Deep(1);
+        await SignedBy(2);
+        var message = await Wire("order");
+        At(Carol);
+        var damaged = System.Text.Encoding.UTF8.GetBytes(System.Text.Encoding.UTF8.GetString(message).Replace("42", "43"));
+
+        var read = await _app.type.list.Plang.Decode(damaged, Ctx, global::app.View.Out);
+
+        await Assert.That(read.Error?.Key).IsEqualTo("DataHashMismatch");
+        await Arrives(message, Carol);
+    }
+
+    // The kinds of hash a signature takes. One over another binds what is under it by that hash alone, and which kind it is
+    // is said by whoever signed, so a kind that is weak lets a stranger put another value under a signature. A new one
+    // belongs here only if no two values of the same digest can be found.
+    [Test]
+    public async Task ASignatureTakesTheseKindsOfHash_AndNoOther()
+    {
+        var kinds = typeof(global::app.@this).Assembly.GetTypes()
+            .Where(type => !type.IsAbstract && typeof(global::app.module.crypto.type.hash.kind.@this).IsAssignableFrom(type))
+            .Select(type => type.Namespace!.Split('.').Last()).Order();
+
+        await Assert.That(string.Join(", ", kinds)).IsEqualTo("keccak256, sha256");
+    }
+
+    // ---- one kept as a value ----
+
+    // it holds all it lies over, each a level down: as many as fit are saved, sent and read back, and one more is refused
+    // where it is written, never first where it is read
+    [Test]
+    public async Task OneOverManyKeptAsAValue_IsReadBackOrRefusedWhereItIsWritten()
+    {
+        At(Anna);
+        await Deep(1);
+        await SignedBy(0);
+        int signed = 0, saved = 0, refused = 0;
+        foreach (var many in new[] { 40, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, Limit })
+        {
+            At(Anna);
+            for (; signed < many; signed++) await SignAs(signed % 2 == 0 ? "a" : "b");
+            await Done("identity.setDefault(Name=\"sender\")");
+            await Done("variable.set(Name=%kept%, Value=%order!signature.list.last%)");
+            await Done("variable.set(Name=%form%, Value={\"by\": %kept%})");
+
+            var result = await Run($"file.save(Path=\"form{many}.plang\", Value=%form%)");
+            var (error, written) = await Sending("form");
+
+            await Assert.That(error?.Key).IsEqualTo(result.Error?.Key).Because($"{many}: {error?.Message}");
+            if (result.Success)
+            {
+                saved++;
+                await Load($"form{many}.plang", "back");
+                await Done("signing.verify(Data=%back.by%)");
+                await Arrives(await Wire("form"), Carol);
+                await Done("signing.verify(Data=%got.by%)");
+                continue;
+            }
+            refused++;
+            await Assert.That(error!.Key).IsEqualTo("ValueTooDeep").Because($"{many}: {error.Message}");
+            await Assert.That(written).IsEqualTo(0);
+            await Assert.That(System.IO.File.Exists(File($"form{many}.plang"))).IsFalse();
+        }
+        await Assert.That(saved).IsGreaterThan(0);
+        await Assert.That(refused).IsGreaterThan(0);
+    }
+
+    // the whole list of a paper at the limit holds each with all it lies over
+    [Test]
+    public async Task TheListOfAPaperAtTheLimit_SavedWhole_IsRefused_AndThePaperIsNot()
+    {
+        await Deep(1);
+        await SignedBy(Limit);
+        await Done("variable.set(Name=%signers%, Value=%order!signature.list%)");
+
+        var result = await Run("file.save(Path=\"signers.plang\", Value=%signers%)");
+
+        await Assert.That(result.Error?.Key).IsEqualTo("ValueTooDeep").Because(result.Error?.Message ?? "it was saved");
+        await Save("order", "order.plang");
+        await Load("order.plang", "back");
+        await Assert.That(await Count("back")).IsEqualTo(Limit.ToString());
+    }
+
+    // ---- what goes along ----
+
+    // a closed value of the app's own, posted as it was read from its file, is still the layer its signature is over
+    [Test]
+    public async Task AClosedValueFromTheAppsOwnFile_SentOn_ArrivesAsItsLayer()
+    {
+        await Friend(Bob, Anna);
+        At(Anna);
+        await Done(Message);
+        await Into("secret", "crypto.encrypt(Value=%message%, Encryption={key: %key%})");
+        await Save("secret", "forbob.plang");
+        await Load("forbob.plang", "held");
+        await Closed("held");
+
+        var message = await Wire("held");
+
+        await Assert.That(JsonNode.Parse(message)!["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("encryption");
+        await Arrives(message, Bob);
+        await Opens("got");
+    }
+
+    // a secret in what somebody sent goes out in no message, whoever signed it
+    [Test]
+    public async Task ASecretPutIntoWhatSomebodySent_IsNotSentOn()
+    {
+        At(Bob);
+        await Done(Paper);
+        await Arrives(await Wire("order"));
+        await Pw();
+        await Done("variable.set(Name=%got.password%, Value=%pw%)");
+
+        var written = await Written("got", global::app.View.Out);
+
+        await Assert.That(written).DoesNotContain(Password);
+    }
+
+    // ---- who sent it ----
+
+    // who sent a value is plang's to say: a property of that name, and a row of it, came from whoever sent them
+    [Test]
+    public async Task APropertyNamedSender_NeverAnswersForTheSender()
+    {
+        var bob = await PublicKey(Bob);
+        At(Bob);
+        await Done("variable.set(Name=%order%, Value={\"total\": 42, \"sender\": {\"identity\": \"eve\"}})");
+        (await Ctx.Variable.Get("order")).Properties["sender"] = "eve";
+
+        var made = await (await Ctx.Action("variable.set(Name=%who%, Value=%order!sender%)")).Start(Ctx);
+        await Arrives(await Wire("order"));
+
+        await Assert.That(made.Success && !made.Peek().IsNull).IsFalse();
+        await Assert.That((await Ctx.Variable.Get("got")).Properties.ContainsKey("sender")).IsTrue();
+        await Assert.That(await Read("got.sender.identity")).IsEqualTo("eve");
+        await Assert.That(await Sender("got")).IsEqualTo(bob);
+        await Assert.That((await Run("variable.set(Name=%got!sender%, Value=\"eve\")")).Error?.Key).IsEqualTo("VariableNotWritable");
+    }
+
+    // what the app closed for itself, sent back by somebody else, is not the app's to open because a goal saved it
+    [Test]
+    public async Task WhatTheAppClosed_SentBackAndSaved_StaysClosed()
+    {
+        At(Anna);
+        await Done(Order);
+        await Encrypt("order");
+        await Save("secret", "order.plang");
+        var sent = await SentOnBy(Eve, System.IO.File.ReadAllBytes(File("order.plang")));
+        await Arrives(sent);
+        await Closed("got");
+
+        await Save("got", "back.plang");
+        await Load("back.plang", "kept");
+
+        await Closed("kept");
+    }
+
+    // a row of plang's store is signed as the store writes it: what is sent on, or closed, of one is signed as it crosses
+    [Test]
+    public async Task ARowOfTheStore_SentOnOrClosed_Holds()
+    {
+        At(Anna);
+        await Done(Order);
+        await (await _app.store.Set("kept", "order", await Ctx.Variable.Get("order"))).IsSuccess();
+        var rows = await _app.store.GetAll<global::app.type.item.@this>("kept");
+        await Ctx.Variable.Set("row", (await rows.Value())!.Items(Ctx).Single());
+        await Holds("row");
+
+        // kept again once it was read
+        await (await _app.store.Set("kept", "order", await Ctx.Variable.Get("row"))).IsSuccess();
+        await Ctx.Variable.Set("again", (await (await _app.store.GetAll<global::app.type.item.@this>("kept")).Value())!.Items(Ctx).Single());
+        await Holds("again");
+
+        await Into("secret", "crypto.encrypt(Value=%row%)");
+        await Save("secret", "row.plang");
+        await Load("row.plang", "back");
+        await Holds("back");
+        await Into("signed", "signing.sign(Data=%row%)");
+        await Arrives(await Wire("signed"), Carol);
+        await Holds("got");
+        At(Anna);
+        await Arrives(await Wire("row"), Carol);
+        await Holds("got");
+    }
+
+    // what only plang's store writes of a value (its secrets) is closed with it, and comes back whole
+    [Test]
+    public async Task AnIdentityAndAKey_ClosedWithTheAppsOwnKey_ComeBackWhole()
+    {
+        var me = await Mine();
+        var key = (global::app.module.crypto.type.encryption.key.@this)(await (await
+            _app.Code.Get<global::app.module.key.code.IEncryption>().Item1!.Default(Ctx)).Value())!;
+        await Assert.That(me.Secret).IsNotNull();
+        await Assert.That(key.Secret).IsNotNull();
+        await Ctx.Variable.Set("me", new global::app.data.@this("me", me, context: Ctx));
+        await Ctx.Variable.Set("mykey", new global::app.data.@this("mykey", key, context: Ctx));
+        foreach (var name in new[] { "me", "mykey" })
+        {
+            await Into("closed", $"crypto.encrypt(Value=%{name}%)");
+            await Save("closed", name + ".plang");
+        }
+        await NextRun();
+
+        await Load("me.plang", "me");
+        await Load("mykey.plang", "mykey");
+        var identity = await (await Ctx.Variable.Get("me")).Value() as Identity;
+        var back = await (await Ctx.Variable.Get("mykey")).Value() as global::app.module.crypto.type.encryption.key.@this;
+
+        await Assert.That(identity?.PublicKey).IsEqualTo(me.PublicKey);
+        await Assert.That(identity?.Secret?.Characters == me.Secret!.Characters).IsTrue();
+        await Assert.That(back?.Id).IsEqualTo(key.Id);
+        await Assert.That(back?.Secret?.Characters == key.Secret!.Characters).IsTrue();
+        await Assert.That(back?.PrivateKey?.Characters == key.PrivateKey!.Characters).IsTrue();
+    }
+
+    // each save encrypts what was read under a signature of the app's, and the one from the save before goes
+    [Test]
+    public async Task ReadAndSavedManyTimes_ItHoldsAsManyAsAfterTheFirst()
+    {
+        await Secret();
+        await Save("secret", "order.plang");
+        await Load("order.plang", "got");
+        await Holds("got");
+        var first = await Count("got");
+
+        for (var each = 0; each < 3; each++)
+        {
+            await Save("got", "order.plang");
+            await Load("order.plang", "got");
+            await Holds("got");
+        }
+
+        await Assert.That(await Count("got")).IsEqualTo(first);
+    }
+}

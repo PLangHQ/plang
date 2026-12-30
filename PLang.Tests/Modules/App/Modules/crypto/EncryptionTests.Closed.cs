@@ -221,8 +221,7 @@ public partial class EncryptionTests
         var secret = await Secret();
         var signed = await identity.Sign(secret, null, null, null, Ctx);
         await signed.IsSuccess();
-        await Ctx.Variable.Set("foreign", signed);
-        await Save("foreign", "order.plang");
+        System.IO.File.WriteAllBytes(File("order.plang"), await signed.AsSigned());
         await NextRun();
         return identity.PublicKey;
     }
