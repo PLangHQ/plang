@@ -512,3 +512,5 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - The error holds the message still encrypted, where a plain one's holds what arrived (`%!error.data[0]%`), so the handler decrypts it. What is in it stands nowhere in the error, its message or its causes.
     - Only for one the app opened: it has the key, and the signature inside holds. Any other stays encrypted with no error, as the app may only be passing it on (27).
     - The app's own files have no time and no nonce there, so none of it is theirs.
+    - Security: it opens nothing worth a change, and a race lost to somebody who sent a caught message first is now seen, where it was silent.
+    - For the docs: an app that answers this error to the sender tells them that the message was for this app, and whether it was seen before, as with any message. One that doesn't want to say so answers a plain refusal.
