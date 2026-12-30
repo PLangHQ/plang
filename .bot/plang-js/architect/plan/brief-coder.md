@@ -23,3 +23,8 @@ Read, in order: `../plan.md`, `../stage-1-data.md`, `test-coverage.md`, `.bot/pl
 
 ## Report
 What you built and where; which names differ from `Page.Contract` and why; what is red and why; anything in the plan that didn't hold.
+
+## After round 1 (architect, 2026-12-30)
+- **A silent or failing browser database:** (a) stays, the signing fails with `StoreUnavailable`. A user's identity is never swapped without a word. (b) and (c) are not built.
+- **Large numbers (item 4):** moved to stage 3, where the server first sends to a page. Don't build it now; no surface re-pin in stage 1.
+- **This run** is for the tester and the auditor. Build only what one of them sends back.

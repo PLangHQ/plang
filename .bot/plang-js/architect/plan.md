@@ -132,3 +132,13 @@ Waits on: stage 1 can be written now, and only its proof against plang (and P-38
 |---|---|
 | 4 | Parked (29): against which key would the browser check the server's signature? |
 | 8 | Plang words to measure with the builder: `append … to #x`, `hide #x`, `scroll to`, `focus on`, `on click on #x`, `navigate to`, `subscribe to website`, `before page load` |
+
+## Carried forward from stage 1's build
+
+| To | What |
+|---|---|
+| Stage 2 | The send signs a copy of the Data each time: `encode` writes the record kept at signing, so a Data changed afterwards is sent as signed (security, finding 2) |
+| Stage 2 | The channel caps the size of what it reads; a publish must carry `js/plang` |
+| Stage 2 | A browser that refuses site data signs with a key that lasts as long as the page; a silent database fails the signing (`StoreUnavailable`) |
+| Stage 3 | Large numbers written as text by the number type (27): one line on the surface golden, and `properties` needs the number's record so it doesn't come back as text (`coder/v1/result.md`) |
+| Stage 3 | A `signature` on a Data is not proof: nothing checks it until 28 is built (security, finding 1) |
