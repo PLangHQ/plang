@@ -54,3 +54,9 @@ app/screen/element      #cart: shows a Data
 app/data                name, type, value, properties, signature
 app/type/item/…         text, html, dict, list, number, file, signature: each writes itself
 ```
+
+| # | Decision | Ingi's words |
+|---|---|---|
+| 3 | The page is `app.screen`, its elements `app.screen.element["#cart"]`, as `#cart` means in plang already. The rest of the skeleton is "very close" | "Yes on screen"; "Yes very close" |
+
+Shown to Ingi, no answer yet: `app/type/item/signature` with `app/actor/identity` signing; three channels (`message`, `poll`, later `socket`) giving lines to one reader; parsing by `@schema`, then `type`, the value lazy. Parked: `JSON.parse` rounds large numbers; what a signature covers.
