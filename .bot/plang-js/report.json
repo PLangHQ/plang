@@ -334,6 +334,35 @@
         "health": "good",
         "notes": "Low items belong to stages 2 and 3"
       }
+    },
+    {
+      "id": "2de004f3-f9de-4748-8e70-0a7fc998c2be",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-30T22:50:00Z",
+      "timestamp_end": "2026-12-30T22:50:00Z",
+      "intent": "Audit plang.js stage 1",
+      "before": {
+        "assumptions": "coder, codeanalyzer, tester and security have run",
+        "risk": "signing and outside input"
+      },
+      "plan": ".bot/plang-js/auditor/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/plang-js/auditor/v2/report.md",
+            ".bot/plang-js/auditor/v2/verdict.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "The tester has no output on the branch: blocked, no code judged"
+        }
+      ],
+      "after": {
+        "status": "blocked, next tester",
+        "health": "not assessed",
+        "notes": "No tests run"
+      }
     }
   ]
 }
