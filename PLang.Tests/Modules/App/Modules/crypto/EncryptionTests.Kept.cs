@@ -22,7 +22,7 @@ public partial class EncryptionTests
         if (algorithm == "aes-256-gcm" && !NSec.Cryptography.Aes256Gcm.IsSupported) return;
         // the app's folder is copied to: what is kept is never written to
         var store = System.IO.Directory.CreateDirectory(File(".data/setting", "kept")).FullName;
-        System.IO.File.Copy(System.IO.Path.Combine(Kept(), "store", "data.sqlite"), System.IO.Path.Combine(store, "data.sqlite"));
+        System.IO.File.Copy(System.IO.Path.Combine(Kept(), "store.kept"),System.IO.Path.Combine(store, "data.sqlite"));
         System.IO.File.Copy(System.IO.Path.Combine(Kept(), algorithm + ".plang"), File(algorithm + ".plang", "kept"));
         _app = App("kept");
         await Assert.That(Layer("../kept/" + algorithm + ".plang")["type"]!.GetValue<string>()).IsEqualTo(algorithm);
