@@ -1,0 +1,20 @@
+/ encryption: a value only the right one can open. This goal is the plan's index and its proof: each comment a
+/ behaviour, the step under it runs its test. The plan is .bot/encryption/architect/plan/start.md.
+Start
+- call Stage1
+
+Stage1
+/ a created key is listed under its name
+- call /plan/encryption/module/key/create/AKeyIsCreatedUnderItsName
+/ the key set as default is handed out when no name is said
+- call /plan/encryption/module/key/setDefault/TheKeySetIsTheDefault
+/ a renamed key is the same key under its new name
+- call /plan/encryption/module/key/rename/ARenamedKeyIsTheSameKey
+/ the app's keys are listed
+- call /plan/encryption/module/key/list/TheAppsKeysAreListed
+/ an archived key is not listed
+- call /plan/encryption/module/key/archive/AnArchivedKeyIsNotListed
+/ an unarchived key is in use again
+- call /plan/encryption/module/key/unarchive/AnUnarchivedKeyIsListedAgain
+/ my key saved for a friend is its public half alone
+- call /plan/encryption/module/key/get/MyKeySavedForAFriend

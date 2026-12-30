@@ -1,0 +1,10 @@
+/ a renamed key is the same key under its new name
+ARenamedKeyIsTheSameKey
+- create encryption key 'work'
+- get encryption key 'work', write to %before%
+- rename encryption key 'work' to 'office'
+- get encryption key 'office', write to %after%
+- assert %after.publicKey% is %before.publicKey%
+- list encryption keys, write to %keys%
+- assert %keys.count% is 1
+- assert %keys[0].name% is 'office'

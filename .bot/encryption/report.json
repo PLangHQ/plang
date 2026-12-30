@@ -89,6 +89,37 @@
         "health": "no critical or high open",
         "notes": "v1 fail, v2 fail, v3-v7 pass; read only"
       }
+    },
+    {
+      "id": "cf202828-3fbd-4301-8b6c-ccf9da956f9c",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T03:30:00Z",
+      "timestamp_end": "2026-12-30T03:56:28Z",
+      "intent": "Stage 1's tests, red first: names from outside and the app's encryption keys.",
+      "before": {
+        "assumptions": "the key module doesn't exist; tests drive formal steps",
+        "risk": "a key's saved shape is pinned before it is built"
+      },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/key/KeyTests.cs",
+            "PLang.Tests/Modules/App/Modules/identity/NameFromOutsideTests.cs",
+            "PLang.Tests/Modules/App/Modules/identity/SentIdentityTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/GateQuestionTests.cs",
+            "test/plan/encryption"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "names the plan doesn't say are listed in summary.md"
+        }
+      ],
+      "after": {
+        "status": "red for the right reason",
+        "notes": "see .bot/encryption/test-designer/summary.md"
+      }
     }
   ]
 }

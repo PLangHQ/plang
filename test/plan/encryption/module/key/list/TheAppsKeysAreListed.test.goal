@@ -1,0 +1,8 @@
+/ the app's keys are listed, each by its name
+TheAppsKeysAreListed
+- create encryption key 'home'
+- create encryption key 'work'
+- list encryption keys, write to %keys%
+- assert %keys.count% is 2
+- assert %keys[0].name% is 'home'
+- assert %keys[1].name% is 'work'
