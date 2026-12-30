@@ -302,6 +302,20 @@ public partial class EncryptionTests
         await Assert.That(await Count("got")).IsEqualTo(Limit.ToString());
     }
 
+    // the app that saves is the last on it, so its save adds none over the limit
+    [Test]
+    public async Task AsManyAsTheLimit_WithAValueSixtyDeep_AreSavedAndReadBack()
+    {
+        await Deep(30);
+        await SignedBy(Limit - 1);
+        await SignAs("sender");
+
+        await Save("order", "order.plang");
+        await Load("order.plang", "kept");
+
+        await Assert.That(await Count("kept")).IsEqualTo(Limit.ToString());
+    }
+
     [Test]
     public async Task OneMoreThanTheLimit_IsRefusedAtTheSend()
     {
@@ -351,6 +365,22 @@ public partial class EncryptionTests
 
         await Assert.That(await Read("got.in")).IsEqualTo("42");
         await Assert.That(await Count("got")).IsEqualTo((Limit + 1).ToString());
+    }
+
+    // encrypt's own signature counts as any does
+    [Test]
+    public async Task APaperAtTheLimit_IsRefusedAtTheEncrypt_AndStaysAsItWas()
+    {
+        await Friend(Bob, Anna);
+        At(Anna);
+        await Deep(1);
+        await SignedBy(Limit);
+
+        var made = await Run("crypto.encrypt(Value=%order%, Encryption={key: %key%})");
+
+        await Assert.That(made.Error?.Key).IsEqualTo("SignatureTooDeep").Because(made.Error?.Message ?? "it was encrypted");
+        await Assert.That(made.Peek().IsNull).IsTrue();
+        await Assert.That(await Count("order")).IsEqualTo(Limit.ToString());
     }
 
     // ---- verify, and resume ----

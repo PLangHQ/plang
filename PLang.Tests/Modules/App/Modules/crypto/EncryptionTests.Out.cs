@@ -1,11 +1,8 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
-
 namespace PLang.Tests.App.Modules.encrypting;
 
 /// <summary>
 /// Who wrote and who sent stay apart wherever a value goes (decision 55): through a plang-format channel, to a program
-/// speaking plang's format, out of the cache, and kept as a value.
+/// speaking plang's format, out of the cache, and one signature kept alone as a value.
 /// </summary>
 public partial class EncryptionTests
 {
@@ -116,38 +113,37 @@ public partial class EncryptionTests
         await Assert.That(await Read("out!signature.identity")).IsEqualTo(eve);
     }
 
-    // ---- kept as a value ----
+    // ---- one kept alone ----
 
-    // the layer on top of this one, around it again and again until more lie over each other than may
-    private static JsonNode Stacked(JsonNode layer)
+    // %kept%: the last of so many, taken out of the list with all that lies under it
+    private async Task KeptAloneOf(int many)
     {
-        var options = new JsonDocumentOptions { MaxDepth = 4096 };
-        var header = (JsonObject)JsonNode.Parse(layer.ToJsonString(), documentOptions: options)!;
-        header.Remove("value");
-        var open = header.ToJsonString()[..^1] + ",\"value\":";
-        var text = new System.Text.StringBuilder();
-        for (var each = 0; each < Limit; each++) text.Append(open);
-        text.Append(layer.ToJsonString()).Append('}', Limit);
-        return JsonNode.Parse(text.ToString(), documentOptions: options)!;
+        await Deep(1);
+        await SignedBy(many);
+        await Done("variable.set(Name=%kept%, Value=%order!signature.list.last%)");
+    }
+
+    // a signature as a value holds as many as fit in the json's 64 levels: what couldn't be read is never saved
+    [Test]
+    public async Task OneKeptAloneTooDeepForTheJson_IsRefusedAtTheSave()
+    {
+        await KeptAloneOf(100);
+
+        var saved = await Run("file.save(Path=\"kept.plang\", Value=%kept%)");
+
+        await Assert.That(saved.Error?.Key).IsEqualTo("ValueTooDeep").Because(saved.Error?.Message ?? "it was saved");
+        await Assert.That(System.IO.File.Exists(File("kept.plang"))).IsFalse();
     }
 
     [Test]
-    public async Task OneMoreThanTheLimit_KeptAsAValue_IsRefusedByItsOwnError()
+    public async Task OneKeptAloneThatFits_IsSavedAndReadBack()
     {
-        await Done(Paper);
-        await Into("order", "signing.sign(Data=%order%)");
-        await Done("variable.set(Name=%box%, Value={\"kept\": %order!signature%})");
-        var message = JsonNode.Parse(await Wire("box"))!;
-        var data = message["@schema"]?.GetValue<string>() == "signature" ? message["value"]! : message;
-        var box = data["value"]!.AsObject();
-        var kept = box["kept"]!.AsObject();
-        await Assert.That(kept["value"]?["@schema"]?.GetValue<string>()).IsEqualTo("signature").Because(box.ToJsonString());
-        kept["value"] = Stacked(kept["value"]!);
+        await KeptAloneOf(8);
+        var last = await Read("order!signature.list.last.identity");
 
-        At(Carol);
-        var bytes = System.Text.Encoding.UTF8.GetBytes(data.ToJsonString(new JsonSerializerOptions { MaxDepth = 4096 }));
-        var read = await _app.type.list.Plang.Decode(bytes, Ctx, global::app.View.Out, origin: null);
+        await Save("kept", "kept.plang");
+        await Load("kept.plang", "back");
 
-        await Assert.That(read.Error?.Key).IsEqualTo("SignatureTooDeep").Because(read.Error?.Message ?? "it was read");
+        await Assert.That(await Read("back.identity")).IsEqualTo(last);
     }
 }
