@@ -3096,28 +3096,39 @@
       "plan": ".bot/db-stage1/coder/v20/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db"],
+          "paths": [
+            "PLang/app/module/db"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "The app's data sources, their names, what set lays on a frame, and which one a step uses. A database for each, made and set up at its first write; 64 open at once; 256 MB of rows nobody asked for."
         },
         {
-          "paths": ["PLang/app/goal/setup", "PLang/app/call/this.cs", "PLang/app/goal/step/action/formal/reader.cs"],
+          "paths": [
+            "PLang/app/goal/setup",
+            "PLang/app/call/this.cs",
+            "PLang/app/goal/step/action/formal/reader.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "One run for Setup and a data source's setup goal, with the marks handed to it. A frame's property is asked for without making one. The formal reader answers a refusal."
         },
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/db", "PLang.Tests/Wire/App/Surface/surface_golden.txt"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "high",
           "context": "Tests for the brief's points, twelve mutations seen red and reverted, the surface pinned by decisions 96 and 41."
         },
         {
-          "paths": ["Tools/Bench/mode/db"],
+          "paths": [
+            "Tools/Bench/mode/db"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
@@ -3146,14 +3157,21 @@
       "next_bot": "coder",
       "actions": [
         {
-          "paths": ["PLang/app/module/db/source", "PLang/app/module/db/code", "PLang/app/goal/setup", "PLang/app/call/this.cs"],
+          "paths": [
+            "PLang/app/module/db/source",
+            "PLang/app/module/db/code",
+            "PLang/app/goal/setup",
+            "PLang/app/call/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "Five passes. An event's goal writing into another user's database and Setup failing at the second start reproduced with a throwaway C# test, removed."
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high",
@@ -3164,6 +3182,75 @@
         "status": "FAIL",
         "health": "Design sound; one isolation hole with events, one startup failure.",
         "notes": "Findings 1 and 2 want the architect's choice."
+      }
+    },
+    {
+      "id": "57a55ba2-43e7-474a-8491-d6a7a07b6b83",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T12:35:00Z",
+      "timestamp_end": "2026-12-30T13:06:51Z",
+      "intent": "Answer codeanalyzer's v20 on run 7 (data sources in a running program).",
+      "before": {
+        "assumptions": "The three blocking findings can be fixed without a new member on the locked core. This entry was written at the end; its start time is approximate.",
+        "risk": "One user reaching another's database; a cost on every data step."
+      },
+      "plan": ".bot/db-stage1/coder/v21/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/source/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The data source a step says is worked out once a run of the step and lies on its frame, a third thing there. One member answers what a step says."
+        },
+        {
+          "paths": [
+            "PLang/app/goal/setup",
+            "PLang/app/module/db/code/sqlite/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A Setup step named by a variable has its mark in the app's store too. Refusing such names was the other way, and would have taken something from the developer."
+        },
+        {
+          "paths": [
+            "PLang/app/call/list/this.cs",
+            "PLang/app/module/db/source/this.cs",
+            "PLang/app/module/db/code/Sqlite.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "About two of the three microseconds are gone; the one that is left is told by its parts in the summary."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Six cases, red before the fix."
+        },
+        {
+          "paths": [
+            "Tools/Bench/run.sh",
+            "Tools/Bench/record.md",
+            ".bot/architect/backlog.md"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "medium",
+          "context": "run.sh writes the rows for a database for each user (not run whole here). Finding 6 and the two notes for security are in the backlog."
+        }
+      ],
+      "after": {
+        "status": "Handed on to codeanalyzer.",
+        "health": "dev.sh full on 10df24512: 22 red in Modules (20 stubs for later runs, two known), plang 573 pass and 0 fail.",
+        "notes": "For the architect: the third thing on a frame, and finding 2's answer."
       }
     }
   ]
