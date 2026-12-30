@@ -1,29 +1,31 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v19 (run 6, the build knows the tables; second review). **Verdict: PASS, tester next.** Code `95f9c3f1a`.
-Report: `v19/report.md`.
+**Version:** v20 (run 7, data sources in a running program). **Verdict: FAIL, coder next.** Code `fc918dceb`.
+Report: `v20/report.md`.
 
 ## What this is
 
-A build makes the app's tables in memory from `Setup`, checks every db step's SQL on them, shows them to the writer and
-writes in the `.pr` what each step touches.
+A program has more than one database: `create data source` says what one is, `set data source` picks it along the call
+stack, and a user's database is made and set up by the first write to it.
 
 ## What was done
 
-- v18 failed on a view over a dropped table breaking the build, and on `create index`/`drop` writing `table` in the `.pr`.
-  Both fixed, with the rest of v18; the tests go red without the fixes. The builder's rebuild is in.
-- Small, not blocking: a column named `plang_none` makes an insert's columns unknown, which skips the upsert check (with a
-  warning); `action.list.Within` belongs on the action.
-- For the architect: a join with `using`/`natural` leaves names out of the `.pr` (backlog); an insert costs 4 ms in a build.
-- Bench: the same as v18's code, measured in the same sitting.
+1. An event's goal reads the step's data source name again, so after `%user.id%` changes it writes into the other user's
+   database. Run. Fix: resolve once per step run and keep it on the step's frame (needs the architect's yes).
+2. `Setup` fails at every start after the first when a step's data source name has a variable set by an earlier Setup step.
+   Run. The architect chooses; I'd refuse the variable there.
+3. A step on `data` is about 3 us (8% on select one) slower than run 6, in three A B A B pairs.
+- Smaller: two readings of a step's data source, a per-step rebuild for a name said in the step, a few line-level things.
+- Bench: `request` is inside its band; the first rows for a user's database are in `Tools/Bench/record.md`.
 
 ## Code example
 
 ```
-Setup: create table orders…; create view w as select user from orders; drop table orders
--> builds; only a step that reads w stops
+- insert into orders ... in data source users/%user.id%     (user 1; %user% changes before the event)
+event after the step: - insert into log ...                 -> lands in users/2
 ```
 
 ## Next
 
-Tester.
+Architect: findings 1 and 2 (and 6, a data source can't be widened or removed). Then coder. At re-review: bench `db`
+A B A B.

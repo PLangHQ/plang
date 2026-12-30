@@ -3130,6 +3130,41 @@
         "notes": "Gate on a270da138: 22 red in Modules (20 stubs for later runs, two known), plang 573 pass and 0 fail. scratchdb/ is untouched."
       },
       "timestamp_end": "2026-12-30T12:14:00+00:00"
+    },
+    {
+      "id": "7c1e4a52-9d0b-4f6e-a3c8-5b2f91d7e604",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T12:14:00Z",
+      "timestamp_end": "2026-12-30T12:33:00Z",
+      "intent": "Review db-stage1 run 7 (data sources in a running program), code a270da138.",
+      "before": {
+        "assumptions": "C# only; run 6 stands. Entry written at the end of the session (the first write was refused by a hook); the start time is approximate.",
+        "risk": "One user reaching another's database; cost on the hot path of a step on data."
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v20/plan.md",
+      "verdict": "FAIL",
+      "next_bot": "coder",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/db/source", "PLang/app/module/db/code", "PLang/app/goal/setup", "PLang/app/call/this.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Five passes. An event's goal writing into another user's database and Setup failing at the second start reproduced with a throwaway C# test, removed."
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "db and request rows, first rows for a user's database. A B A B against 34c4702d1 in a temporary worktree, removed."
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "Design sound; one isolation hole with events, one startup failure.",
+        "notes": "Findings 1 and 2 want the architect's choice."
+      }
     }
   ]
 }
