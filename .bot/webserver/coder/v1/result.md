@@ -23,8 +23,8 @@ Each was run: in a throwaway plang app with a sub app over the same folder (`run
 - **Ran:** `CalledGoalChangedTests`: a goal calls another, whose `.pr` changes between two calls.
 - **Happened:** the old goal was found, by name, by address, and in a sub app made after the change (3 of 4 red; the fourth is the unchanged goal, which was right).
 - **Fixed** in `goal/list/this.cs`, `Find`: a goal it holds goes through `Load`, the door that already asks whether the `.pr` is as it was read. No member added.
-- **Costs:** one stat for each call of a held goal and no read, the same as a load of a held goal (`LoaderAsksTests.AHeldGoalCalledByItsName_AsksOneStatAndReadsNothing`). It asked the disk nothing before. The load is about 17 µs and 7.1 KB of a find's 21 µs and 9.4 KB. It is for every goal call, not only a server's.
-- **Goes with it:** a held goal whose `.pr` is deleted is now `GoalNotBuilt` at the next call; before, it still ran. A goal's own children, in its own file, are answered without a stat and stay those of the goal that is running.
+- **Costs:** one stat for each call of a held goal and no read, the same as a load of a held goal (`LoaderAsksTests.AHeldGoalCalledByItsName_AsksOneStatAndReadsNothing`). It asked the disk nothing before. One call's lookup of a held goal was 2.2 KB and about 4 µs, and is now 9.3 KB and about 23 µs (measured with and without the load). It is for every goal call, not only a server's: a `foreach` over 1,000 rows pays about 20 ms and 7 MB more. (`BirthTests` shows only +1.7 KB because its goals were never read from a file, so no stat is asked.)
+- **Goes with it:** a held goal whose `.pr` is deleted is let go at the next call, which then finds the next goal of the name: one moved to another file, or the os's behind the app's own copy. With none, the call is refused; before, the deleted one still ran. A goal's own children, in its own file, are answered without a stat and stay those of the goal that is running.
 - `BirthTests.AGoalFoundAgain_ReadsTheKeptGoals` got a new bound: 2,864 bytes with the lists kept, 8,576 with them made at every find (measured), so 5,700.
 
 ## 3. `%!webserver%`
@@ -39,7 +39,7 @@ Each was run: in a throwaway plang app with a sub app over the same folder (`run
 
 ## 4. A property and a member
 
-- **Ran:** `set %!user.identity% = "evil"` as things are, and the same on a member the actor has (`name`).
+- **Ran:** `set %!user.identity% = "evil"`, and the same on a member the actor has (`name`). Both with a `shortcut/user.goal` of the throwaway app's own, so `%!user%` was the User actor. Without that shortcut `%!user%` is nothing yet, and the first set only makes a plain variable `!user`.
 - **Happened:**
   - `%!user.identity%` isn't there today. A program can set it, and it then says `evil`.
   - `%Identity%` isn't touched by that. A program can also `set %Identity% = "evil"`: its own variable then stands before the system's, in that app only.
@@ -52,7 +52,8 @@ Each was run: in a throwaway plang app with a sub app over the same folder (`run
 - **Ran:** `add route "/product/%id%(number)", call /product/Show`, built and run.
 - **Happened:** with `Path` a `text`, the step stopped with `VariableNotFound: id` before the action began. With `%id%` set by the program, a `text` would have been filled in.
 - **Now:** `Path` is `route.address`, a type of the module's own that is a name, as a variable is (`IName`), so the step reads nothing in it. It is kept as written with no `%id%` and with `%id% = 7`. Nothing was added to the core. Tests: `AddressTests`.
-- **Means:** an address can't come from a variable: `add route %page.url%, …` takes the words `%page.url%` as the address. Stage 2 should refuse an address that doesn't start with `/`.
+- `add static route` holds a list of them, so `"/img/%id%/**"` is kept as written there too.
+- **Means:** an address can't come from a variable: `add route %page.url%, …` takes the words `%page.url%` as the address. Stage 2 should refuse an address that doesn't start with `/`. The one exception is `add static route %files%`, where the variable is the whole list.
 - The first name I gave the type, `address`, took that word from every app with an `address.schema.json`. The tests caught it.
 
 ## 6. Staying up, and stopping

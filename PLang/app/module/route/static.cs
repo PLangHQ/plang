@@ -7,9 +7,10 @@ namespace app.module.route;
 [Action("static", Cacheable = false)]
 public partial class Static : IContext
 {
-    /// <summary>The addresses, each as the step writes it.</summary>
+    /// <summary>The addresses, each as the step writes it: a <c>%name%</c> in one is the request's, as in
+    /// <c>add route</c>.</summary>
     [IsNotNull]
-    public partial data.@this<global::app.type.item.list.@this<global::app.type.item.text.@this>> Path { get; init; }
+    public partial data.@this<global::app.type.item.list.@this<type.address.@this>> Path { get; init; }
 
     /// <summary>How long a browser keeps a file without asking again. Left out, it asks each time whether the file
     /// changed.</summary>

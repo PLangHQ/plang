@@ -22,6 +22,25 @@ public class AddressTests : variable.NeverSetFixture
     }
 
     [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ANameInAStaticRoutesAddress_IsKeptAsWritten(bool isSet)
+    {
+        if (isSet) await Ctx.Variable.Set("id", 7);
+        var action = await Action("route.static(Path=[\"/robots.txt\", \"/img/%id%/**\"])");
+
+        await Assert.That(await action.Missing(Ctx)).IsNull();
+        var (handler, error) = await action.Bind(Ctx);
+        await Assert.That(error).IsNull();
+        var path = await ((global::app.module.route.Static)handler!).Path.Value();
+        await Assert.That(path!.Items().Select(address => address.Text).ToList()).IsEquivalentTo(new[] { "/robots.txt", "/img/%id%/**" });
+    }
+
+    [Test]
+    public async Task AVariableThatIsTheWholeList_IsAskedFor()
+        => await Assert.That((await (await Action("route.static(Path=%files%)")).Missing(Ctx))?.Key).IsEqualTo("VariableNotFound");
+
+    [Test]
     public async Task AVariableInAnotherOption_IsAskedFor()
     {
         var action = await Action("route.add(Path=\"/product/%id%\", Timeout=%time%, Goal=goal.call(Name=\"/product/Show\"))");

@@ -516,9 +516,11 @@ public partial class @this
     }
 
     /// <summary>The variables the step's options read, in the catalog's order: not one an option names (where a set
-    /// writes), nor one in an action held as a value.</summary>
+    /// writes), nor one in a list of names the step writes out (a static route's addresses), nor one in an action held as
+    /// a value.</summary>
     internal IEnumerable<global::app.type.item.variable.@this> Variable(actor.context.@this context)
-        => (Module[Name]?.Property ?? []).Where(property => !property.IsName)
+        => (Module[Name]?.Property ?? []).Where(property => !property.IsName
+                && (property.Type.Element is not { IsName: true } || this[property.Name]?.Value is { IsVariable: true }))
             .SelectMany(property => this[property.Name]?.Variable(context) ?? []);
     private global::app.type.item.variable.@this[]? _variable;
 

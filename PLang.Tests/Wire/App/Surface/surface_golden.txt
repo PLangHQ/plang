@@ -4461,7 +4461,7 @@ action route.remove
   Webserver : webserver
 
 action route.static
-  Path : list<text> required
+  Path : list<route.address> required
   Cache : duration
   Webserver : webserver
 

@@ -127,21 +127,32 @@
       "plan": ".bot/webserver/builder/v1/plan.md",
       "actions": [
         {
-          "paths": ["os/system/modules/on", "os/system/modules/variable/set.examples.md", "os/system/modules/webserver", "os/system/modules/response", "os/system/builder/llm/decider.json"],
+          "paths": [
+            "os/system/modules/on",
+            "os/system/modules/variable/set.examples.md",
+            "os/system/modules/webserver",
+            "os/system/modules/response",
+            "os/system/builder/llm/decider.json"
+          ],
           "type": "modify",
           "category": "config",
           "confidence": "high",
           "context": "Taught request events, the layout setting, a route's timeout, a returned status and OnStart, after measuring each step three times"
         },
         {
-          "paths": ["PLang.Tests/Wire/App/Decider/pick_golden.json"],
+          "paths": [
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "high",
           "context": "Re-pinned; the diff is the new teaching words only"
         },
         {
-          "paths": [".bot/webserver/builder/v1/result.md", ".bot/webserver/builder/summary.md"],
+          "paths": [
+            ".bot/webserver/builder/v1/result.md",
+            ".bot/webserver/builder/summary.md"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "high",
@@ -167,21 +178,33 @@
       "plan": ".bot/webserver/codeanalyzer/v1/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/goal/list/this.cs", "PLang/app/module/route", "PLang/app/module/webserver", "PLang/app/module/response", "os/system/modules"],
+          "paths": [
+            "PLang/app/goal/list/this.cs",
+            "PLang/app/module/route",
+            "PLang/app/module/webserver",
+            "PLang/app/module/response",
+            "os/system/modules"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "Two findings confirmed by throwaway probes, deleted after"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "medium",
           "context": "Birth and request parts at high load: bytes readable, times not"
         },
         {
-          "paths": [".bot/webserver/codeanalyzer/v1/report.md", ".bot/webserver/codeanalyzer/v1/verdict.json", ".bot/webserver/codeanalyzer/summary.md"],
+          "paths": [
+            ".bot/webserver/codeanalyzer/v1/report.md",
+            ".bot/webserver/codeanalyzer/v1/verdict.json",
+            ".bot/webserver/codeanalyzer/summary.md"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "high",
@@ -196,6 +219,55 @@
         "notes": "A held goal with a gone .pr hides a built one; route.static and route.add treat %name% differently"
       },
       "timestamp_end": "2026-12-30T20:30:00Z"
+    },
+    {
+      "id": "186c6d95-d076-4b74-8294-1ce0fb1af1c8",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T20:30:00Z",
+      "timestamp_end": "2026-12-30T20:35:01Z",
+      "intent": "Fix the codeanalyzer's findings on stage 1 (round 1)",
+      "before": {
+        "assumptions": "The held goal must be let go at its load, not passed over in Find",
+        "risk": "A list of names touches the check every step's options go through"
+      },
+      "plan": ".bot/webserver/coder/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/goal/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A held goal whose .pr is gone is let go; Find goes on to the next goal of the name"
+        },
+        {
+          "paths": [
+            "PLang/app/module/route/static.cs",
+            "PLang/app/goal/step/action/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Static's Path is a list of route.address; a list of names written out reads no variable"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Data/App/Core/CalledGoalChangedTests.cs",
+            "PLang.Tests/Modules/App/Modules/route/AddressTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Each finding seen red first; the surface moved by one line"
+        }
+      ],
+      "after": {
+        "status": "both findings fixed",
+        "health": "see the gate in coder/summary.md",
+        "notes": "For the architect: one goal call's lookup is 9.3 KB and 23 us, was 2.2 KB and 4 us"
+      }
     }
   ]
 }

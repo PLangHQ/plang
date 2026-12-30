@@ -52,8 +52,8 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     /// <summary>
     /// The goal <paramref name="source"/> (a <c>.goal</c>) is built to, as this app loads it from its .pr: the one held
     /// while its .pr is as it was read; else, while its origin's goals are this app's too, the one its origin loads, as
-    /// itself; else this app's own read — one read in flight for each .pr. A setup goal is refused — it runs only
-    /// through setup.
+    /// itself; else this app's own read — one read in flight for each .pr. A goal held whose .pr is gone is let go. A setup
+    /// goal is refused — it runs only through setup.
     /// </summary>
     internal async Task<data.@this> Load(global::app.type.item.path.@this source)
     {
@@ -63,8 +63,11 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
             return context.Error(new global::app.error.@this($"{source}: a goal is built from a .goal file, which this isn't", "GoalNotAFile", 400));
         var pr = file.Pr;
         // the .pr is asked about once, and only by a load that needs it: a goal held from it, or one the origin has none of
-        var stat = this[pr] is { } held && _stamp.TryGetValue(held, out var read) && read.Stat != null ? await pr.Stat(context) : null;
+        var held = this[pr];
+        var stat = held != null && _stamp.TryGetValue(held, out var read) && read.Stat != null ? await pr.Stat(context) : null;
         var now = stat is { Success: true, Exits: false } ? await stat.Value() : null;
+        // a goal whose .pr is gone is held no longer: the load answers as if it was never read
+        if (now is { Exists: false }) Remove(held!);
         var loaded = Fresh(pr, now) is { } goal ? context.Ok(goal)
             : await Inherited(source, context) ?? await Read(file, stat ?? await pr.Stat(context), context);
         if (loaded.Success && await loaded.Value() is goal.@this { IsSetup: true })
@@ -179,6 +182,19 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         }
     }
 
+    // Lets `goal` go; a goal read since from the same .pr stays.
+    private void Remove(goal.@this goal)
+    {
+        lock (_gate)
+        {
+            var at = Items().ToList().FindIndex(row => ReferenceEquals(row, goal));
+            if (at < 0) return;
+            RemoveAt(at);
+            _stamp.Remove(goal);
+            _found = null;
+        }
+    }
+
     /// <summary>
     /// The goal a call names, as seen from the goal it is called FROM. A name without a leading <c>/</c> is the calling
     /// goal's folder's, and only that: <c>Foo</c> is the caller's own chain first (the caller, one of its children, then
@@ -218,24 +234,26 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         var from = (address ? null : caller?.Folder) ?? global::app.type.item.path.@this.Resolve("/", context);
         var cut = leaf.LastIndexOf('/');
         var folder = cut < 0 ? from : global::app.type.item.path.@this.Resolve(from.Combine(leaf[..cut]).Raw, context);
-        var goal = leaf[(cut + 1)..];
+        var stem = leaf[(cut + 1)..];
 
         // the goal in that folder: one already read there (in each place it names: a /system/ one the app's own, then
         // the os's), then one there on disk. One already read goes through its load, which reads it again when its .pr
-        // changed since; the name is asked again of what is held then, as the file may no longer hold it.
+        // changed since and lets it go when its .pr is gone; the name is asked again of what is held then, so the next
+        // goal of the name has its turn.
         foreach (var place in folder.Place(context).Where(place => !place.Equals(folder)).Prepend(folder))
-        {
-            if (Goal(goal, Found.In(place)) is not { } held) continue;
-            var loaded = await Load(held.Path!);
-            if (!loaded.Success) return data.@this<goal.@this>.From(loaded);
-            if (Goal(goal, Found.In(place)) is { } there) return context.Ok(there);
-        }
-        var at = global::app.type.item.path.@this.Resolve(folder.Combine(goal + ".goal").Raw, context);
+            while (Goal(stem, Found.In(place)) is { } goal)
+            {
+                var loaded = await Load(goal.Path!);
+                if (this[goal.Pr!] is null) continue;
+                if (!loaded.Success) return data.@this<goal.@this>.From(loaded);
+                if (Goal(stem, Found.In(place)) is { } named && goal.Pr!.Equals(named.Pr)) return context.Ok(named);
+            }
+        var at = global::app.type.item.path.@this.Resolve(folder.Combine(stem + ".goal").Raw, context);
         if (!await (await at.Exists(context)).ToBooleanAsync())
         {
             if (await Spelled(at) is not { } file)
                 return context.Error<goal.@this>(new Error(
-                    $"goal '{goal}' was not found in {folder.Raw.TrimEnd('/')}/" + (address ? ""
+                    $"goal '{stem}' was not found in {folder.Raw.TrimEnd('/')}/" + (address ? ""
                         : $": a name without a leading '/' is the calling goal's folder's; '/{leaf}' is the app root's"),
                     "GoalNotFound", 404));
             at = global::app.type.item.path.@this.Resolve(at.Parent.Combine(file).Raw, context);
@@ -253,10 +271,10 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         }
     }
 
-    // The goals a name may be, as this list holds them now: made at the first find after a goal comes in (Add lets it go
-    // whole), kept for every find until then — made under the gate Add takes, so it is never made from the goals before
-    // an Add and kept after it. Add (which adds a goal, and replaces the one held from the same .pr) is the one writer of
-    // this list's goals, and lets it go under that gate.
+    // The goals a name may be, as this list holds them now: made at the first find after a goal comes in or goes (Add and
+    // Remove let it go whole), kept for every find until then — made under the gate they take, so it is never made from
+    // the goals before a change and kept after it. Add (which adds a goal, and replaces the one held from the same .pr)
+    // and Remove are the only writers of this list's goals, and let it go under that gate.
     private found Found
     {
         get

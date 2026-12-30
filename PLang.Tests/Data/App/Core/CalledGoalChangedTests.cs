@@ -77,4 +77,69 @@ public class CalledGoalChangedTests
 
         await Assert.That(await Found(app)).IsSameReferenceAs(await Found(app));
     }
+
+    private void Gone(string goal, string pr)
+    {
+        System.IO.File.Delete(System.IO.Path.Combine(_dir, goal));
+        System.IO.File.Delete(System.IO.Path.Combine(_dir, pr));
+    }
+
+    [Test]
+    public async Task ACalledGoalMovedToAnotherFile_IsFoundThere()
+    {
+        Gone("Called.goal", ".build/called.pr");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_dir, "Tools.goal"), "Called\n");
+        Built("tools", """{"name":"Called","path":"/Tools.goal","step":[]}""");
+        await using var app = global::PLang.Tests.Root.App(_dir).Testing();
+        await app.goal.Load(System.IO.Path.Combine(_dir, "Tools.goal"));
+        await Assert.That((await Found(app)).Path!.Raw).IsEqualTo("/Tools.goal");
+        Gone("Tools.goal", ".build/tools.pr");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_dir, "Called.goal"), "Called\n");
+        Built("called", """{"name":"Called","path":"/Called.goal","step":[]}""");
+
+        await Assert.That((await Found(app)).Path!.Raw).IsEqualTo("/Called.goal");
+        await Assert.That(app.goal.list.Items().Select(goal => goal.Path!.Raw).ToList()).DoesNotContain("/Tools.goal");
+    }
+
+    [Test]
+    public async Task TheAppsCopyOfASystemGoalRemoved_TheOssIsFound()
+    {
+        const string name = "/system/webserver/RequireSignature";
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_dir, "system/webserver/.build"));
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_dir, "system/webserver/RequireSignature.goal"), "RequireSignature\n");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_dir, "system/webserver/.build/requiresignature.pr"),
+            """{"name":"RequireSignature","path":"/system/webserver/RequireSignature.goal","step":[]}""");
+        await using var app = global::PLang.Tests.Root.App(_dir).Testing();
+        await Assert.That((await Found(app, name)).Step.Count).IsEqualTo(0);
+        Gone("system/webserver/RequireSignature.goal", "system/webserver/.build/requiresignature.pr");
+
+        await Assert.That((await Found(app, name)).Step.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task ACalledGoalNoLongerBuilt_IsRefused_AndFoundAgainOnceItIs()
+    {
+        await using var app = global::PLang.Tests.Root.App(_dir).Testing();
+        await Found(app);
+        System.IO.File.Delete(System.IO.Path.Combine(_dir, ".build/called.pr"));
+
+        await Assert.That((await app.goal.list.Find("Called", await Start(app))).Error?.Key).IsEqualTo("GoalNotBuilt");
+
+        Changed();
+        await Assert.That(Children(await Found(app))).Contains("Added");
+    }
+
+    [Test]
+    public async Task ACalledGoalWhosePrDoesNotRead_SaysWhy_AndIsNotPassedOver()
+    {
+        await using var app = global::PLang.Tests.Root.App(_dir).Testing();
+        await Found(app);
+        Built("called", """{"name":"Called","path":"/Called.goal","step":""");
+
+        var found = await app.goal.list.Find("Called", await Start(app));
+
+        await Assert.That(found.Success).IsFalse();
+        await Assert.That(found.Error!.Key).IsNotEqualTo("GoalNotFound");
+        await Assert.That(app.goal.list.Items().Select(goal => goal.Name).ToList()).Contains("Called");
+    }
 }

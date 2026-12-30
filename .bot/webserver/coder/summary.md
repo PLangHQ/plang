@@ -1,6 +1,6 @@
 # webserver, coder
 
-**Version:** v1, stage 1 (`architect/plan/brief-stage-1.md`): words and doubts. No server is built.
+**Version:** v2, stage 1 (`architect/plan/brief-stage-1.md`): words and doubts, and the codeanalyzer's round 1 fixed. No server is built.
 
 **What this is.** Plang is to answer on the web. Before a server is built, this stage gives the builder the actions to choose from, and tries seven things the plan takes for granted.
 
@@ -24,10 +24,16 @@
 
 1. `%!user.identity%` has to be a member of the actor, read only (doubt 4). Is that within decision 68? And should `set %Identity%` be refused?
 2. SIGTERM kills plang at once (doubt 6). Taking it as Ctrl+C is belongs in stage 2 or 7.
-3. Every goal call now costs one stat, about 17 µs and 7 KB.
+3. Every goal call now costs one stat: its lookup is 9.3 KB and 23 µs, and was 2.2 KB and 4 µs.
 4. An address can't come from a variable (doubt 5).
 
-**Next:** the builder measures the words, `builder-handoff.md`.
+**After the review (v2, `v2/result.md`)**
+
+- A held goal whose `.pr` is gone is let go, so a goal moved to another file, or the os's behind an app's removed copy, is found. Before: `GoalNotBuilt` until restart.
+- `route.static` holds addresses as `route.add` does: `"/img/%id%/**"` is kept as written. Before: `VariableNotFound`.
+- One goal call's cost measured with and without the load.
+
+**Next:** the codeanalyzer, round 2.
 
 **Example**
 
@@ -37,10 +43,3 @@
 public sealed class @this : item.@this, ICreate<@this>, IName
 ```
 
-**The gate:** `./dev.sh full` on `9d947b2d3` (what follows it is only these reports).
-
-| Suite | Total | Red |
-|---|---|---|
-| Modules | 7236 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, red in the baseline too |
-| Types, Wire, Data, Generator, Runtime | 1311, 714, 982, 207, 1680 | 0 |
-| plang --test | 567 | 0 (566 pass, 1 skipped, 0 stale) |
