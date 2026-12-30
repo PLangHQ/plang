@@ -819,6 +819,32 @@
         }
       ],
       "after": { "status": "red", "notes": "297 green, 41 red in Save.cs at 5fcf9f9f8; EveryTypeTests 91 of 91. A resumed run drops !encryption from an opened value" }
+    },
+    {
+      "id": "b3c9a1f4-2d6e-4a71-8c55-90e1f7a2c6d3",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T14:00:00Z",
+      "timestamp_end": "2026-12-30T17:00:00Z",
+      "intent": "Mutate save and the saved run; tests for decisions 48 to 50, 52 and 54",
+      "before": { "assumptions": "the coder has built decisions 42 to 47", "risk": "a late or repeated message that can't be gone on with, or that shows what is in it" },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/crypto/code/Default.cs", "PLang/app/module/file/save.cs", "PLang/app/data/reader/this.cs", "PLang/app/type/item/wire/kind/plang/writer.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "mutation tests, each reverted: every break of save and the saved run turned tests red"
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Arrival.cs", "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Friend.Closed.cs", "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Signature.cs", "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Save.cs", "test/plan/encryption/module/crypto/decrypt/", "test/plan/encryption/start.goal"],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "arrival tests and two goals with a mailbox server; the goals are not built"
+        }
+      ],
+      "after": { "status": "red", "notes": "C# encryption and setting names: 304 green, 27 red of 331, decisions 49, 50 and 54 not built. plang: 26 pass, 3 stale" }
     }
   ]
 }

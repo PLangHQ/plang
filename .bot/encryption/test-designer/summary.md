@@ -110,5 +110,28 @@ nothing on a record from a file or a message (that test looks for a JSON field n
 rename it there if the mend calls it otherwise). 299 green, 45 red, all in `Save.cs`. "Not pinned" above is now only
 `file.append`.
 
+### Mutations on `save` and the saved run (2b built)
+Every break turned tests red, each reverted: the run's key or password kept when encrypting again; a closed value
+encrypted a second time; `Encryption` taken on a non-`.plang` file; never encrypting again; the encryption mark read
+from any record; the step's options ignored; a failed encryption not stopping the save; a bare `Encryption={}` taken as
+none; every saved value encrypted; the saved run writing no mark.
+
+## Decisions 48 to 54, as messages arrive
+The plan's later decisions are on `origin/encryption`; the tests are on `encryption-shape`.
+`EncryptionTests.Signature.cs` (48, 49, 51), `EncryptionTests.Arrival.cs` (50, 52, 54), and two goals with a mailbox
+(`decrypt/mail.py`, `seenbob/`, `latebob/`): Bob is a sub app, so has keys of his own.
+
+```csharp
+await Step($"http.request(Url=\"{url}\"); on.error(Key=\"NonceReplay\", Recovery=[crypto.decrypt(Value=%!error.data[0]%)]); variable.set(Name=%order%, Value=%!data%)");
+```
+
+27 red of 331 over `EncryptionTests` and `SettingNameTests`: 49, 50 and 54 not built. The three goals without a `.pr`
+(`AReadOrderSaysWhoSignedIt`, the late and the seen one) are stale.
+
+Held, on the architect's word: the inner signature seen before; `verify`; whose signature goes out on a send (and with it
+Bob saving Anna's opened message); decision 53. Open with Ingi: whether an end a `sign` step named goes along into
+`encrypt`: `OnePastTheEndItsSignerNamed_IsExpired` and the `ended` cases hang on it. `--debug`'s own print is not
+captured; the Debug view of the error is.
+
 ## Next
-Build 2b, then the goals by plang-builder; see every case that is red only for the stub go red against a broken build.
+The coder builds 49, 50, 52 and 54; plang-builder builds the three goals.
