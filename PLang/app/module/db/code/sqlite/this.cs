@@ -72,8 +72,9 @@ public sealed partial class @this : IDisposable
     /// was there.</summary>
     internal bool IsProgram { get; init; }
 
-    /// <summary>Whether its file was there earlier in this program, when somebody else had it open; it may be gone since.</summary>
-    internal bool IsAgain { get; set; }
+    /// <summary>What it is found by among the databases that are open: where its file lies, or its test's name for it. Empty for
+    /// one that is nobody's to find.</summary>
+    internal string Name { get; init; } = "";
 
     /// <summary>Whether it is another's, whose one connection is lent to whoever comes to this one.</summary>
     internal bool IsLent { get; private init; }

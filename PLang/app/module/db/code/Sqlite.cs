@@ -25,8 +25,8 @@ public sealed class Sqlite : IDatabase, IDisposable
     // and with the app
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<object,
         System.Collections.Concurrent.ConcurrentDictionary<string, database.build>> _schema = new();
-    // the names of the programs' own databases that were there and are closed: one that is open knows it itself
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _closed = new();
+    // the names of the programs' own databases that were there when they were closed, under `_gate`
+    private readonly HashSet<string> _program = [];
     private readonly sqlite.id.@this _id = new();
     // where nothing is written: what a select reads where no database is made yet
     private readonly database _empty;
@@ -76,12 +76,12 @@ public sealed class Sqlite : IDatabase, IDisposable
     }
 
     public async Task<data.@this<List>> Setup(source.@this source, actor.context.@this context)
-        => data.@this<List>.From(await On(source, context, context, static async (database, context) =>
+        => data.@this<List>.From(await On(source, context, (Sqlite: this, context), static async (database, at) =>
         {
-            if (await database.IsThere(context)) return context.Ok(await database.Setup(context));
+            if (await database.IsThere(at.context)) return at.context.Ok(await database.Setup(at.context));
             // none of its steps is done, so they run from the first, which makes it
-            database.IsAgain = false;
-            return context.Ok(new List<string>());
+            lock (at.Sqlite._gate) at.Sqlite._program.Remove(database.Name);
+            return at.context.Ok(new List<string>());
         }));
 
     public async Task<ISchema> Schema(global::app.goal.@this setup, IReadOnlyList<global::app.goal.step.action.@this> action,
@@ -157,7 +157,9 @@ public sealed class Sqlite : IDatabase, IDisposable
         if (!source.IsMade)
             throw new global::app.error.AppException(new Error($"There is no database at {folder.File}: the data source {source} says no setup goal, "
                 + "so it is somebody else's and plang makes none.", "DatabaseMissing", 404));
-        if (database.IsAgain)
+        bool isGone;
+        lock (_gate) isGone = _program.Contains(database.Name);
+        if (isGone)
             throw new global::app.error.AppException(new Error($"The program's database, {folder.File}, was deleted while the program ran. "
                 + "Setup makes its tables, and it runs when the program starts: start it again.", "DatabaseMissing", 404));
     }
@@ -214,16 +216,16 @@ public sealed class Sqlite : IDatabase, IDisposable
     private async Task End(database database, actor.context.@this context)
     {
         await database.End(context);
-        foreach (var each in _database)
-            if (ReferenceEquals(each.Value, database)) Remove(each);
+        Remove(database);
     }
 
-    // `each`, which is closed, is no more among the databases. That a program's own was there is kept before it goes, so that
-    // whoever opens it next is told.
-    private void Remove(KeyValuePair<string, database> each)
+    // `database`, which is closed, is no more among the ones that are open. That a program's own was there is kept before it goes,
+    // so that whoever opens it next is told. Another that has its name since stays.
+    private void Remove(database database)
     {
-        if (each.Value.IsProgram && (each.Value.IsKnown || each.Value.IsAgain)) _closed[each.Key] = true;
-        _database.TryRemove(each);
+        if (database is { IsProgram: true, IsKnown: true })
+            lock (_gate) _program.Add(database.Name);
+        _database.TryRemove(new(database.Name, database));
     }
 
     private void Leave(database database)
@@ -253,9 +255,9 @@ public sealed class Sqlite : IDatabase, IDisposable
         if (source is { IsMemory: true, Test: { } test }) name = test.Database(folder.File, each => new entry(this, each));
         if (!_database.TryGetValue(name, out database))
         {
-            database = _database.GetOrAdd(name, name => source.IsMemory || place == null ? new database(_context, _id)
+            database = _database.GetOrAdd(name, name => source.IsMemory || place == null ? new database(_context, _id) { Name = name }
                 : new database(place, source.Path != null, _context, _id)
-                    { Freed = Freed, IsProgram = source.Setup == null && source.IsMade, IsAgain = _closed.ContainsKey(name) });
+                    { Name = name, Freed = Freed, IsProgram = source.Setup == null && source.IsMade });
             // looked at when a step is done with one: this one is nobody's yet, and would be the first to go
             _isOver = true;
         }
@@ -277,13 +279,13 @@ public sealed class Sqlite : IDatabase, IDisposable
         {
             // before they are counted, so one that comes meanwhile is looked at the next time
             _isOver = false;
-            var all = _database.Where(each => each.Value.IsKept).ToList();
+            var all = _database.Values.Where(database => database.IsKept).ToList();
             var over = all.Count - Most;
             if (over <= 0) return;
-            foreach (var each in all.OrderBy(each => each.Value.IsKnown).ThenBy(each => each.Value.Used))
+            foreach (var database in all.OrderBy(database => database.IsKnown).ThenBy(database => database.Used))
             {
-                if (!each.Value.Close()) continue;
-                Remove(each);
+                if (!database.Close()) continue;
+                Remove(database);
                 if (--over == 0) return;
             }
             _isOver = true;
@@ -300,7 +302,7 @@ public sealed class Sqlite : IDatabase, IDisposable
         {
             _sqlite = sqlite;
             _name = name;
-            sqlite._database[name] = new database(sqlite._context, sqlite._id);
+            sqlite._database[name] = new database(sqlite._context, sqlite._id) { Name = name };
         }
 
         public void Dispose()

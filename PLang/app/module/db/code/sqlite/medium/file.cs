@@ -20,7 +20,7 @@ internal sealed class @file : @this
     private readonly Lock _gate = new();
     // SQLite's first connection to the file, which runs no statement, so it has the time whatever the others do: it is only
     // asked whether the file is still the one at its name
-    private sqlite3? _witness;
+    private sqlite3? _connection;
 
     /// <summary>The database at <paramref name="place"/>, the app's own unless it <paramref name="isSaid"/> by a step.</summary>
     internal @file(Place place, bool isSaid)
@@ -44,23 +44,23 @@ internal sealed class @file : @this
     internal override async ValueTask<sqlite3> Open(actor.context.@this context)
     {
         var asker = Asker(context);
-        var all = await All(asker);
-        Witness(all, raw.SQLITE_OPEN_READWRITE, asker);
-        var handle = Open(all, raw.SQLITE_OPEN_READWRITE, asker);
+        Look(await All(asker), asker);
+        Connect(raw.SQLITE_OPEN_READWRITE);
+        var handle = Open(_place.Absolute, raw.SQLITE_OPEN_READWRITE);
         if (!IsMoved) return handle;
         raw.sqlite3_close_v2(handle);
         throw new global::app.error.AppException(Moved);
     }
 
-    // The witness opened, when there is none.
-    private void Witness(IReadOnlyList<Place> all, int flags, actor.context.@this context)
+    // The connection that is only asked, opened when there is none.
+    private void Connect(int flags)
     {
         lock (_gate)
         {
-            if (_witness != null) return;
-            _witness = Open(all, flags, context);
+            if (_connection != null) return;
+            _connection = Open(_place.Absolute, flags);
             // no memory put aside for statements it never runs
-            raw.sqlite3_db_config(_witness, raw.SQLITE_DBCONFIG_LOOKASIDE, IntPtr.Zero, 0, 0);
+            raw.sqlite3_db_config(_connection, raw.SQLITE_DBCONFIG_LOOKASIDE, IntPtr.Zero, 0, 0);
             _isThere = true;
         }
     }
@@ -79,7 +79,7 @@ internal sealed class @file : @this
         get
         {
             lock (_gate)
-                return _witness != null && sqlite3_file_control(_witness, "main", HasMoved, out var isMoved) == raw.SQLITE_OK && isMoved != 0;
+                return _connection != null && sqlite3_file_control(_connection, "main", HasMoved, out var isMoved) == raw.SQLITE_OK && isMoved != 0;
         }
     }
 
@@ -87,8 +87,8 @@ internal sealed class @file : @this
     {
         lock (_gate)
         {
-            if (_witness != null) raw.sqlite3_close_v2(_witness);
-            _witness = null;
+            if (_connection != null) raw.sqlite3_close_v2(_connection);
+            _connection = null;
         }
     }
 
@@ -119,15 +119,15 @@ internal sealed class @file : @this
                 Allowed(await folder.Mode((System.IO.UnixFileMode)0b111_000_000, asker));
             }
         }
+        Look(all, asker);
         // SQLite makes the file as it opens it, so two that make it at once open the one
-        Witness(all, raw.SQLITE_OPEN_READWRITE | raw.SQLITE_OPEN_CREATE, asker);
+        Connect(raw.SQLITE_OPEN_READWRITE | raw.SQLITE_OPEN_CREATE);
     }
 
-    // Opened: SQLite opens each by its name, so they are looked at last of all, right before it does
-    private sqlite3 Open(IReadOnlyList<Place> all, int flags, actor.context.@this context)
+    // SQLite opens each of `all` by its name, so they are looked at last of all, right before it does
+    private void Look(IReadOnlyList<Place> all, actor.context.@this context)
     {
         foreach (var place in all) context.Filesystem.Look(place);
-        return Open(_place.Absolute, flags);
     }
 
     private protected override Error Failed(int code) => (code & 0xff) == raw.SQLITE_CANTOPEN

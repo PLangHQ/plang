@@ -116,14 +116,14 @@ public class SqlConnectionTests
 
         opened.Database.Dispose();
         await Assert.That(System.IO.File.Exists(opened.At("sub/shop.sqlite-wal"))).IsTrue();
-        await Assert.That(Witness()).IsNotNull();
+        await Assert.That(Asked()).IsNotNull();
         connection.Dispose();
 
         await Assert.That(System.IO.File.Exists(opened.At("sub/shop.sqlite-wal"))).IsFalse();
         // and with the last of them the one that is only asked about the file
-        await Assert.That(Witness()).IsNull();
+        await Assert.That(Asked()).IsNull();
 
-        object? Witness() => Opened.Field(Opened.Field(opened.Database, "_medium")!, "_witness");
+        object? Asked() => Opened.Field(Opened.Field(opened.Database, "_medium")!, "_connection");
     }
 
     // what the connection shuts out it shuts out of a file too
@@ -172,6 +172,22 @@ public class SqlConnectionTests
 
         await Assert.That(await System.IO.File.ReadAllTextAsync(outside)).IsEqualTo("outside");
         System.IO.File.Delete(outside);
+    }
+
+    // where the database is to be made the gate is asked again, and says no: SQLite would make it where the link leads
+    [Test] public async Task ANameThatBecameALink_IsNotMadeWhereItLeads()
+    {
+        await using var opened = await Opened.Memory();
+        System.IO.Directory.CreateDirectory(opened.At("sub"));
+        var place = await opened.Asked("sub/shop.sqlite");
+        using var database = new database(place, false, opened.User, new global::app.module.db.code.sqlite.id.@this());
+        var outside = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-db-outside-" + System.Guid.NewGuid().ToString("N")[..8]);
+        System.IO.File.CreateSymbolicLink(opened.At("sub/shop.sqlite"), outside);
+
+        var stopped = await Assert.That(async () => await database.Make(opened.User)).Throws<global::app.error.AppException>();
+
+        await Assert.That(stopped!.Error.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(System.IO.File.Exists(outside)).IsFalse();
     }
 
     // a link the gate has nothing against, since it leads to a file of the app's: the database would write in that file
