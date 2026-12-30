@@ -1,193 +1,94 @@
 # db-stage1 — coder summary
 
-**Version:** v5 (run 1 of stage 1, `architect/plan/brief-run-1.md`, after the codeanalyzer's v4)
-
-## Round 5: every refusal of a list
-
-The codeanalyzer broke three refusals with no red test: `create` making a trigger, `create` selecting (create-as-select),
-and the `sqlite_temp` half of `act.IsMain`, which only a read of no column reaches. **No production line changed.**
-
-- Its three rows are in `WhatAnActionIsNotFor_ItsListRefuses` (25 now).
-- Gaps in the lists came back twice, statement by statement, so `AList_AllowsWhatItNames_AndNothingElse` asks each list
-  about every code SQLite has (0 to 33) and those up to 63 it hasn't: what it allows is written out, and anything else a
-  list lets through is red. Main, temp and none said; a program's table and SQLite's own.
-
-```csharp
-[Arguments("select", "temp", "users", "21 select | 31 call the function upper | 33 select recursively")]
-```
-
-- Seen red with the three broken at once: the three rows, and the six of the new test they touch. Reverted.
-- `untouched` is `stream` (`TableTypeTests`).
-- When a list gets a new right in runs 2 and 3, its rows in that test change with it, on purpose.
-- That `select count(*)` counts a temporary table's rows still holds (security's finding 2): SQLite says no database for
-  the program's own table there either. For the events.
-
-## Round 4: the tests the tester found missing
-
-Codeanalyzer and security passed; the tester failed the tests, not the code: parts of run 1 could be broken with no red
-test. **No production line changed.** What is guarded now:
-
-| The tester's finding | The test |
-|---|---|
-| 1. the connection's settings | `TheConnectionsSettings_AreTheOnesSqliteHas`: all seven, asked of SQLite itself |
-| 2. the allow lists | `WhatAnActionIsFor_ItsListLetsItDo` (13 statements), `WhatAnActionIsNotFor_ItsListRefuses` (22) |
-| 3. a list joining a table | `AListOfRows_Joins`, `AListWithARowThatIsntOne_IsRefused_AndNoneJoins`, at the end and at a position |
-| 4. `!column` alone, `!random` | rows in `ADotIsAColumn_AndBangIsTheTablesOwn`, `ColumnAlone_IsWrittenAsTheFirstColumn`, `Random_IsARow` |
-| 5. a column of a table with no rows | `AColumnOfATableWithNoRows_IsNotFound` |
-| 6. `!count` on a file that can't be read | `TheCountOfACsvFileThatIsGone_IsTheReadsError` |
-| 7. `baseline-failures.txt` | written, beside this file |
-
-```csharp
-// before: green whatever our setting is, since no extension 'x' is there
-await (await connection.Run("select load_extension('x')", all)).IsFailure();
-// after: -1 asks SQLite what the setting is
-int Setting(int code) => raw.sqlite3_db_config(handle, code, -1, out int now) == raw.SQLITE_OK ? now : -1;
-```
-
-- All the tester's breaks were put in again, in two rounds and with some more (`select`, `query` and `create` each allowing
-  whatever they don't name, `defensive`, the SQL limit, `!column`'s value). Each of the six findings went red; all reverted.
-- Not seen red: foreign keys and the attach limit, the statements `select` and `create` do let through, and
-  `AListOfRows_Joins`. They say what works, and only `query`'s list was narrowed.
-- In JSON a column is `{"name":"name","type":{"name":"text"}}`: a type writes its identity there, as every type does.
-- What a statement under `query` reads isn't checked, only that it runs: `Run` answers no rows before run 2.
-
-## Round 3: `or` answers through `list.Of`
-
-`list.Of` is `internal` (decision 98), still virtual, and `table` overrides it as before. No other member of `list` opened,
-and `surface_golden.txt` didn't move. `or` answers the rows any condition kept through it, in the rows' order:
-
-```csharp
-// before: a clone, an empty list added to see what happens, RemoveAt for each row that goes, an arm for a structure
-// after
-foreach (Data? element in elements)
-    if (matches.Contains(element!)) kept.Add(element);
-var answer = rows.Of(kept.ToImmutable(), context);
-return await answer.Type.Create(answer, context);
-```
-
-A comparison, `and` and `or` on a `list<dict>` with one row kept all answer `list`
-(`OneRowOfAListOfDict_IsAPlainList_WhateverTheConditionIs`; only `or` was red before the fix). The tests of a nested `or`,
-of a table and of a program's structure are green as they were.
-
-**What `where` on 20,000 rows allocates** (MB, the whole step, fourth run; a throwaway probe, not committed; planghost):
-
-| | rows kept | list, before | list, after | table, before | table, after |
-|---|---|---|---|---|---|
-| a comparison | 2,200 | 55.8 | 55.8 | 57.3 | 57.3 |
-| `or` of that one | 2,200 | 70.4 | 57.2 | 72.1 | 58.6 |
-| `or` of two | 400 | 107.9 | 93.9 | 109.3 | 95.3 |
-| `or` that keeps all | 20,000 | 59.6 | 60.2 | 61.0 | 61.6 |
-
-- "Before" is round 2. Codeanalyzer's 73 and 52 MB were round 1, with other rows, so compare inside this table.
-- `or` of one condition is now 1.4 MB over the comparison: the elements held once, and the set of those kept.
-- `or` of two costs about two comparisons, since each condition judges every row, also one already kept.
-- Where `or` keeps every row it costs 0.6 MB more than before: the answer is always a new list, where nothing was
-  removed before.
-
-## From round 2, still so
-
-- An `or` in an `or` answers its rows; a secret in a table's row is named `t[1].password`; a write to a column stays refused
-  in the table's words (decision 99).
-- A connection disposed twice is held by two: run 2's.
+**Version:** v6 (run 2 of stage 1, `architect/plan/brief-run-2.md`). Code: `cc5429cad`. Gate: `v6/gate-tests.md`, no new red.
 
 ## What this is
 
-The two things the db module stands on: SQLite opened so that a statement can do only what its action says, and `table`,
-the type a select will answer and a csv already is.
+C# hands SQLite a statement, its values and its list, and gets a `table` whose rows are read when they're asked for. There
+is no action yet: `Setup`, the data sources and the actions are run 3.
+
+```csharp
+using var database = new sqlite.@this(place, context);          // or (context): in memory
+using var connection = await database.connection.Take();        // one holder's, dead once disposed
+var orders = await connection.Run("select id, total from orders where user = @user", value, new allow.select(), context);
+```
 
 ## What was done
 
-**1. SQLite, opened with its list** (`PLang/app/module/db/code/sqlite/`). SQLite's authorizer works from C# as the plan says.
+Under `PLang/app/module/db/code/sqlite/`:
 
-- `this.cs`: the database (in memory), which owns its connections. `connection/list/this.cs`: the pool, `Take()`; a
-  connection goes back when it is disposed.
-- `connection/this.cs`: opens, shuts out what the plan lists (no extensions, `defensive`, `trusted_schema` off, no
-  attached databases, foreign keys on, a value at most 100 MB, SQL at most 1 MB) and refuses to open if SQLite doesn't take
-  one of them. `Run(sql, allow)` prepares, runs and lets go one statement.
-- `allow/`: a short list for each action, a class each: `select`, `query`, `create`, and `nothing` (the pool's).
-  `allow/act/`: one thing SQLite asks about, and its words.
-- **The list is in force while the statement runs too, not only when it is prepared.** SQLite asks about `vacuum into`,
-  about pragmas read as tables (`select … from pragma_database_list`), and again after the tables have changed, only then.
-  The plan says "asked when a statement is prepared", which isn't the whole of it. Run 2, where a statement stays open
-  between reads, has to set the statement's own list before every read, not only before the prepare.
-- The callback is registered once and held by the connection; it looks at the list in force. Registering it again for each
-  statement would make SQLite prepare every open statement again.
-- A database's error is plang's own, by its code; SQLite's words go to debug.
+1. **One holder** (`connection/`): `Take` makes a new `connection` each time over what SQLite opened (`connection/handle/`),
+   which knows its holder and does nothing for anyone else.
+2. **A file** (`medium/`): opened at the place the gate answered, in WAL, with all run 1 shuts out. The gate is asked about
+   the three files beside it too, and all four are looked at right before SQLite opens them by name. Only `Make()` makes a
+   database; a folder it makes is its owner's alone.
+3. **Values** (`statement/`, `statement/column/`): bound, never SQL text. A secret goes as `View.Send` judges it. The declared
+   type says what comes back.
+4. **Kept statements** (`statement/list/`): by SQL and list, 100 a connection. A list is a record, so equal lists are equal.
+5. **Rows when asked for** (`list/this.Open.cs`, `statement/answer/`): a kind of `Held`; every read in `list` goes through
+   `Held`, and nothing on `list` is overridden.
+6. **Shared names and positions** (`table/row/`): for a select and for a csv, which is parsed straight into its rows.
+7. **Stopping, and one writer at a time:** a waiter holds no thread, stops with its run, and gives up after 5 s
+   (`DatabaseBusy`).
 
-**2. `table` is a list** (`PLang/app/type/table/`, decisions 75 and 76).
+## The numbers
 
-- A dot is a column, `!` is the table's own. `table/column/this.cs` is `!column`: the first alone, `.list` all, each
-  `{name, type}`. The columns are held as `property.list`, which a schema's fields are too.
-- `sort`, `where`, `distinct`, `flatten`, `reverse` and each group's items answer a table with its columns. In `list` one
-  member was added for it (`Of`, internal, decision 98).
-- `.Rows` and `.Headers` are gone with all that used them. What a table writes in plang's own format is unchanged.
-- `surface_golden.txt` re-pinned for 75 and 76: only `table`, and `column` under it. No other line moved.
+One machine (planghost, i5-11300H). plang / SQLite alone. "Before" is run 1's code, measured again with the bench's
+longer warm-up; it stepped over rows and gave none, so its three select rows did less work than they do now.
 
-```plang
-- read orders.csv, write to %order%
-- write out "%order!count% orders, the third is %order[2].product%, the first %order.product%"
-```
+| | before | after | SQLite alone (after's run) |
+|---|---|---|---|
+| an insert | 4.4 µs, 1.0 KB | 3.6 µs, 1.0 KB | 2.2 µs, 64 B |
+| one row by its id | 4.7 µs, 1.3 KB (no row given) | 4.0 µs, 1.7 KB | 1.1 µs, 264 B |
+| 10,000 inserts | 44.4 ms, 10.0 MB | 35.7 ms, 9.8 MB | 22.0 ms, 0.6 MB |
+| first of 100,000 rows | 9.9 ms (stepped over all) | 25.6 µs, 5.8 KB | 1.0 µs, 256 B |
+| all 100,000 rows of five columns | 9.9 ms (no row given) | 155.6 ms, 50.1 MB | 94.1 ms, 27.2 MB |
+| what those rows weigh | – | 48.1 MB | 26.2 MB |
+| csv of 20,000 rows | 21.6 ms, 9.7 MB | 20.7 ms, 7.9 MB (16.3 ms in an earlier run) | |
+| `where` on 20,000 rows | 27.6 ms, 24.5 MB | 16.3 ms, 14.1 MB | |
 
-## Small decisions of mine
+- **What plang adds:** 1.4 µs to an insert, 2.9 µs to a select of one row, 0.6 µs and 240 bytes to a row of five columns.
+- **Where most of it goes:** a row is a `dict`, and a dict keeps its entries in an `ImmutableList`, one 56-byte node a cell.
+  That is private to the locked `dict`, so I left it; it is the next big saving if somebody wants one.
+- A row of ours weighs 494 B, and 888 B with names of its own (csv: 557 and 911). The pin is 710.
 
-- **SQLite is only in memory in this run.** Opening a file, through the gate, belongs to the data source (run 2).
-- **`create` refuses `create table … as select` and triggers.** The first asks to select, the second is refused under
-  `query` and `execute`. Run 2 may want either in `Setup`.
-- **SQL that is wrong says only that it is wrong,** in plang's words: the plan sends all of SQLite's to debug. While a
-  statement is prepared those words name a table or a column, never a row's value, and the build's check (run 3) will
-  want them for the llm.
-- Security also asked for limits on the number of variables and on a `like` pattern. The brief names two, so those two
-  stand at SQLite's own (32,766 and 50,000).
-- **A row added to a table** has to be a dict with none but the table's columns; else the step stops (`RowRefused`).
-- **`!count` on a csv file nobody has opened opens it** (`type/item/content/this.cs`), only for a fact the type its name
-  says has. A `.plang` file's name doesn't say what it holds, so `!count` is there once it's opened, as `!key` is.
-- **`if %t% is list` is false for a table;** `is table` is true (settled, decision 99).
-- A column's type is `text` from a csv. Read back from plang's own format it is `item`, since that format writes only the
-  names and mustn't change.
-- A column named by a number: `%t.2024%` is the column, `%t[1]%` a row.
-- A class that has `[Kinds]` itself is a type of its own, whatever it's built on. Without it a table was `{list, table}`.
-- In JSON Lines a table is now a record for each row, as a list is.
+**A root app's birth:** 22 KB more (2137 → 2159, three runs of each in turn), inside the ±25 band, the same time. The rows in
+`record.md` differ by 36 KB (2138, 2174), which is outside it. The parts that grew most are .NET's reflection data, and every
+root app goes through all the assembly's classes, of which this run adds some. That is older than the branch; it is in the
+backlog.
 
-## For run 2: a row that isn't read yet
+**Not made faster:**
+- `first` is 25 µs, not 4: its statement is still being read, so the next run of the same SQL prepares another. Ending the
+  first answer early would mean reading it all.
+- Values go through `View.Send.Judge` unless they are plain C# values. That is the secret's guard.
 
-`Items(context)` and `At(index, context)` are virtual, so a select's table can read as far as it's asked, and `IsEmpty` and
-`IsTruthy` can be overridden to ask for the first row only. The rest reads the rows held (`_held`) directly: `CountRaw`,
-`Count`, `Stored`, `Slots`, `Copy`, `Clone`, `Reverse`, `Joined` and every change. They would all answer from the rows read
-so far, and be wrong.
+## Settled here, smaller than a question
 
-So one thing has to open inside `list`: those go through one `private protected virtual` that answers the rows held, which a
-select's table overrides to read the rest first. No new member for others. Two things follow from its being sync:
-
-- An error while the rest is read can only be thrown (an `AppException` carrying it), not answered.
-- SQLite reads its rows sync, so it costs nothing there. A database over a network would hold a thread meanwhile.
+- **Two columns of one name are refused** (`ColumnTwice`): `select a.id, b.id` needs an `as`. A row has one value a name.
+- A `decimal` is saved as SQLite's 8-byte fraction, so past 15 digits it isn't exact. A whole number over 64 bits is refused.
+- A `datetime` is saved in UTC, without the offset it had.
+- Stopping uses SQLite's progress handler, not `interrupt`, which I tried: it also ends another half-read select.
+- When a connection goes back, the rows somebody still has are read first. A select without an end that nobody stops is
+  then read for ever. A table nobody has any more isn't read.
+- SQLite's own words about a failure go to debug, since they may hold a row's values. For an error on a later row they are
+  said nowhere.
+- A debug diff asks a list its count (`call/Diff.cs`), so with `--debug` a table's rest is read.
+- In a csv with one header twice, a record too short for the second keeps the first's value.
 
 ## Tests
 
-- `SqlAllowListTests`: the three named, and four of mine (asked only while running; a second statement; the list after a
-  collection; what the connection shuts out under any list). The pool's was seen red with the list left on.
-- `TableTypeTests` whole; `TableStepTests` (new): list steps on a table.
-- `ReadIntoIsATable.test.goal` read `%r.count%` as the row count, which decision 75 replaces. It says `%r!count%` now, and
-  its `.pr` is the builder's.
-- `ACsvToo.test.goal` is built by the builder and passes.
+90 more, all green: `SqlConnectionTests` (1, 2, 8, 9), `SqlStatementTests` (4, 5, row 19e), `SqlRowsTests` (6, 7, row 19f),
+and the tester's two gaps in `SqlAllowListTests`. Mutated and reverted: a kept statement's values not cleared, the four
+files not looked at, a connection back without its rows read. The last two weren't fully caught at first, so I tightened
+their tests until they were. The stubs that need an action are untouched.
 
-**The gate** (`./dev.sh full` on f48bd6aa9, `v5/gate-tests.md`): C# 12,175 tests, 146 red, all in Modules, none new by name:
-145 are the stubs of runs 2 and 3, one was red before this work
-(`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`). plang: 542 pass, 0 fail, 1 skipped, 25 stale (all in
-`test/plan/db/`, not built yet). Commits after f48bd6aa9 touch only `.bot/`.
-
-New in v2: an `or` in an `or`, and one under an `and` in an `or`, on a plain list and on a table; an `or` over a program's
-structure; a write to a column; a secret in a table's row. The nested ones and the structure's were seen red with the old
-copy put back; the column's before its fix.
-
-## Smells checked
-
-Patterns: a birth fact (a table's columns), one door (`Take`), the value answers (`allow`, `act`), a type per kind. Checked:
-naked collection, middleman, flat copy, stray helper, late stamp, clr leak, fork, second answer, verb+noun, glued name.
-New names: `sqlite`, `connection`, `connection.list`, `allow`, `act`, `nothing`, `Take`, `Run`, `table.Column`,
-`table.column`, `list.Of`.
+**Smells checked** on the diff: naked collection, middleman, stored twice, flat copy, opened box, late stamp, fork, second
+answer, verb+noun. New names: `medium`, `handle`, `fault`, `statement`, `answer`, `column`, `row`, and `Open` in `list`.
 
 ## What's left
 
-- Codeanalyzer and the tester look at the tests of rounds 4 and 5; then runs 2 and 3. Security's three findings (`../security/v3/result.md`) are run 2's
-  and the events'.
-- Nothing teaches the llm `!count` or `!column.list` for a table yet; the builder's to see when it builds that test.
+- Run 3: `Setup`, the data sources, the actions, and the stubs with them.
+- The plan has whoever waits for a connection from the pool give up after a time. The pool has no limit yet, so nobody
+  waits; the number isn't in the plan.
+- `synchronous` isn't in the plan either. It is SQLite's default (FULL: safest, slower writes to a file).
+- How many rows a change touched and the id it made aren't answered yet; an action will need them.

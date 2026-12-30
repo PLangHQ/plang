@@ -839,7 +839,76 @@
         "risk": "list and dict are on every run's path; a kept statement or an open answer could cross two actions' lists"
       },
       "plan": ".bot/db-stage1/coder/v6/plan.md",
-      "actions": []
+      "actions": [
+        {
+          "paths": [
+            "Tools/Bench/run.sh",
+            "Tools/Bench/mode/db/this.cs",
+            "Tools/Bench/record.md"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "the part db, recorded on run 1 code before anything was made faster, and again after"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/connection",
+            "PLang/app/module/db/code/sqlite/medium",
+            "PLang/app/module/db/code/sqlite/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "one holder a connection; a database in a file at the place the gate answered; one writer at a time; a statement stops with its run (progress handler, not interrupt, which also ends a half-read select)"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/statement",
+            "PLang/app/module/db/code/sqlite/allow"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "values bound as values, columns by their declared type, statements kept by SQL and list (a list is a record), rows read as they are asked for"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/list/this.Held.cs",
+            "PLang/app/type/item/list/this.Open.cs",
+            "PLang/app/type/item/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decision 100: Held does the reading; nothing overridden on list"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/table"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decision 102: rows share names and positions; the csv reader makes its rows straight from the text"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "a test for each point, seen red under mutation; the tester gaps closed"
+        }
+      ],
+      "timestamp_end": "2026-12-30T00:06:32Z",
+      "after": {
+        "status": "done, ready for review",
+        "health": "good: gate on cc5429cad has no new red",
+        "notes": "surface golden unmoved; no questions; .bot/db-stage1/coder/summary.md has the numbers"
+      }
     }
   ]
 }

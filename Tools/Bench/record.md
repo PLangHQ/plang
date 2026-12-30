@@ -78,6 +78,8 @@ two have no SQLite in them.
 | Date | Branch | Commit | Load | Insert | One by id | 10,000 inserts | First of the rows | All the rows | What they weigh | csv, 20,000 rows | `where` on it |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- db rows -->
+| 2026-12-30 | db-stage1 | cc5429cad (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, run 2) | 1.88 | 3.6 us, 1.0 KB / 2.2 us, 64 B | 4.0 us, 1.7 KB / 1.1 us, 264 B | 35.7 ms, 9.8 MB / 22.0 ms, 625.3 KB | 25.6 us, 5.8 KB / 1.0 us, 256 B | 155.6 ms, 50.1 MB / 94.1 ms, 27.2 MB | 48.1 MB / 26.2 MB | 20.7 ms, 7.9 MB | 16.3 ms, 14.1 MB |
+| 2026-12-29 | db-stage1 | 9f70f37c4 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, run 1's code again with the longer warm-up: what run 2 is compared with) | 1.81 | 4.4 us, 1.0 KB / 2.1 us, 64 B | 4.7 us, 1.3 KB / 1.2 us, 264 B | 44.4 ms, 10.0 MB / 21.1 ms, 625.3 KB | 9.9 ms, 1.3 KB / 1.0 us, 256 B | 9.9 ms, 1.3 KB / 91.0 ms, 27.2 MB | - / 26.2 MB | 21.6 ms, 9.7 MB | 27.6 ms, 24.5 MB |
 | 2026-12-29 | db-stage1 | 6e53fd5b3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, run 1's code: prepared each time, the rows stepped over and not given) | 2.61 | 7.6 us, 1.0 KB / 2.8 us, 64 B | 7.9 us, 1.3 KB / 1.8 us, 264 B | 54.1 ms, 10.0 MB / 23.9 ms, 625.3 KB | 13.9 ms, 1.3 KB / 1.4 us, 256 B | 13.9 ms, 1.3 KB / 105.4 ms, 27.2 MB | - / 26.2 MB | 22.5 ms, 9.7 MB | 32.9 ms, 24.5 MB |
 
 ## Rows
@@ -85,6 +87,7 @@ two have no SQLite in them.
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-30 | db-stage1 | cc5429cad (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, run 2) | 2.77 | 0.07 ms, 39 KB | 9.55 ms, 2174 KB | 0.69 ms, 215 KB | 15.34 ms, 3625 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | db-stage1 | 440ef7a83 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus) | 2.89 | 0.07 ms, 39 KB | 9.45 ms, 2138 KB | 0.69 ms, 209 KB | 15.09 ms, 3590 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | 4.3 s (529 pass, 0 fail) | 76.1 s (red: Modules) | 16.5 s | 6.7 s |
 | 2026-12-29 | equal-and-empty | d52dc4bf2 (codeanalyzer box, Intel Core i7-8665U @ 1.90GHz, 8 cpus, equal-and-empty review) | 2.07 | 0.16 ms, 39 KB | 14.44 ms, 2129 KB | 1.05 ms, 211 KB | 26.03 ms, 3576 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | equal-and-empty | d52dc4bf2 (codeanalyzer box, Intel Core i7-8665U @ 1.90GHz, 8 cpus, equal-and-empty review) | 2.72 | 0.22 ms, 39 KB | 14.79 ms, 2135 KB | 1.18 ms, 211 KB | 28.83 ms, 3574 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
