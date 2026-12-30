@@ -2545,7 +2545,13 @@
           "confidence": "high",
           "context": "a row's id is a data, plang's a long, each typed; no value is asked which it is"
         }
-      ]
+      ],
+      "after": {
+        "status": "done",
+        "health": "C#: the same 92 red as before (91 stubs); plang 572 pass, 0 fail, 9 stale, 1 skipped",
+        "notes": "list bytes are v15's; an insert step is about 80 B over it"
+      },
+      "timestamp_end": "2026-12-30T08:10:57Z"
     }
   ]
 }
