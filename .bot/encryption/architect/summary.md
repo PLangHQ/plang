@@ -19,7 +19,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 
 For Ingi, one at a time, before stage 2b:
 
-1. Answered (decision 42): the report is a new value and is saved open; `save` gets an option, an object, for encrypting. Waits for his yes to the object: `encryption.option` with `algorithm`, `key`, `password`.
+1. Answered (decision 42): the report is a new value and is saved open; `save` gets an option, an object, for encrypting. The object is the setting class `crypto.setting.encryption` (`algorithm`, `key`, `password`), the same one `encrypt` uses; it waits for his yes.
 2. The setting that lets others through: a list of public keys (security's, and mine), not one switch that lets everybody through.
 
 3. Not needed any more: the save closes the value, so plang's format is told nothing (decision 42).
