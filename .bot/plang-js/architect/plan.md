@@ -72,7 +72,7 @@ app/channel/type/…       message (a request and its answer), poll (held open),
 | a value (text, number, html, …) | written to the element the step names, else `plang-target`, else the page |
 | `error` | shown next to the element that made the call; at the top of the page when nothing asked; a lost connection is one of these (11) |
 | `event` | bound on an element; on the moment, it calls a goal or asks a verb of an element. It lives in the browser, since the server is stateless (7). The server signs the call inside it, so its values come back unchanged or are refused (30). The user holds it, and it goes with its element (31) |
-| `call` | asks a verb of an element: `show`, `hide`, `focus`, `scroll`, `remove` (26) |
+| `call` | asks a verb of an element (`show`, `hide`, `focus`, `scroll`, `remove`, and the writes `replace`, `append`, `prepend`, `before`, `after`), or calls a goal. Its `value` says what to call; what it is called with is its `property`. A write is such a call, so nothing about it stands in `properties` (26, 36) |
 | `channel` | opens the long poll (21) |
 | `ask` | a dialog, unless the step names an element; the callback goes back untouched. Starts this simple (23) |
 
@@ -127,5 +127,4 @@ Waits on: stage 1 on the signature branch; stage 2 on `webserver` 3 and 5; stage
 | # | Question |
 |---|---|
 | 4 | Parked (29): against which key would the browser check the server's signature? |
-| 6 | Where the element and the way of a write sit in the Data: not in `properties`, which is neither signed nor sent (Ingi, on `encryption`, its question 60, as `ph-architect-webserver` relays it). `property` is both |
 | 8 | Plang words to measure with the builder: `append … to #x`, `hide #x`, `scroll to`, `focus on`, `on click on #x`, `navigate to`, `subscribe to website`, `before page load` |
