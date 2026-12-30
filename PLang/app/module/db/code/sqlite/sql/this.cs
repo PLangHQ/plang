@@ -22,7 +22,7 @@ internal sealed class @this(string text)
             name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The value written alone in an <c>in (…)</c>, as <c>in (@ids)</c> is; null when none is.</summary>
-    internal string? Alone
+    internal string? In
     {
         get
         {

@@ -18,14 +18,27 @@ internal sealed class @this(connection.@this connection, actor.context.@this con
     /// <summary>The names of the columns of <paramref name="table"/>.</summary>
     internal Task<List<string>> Column(string table) => Ask("select name from pragma_table_info(@name)", ("name", table));
 
-    /// <summary>The tables and the views, by name, each with its columns and their types; the ones SQLite and plang keep for
-    /// themselves aren't among them.</summary>
+    // The names of the views.
+    private Task<List<string>> View() => Ask("select name from sqlite_master where type = 'view'");
+
+    // Whether `view` can be read: SQLite leaves one there when a table or a column it reads goes.
+    private async Task<bool> IsWhole(string view)
+    {
+        try { await Column(view); }
+        catch (global::app.error.AppException broken) when (broken.Error.Key == "SqlInvalid") { return false; }
+        return true;
+    }
+
+    /// <summary>The tables, and the views that can be read, by name, each with its columns and their types; the ones SQLite
+    /// and plang keep for themselves aren't among them.</summary>
     internal async Task<List<global::app.module.db.schema.table.@this>> Table()
     {
         var all = new List<global::app.module.db.schema.table.@this>();
+        var view = await View();
         foreach (var name in await Ask($"select name from sqlite_master where type in ('table', 'view') and name not like 'sqlite\\_%' escape '\\' "
                                        + $"and name <> '{mark.list.@this.Table}' order by name"))
         {
+            if (view.Contains(name) && !await IsWhole(name)) continue;
             // a column hidden in a virtual table isn't one of its rows'
             var column = await Ask("select name from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
             var type = await Ask("select type from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
@@ -50,25 +63,34 @@ internal sealed class @this(connection.@this connection, actor.context.@this con
     /// <summary>
     /// Which of <paramref name="column"/>, columns of <paramref name="table"/>, the insert into it <paramref name="sql"/> names
     /// for its rows, under <paramref name="allow"/>; none when it names no column. SQLite says the table alone, so each is given
-    /// another name in turn, and the ones the insert then says are missing are the ones it names. It is all undone.
+    /// another name in turn, and the ones the insert then says are missing are the ones it names. A view can keep SQLite from
+    /// that, one that can't be read or that joins by the column, and an insert goes into none, so they are dropped, under
+    /// <paramref name="drop"/>, before it. It is all undone. Null when a column can't be given another name, since the insert
+    /// may name it.
     /// </summary>
-    internal async Task<List<string>> Named(text sql, allow.@this allow, allow.@this alter, string table, IReadOnlyList<string> column)
+    internal async Task<List<string>?> Named(text sql, allow.@this allow, allow.@this alter, allow.@this drop, string table,
+        IReadOnlyList<string> column)
     {
         var named = new List<string>();
-        await connection.Undone(async () =>
+        var done = await connection.Undone(async () =>
         {
+            foreach (var view in await View())
+                if (await connection.Do($"drop view {Quoted(view)}", null, drop, context) is { Success: false } kept) return kept;
             foreach (var name in column)
             {
-                if (!await Rename(name, None)) continue;
+                var renamed = await Rename(name, None);
+                if (!renamed.Success) return renamed;
                 connection.Look(sql, allow, [], out var fault);
                 if (fault?.Message?.EndsWith($" has no column named {name}", StringComparison.OrdinalIgnoreCase) == true) named.Add(name);
-                await Rename(None, name);
+                renamed = await Rename(None, name);
+                if (!renamed.Success) return renamed;
             }
             return context.Ok();
         }, context);
-        return named;
+        return done.Success ? named : null;
 
-        Task<bool> Rename(string name, string to) => Make($"alter table {Quoted(table)} rename column {Quoted(name)} to {Quoted(to)}", alter);
+        Task<data.@this> Rename(string name, string to)
+            => connection.Do($"alter table {Quoted(table)} rename column {Quoted(name)} to {Quoted(to)}", null, alter, context);
     }
 
     // `name` as SQL writes one, whatever is in it

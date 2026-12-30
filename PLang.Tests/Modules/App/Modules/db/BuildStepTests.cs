@@ -179,12 +179,85 @@ public class BuildStepTests
     }
 
     [Test]
-    public async Task ASetupStep_SaysNothingOfWhatItTouches()
+    [Arguments("create", "create index phones on users(phone)")]
+    [Arguments("create", "create view names as select name from users")]
+    [Arguments("alter", "alter table users drop column phone")]
+    [Arguments("drop", "drop table orders")]
+    public async Task ASetupStep_SaysNothingOfWhatItTouches(string action, string sql)
     {
-        await using var built = await new Built().Goal("/Setup.goal", Built.Users).Build();
+        await using var built = await new Built().Goal("/Setup.goal", [.. Built.Users, "a change => " + Built.Db(action, sql)]).Build();
 
         await Assert.That(built.Why("/Setup.goal")).IsEqualTo("");
         await Assert.That(built.Touches("/Setup.goal")).IsNull();
+        await Assert.That(built.Touches("/Setup.goal", 1)).IsNull();
+    }
+
+    // ---- a view that can't be read
+
+    // Setup leaves a view over a table that is gone, and over a column that is
+    private static string[] Broken =>
+    [
+        .. Built.Users,
+        "a view of orders => " + Built.Db("create", "create view bought as select user from orders"),
+        "a view of phones => " + Built.Db("create", "create view phones as select phone from users"),
+        "no orders => " + Built.Db("drop", "drop table orders"),
+    ];
+
+    [Test]
+    public async Task AViewLeftOverATableThatIsGone_StopsNoStepThatDoesntReadIt()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Broken)
+            .Goal("/Start.goal", "select the names => " + Built.Db("select", "select name from users")).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).IsEqualTo("");
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+        await Assert.That(built.Message["/Start.goal"]).Contains("phones(").And.DoesNotContain("bought");
+    }
+
+    [Test]
+    public async Task AViewLeftOverATableThatIsGone_CantBeRead()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Broken)
+            .Goal("/Start.goal", "select from bought => " + Built.Db("select", "select * from bought")).Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains("orders");
+    }
+
+    // the columns an insert names are still found, so what finds no row is still refused
+    [Test]
+    public async Task AViewLeftOverATableThatIsGone_LeavesTheCheckOfAnUpsert()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Broken)
+            .Goal("/Start.goal", Built.Step("insert or update users, name=%name%", "upsert",
+                "insert into users(id, name) values (@id, @name) on conflict do update set name=excluded.name returning id", "Value={name: %name%}")).Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains("each run would add a new row");
+    }
+
+    // a table made again under its old name mends the view over it
+    [Test]
+    public async Task AViewWhoseTableIsMadeAgain_IsThere()
+    {
+        await using var built = await new Built().Goal("/Setup.goal",
+                [.. Broken, "orders again => " + Built.Db("create", "create table orders(id integer primary key, user integer)")])
+            .Goal("/Start.goal", "select from bought => " + Built.Db("select", "select * from bought")).Build();
+
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+        await Assert.That(built.Message["/Start.goal"]).Contains("bought(");
+    }
+
+    // SQLite renames no column a view joins by, and the columns are found all the same
+    [Test]
+    [Arguments("insert into users(id, name) values (@id, @name)", """{"users":{"insert":["id","name"]}}""")]
+    [Arguments("insert into users(id, name) select id, @name from pairs where id = @id", """{"orders":{"read":["user"]},"pairs":{"read":["*"]},"users":{"read":["id"],"insert":["id","name"]}}""")]
+    public async Task AnInsert_BesideAViewThatJoinsByAColumn_NamesItsColumns(string sql, string touches)
+    {
+        await using var built = await new Built().Goal("/Setup.goal",
+                [.. Built.Users, "a view of pairs => " + Built.Db("create", "create view pairs as select id from users join orders using (id)")])
+            .Goal("/Start.goal", Built.Step("insert into users, name=%name%", "insert", sql, "Value={name: %name%}")).Build();
+
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+        await Assert.That(built.Touches("/Start.goal")).IsEqualTo(touches);
     }
 
     // why the step isn't built

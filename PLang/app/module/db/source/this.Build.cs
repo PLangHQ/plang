@@ -47,15 +47,15 @@ public sealed partial class @this
 
         var dict = context.App.type.list["dict"];
         foreach (var table in await (await database.Schema(setup, Changes(setup.Step.Items()), context)).Table(context))
-            if (IsWord(table.Name))
-                all = all.Add(new dict(dict).Set("name", table.Name).Set("column", table.Column.Where(column => IsWord(column.Name)).Aggregate(
+            if (IsShown(table.Name))
+                all = all.Add(new dict(dict).Set("name", table.Name).Set("column", table.Column.Where(column => IsShown(column.Name)).Aggregate(
                     new global::app.type.item.list.@this(new List<object?>(), context.App.type.list["list"]),
-                    (columns, column) => columns.Add(new dict(dict).Set("name", column.Name).Set("type", IsWord(column.Type) ? column.Type : "")))));
+                    (columns, column) => columns.Add(new dict(dict).Set("name", column.Name).Set("type", IsShown(column.Type) ? column.Type : "")))));
         return context.Ok(all);
     }
 
-    // Whether `name` can stand among the words of a message: on one line, and no longer than a name is.
-    private bool IsWord(string name) => name.Length <= 64 && !name.Any(char.IsControl);
+    // Whether `name` is shown in a message: one on one line, and no longer than a name is.
+    private bool IsShown(string name) => name.Length <= 64 && !name.Any(char.IsControl);
 
     // What `action` touches on the tables the steps of Setup make: all of them for a goal's step, and for one of Setup's own
     // the ones before it. Null outside a build.
@@ -68,7 +68,7 @@ public sealed partial class @this
         // a step that is built already is one of the goal its .pr holds, so where it stands is asked of the Setup itself
         var isSetup = setup != null && goal.Parent == null && setup.Path!.Equals(goal.Path);
         var steps = setup?.Step.Items().ToList() ?? [];
-        var at = isSetup ? steps.FindIndex(step => Holds(step.Code, action.Action)) : -1;
+        var at = isSetup ? steps.FindIndex(step => step.Code.Every.Any(each => ReferenceEquals(each, action.Action))) : -1;
         if (action is ISetup making && !(at >= 0 && Always(steps[at]).Contains(action.Action))) return new() { Error = making.Outside };
         if (setup == null) return new() { Error = found.Error };
 
@@ -90,14 +90,6 @@ public sealed partial class @this
 
     // The actions `step` runs each time it runs: none of a step that stands under another, which may not run.
     private IEnumerable<Action> Always(Step step) => step.Line.Indent > 0 ? [] : step.Code.Items();
-
-    // Whether `action` is among `code`, or in what it holds.
-    private bool Holds(global::app.goal.step.action.list.@this code, Action action)
-        => code.Items().Any(each => ReferenceEquals(each, action) || each.Action.Any(held => Is(held.Action, action))
-            || each.Child.Items().Any(step => Holds(step.Code, action)));
-
-    private bool Is(Action held, Action action)
-        => ReferenceEquals(held, action) || held.Action.Any(each => Is(each.Action, action)) || held.Child.Items().Any(step => Holds(step.Code, action));
 
     // What may be a mistake in `action`, and may be right: said, and the step is built.
     private async IAsyncEnumerable<Error> Warning(ISql action, touch.@this touch)
