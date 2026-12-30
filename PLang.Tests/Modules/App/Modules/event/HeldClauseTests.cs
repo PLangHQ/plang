@@ -156,6 +156,36 @@ public class HeldClauseTests : NeverSetFixture
         await Assert.That(Bound()).IsEmpty();
     }
 
+    // a clause runs on an action: held on an item that is none and stands for none, it would never run. Nor on one step's
+    // own action: an actor's events are asked for by the module's action
+    [Test]
+    [Arguments("%!step.code[0].on.start%", "on.timeout(After=\"100ms\")")]
+    [Arguments("%!app.type.step.on.start%", "on.timeout(After=\"100ms\")")]
+    [Arguments("%!app.type.goal.on.start%", Cache)]
+    [Arguments("%!app.type.goal.on.error%", "on.error(Ignore=true)")]
+    public async Task AnItemThatHasNoAction_IsRefused(string moment, string clause)
+    {
+        var result = await Run(OnEvent(moment, clause));
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Key).IsEqualTo("ClauseNoEvent").Because(result.Error.Message);
+        await Assert.That(Bound()).IsEmpty();
+    }
+
+    // an action, its module, and the type of every action each have one
+    [Test]
+    [Arguments("%!app.module.timer.sleep.on.start%")]
+    [Arguments("%!app.module.timer.on.start%")]
+    [Arguments("%!app.type.action.on.start%")]
+    public async Task AnItemThatHasTheAction_RunsTheClauseOnIt(string moment)
+    {
+        await Done(OnEvent(moment, "on.timeout(After=\"100ms\")"));
+
+        var result = await Run("timer.sleep(Duration=\"5s\")");
+
+        await Assert.That(result.Error?.Key).IsEqualTo("Timeout").Because(Why(result));
+    }
+
     // on.error has one side of an error, and runs on it whichever When is written
     [Test]
     [Arguments("before")]

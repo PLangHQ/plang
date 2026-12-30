@@ -92,6 +92,47 @@ public class HeldClauseAttemptTests : NeverSetFixture
         await Assert.That(Ctx.CancellationToken).IsEqualTo(token);
     }
 
+    // %slow.next%: a value whose read takes 300 ms and takes no notice of a deadline
+    private async Task Slow()
+        => await Ctx.Variable.Set(new global::app.data.@this("slow",
+            new Counted(App.type.list["item"], () => { System.Threading.Thread.Sleep(300); return "late"; }), context: Ctx));
+
+    // the first clause written is outermost: a cache inside a deadline keeps the work that came late, one around it keeps
+    // nothing, as what it is around failed
+    [Test]
+    [Arguments("on.timeout(After=\"100ms\"); on.cache(Duration=\"10m\", Key=\"late\")", true)]
+    [Arguments("on.cache(Duration=\"10m\", Key=\"late\"); on.timeout(After=\"100ms\")", false)]
+    public async Task ALateSuccess_IsCached_WhenTheDeadlineIsOutermost(string clauses, bool cached)
+    {
+        await Slow();
+
+        var result = await Run($"variable.set(Name=%x%, Value=%slow.next%); {clauses}");
+
+        await Assert.That(result.Error?.Key).IsEqualTo("Timeout").Because(Why(result));
+        await Assert.That(await App.Cache.GetAsync("step:key:late") != null).IsEqualTo(cached);
+    }
+
+    // the cache's own key is worked out under the deadline, which makes values, and what is bound on their birth is still
+    // running when the deadline passes: the call's own deadline, cut from outside, throws while the cache begins. The
+    // answer is the deadline's
+    [Test]
+    public async Task ACutWhileACacheBegins_IsTheDeadlinesTimeout()
+    {
+        await Goal("Check", "timer.sleep(Duration=\"5s\")");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, "page.json"), "{\"a\": 1}");
+        await (await Run("file.read(Path=\"page.json\"); variable.set(Name=%page%, Value=%!data%)")).IsSuccess();
+        await Bound("goal.call", "on.timeout(After=\"50s\")");
+        await (await Run("on.event(Event=%!app.type.item.on.create%, When=before, Action=goal.call(Name=\"Check\"))")).IsSuccess();
+        var token = Ctx.CancellationToken;
+
+        var result = await Run("variable.set(Name=%x%, Value=%page%); on.timeout(After=\"100ms\"); on.cache(Duration=\"10m\"); "
+            + "on.error(Key=\"Timeout\", Recovery=[variable.set(Name=%late%, Value=\"late\")])");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("late")).IsEqualTo("late");
+        await Assert.That(Ctx.CancellationToken).IsEqualTo(token);
+    }
+
     // taken off while the action it runs on is running: the attempt that began the deadline still ends it
     [Test]
     public async Task ATimeoutUnboundWhileTheActionRuns_StillEndsItsDeadline()
