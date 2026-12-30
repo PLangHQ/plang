@@ -1,31 +1,38 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v23 (run 7, data sources in a running program, after security v11). **Status: question for Ingi.** Code
-`24be478b6` (production `e3472c457`). Report: `v23/report.md`.
+**Version:** v24 (run 7, the end). **Status: FAIL → coder.** Code `761d3a40c` (production `fac439302`).
+Report: `v24/report.md`.
 
 ## What this is
 
-A program has more than one database: `create data source` says what one is, `set data source` picks it along the call
-stack, and a user's database is made and set up by the first write to it. Security v11 found that a cached `select` gave
-one user another's rows: the key of a kept answer didn't know the data source.
+A program has more than one database. Run 7's end: a database whose file is deleted or replaced while the program runs
+does what a restart would, and no write answers success and is lost (decision 169). And a cache key that can't name its
+database is no key.
 
 ## What was done (the review)
 
-The coder's fix holds: `action.Fingerprint` adds the data source the action is on. `DataSourceStackTests` 38/38, each new
-guard red when broken, bench `db` part unmoved.
+The key fix holds, no member added to the locked core, a select's time unmoved. Two holes in 169, both run:
 
-- **Open, needs Ingi:** `call Read, cache`, where `Read` itself picks `users/%user.id%`, still answers user 2 with user
-  1's rows (run). Choices in `verdict.json`.
-- Small, not blocking: `Part` answers "no data source" on any error (`source/list:196`); it works out which data source an
-  action says a second time (`:191`); core `Fingerprint` asks the db module by name.
+1. Replaced while a statement runs: `Same` (`sqlite/connection/list/this.cs:80`) gives up after 20 ms and opens beside
+   the old `-wal`. The next insert answers ok and is gone after a restart. Proposed fix: a connection per file that only
+   answers "has it moved".
+2. `data` closed (over 64 open) after a second start, then deleted: `_made` (`Sqlite.cs:29`) was never written, so an
+   empty file is left and the error points at a user's database.
+
+Smaller: four guards no test needs, 0.2 KB a step from `On`'s closures, three names/braces. For the architect: `cp` of
+a backup over the file isn't seen; only a move is.
 
 ## Code example
 
-```
-Start:  call Read, cache 5 minutes          <- the key is made here
-Read:   set data source users/%user.id%     <- the database is picked here, too late for the key
+```csharp
+for (var turn = 0; turn < Turns; turn++)
+{
+    ...
+    if (other.IsMoved(TimeSpan.Zero) is not { } isMoved) continue;   // busy: no answer
+}
+// nobody answered in 20 turns: it goes on and opens the file
 ```
 
 ## Next
 
-The answer to the question; the coder if it changes anything, then security (brief-run-7) and the tester.
+The coder: 1 and 2, each test seen red first. Then security, then the tester.

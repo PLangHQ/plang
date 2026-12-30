@@ -3599,6 +3599,44 @@
         "health": "see v24/gate-tests.md",
         "notes": "The entry was written at the end of the session; its start is the end of the entry before it."
       }
+    },
+    {
+      "id": "85861dbe-e9c9-4f60-839b-c3bafa0cacb0",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T14:19:33Z",
+      "intent": "Review run 7 end: the moved database file, the key with no database",
+      "before": {
+        "assumptions": "production diff is e3472c457..fac439302",
+        "risk": "a write lost or landing in the wrong database"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v24/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v24/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and mutations through plang: a lost write after a replaced file, an empty data.sqlite; all reverted"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "context": "two db rows at HEAD, planghost"
+        }
+      ],
+      "timestamp_end": "2026-12-30T14:36:53Z",
+      "verdict": "FAIL",
+      "next_bot": "coder",
+      "after": {
+        "status": "FAIL",
+        "health": "two holes in decision 169",
+        "notes": "see v24/report.md"
+      }
     }
   ]
 }

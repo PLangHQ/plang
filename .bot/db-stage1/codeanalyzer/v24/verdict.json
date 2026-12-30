@@ -1,0 +1,1 @@
+{"status":"fail","hash":"761d3a40c1338451b6e78c9e12e723da0d815e94","summary":"A file replaced while a statement runs: the next write answers ok and is lost (Same gives up after 20 ms and opens beside the old -wal). The program's own database, closed then deleted after a second start, is left as an empty file with a wrong error. Smaller: 4 untested guards, +0.2 KB a step, names."}
