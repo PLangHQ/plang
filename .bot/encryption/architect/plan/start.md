@@ -660,3 +660,5 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - What the built one refuses that went on before, both `SnapshotNotTheApps`: a run taken out of a dict or a list that was read from a file (`resume %job.run%`), since nothing on it says who sent it; and one encrypted and decrypted by steps in the same run. A run is saved by itself.
     - An edit of a run makes a new one, as a change does everywhere: it used to change the snapshot where it stood.
     - My reading of it, to the coder: a refusal that may answer null when the identities can't be listed, and null means that the run goes on; and a new flag on plang's writer (`Encrypted`) that one line where an encryption is opened does without.
+    - Security passes it as built (v28), with the refusal that may answer null in two places, not one; both are being mended.
+    - For the docs: a goal that edits a run and signs it vouches for the whole of it, whoever wrote it. And `verify` with no contract on a saved run says only that the signature holds: who signed is asked with `!signature.identity`.
