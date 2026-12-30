@@ -64,7 +64,56 @@
         "risk": "New actions move the decider's and the writer's prompts for every build"
       },
       "plan": ".bot/webserver/coder/v1/plan.md",
-      "actions": []
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/webserver",
+            "PLang/app/module/route",
+            "PLang/app/module/response",
+            "os/system/modules/webserver",
+            "os/system/modules/route",
+            "os/system/modules/response",
+            "os/system/webserver"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "Eight actions with options and teaching, each answering NotBuiltYet; route.address and webserver are the modules' own types"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Doubt 2: a held goal goes through Load, one stat a call, no read"
+        },
+        {
+          "paths": [
+            "PLang.Tests"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "CalledGoalChangedTests, AddressTests, NamedByHostTests, one in LoaderAsksTests; the surface and decider goldens re-pinned; one byte bound moved with both sides measured"
+        },
+        {
+          "paths": [
+            ".bot/webserver/coder/v1/result.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "What each doubt showed, by running"
+        }
+      ],
+      "after": {
+        "status": "stage 1, coder's part done",
+        "health": "dev.sh full on 9d947b2d3: one red, ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil, red in the baseline too; plang 566 pass, 1 skipped",
+        "notes": "For the architect: %!user.identity% has to be a member; SIGTERM; the cost of a stat per goal call"
+      },
+      "timestamp_end": "2026-12-30T19:49:27Z"
     }
   ]
 }
