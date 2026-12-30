@@ -1,18 +1,17 @@
 # tester summary: db-stage1
 
-**Version:** v27 (run 7 of stage 1 and its end, judged at 50605c741). FAIL.
+**Version:** v28 (run 7's end, judged at d8f7d06be). FAIL.
 
 **What this is:** data sources in a running program: a database per user, made and set up by its first write.
 
-**What was done:** broke each numbered point of both briefs and saw the db C# tests go red. Two have a part no test holds:
-a goal called *in parallel* on another actor (15), and a step under a running setup that names that database (24). No bug.
-Details, the table of breaks and the three tests (each seen red with its line broken, green without): `v27/result.md`,
+**What was done:** v27's two gaps are closed (both new tests go red without their lines). Broke each part of the end brief's
+point 1: all held but one minor line. Found `ManyWhoComeFirst_SetItUpOnce(2)` red 16 to 30 times in 100. Details: `v28/result.md`,
 `../test-report.json`.
 
-**Next:** the coder adds the three tests.
+**Next:** the coder gives the OS process one id counter (or another way to the same) and runs that test 100 times.
 
 ```csharp
-await program.Goal("/Log.goal", In("users/5", Line("event")));   // names the database being set up
-await program.AfterEachStep("/Log");
-await (await program.Run(In("users/5", Line("own")))).IsSuccess();
+// code/Sqlite.cs:30 — one for each provider, so two root apps give the same id in the same millisecond
+private readonly sqlite.id.@this _id = new();
+// tried: static readonly, and `Sqlite._id` at line 305 → 0 of 100
 ```

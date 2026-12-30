@@ -4053,6 +4053,35 @@
         "health": "no open critical/high/medium",
         "notes": "low 14 for the architect"
       }
+    },
+    {
+      "id": "ac9fa7d9-52bc-45fc-a570-3d7e873a4178",
+      "bot": "tester",
+      "timestamp_start": "2026-12-30T16:21:22.056850+00:00",
+      "intent": "Judge run 7's end at coder v28: the two tests for v27's gaps, and the end brief's four points",
+      "before": {
+        "assumptions": "production unchanged since 50605c741; coder's gate on aaa1df022 stands",
+        "risk": "end point 1 (moved database file) was broken only once in v27"
+      },
+      "plan": ".bot/db-stage1/tester/v28/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/db-stage1/tester/v28/result.md",
+            ".bot/db-stage1/test-report.json"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "mutations behind env switches and two temporary fixes, plus a probe test; all reverted or deleted"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "one flaky test",
+        "notes": "per-app id counters"
+      },
+      "timestamp_end": "2026-12-30T17:01:55.454264+00:00"
     }
   ]
 }
