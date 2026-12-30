@@ -13,13 +13,13 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 | 0 | the wordings measured | done: all 10 of 10 (fdd6357a4) |
 | 1 | names from outside, keys | done; the last fix is 9717507ea; f1011ef9b's gate is green but for the standing root one |
 | 2a | encrypt and decrypt for the app itself, and a file opening where it's read | **done** (551ffb10e): security PASS (v11), the review's findings fixed, the full run green but for the standing root one (C# 12,381, plang 582 of 583, one skipped). Not run: the llm tests live |
-| 2b | closing it again when it's saved | his answer is decision 42; waits for his yes to the object's shape |
+| 2b | closing it again when it's saved | his answer is decision 42; the setting class is settled; the coder traces it when stage 4 is closed |
 | 3 | for a friend | **done** (b290288e1): security PASS (v13), the reviewer PASS (two things to tidy go in with stage 4, decision 39), the full run green but for the standing root one (C# 12,417, plang 583 of 584, one skipped). Not run: the llm tests live |
 | 4 | with a password | the layer is fixed (decision 37, security v14), the trace ruled on (38), built (5069d0ffa), and the hand-made layer opened; its tests and goals are in and security passed (v15); the review found two (decision 41), which the coder mends, then the gate |
 
 For Ingi, one at a time, before stage 2b:
 
-1. Answered (decision 42): the report is a new value and is saved open; `save` gets an option, an object, for encrypting. The object is the setting class `crypto.setting.encryption` (`algorithm`, `key`, `password`), the same one `encrypt` uses; it waits for his yes.
+1. Answered (decision 42): the report is a new value and is saved open; `save` gets an option, an object, for encrypting. The object is the setting class `crypto.setting.encryption` (`algorithm`, `key`, `password`), the same one `encrypt` uses; he has said yes to it.
 2. The setting that lets others through: a list of public keys (security's, and mine), not one switch that lets everybody through.
 
 3. Not needed any more: the save closes the value, so plang's format is told nothing (decision 42).
