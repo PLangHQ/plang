@@ -1,0 +1,7 @@
+{
+  "status": "fail",
+  "hash": "eeace913140fc49770bbfcd281ec239290fa7b93",
+  "summary": "Input names overwrite DOM members (a form goes out unsigned, an error is lost, an appended form is doubled); security's data: address finding is still open.",
+  "next_bot": "coder",
+  "next_scope": "A1, A2 (read and write an element's node through the prototypes, with tests), A3 (refuse another protocol/origin before signing), A4 (two tests)"
+}

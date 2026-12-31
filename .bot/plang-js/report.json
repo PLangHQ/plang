@@ -1106,6 +1106,43 @@
         "health": "green",
         "notes": "Two major test holes, not blocking"
       }
+    },
+    {
+      "id": "3f258451-b275-470c-b318-8b2a2e0f80a4",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-31T04:16:03Z",
+      "intent": "Audit plang.js stage 2a after codeanalyzer, security and tester",
+      "before": {
+        "assumptions": "All three upstream reviews ran on the same code; security left one medium open for the coder",
+        "risk": "Contracts between plang.js and plang's C# (format, signature, goal patterns, render) that no per-file review crosses"
+      },
+      "actions": [
+        {
+          "paths": [
+            "js/plang"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Seams and DOM behaviour probed in Chromium; temporary tests removed"
+        },
+        {
+          "paths": [
+            ".bot/plang-js/auditor/v8/report.md",
+            ".bot/plang-js/auditor/v8/verdict.json",
+            ".bot/plang-js/auditor/summary.md"
+          ],
+          "type": "create",
+          "category": "doc"
+        }
+      ],
+      "plan": ".bot/plang-js/auditor/v8/plan.md",
+      "after": {
+        "status": "FAIL, next coder",
+        "health": "145 plang.js tests: 141 pass, 4 skipped",
+        "notes": "Input names overwrite DOM members; data: address still open"
+      },
+      "timestamp_end": "2026-12-31T04:20:28Z"
     }
   ]
 }
