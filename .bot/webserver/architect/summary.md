@@ -146,6 +146,15 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 103 | A redirect ends the request's goal: no step after it runs, not in the goal that called it either, and in a `before request` the page's goal never starts. The answer is the 302 alone. `after request` runs as after any other | | the architect, told to Ingi 2026-12-31 (v0.1 does the same: its `Redirect` ends every goal up to the top one) |
 | 104 | A received page contains the text in it: `code` answers `contains` itself, as `text` does | | the architect (the builder's question) |
 | 105 | `%error.id%` can be read in plang: it is the number the visitor was given (94), so the one who gets the error has to be able to save it and look it up | | the architect (the builder's question), told to Ingi 2026-12-31. `error` isn't on the locked list |
+| 106 | What run 2 costs a root app stays: 45 KB more at birth (2050 → 2095 KB) and 52 KB more for a root's request (3155 → 3207 KB). It is three new item types (`webserver.ip`, `webserver.request`, `webserver.request.pattern`) and the action `response.cookie`, each read once at a root's birth. A sub app's birth and request are as they were. The other 30 KB, defaults for every nested setting, is out again | | the architect (measured by the coder and the codeanalyzer) |
+| 107 | The pattern of an event takes the words a route's address takes: `before request to /product/%id%` covers every `/product/…`. What neither can hold is refused, so no pattern stands there covering nothing | | the architect (security, F16) |
+| 108 | A template's values are escaped in every format a browser reads as markup: html, and all of xml. A `.js` template is settled with the pages (stage 5) | | the architect (security, F17) |
+| 109 | What a template rendered is text, whatever its format is. It is never read as a file's name | | the architect (security, F18) |
+| 110 | Stage 4, files, goes before stage 3, which waits for the signature branch | | the architect (the plan says it) |
+| 111 | One route answers a file's address, the most exact one. When it has no such file it's a 404, and no other route is asked. A folder is a 404 too | | the architect |
+| 112 | Never sent, whatever the route says: a goal, a `.pr`, and anything with a name that begins with a dot, a file or a folder (`.env` too). What counts is the file that would be sent, so a link to a goal isn't sent either. `/.well-known/` with its own route is the one exception (59) | | the architect |
+| 113 | A file is sent from the disk as it streams, never held whole. The request's time holds the events before it, not the sending: a film takes as long as it takes. A file a goal writes out goes the same way, in parts too, but inside the route's time, since the goal is still running | | the architect (28, 35) |
+| 114 | Only files are packed (text kinds, for a browser that takes it). A page of a goal isn't: a page that holds a secret and something the visitor chose can give the secret away by its packed size. Looked at again in stage 6 | | the architect |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 
@@ -379,6 +388,21 @@ The coder's and the builder's parts are through, and no review has run. The code
 | the architect | what a header's and a cookie's name may be is one rule written in two places | one place, in this run |
 
 **Why 103** (by reading, not run): the answer takes a body with a 302. With `before request to /admin/**, call Guard` and a `Guard` that says `redirect to "/login"`, the page's goal runs and its page goes out as the body of the 302. A browser doesn't show it, anything else does, and what the goal does (a delete, an order) is done.
+
+### Stage 2 is through (2026-12-31, c531c9d79)
+
+Run 2 passed the codeanalyzer (v9) and security (v3) after four coder rounds, 02:43Z to 06:17Z. The coder's last full run, on 9f97602dd: C# 2 red (one waits for files, one was red before the branch), plang 598 pass and 1 skipped. The plan's own plang tests: 32 of 32, by the builder. I read the diffs and the reports and ran nothing myself.
+
+| From | Point | Ruled |
+|---|---|---|
+| codeanalyzer v6 to v8 | a redirect in an event after a step; a failed step hidden by such an event; a query's 500; a body with `charset=utf-7` that skipped `after request` | closed in the run |
+| codeanalyzer v6 | a redirect in work started `in parallel` doesn't stop the page's goal | right as it is: 103 is about the goal's own steps, and nothing more can be written |
+| codeanalyzer v6 | two places read an action's `parallel` option by its name | one internal member on the action; `action` isn't on the locked list. Stage 4's coder |
+| codeanalyzer v6 | the value could say which format it goes out in; `Cut(app)` could stand beside `app.Settle` | left: both would add to the locked core, and nothing is wrong with them today |
+| codeanalyzer v8 | json with `1e999999` | the backlog |
+| coder v8 | a `[Default]` in a setting inside a setting is never given, and nothing says so | the backlog |
+| security, F15 | `cancel it` with a step after it, or in a loop, cancels nothing and the page runs | **with Ingi** (asked 2026-12-31): do the steps after it run? Either way the cancel must hold. It is every event's, so it is built when Ingi has answered, before anything is merged |
+| security, F16, F17, F18 | a pattern with `%id%`; an `.xml` template; a rendered `.svg` | 107, 108, 109: the first thing in stage 4 |
 
 ### What encryption gives (merged into runtime2 at d5846d1e7)
 

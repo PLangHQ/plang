@@ -124,11 +124,14 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 |---|---|
 | a file with no route | 404, whatever its type (12) |
 | `"/img/**"` | the files under it, with their types; `*` stops at the folder (58) |
-| a goal, a `.pr`, a folder that begins with a dot | never served, also under a route; `/.well-known/` is the one exception, and needs its own route (59) |
+| a route, and no such file under it; a folder | 404; no other route is asked (111) |
+| a goal, a `.pr`, a file or a folder that begins with a dot, a link to one of them | never served, also under a route; `/.well-known/` is the one exception, and needs its own route (59, 112) |
 | asked for again, unchanged | 304, no content (38) |
 | `cache 30 days` | the browser doesn't ask for 30 days |
-| part of a film | that part (206) |
+| part of a film | that part (206), also when a goal writes the film out (113) |
+| a text file, by a browser that takes it packed | sent packed (38, 114) |
 | `before request to /video/**, call CheckAccess` | runs before the file is sent, and can refuse it (9). A file with no such event runs nothing (8) |
+| `before request to /product/%id%, call CheckAccess` | runs for every `/product/…`, as the route `/product/%id%` answers them (107) |
 
 ### While it runs
 
@@ -267,7 +270,7 @@ Each ends with its tests green and a review, security's too, before the next one
 | 6 | **On the internet.** The certificate, port 80, `www.`, the safety headers, `proxy`, `origin`, a limit on connections (101) | https |
 | 7 | **Long running.** Reload, stopping, the numbers, the shared cache, the load test, which sets `request.concurrent` | a server that stays up |
 
-Stages 4 and 5 stand on 2 alone, so they go first if 3 has to wait.
+Stage 2 is through, c531c9d79. Stages 4 and 5 stand on 2 alone, and 3 waits for the signature branch, so **4 is next** (110).
 
 **To settle before its stage:**
 
