@@ -26,4 +26,7 @@ measuring the new sentences.
 → variable.set(Name=%!webserver.setting.proxy%, Value=["10.0.0.1", "10.0.0.0/8"])
 ```
 
-**Next:** codeanalyzer (with the bench and held memory over https) and security.
+**After codeanalyzer v14** (FAIL on `54298e8e9`, fixed by the coder in `5c23a0868`): nothing for the builder; C# only.
+The coder's gate on `5c23a0868` has plang 689 pass, 1 skipped, none stale.
+
+**Next:** codeanalyzer again, then security.
