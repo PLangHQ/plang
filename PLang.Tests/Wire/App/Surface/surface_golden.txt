@@ -2954,7 +2954,7 @@ class app.type.item.variable.list.this
   Get<T>(System.String name) : System.Threading.Tasks.ValueTask<app.data.this<T>>
   Peek(System.String name) : app.data.this
   Remove(System.String name) : System.Threading.Tasks.ValueTask<app.data.this>
-  Replace(System.String name, app.data.this expected, app.type.item.this value) : System.Threading.Tasks.ValueTask<app.data.this>
+  Replace(System.String name, app.data.this expected, app.data.this data) : System.Threading.Tasks.ValueTask<app.data.this>
   Set(System.String name, System.Object value) : System.Threading.Tasks.ValueTask<app.data.this>
   Set(app.data.this value) : System.Threading.Tasks.ValueTask<app.data.this>
   Snapshot() : app.type.item.dict.this
