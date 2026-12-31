@@ -42,14 +42,16 @@ Of its answers: `verify` and `Order` ask the bytes, `Reuse` keeps no signature a
 | 7 | Nothing reads an old signature: stores and `.plang` files made between the two merges start fresh, as `encryption` asked | mine, by the standing rule that nothing is kept for old versions. Ingi is told |
 | 8 | plang learns to check P-384, by the name in the signature; it signs with Ed25519 itself. On a branch of its own after this one, since it adds and changes nothing | Ingi (`plang-js` 17); the branch of its own is `architect`'s, and I agree |
 | 9 | Whoever puts another value in a Data drops its signature: `Declare` when it makes another value; `As<T>(answer)` is called only by tests, and goes | `architect`'s finding |
-| 10 | A name inside what somebody signed goes on in the bytes that are sent on. Nobody reads it, here or further on | **asked of Ingi**: "no name from outside" is Ingi's rule |
+| 10 | A name inside what somebody signed goes on in the bytes that are sent on. Nobody reads it, here or further on | **asked of Ingi, not answered yet**: "no name from outside" is Ingi's rule. Ingi, 2026-12-31: a name inside the value "is just part of the data"; and on one in the format: "we can't really prevent that?" |
 | 11 | After its birth a Data's value is replaced through one private member, which drops the signature. `Keep` is the exception, and a copy takes the value first and the signature after | `architect`'s, in place of security's pair of bytes and item; security agrees |
 | 12 | `variable`'s own reader refuses one that came in, told by whose bytes it reads (`reader.Source`), never by the view. No mark on types, and nothing new in the core. `file` and `goal` stay with `from-outside`, where Ingi hasn't decided | mine, and how it is told is `architect`'s; security ran the danger. Built first and alone ([plan/brief-variable.md](plan/brief-variable.md)), since it touches nothing in the core. As built: it stays unread where it stands, and the first step that opens it stops (`CreateItemDeclined`), so the rest of a dict or a list still reads |
 | 13 | A message that holds a `variable` can't be sent on, saved or stored: the look for secrets opens it. Of what plang keeps, only `%!app.variable.list%` puts variables there: the run goes on, and those can't be read after it | `architect` |
+| 14 | **One copy.** What plang keeps (a row, a value closed with the app's own key, a normal `.plang` file) is the app's own record, under the app's signature, and its value is the layer Bob signed, untouched. What is about the value (`!`) lies in the app's record; one set on something inside lies there too, with its path, and is back where it was after the read. No `signature` field | Ingi, 2026-12-31: "I don't like 2 copies", with the shape: "signed / ! properties / value - signed by Bob" |
+| 15 | **A normal `.plang` file keeps `!` again**, under the app's signature, and it is read only when the signature on top is the app's own. A message still never has it | Ingi, 2026-12-31: "Yes", to "Should a normal `.plang` file keep `!` again, as in your picture?" Told: anyone who is given the file can read the notes in it |
 
 ## Weighed and left
 
-- **Only the signed bytes in the store, with the name and the notes on the layer around them.** One copy in place of two. But a note set on a row inside a signed value (`%order.lines[0]!note%`) keeps the signature and has no place in those bytes: it would be lost at the save, and nothing would say so.
+- (Taken after all, as 14: the note inside lies beside them with its path.) **Only the signed bytes in the store, with the name and the notes on the layer around them.** One copy in place of two. But a note set on a row inside a signed value (`%order.lines[0]!note%`) keeps the signature and has no place in those bytes: it would be lost at the save, and nothing would say so.
 - **Refusing what plang never sends**, in place of skipping it. Stricter, but the check would have to open every value to find it, and a newer plang.js with one more field would be refused by every older plang.
 
 ## Replaced decisions
@@ -60,3 +62,5 @@ Of its answers: `verify` and `Order` ask the bytes, `Reuse` keeps no signature a
 | my first shape: the name on the signature's layer | 3 | the name is in the app's own record, under its signature |
 | P-384 as a part of stage 4 | 8 | a branch of its own |
 | 9, how it is done: `Declare` drops it when it makes another value | 11 | one member for every writer, `Declare` among them |
+| 3, the value kept twice, with a `signature` field | 14 | the value is Bob's layer itself, once |
+| `encryption` 60, its half on files: a normal `.plang` file holds no `!` | 15 | it does, and is believed only under the app's own signature. The other half stands: `!` is never sent |
