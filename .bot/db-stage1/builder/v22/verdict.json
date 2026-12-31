@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "7bda43686ff4269ba2fc49aeb6884000f5006b1c",
+  "summary": "v21's fault is fixed: events on a per-user data source build from words, 20/20 in English and Icelandic, and fire. A table named by a variable builds 10/10. No teaching changed. My v21 second point was wrong. Backlog: a misspelled table in an event step is saved under the nearest name."
+}

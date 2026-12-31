@@ -6303,6 +6303,32 @@
         "notes": "It holds for every path, not only an event's."
       },
       "timestamp_end": "2026-12-31T14:57:54Z"
+    },
+    {
+      "id": "3e3a16f0-8ec3-4aef-847f-3ec2426e0f9e",
+      "bot": "builder",
+      "timestamp_start": "2026-12-31T14:49:29Z",
+      "timestamp_end": "2026-12-31T15:09:29Z",
+      "intent": "After codeanalyzer v40: measure the per-user data source events from words",
+      "before": {
+        "assumptions": "The coder fixed v21 in Cover",
+        "risk": "A built event that does not fire"
+      },
+      "plan": ".bot/db-stage1/builder/v22/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/db-stage1/builder/v22/result.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "20/20 per-user events, 10/10 variable table, run fires"
+        }
+      ],
+      "after": {
+        "status": "pass"
+      }
     }
   ]
 }

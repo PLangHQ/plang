@@ -1,8 +1,8 @@
 # db-stage1, builder
 
-**Version:** v21. **Verdict: fail → coder.** `after insert into orders in data source users/%user.id%` is refused at
-build, 15/15, though the writer's answer is right: `Cover` doesn't see a variable inside a path's quoted key
-(`v21/result.md`). v19 (below) missed it: it measured `shop` only.
+**Version:** v22. **Verdict: pass.** v21's fault (a per-user data source's event refused at build) is fixed by the
+coder (395e050aef): 20/20 from words, and it fires. Backlog: a misspelled table in an event step is saved under the
+nearest name (`v22/result.md`).
 
 ## What this is
 A step like `after phone in users is updated, call X` binds an event on a table or a column of the program's database.
