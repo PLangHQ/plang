@@ -29,6 +29,23 @@
         "health": "all C# suites on the change before the commit: only the standing root red",
         "notes": "variables kept by plang itself (a saved %!app.variable.list%) are refused at their use too"
       }
+    },
+    {
+      "id": "7c1f5a90-2b84-4e6d-9a3b-5d0e8f61c24a",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T02:00:00Z",
+      "timestamp_end": "2026-12-31T02:07:00Z",
+      "intent": "Review the variable-from-outside rule",
+      "actions": [
+        {
+          "paths": [".bot/signature-bytes/codeanalyzer/v1/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "both production files read whole; one mutation, reverted"
+        }
+      ],
+      "after": { "status": "PASS", "notes": "four small items, none stops it" }
     }
   ]
 }
