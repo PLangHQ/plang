@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "6339f6f81c5df7f3f10f1b403ca2b2ceb8906e74",
+  "summary": "Run 10: IsCached and the shared refusal are right, and no bytes grew since run 9. One blocks: a database remembers it is set up for every app that shares it, so a second app's added setup step never runs (setup/AStepAddedBetween red, cause confirmed). With it, three small: a false TextNotSaid for an escaped percent, built files the new test leaves, and no test holds the module notes in the writer's prompt."
+}

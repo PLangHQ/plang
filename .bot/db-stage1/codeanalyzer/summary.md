@@ -1,26 +1,30 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v33 (run 9, round 3). **Status: PASS → tester.** Code `9eab2335b`, HEAD `0a9c47596`. Report: `v33/report.md`.
+**Version:** v34 (run 10). **Status: FAIL → coder.** Code `6339f6f81`. Report: `v34/report.md`.
 
 ## What this is
 
-Run 9 of the database plan: a build knows the app's data sources and judges each db step on the one it may be on, plus
-what run 8 left.
+The last run of stage 1: `goal.IsCached` as one awaited member, a build that refuses in `create data source` what the run
+refuses, the words the llm is taught for data sources and `where`, and the last plang tests.
 
 ## What was done
 
-v31 failed (goals ordered by the words of Setup's steps), v32 passed the fix. The tester then failed on tests only, and
-coder v33 added them. v33 reviews that: the tests, and one production line set (a setup goal is a file's own goal, as in
-the run), which was my carried finding. Changed db test classes green; one announced test mutation, reverted.
+Reviewed coder v34 and builder v14. `IsCached`, the shared refusal and the module notes are right. Nothing grew since
+run 9 (bench row added). To do:
 
-Left, small: `build/setup/this.cs` `Order`, the local `all` holds the Setups. For the architect: point 23's surface yes,
-request bytes grown earlier on the branch, `SetupChanged`'s advice for `create data source`, security 17 and 18.
+1. **Blocks:** `database.IsReady` (`module/db/code/Sqlite.cs`, `code/sqlite/this.cs`) is kept on a database that apps
+   share, so a second app's added setup step never runs. `setup/AStepAddedBetween` is red for this; confirmed by an
+   announced, reverted mutation.
+2. A false `TextNotSaid` for `like '\%apple\%'`.
+3. `AStepAddedBetween` leaves built files under `running/`.
+4. No test holds `## Every db action` in the writer's prompt.
+
+For the architect: whether code should refuse a `Source` the step's words don't have (builder's point 2).
 
 ## Code example
 
 ```csharp
-// build/setup/this.cs: the build looks among the same goals the run does
-private IEnumerable<Goal> Top => _goal.Values.Where(goal => goal.Parent == null);
-...
-if (goals.Find(name, setup, Top) is { } goal) return context.Ok(Built(goal));
+// today: one app's answer is given to the next one that comes to the same file
+if (!database.IsReady) await Ready(database, source, context);
+// wanted: remembered for the setup that asks, still one lookup a step
 ```

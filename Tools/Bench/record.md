@@ -354,6 +354,7 @@ before it is compared by its bytes only with that in mind.
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-31 | db-stage1 | 6339f6f81 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v34) | 2.74 | 0.06 ms, 39 KB | 10.70 ms, 2310 KB | 0.69 ms, 210 KB | 16.40 ms, 3800 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.2 → 2.2 → 2.2 | - | - | - | - |
 | 2026-12-30 | db-stage1 | 5879aade8 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v31) | 2.72 | 0.06 ms, 39 KB | 10.50 ms, 2295 KB | 0.67 ms, 210 KB | 16.38 ms, 3775 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.2 → 2.2 → 2.2 | - | - | - | - |
 | 2026-12-30 | db-stage1 | 24be3a3cb (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v21) | 2.37 | - | - | 0.70 ms, 209 KB | 16.04 ms, 3746 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.2 → 2.2 | - | - | - | - |
 | 2026-12-30 | db-stage1 | fc918dceb (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v20) | 2.55 | - | - | 0.66 ms, 209 KB | 16.05 ms, 3744 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
