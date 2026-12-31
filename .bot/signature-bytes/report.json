@@ -297,6 +297,56 @@
         "health": "request bytes and held memory unchanged",
         "notes": "review only, so the report stands for the plan"
       }
+    },
+    {
+      "id": "b7f0c1de-6a52-4c0e-9d53-2f6f1a8e4c11",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T15:40:00Z",
+      "timestamp_end": "2026-12-31T15:57:36Z",
+      "intent": "signature-bytes stage 2: codeanalyzer v3 round",
+      "before": {
+        "assumptions": "a file signature is read in the view that crosses, so its record goes out with it",
+        "risk": "a change to what a signature says of its view reaches rows and runs"
+      },
+      "plan": ".bot/signature-bytes/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/signature/this.cs",
+            "PLang/app/data/schema/signature.cs",
+            "PLang/app/data/reader/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a signature over a file record never crosses with its bytes; kept as a value it is read back"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Sender.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "!sender sent, requested, saved, encrypted for a friend, kept; the two refusals"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/signature/list/this.cs",
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/module/identity/type/identity.cs"
+          ],
+          "type": "rename",
+          "category": "code",
+          "confidence": "high",
+          "context": "names, nonces by Equals, a local for the sent view"
+        }
+      ],
+      "after": {
+        "status": "round done",
+        "health": "the gate runs on the commit this is in; its counts are in the reply to the architect",
+        "notes": "start time is approximate"
+      }
     }
   ]
 }

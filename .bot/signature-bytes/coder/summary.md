@@ -15,6 +15,7 @@ A signature was checked by writing the value again and hashing that, so it held 
 - **A write that is only about a value keeps who signed it** (`2ea212432c`, golden `e0e08cc25a`, decision 29): `variable.list.Replace` takes the Data the write made, and the binding takes its signatures with its value.
 - An llm answer read from a normal `.plang` file is continued: the module's `message` and `tool.call` have `[Out]`.
 - `%x!note%` on a `.plang` file nobody has opened yet opens it (`type/item/content/this.cs`).
+- **Codeanalyzer's round** (v3): `%back!sender%` of a file with a `!` was sent with its signed bytes, the `!` in them. Now a signature over a record the app keeps, a file's as a store row's, never crosses with them: sent, saved or encrypted for a friend it is its claims alone (`signature.View` is `View.File`, `signature.Crosses`, `data/schema/signature.cs`). Kept in the app's store it is whole, and `data/reader/this.cs` reads such a signature back as a value, which it refused before. `signing.verify` is what checks one that is a value. Names: `signature.list.Put` and `.Heads`, `Hop.Unkept` and `Hop.Signed`. Tests: `EncryptionTests.Sender.cs`.
 
 ```json
 {"@schema":"signature", "…":"the app's",
@@ -36,7 +37,7 @@ A signature was checked by writing the value again and hashing that, so it held 
 
 ## What is left
 
-- Codeanalyzer's round on stage 2.
+- Two small ones of codeanalyzer's fifth finding: how deep a json writer goes is worked out both in `signature.list.Depth` and in `identity.Signed`, and a file's save walks the value's rows twice.
 - Stage 3.
 
 Not done, on purpose: security (v6) asked that `!` is believed only under the app's own signature in the store's view too (`wire/kind/plang/this.cs`). No row of ours would lose anything, but the settings are read in that view, and whose signature is the app's is itself a setting: one planted row in the settings' store then fails the whole load of the settings. Today it loads.
