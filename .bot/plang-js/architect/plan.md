@@ -144,3 +144,5 @@ Waits on: stage 1 can be written now, and only its proof against plang (and P-38
 | Stage 2 | A browser that refuses site data signs with a key that lasts as long as the page; a silent database fails the signing (`StoreUnavailable`) |
 | Stage 3 | Large numbers written as text by the number type (27): one line on the surface golden, and `properties` needs the number's record so it doesn't come back as text (`coder/v1/result.md`) |
 | Stage 3 | A `signature` on a Data is not proof: nothing checks it until 28 is built (security, finding 1) |
+| Stage 2b, `webserver` 3 | A same-origin link in page content, a user's comment too, is a GET signed by whoever clicks: a signed GET is never consent to change something. Replay (nonce, time) is the server's to check (security v2) |
+| Stage 3 | A goal call in an answer has no depth limit: a goal whose answer calls itself asks forever (security v2) |
