@@ -24,5 +24,5 @@ internal sealed class @this : route.@this
     /// request.</summary>
     internal override System.Threading.Tasks.Task Start(request.@this request, IReadOnlyList<global::app.data.@this> given)
         => request.Run(given, async context
-            => await _call.Start(await _call.Pick(context, request.Webserver.App.goal.list, _goal), context, context));
+            => await _call.Start(await _call.Pick(context, request.Setup.App.goal.list, _goal), context, context));
 }

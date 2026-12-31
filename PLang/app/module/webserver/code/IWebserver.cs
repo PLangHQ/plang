@@ -13,4 +13,7 @@ public interface IWebserver : ICode
     /// of the machine's when it is a name. It is https with a <paramref name="certificate"/>, plain http with none. A
     /// connection is taken when the server's count of them says so (<see cref="type.webserver.@this.Connection"/>).</summary>
     type.listener.@this Listen(type.webserver.@this webserver, string? host, int port, type.certificate.@this? certificate);
+
+    /// <summary>The clock a server goes by.</summary>
+    System.TimeProvider Clock { get; }
 }

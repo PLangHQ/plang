@@ -34,9 +34,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>The request <paramref name="message"/> is, made to <paramref name="webserver"/> and answered through
     /// <paramref name="answer"/>.</summary>
-    internal @this(webserver.@this webserver, message.@this message, answer.@this answer) : base(webserver.App.type.list[typeof(@this)])
+    internal @this(webserver.@this webserver, message.@this message, answer.@this answer) : this(webserver.Take(), message, answer) { }
+
+    private @this(setup.@this setup, message.@this message, answer.@this answer) : base(setup.App.type.list[typeof(@this)])
     {
-        (Webserver, Message, _answer) = (webserver, message, answer);
+        (Setup, Message, _answer) = (setup, message, answer);
         Method = message.Method;
     }
 
@@ -47,7 +49,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     protected internal override global::app.type.item.@this Clone() => this;
 
     /// <summary>The server it came to.</summary>
-    internal webserver.@this Webserver { get; }
+    internal webserver.@this Webserver => Setup.Webserver;
+
+    /// <summary>What the server was set up as when it came: its events, its settings and its app are that one's to the end,
+    /// however long it takes and whatever the server is set up as by then.</summary>
+    internal setup.@this Setup { get; }
 
     /// <summary>What the visitor sent, as it came.</summary>
     internal message.@this Message { get; }
@@ -105,7 +111,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// each request there is names none.</summary>
     internal async System.Threading.Tasks.Task<bool> IsNamed()
     {
-        var user = Webserver.App.actor.list.User;
+        var user = Setup.App.actor.list.User;
         await user.@event.Loaded(user.Context.CancellationToken);
         return user.@event.Items().Any(each => each.Item is pattern.@this { IsNamed: true } pattern && pattern.Has(this));
     }
@@ -135,19 +141,23 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         try { await Respond(); }
         catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.StackOverflowException))
         {
-            var user = Webserver.App.actor.list.User;
+            var user = Setup.App.actor.list.User;
             var error = global::app.error.@this.FromException(ex);
             await End(() => _answer.End(500, error.Id));
             await user.Channel.Report(user.Context.Error(error));
         }
-        finally { _answered.TrySetResult(); }
+        finally
+        {
+            _answered.TrySetResult();
+            await Setup.Release();
+        }
     }
 
     private async System.Threading.Tasks.Task Respond()
     {
-        var user = Webserver.App.actor.list.User;
+        var user = Setup.App.actor.list.User;
         var context = user.Context;
-        var types = Webserver.App.type.list;
+        var types = Setup.App.type.list;
         var setting = await context.Setting.Get<setting.@this>();
         _ip = new(Message, setting.Proxy, types[typeof(ip.@this)]);
         IsSecure = Message.IsSecure || IsProxied
@@ -183,7 +193,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             return;
         }
 
-        var routes = Webserver.Route.At(Path, context);
+        var routes = Webserver.Covering(Path, Setup);
         if (routes.Count == 0) { await End(404); return; }
         var methods = string.Join(", ", routes.Select(each => each.Route.Method.ToString())
             .SelectMany(method => method == "GET" ? new[] { "GET", "HEAD" } : [method]).Distinct());
@@ -222,7 +232,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>Answers with <paramref name="work"/>, which runs nothing of the app's: no app is made for it.</summary>
     internal async System.Threading.Tasks.Task Run(System.Func<System.Threading.Tasks.Task<global::app.data.@this>> work)
     {
-        var user = Webserver.App.actor.list.User;
+        var user = Setup.App.actor.list.User;
         var result = await Answer(work, user.Context);
         await End(() => result.Success ? _answer.End() : _answer.End(Code(result.Error!), Told(result.Error!)));
         if (!result.Success) await user.Channel.Report(result);
@@ -235,7 +245,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     internal async System.Threading.Tasks.Task Run(IReadOnlyList<global::app.data.@this> given,
         System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>> work)
     {
-        await using var app = Webserver.Make(_answer);
+        await using var app = Setup.Make(_answer);
         var context = app.actor.list.User.Context;
         app.property.Add("request", new global::app.data.@this("request", this, context: app.actor.list.System.Context));
         Give(app.actor.list.User);

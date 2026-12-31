@@ -5,9 +5,10 @@ namespace app.module.webserver.type.webserver;
 /// <summary>
 /// PLang <c>webserver</c> value — a web server the app started (<c>webserver.start</c>). A step names it by the variable
 /// that holds it (<c>to %server%</c>) or by its host (<c>to webserver plang.is</c>).
-/// <para>It has an app of its own, made over the actor that started it: its <c>on start</c> goal runs there, which holds
-/// its events and settings, and each request's app is made over that one. It lives as one of the starting actor's tasks:
-/// the task's cancel is the server's stop, and the app stays up until it has ended.</para>
+/// <para>Its <c>on start</c> goal runs in an app of its own, made over the actor that started the server, which holds the
+/// server's events and settings, and each request's app is made over that one (<see cref="setup.@this"/>). The goal runs
+/// again when it has changed. The server lives as one of the starting actor's tasks: the task's cancel is the server's stop,
+/// and the app stays up until it has ended.</para>
 /// </summary>
 [PlangType("webserver")]
 public sealed class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>,
@@ -26,9 +27,31 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     // the requests being answered, and what they started that still runs
     private readonly System.Collections.Concurrent.ConcurrentDictionary<request.@this, System.Threading.Tasks.Task> _running = new();
 
+    // how long what the setup's goals were is taken for the requests that come
+    private static readonly System.TimeSpan Second = System.TimeSpan.FromSeconds(1);
+
     private readonly object _gate = new();
     private System.Threading.Tasks.Task? _ending;
     private global::app.task.@this? _task;
+
+    // the call of its `on start` goal, the goal whose step wrote it, and a context with what the step's variables were then:
+    // each run of it is given the same. Null when it has none, or none has run
+    private global::app.goal.step.action.@this? _call;
+    private global::app.goal.@this? _caller;
+    private global::app.actor.context.@this? _given;
+
+    // what the server is set up as, by the last run of the goal that went well
+    private volatile setup.@this _setup;
+
+    // when the setup's goals were last asked about, on the server's clock, never yet to come while they are; and the asking
+    private long _asked = long.MaxValue;
+    private System.Threading.Tasks.Task _asking = System.Threading.Tasks.Task.CompletedTask;
+
+    // its settings as they stood when its ports opened
+    private setting.@this? _opened;
+
+    // the routes added once it ran, by the app or by a page's goal
+    private readonly route.list.@this _route = new();
 
     /// <summary>The server <paramref name="actor"/> starts, not yet listening: at <paramref name="host"/>, this machine only
     /// when it is null; on <paramref name="port"/>, when null 443 with a <paramref name="certificate"/>, whose
@@ -42,9 +65,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         _certificate = certificate != null && key != null ? new(this, certificate, key, actor) : null;
         Host = host ?? new global::app.type.item.text.@this("localhost", actor.App.type.list[typeof(global::app.type.item.text.@this)]);
         Name = new(Host.ToString());
-        App = new global::app.@this(actor.App.filesystem.root, new global::app.origin.server(actor, _life.Token));
-        App.property.Add("webserver", new global::app.data.@this("webserver", this, context: App.actor.list.System.Context));
-        Request = new(this, App.type.list[typeof(request.pattern.@this)]);
+        _setup = new(this, actor, _life.Token);
+        Request = new(this, actor.App.type.list[typeof(request.pattern.@this)]);
         _listener = Listen(port ?? (certificate != null ? 443 : 8080), _certificate);
     }
 
@@ -85,11 +107,39 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     private bool Holds(global::app.type.item.path.file.place.@this key) => _certificate?.IsKey(key, App.filesystem) == true;
 
-    /// <summary>The app its <c>on start</c> goal runs in, whose events and settings are the server's.</summary>
-    internal global::app.@this App { get; }
+    /// <summary>What it is set up as now. A request asks the one it came to, never this.</summary>
+    internal setup.@this Setup => _setup;
 
-    /// <summary>The addresses it answers.</summary>
-    internal route.list.@this Route { get; } = new();
+    /// <summary>The app its <c>on start</c> goal ran in, whose events and settings are the server's now.</summary>
+    internal global::app.@this App => _setup.App;
+
+    /// <summary>What it is set up as now, held for the request that comes, until that lets it go. When the goals that ran in
+    /// it were last asked about a second ago or more, they are asked now, beside it.</summary>
+    internal setup.@this Take()
+    {
+        Ask();
+        while (true)
+            if (_setup is var setup && setup.Hold()) return setup;
+    }
+
+    /// <summary>The routes whose address covers <paramref name="path"/>, for a request that came to
+    /// <paramref name="setup"/>: those it added, and those added once the server ran, which answer first.</summary>
+    internal IReadOnlyList<(route.@this Route, IReadOnlyList<global::app.data.@this> Given)> Covering(path.@this path, setup.@this setup)
+        => _route.At(path, setup.Route, setup.App.actor.list.User.Context);
+
+    /// <summary>Adds <paramref name="route"/>, for a goal in <paramref name="context"/>: to the setup it runs in, or to the
+    /// running server, where it stays whatever setup comes.</summary>
+    internal void Add(route.@this route, global::app.actor.context.@this context) => (Within(context)?.Route ?? _route).Add(route);
+
+    /// <summary>Takes the routes at <paramref name="address"/> out, for a goal in <paramref name="context"/>, of the setup it
+    /// runs in, or of the running server, whichever added them; false when there is none. One the <c>on start</c> goal adds
+    /// is back when that runs again.</summary>
+    internal bool Remove(global::app.module.route.type.address.segment.list.@this address, global::app.actor.context.@this context)
+        => Within(context) is { } setup ? setup.Route.Remove(address) : _route.Remove(address) | _setup.Route.Remove(address);
+
+    // The setup of this server `context` runs in; null when it runs in none.
+    private setup.@this? Within(global::app.actor.context.@this context)
+        => setup.@this.Here(context) is { } within && ReferenceEquals(within.Webserver, this) ? within : null;
 
     /// <summary>Whether it has stopped, or is stopping.</summary>
     internal bool HasEnded { get { lock (_gate) return _life.IsCancellationRequested || _ending != null; } }
@@ -140,19 +190,26 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         return null;
     }
 
-    /// <summary>Reads its certificate, in <paramref name="context"/>, runs <paramref name="setup"/>, which sets the server up,
-    /// as the user of its app, then opens the port: from then on it runs as a task of the actor that started it, for
-    /// <paramref name="goal"/>. What fails is the answer, a setup that stops the server too, and nothing of the server is
-    /// left. A plain port that can't be opened is told on the <c>error</c> channel, and the server runs without.</summary>
+    /// <summary>Reads its certificate, in <paramref name="context"/>, runs the goal <paramref name="call"/> calls, which sets
+    /// the server up, as the user of its app (none when it is null), then opens the port: from then on it runs as a task of
+    /// the actor that started it, for <paramref name="goal"/>, whose step starts it. What fails is the answer, a setup that
+    /// stops the server too, and nothing of the server is left. A plain port that can't be opened is told on the
+    /// <c>error</c> channel, and the server runs without.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this> Start(global::app.goal.@this goal,
-        System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>> setup, global::app.actor.context.@this context)
+        global::app.goal.step.action.@this? call, global::app.actor.context.@this context)
     {
         var started = false;
         try
         {
             if (_certificate != null && await _certificate.Read(context) is { Success: false } unread) return unread;
-            var ready = await setup(App.actor.list.User.Context);
-            var setting = await App.actor.list.User.Context.Setting.Get<setting.@this>();
+            var ready = context.Ok();
+            if (call != null)
+            {
+                (_call, _caller) = (call, goal);
+                if (await Give(call, context) is { Success: false } ungiven) return ungiven;
+                ready = await _setup.Start(call, _given!, goal);
+            }
+            var setting = _opened = await App.actor.list.User.Context.Setting.Get<setting.@this>();
             Connection = new(setting.Connection.Concurrent.ToInt32());
             // the task first, so whoever reaches the server through its open port can stop it
             lock (_gate)
@@ -168,12 +225,106 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             await Open(setting.Http);
             _list.Hold(this);
             started = true;
+            if (call != null) System.Threading.Volatile.Write(ref _asked, _code.Clock.GetTimestamp());
             // stopped while a port opened, it closed what was open by then
             if (HasEnded) await Close(new(canceled: true));
             if (_certificate != null) await _certificate.Report();
             return opened;
         }
         finally { if (!started) await DisposeAsync(); }
+    }
+
+    // Keeps what `call` reads as it is in `context` now, in a context of the server's own: a value never changes, so each
+    // run is given what the first was, whatever the variables hold by then.
+    private async System.Threading.Tasks.Task<global::app.data.@this> Give(global::app.goal.step.action.@this call, global::app.actor.context.@this context)
+    {
+        _given = new(_actor.App, _actor, parentToken: _life.Token, filesystem: context.Filesystem);
+        var variables = call.Variable(context).ToList();
+        foreach (var name in variables.Concat(variables.SelectMany(variable => variable.Code.Items().SelectMany(hop => hop.Inside)))
+                     .Select(variable => variable.Code.Root.Name).Where(name => !name.StartsWith('!')).Distinct(System.StringComparer.OrdinalIgnoreCase))
+        {
+            var value = await context.Variable.Get(name);
+            if (value.IsInitialized && await _given.Variable.Set(name, value) is { Success: false } refused) return refused;
+        }
+        return context.Ok();
+    }
+
+    // Asks whether a goal that ran in the setup has changed, beside what asks: at most once a second, one at a time.
+    private void Ask()
+    {
+        var asked = System.Threading.Volatile.Read(ref _asked);
+        if (_code.Clock.GetElapsedTime(asked) < Second
+            || System.Threading.Interlocked.CompareExchange(ref _asked, long.MaxValue, asked) != asked) return;
+        lock (_gate)
+        {
+            if (_ending != null) return;
+            // none of what the request that asks runs in goes with it
+            using (System.Threading.ExecutionContext.SuppressFlow()) _asking = System.Threading.Tasks.Task.Run(Renew);
+        }
+    }
+
+    // Runs the `on start` goal again when it changed, beside the setup there is, and puts the new one in its place at once:
+    // whoever comes gets one or the other, whole. One that fails is told, and the one before stays.
+    private async System.Threading.Tasks.Task Renew()
+    {
+        var user = App.actor.list.User;
+        try
+        {
+            if (!await _setup.IsChanged()) return;
+            var next = new setup.@this(this, _actor, _life.Token);
+            var isTaken = false;
+            try
+            {
+                var ready = _setup.Unread is { } unread ? user.Context.Error(unread) : await next.Start(_call!, _given!, await Caller());
+                // one that asks something has nobody to answer it
+                if (ready is { Success: true, Exits: true }) ready = user.Context.Error(new global::app.error.@this(
+                    "it asks something, and nobody is there to answer once the server runs", "NobodyToAnswer", 400));
+                if (HasEnded) return;
+                if (!ready.Success)
+                {
+                    _setup.Stay(next);
+                    await user.Channel.Report(user.Context.Error(new global::app.error.@this(
+                        $"what sets {this} up changed, and it can't be taken, so the server stays as it was: {ready.Error!.Message}",
+                        "SetupNotRenewed", 500) { list = [ready.Error] }));
+                    return;
+                }
+                await Report(next);
+                var before = _setup;
+                lock (_gate)
+                    if (_ending == null) (_setup, isTaken) = (next, true);
+                if (isTaken) await before.Release();
+            }
+            finally { if (!isTaken) await next.Release(); }
+        }
+        catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.StackOverflowException))
+        {
+            await user.Channel.Report(user.Context.Error(global::app.error.@this.FromException(ex)));
+        }
+        finally { System.Threading.Volatile.Write(ref _asked, _code.Clock.GetTimestamp()); }
+    }
+
+    // The goal whose step started the server, as its file has it now; as it was when that can't be read, or has none of the
+    // name.
+    private async System.Threading.Tasks.Task<global::app.goal.@this> Caller()
+    {
+        var root = _caller!;
+        while (root.Parent is { } parent) root = parent;
+        if (root.Path is not { } path || (await _actor.App.goal.list.Load(path)) is not { Success: true } loaded
+            || loaded.Peek() is not global::app.goal.@this now) return _caller!;
+        return now.Child.Items().Prepend(now).FirstOrDefault(goal => string.Equals(goal.Name, _caller!.Name, System.StringComparison.OrdinalIgnoreCase)) ?? _caller!;
+    }
+
+    // Tells what `next` sets that was read as the ports opened, and is another there than it was then.
+    private async System.Threading.Tasks.Task Report(setup.@this next)
+    {
+        var user = next.App.actor.list.User;
+        var setting = await user.Context.Setting.Get<setting.@this>();
+        if (IsSecure && setting.Http.Port?.ToInt32() != _opened!.Http.Port?.ToInt32()) await Say("http.port", setting.Http.Port);
+        if (setting.Connection.Concurrent.ToInt32() != _opened!.Connection.Concurrent.ToInt32()) await Say("connection.concurrent", setting.Connection.Concurrent);
+
+        System.Threading.Tasks.Task Say(string name, global::app.type.item.number.@this? value)
+            => user.Channel.Report(user.Context.Error(new global::app.error.@this(
+                $"the setting webserver.{name} of {this} is {value?.ToString() ?? "not set"} now, and it takes a restart: the server reads it as it starts", "RestartNeeded", 409)));
     }
 
     // Opens the plain port: the one `setting` says, else 80 beside 443. One that can't be opened stops nothing.
@@ -250,7 +401,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         await App.DisposeAsync();
     }
 
-    private System.Threading.Tasks.Task Running() => System.Threading.Tasks.Task.WhenAll(_running.Values);
+    private System.Threading.Tasks.Task Running() => System.Threading.Tasks.Task.WhenAll(_running.Values.Append(_asking));
 
     // how long what runs gets, as a timer takes it
     private async System.Threading.Tasks.Task<System.TimeSpan> Wait()
@@ -267,15 +418,5 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         var run = _running[request] = request.Start();
         _ = run.ContinueWith(_ => _running.TryRemove(request, out var _), System.Threading.Tasks.TaskScheduler.Default);
         return request.Answered;
-    }
-
-    /// <summary>The app one request runs in, made over this server's: its user the caller, nobody while no signature is
-    /// taken, its output <paramref name="answer"/>.</summary>
-    internal global::app.@this Make(answer.@this answer)
-    {
-        var app = new global::app.@this(App.filesystem.root, new global::app.origin.request(App.actor.list.User, _life.Token,
-            new global::app.actor.role.user(), answer, _actor.App));
-        app.property.Add("webserver", new global::app.data.@this("webserver", this, context: app.actor.list.System.Context));
-        return app;
     }
 }

@@ -43,6 +43,7 @@ public class StartStopTests : ServerFixture
         public string Name => "listens";
         public bool IsBuiltIn { get; set; }
         public string? Source { get; set; }
+        public System.TimeProvider Clock => System.TimeProvider.System;
         public int Port { get; private set; }
 
         public global::app.module.webserver.type.listener.@this Listen(global::app.module.webserver.type.webserver.@this webserver, string? host, int port,

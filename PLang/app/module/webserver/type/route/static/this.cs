@@ -31,7 +31,7 @@ internal sealed class @this : route.@this
     // The file, as `scope` says who may keep it; the app's own user asks for it, whoever the visitor is.
     private async System.Threading.Tasks.Task<global::app.data.@this> Send(request.@this request, string scope)
     {
-        var context = request.Webserver.App.actor.list.User.Context;
+        var context = request.Setup.App.actor.list.User.Context;
         var cache = scope + (_cache == null ? "no-cache"
             : $"max-age={(long)System.Math.Clamp(_cache.Value.TotalSeconds, 0, int.MaxValue)}");
         var file = new file.@this(request.Webserver, request.Path!, request.Message, context, cache, _isWellKnown);

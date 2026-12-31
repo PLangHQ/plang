@@ -70,8 +70,16 @@ public abstract class NeverSetFixture : System.IAsyncDisposable
     }
 
     /// <summary>A goal named <paramref name="name"/> of the formal <paramref name="steps"/> (a step may hold several
-    /// actions and their clauses), read as the runtime reads one from a .pr.</summary>
+    /// actions and their clauses), read as the runtime reads one from a .pr, and held by the app.</summary>
     protected async Task<global::app.goal.@this> Goal(string name, params string[] steps)
+    {
+        var goal = await Unheld(name, steps);
+        App.goal.list.Add(goal);
+        return goal;
+    }
+
+    /// <summary>As <see cref="Goal"/>, and held by nobody: the app has it once it is read from its file.</summary>
+    protected async Task<global::app.goal.@this> Unheld(string name, params string[] steps)
     {
         var made = new List<Make.StepDef>();
         foreach (var formal in steps)
@@ -82,9 +90,7 @@ public abstract class NeverSetFixture : System.IAsyncDisposable
             var actions = (global::app.goal.step.action.list.@this)read.Peek();
             made.Add(Make.Step(formal, actions.Items(Ctx).Select(row => (global::app.goal.step.action.@this)row.Peek()).ToArray()));
         }
-        var goal = await RealGoalLoad.ViaChannel(App, Make.Goal(Ctx, name, $"/{name}.goal", made.ToArray()));
-        App.goal.list.Add(goal);
-        return goal;
+        return await RealGoalLoad.ViaChannel(App, Make.Goal(Ctx, name, $"/{name}.goal", made.ToArray()));
     }
 
     protected async Task<global::app.data.@this> Run(params string[] steps)

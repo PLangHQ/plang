@@ -1,7 +1,8 @@
 namespace app.module.webserver.type.route.list;
 
-/// <summary>A web server's routes, the most exact address first. They change while requests are answered: each request sees
-/// them as they were before a change or after it, whole.</summary>
+/// <summary>Routes of a web server, the most exact address first: those one run of its <c>on start</c> goal added, or those
+/// added once it runs. They change while requests are answered: each request sees them as they were before a change or after
+/// it, whole.</summary>
 internal sealed class @this
 {
     private readonly object _gate = new();
@@ -32,4 +33,16 @@ internal sealed class @this
     internal IReadOnlyList<(route.@this Route, IReadOnlyList<global::app.data.@this> Given)> At(path.@this path, global::app.actor.context.@this context)
         => _route.Select(each => (Route: each, Given: each.Given(path, context)))
             .Where(each => each.Given != null).Select(each => (each.Route, each.Given!)).ToList();
+
+    /// <summary>As <see cref="At(path.@this, global::app.actor.context.@this)"/>, with those of <paramref name="other"/>: at
+    /// one address and method, this one's answers.</summary>
+    internal IReadOnlyList<(route.@this Route, IReadOnlyList<global::app.data.@this> Given)> At(path.@this path, @this other,
+        global::app.actor.context.@this context)
+    {
+        var routes = other.At(path, context);
+        if (_route.Length == 0) return routes;
+        var first = At(path, context);
+        return [.. first.Concat(routes.Where(each => !first.Any(one => one.Route.IsSame(each.Route))))
+            .OrderBy(each => each.Route, System.Collections.Generic.Comparer<route.@this>.Create((one, another) => one.CompareTo(another)))];
+    }
 }

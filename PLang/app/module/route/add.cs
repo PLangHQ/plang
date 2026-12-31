@@ -50,8 +50,8 @@ public partial class Add : IContext
                         if (segment.HasStar)
                             return Task.FromResult(Context.Error(new global::app.error.@this(
                                 $"'{address}' has a * in it, which only a static route takes: what a goal is asked for is a value it reads, as /product/%id%", "AddressRefused", 400)));
-                        webserver.Route.Add(new global::app.module.webserver.type.route.goal.@this(segment,
-                            method, unsigned, size, timeout, call, __action?.Step?.Goal));
+                        webserver.Add(new global::app.module.webserver.type.route.goal.@this(segment,
+                            method, unsigned, size, timeout, call, __action?.Step?.Goal), Context);
                         return Task.FromResult(Context.Ok());
                     }))));
         }));

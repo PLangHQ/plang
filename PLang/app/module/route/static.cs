@@ -39,7 +39,7 @@ public partial class Static : IContext
             // all of them, or none when one is no address
             return await global::app.module.webserver.type.webserver.@this.Of(Context).Use(Webserver, Context, webserver =>
             {
-                foreach (var each in route) webserver.Route.Add(each);
+                foreach (var each in route) webserver.Add(each, Context);
                 return Task.FromResult(Context.Ok());
             });
         });

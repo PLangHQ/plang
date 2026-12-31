@@ -18,7 +18,7 @@ public class FileEventTests : ServerFixture
 
         await Assert.That(IsThere("ran.txt")).IsFalse();
         // a file takes less than two births of an app, and one that made an app would take that and one more: halfway
-        var born = await Took(async () => await server.Make(new Answer()).DisposeAsync());
+        var born = await Took(async () => await server.Setup.Make(new Answer()).DisposeAsync());
         await Assert.That(await Took(() => Asked(server, "GET", "/img/1.png"))).IsLessThan(born * 9 / 4);
         // with one, all that is bound runs, and an app is made for it
         await Assert.That(await Get(server, "/other/a.png")).IsEqualTo((200, "other"));

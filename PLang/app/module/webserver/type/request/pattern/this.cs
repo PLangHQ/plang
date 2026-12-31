@@ -32,7 +32,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         if (!text.StartsWith('/') || (text + "/").Contains("/../") || text.Contains('\\'))
             throw new global::app.error.AppException(new global::app.error.@this(
                 $"'{text}' covers no address: a pattern begins with / and has no .. in it, as /order/**", "PatternRefused", 400));
-        var types = webserver.App.type.list;
+        var types = type.Types!;
         _text = new path.@this(text, types[typeof(path.@this)]).Text;
         try { _segment = new(_text, types); }
         catch (global::app.error.AppException ex)

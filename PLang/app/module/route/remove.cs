@@ -14,6 +14,6 @@ public partial class Remove : IContext
     public Task<data.@this> Start()
         => global::app.module.webserver.type.webserver.@this.Of(Context).Use(Webserver, Context,
             webserver => Path.Use(async path => await (await path.Named(Context)).Use(address => Task.FromResult(
-                webserver.Route.Remove(address.Segment(Context.App.type.list)) ? Context.Ok()
+                webserver.Remove(address.Segment(Context.App.type.list), Context) ? Context.Ok()
                     : Context.Error(new global::app.error.@this($"{webserver} has no route {address}", "RouteNotFound", 404))))));
 }

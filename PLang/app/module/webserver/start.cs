@@ -50,17 +50,16 @@ public partial class start : IContext
             return Context.Error<type.webserver.@this>(new global::app.error.@this(
                 "the `on start` goal sets the server up before its port opens, so it can't run in parallel", "OnStartParallel", 400));
 
-        var webserver = new type.webserver.@this(host, port?.ToInt32(), certificate, key, Context.Actor!, Webserver);
-        var started = await webserver.Start(__action!.Step!.Goal!, Configure, Context);
-        return started is { Success: true, Exits: false } ? Context.Ok(webserver) : data.@this<type.webserver.@this>.From(started);
-    }
+        var started = OnStart == null || await OnStart.Given() is null ? await Started(null) : await OnStart.Use(Started);
+        return started.Peek() is type.webserver.@this running && started is { Success: true, Exits: false } ? Context.Ok(running)
+            : data.@this<type.webserver.@this>.From(started);
 
-    // The goal that sets the server up, run in `context`, the server's own user's: found from the goal this step sits in,
-    // and what it is given read here, since none of this app's variables are there.
-    private async Task<data.@this> Configure(global::app.actor.context.@this context)
-    {
-        if (OnStart == null || await OnStart.Given() is null) return context.Ok();
-        return await OnStart.Use(async call =>
-            await call.Start(await call.Pick(Context, Context.App.goal.list, __action!.Step!.Goal), Context, context));
+        // the server, once `call` has set it up; what stopped it, when something did
+        async Task<data.@this> Started(global::app.goal.step.action.@this? call)
+        {
+            var webserver = new type.webserver.@this(host, port?.ToInt32(), certificate, key, Context.Actor!, Webserver);
+            var ready = await webserver.Start(__action!.Step!.Goal!, call, Context);
+            return ready is { Success: true, Exits: false } ? Context.Ok(webserver) : ready;
+        }
     }
 }

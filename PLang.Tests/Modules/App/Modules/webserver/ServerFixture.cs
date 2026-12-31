@@ -17,7 +17,7 @@ public abstract class ServerFixture : variable.NeverSetFixture
     /// <summary>The goal <paramref name="name"/> of the formal <paramref name="steps"/> on disk, its .goal and its .pr.</summary>
     protected async Task Saved(string name, params string[] steps)
     {
-        var goal = await Goal(name, steps);
+        var goal = await Unheld(name, steps);
         var build = System.IO.Path.Combine(Dir, ".build");
         System.IO.Directory.CreateDirectory(build);
         await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(Dir, name + ".goal"), name + "\n" + string.Concat(steps.Select(step => "- " + step + "\n")));
@@ -170,7 +170,7 @@ public abstract class ServerFixture : variable.NeverSetFixture
         for (var i = 0; i < 20; i++)
         {
             var before = System.GC.GetAllocatedBytesForCurrentThread();
-            var app = server.Make(new Answer());
+            var app = server.Setup.Make(new Answer());
             born = System.Math.Min(born, System.GC.GetAllocatedBytesForCurrentThread() - before);
             await app.DisposeAsync();
 
@@ -282,6 +282,45 @@ public abstract class ServerFixture : variable.NeverSetFixture
 
     /// <summary>Whether <paramref name="body"/> is an error's number and nothing else.</summary>
     protected static bool IsNumber(string body) => body.Length == 12 && body.All(char.IsAsciiHexDigitLower);
+
+    /// <summary>The servers started from here on go by <paramref name="clock"/>.</summary>
+    internal void Goes(Clock clock)
+    {
+        App.Code.Register<global::app.module.webserver.code.IWebserver>(new global::app.module.webserver.code.Kestrel { Name = "clocked", Clock = clock });
+        App.Code.SetDefault<global::app.module.webserver.code.IWebserver>("clocked");
+    }
+
+    /// <summary>The goal <paramref name="name"/>, on disk, which runs <paramref name="work"/> wherever it is called, until what
+    /// calls it is cut.</summary>
+    protected async Task Runs(string name, System.Func<System.Threading.CancellationToken, Task> work)
+    {
+        await Saved(name, "variable.set(Name=%ran%, Value=1)");
+        var user = App.actor.list.User;
+        await user.@event.Add(new global::app.@event.code.@this(App.type.list["goal"], "start", global::app.@event.When.before, async (item, result, context) =>
+        {
+            if (item is global::app.goal.@this goal && goal.Name == name) await work(context.CancellationToken);
+            return result;
+        }, user, global::app.@event.code.@this.Always));
+    }
+
+    /// <summary>The goal <paramref name="name"/>, on disk, which ends once what is answered is set.</summary>
+    protected async Task<TaskCompletionSource> Waits(string name)
+    {
+        var go = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await Runs(name, cut => go.Task.WaitAsync(cut));
+        return go;
+    }
+
+    /// <summary>A clock that goes on by itself, and further when told.</summary>
+    internal sealed class Clock : System.TimeProvider
+    {
+        private long _ahead;
+
+        public void Go(double seconds) => global::System.Threading.Interlocked.Add(ref _ahead, (long)(seconds * global::System.TimeSpan.TicksPerSecond));
+        public override long TimestampFrequency => global::System.TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => global::System.DateTime.UtcNow.Ticks + global::System.Threading.Interlocked.Read(ref _ahead);
+        public override global::System.DateTimeOffset GetUtcNow() => new(GetTimestamp(), global::System.TimeSpan.Zero);
+    }
 
     /// <summary>A request with no port between, over http, from this machine and for it unless told otherwise, and no body
     /// unless it is given one.</summary>

@@ -133,6 +133,7 @@ public class PlainPortTests : ServerFixture
         public string Name => "listens";
         public bool IsBuiltIn { get; set; }
         public string? Source { get; set; }
+        public System.TimeProvider Clock => System.TimeProvider.System;
         public List<(int Port, bool Secure)> Asked { get; } = [];
 
         public global::app.module.webserver.type.listener.@this Listen(Server webserver, string? host, int port,

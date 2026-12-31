@@ -22,6 +22,7 @@ public sealed class Kestrel : IWebserver
     public string Name { get; init; } = "kestrel";
     public bool IsBuiltIn { get; set; }
     public string? Source { get; set; }
+    public System.TimeProvider Clock { get; init; } = System.TimeProvider.System;
 
     public type.listener.@this Listen(type.webserver.@this webserver, string? host, int port, type.certificate.@this? certificate)
         => new Listener(webserver, host, port, certificate);
