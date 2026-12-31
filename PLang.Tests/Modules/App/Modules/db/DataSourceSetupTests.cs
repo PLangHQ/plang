@@ -418,6 +418,52 @@ public class DataSourceSetupTests
         await Assert.That(System.IO.Directory.Exists(program.At(".data/.db/shop"))).IsFalse();
     }
 
+    // ---- its step is changed
+
+    // it is as the step says now, and the database it had stays where it is, with what is in it
+    [Test] public async Task AChangedStep_SaysWhatItIs_AndItsDatabaseStaysWhereItWas()
+    {
+        var (program, _) = await With(Source("shop", "UserTables"));
+        await using var __ = program;
+        await (await program.Run(In("shop", Order("hat")))).IsSuccess();
+
+        await program.Goal("/Setup.goal", Source("shop", "UserTables", "shop.sqlite"));
+        await (await program.Start()).IsSuccess();
+        await (await program.Run(In("shop", Order("cap")))).IsSuccess();
+
+        await Assert.That(Program.AskFile(program.At("shop.sqlite"), Products)).IsEqualTo("cap");
+        await Assert.That(program.Ask("shop", Products)).IsEqualTo("hat");
+    }
+
+    // another setup goal runs on the database that is there, whose rows stay
+    [Test] public async Task AStepWithAnotherSetupGoal_SetsUpTheDatabaseThatIsThere()
+    {
+        var (program, _) = await With(Source("shop", "UserTables"));
+        await using var __ = program;
+        await (await program.Run(In("shop", Order("hat")))).IsSuccess();
+
+        await program.Goal("/ShopTables.goal", Create("create table item(id integer primary key, name text)"));
+        await program.Goal("/Setup.goal", Source("shop", "ShopTables"));
+        await (await program.Start()).IsSuccess();
+        await (await program.Run(In("shop", Insert("insert into item(id, name) values (@id, 'x')")))).IsSuccess();
+
+        await Assert.That(program.Ask("shop", Products)).IsEqualTo("hat");
+        await Assert.That(program.Ask("shop", "select name from item")).IsEqualTo("x");
+    }
+
+    // a step taken out, or with another name in it, leaves the data source it made: the app keeps it
+    [Test] public async Task AStepTakenOut_LeavesItsDataSource()
+    {
+        var (program, _) = await With(Source("shop", "UserTables"));
+        await using var __ = program;
+
+        await program.Goal("/Setup.goal", Source("store", "UserTables"));
+        await (await program.Start()).IsSuccess();
+
+        await (await program.Run(In("shop", Order("hat")), In("store", Order("cap")))).IsSuccess();
+        await Assert.That($"{program.Ask("shop", Products)} {program.Ask("store", Products)}").IsEqualTo("hat cap");
+    }
+
     // ---- a test's
 
     // in memory by its own name, the same for the apps of one test, and there after its first write

@@ -120,14 +120,6 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return null;
     }
 
-    /// <summary>A build that asks whether it is cached (<c>%goal.IsCached%</c>) asks as its turn comes: its saved steps are
-    /// judged then, against what the build has made by now, and the ones that no longer hold are opened again.</summary>
-    public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
-    {
-        if (string.Equals(key, nameof(IsCached), StringComparison.OrdinalIgnoreCase)) await Reopen(parent.Context);
-        return await base.Get(parent, key);
-    }
-
     /// <summary>A structure, never a single-token leaf.</summary>
     public override bool IsLeaf => false;
 

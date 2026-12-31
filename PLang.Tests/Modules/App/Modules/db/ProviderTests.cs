@@ -46,6 +46,7 @@ public class ProviderTests
         public Task<data> Create(global::app.module.db.create action, source source) => Ask(action, source);
         public Task<data> Alter(global::app.module.db.alter action, source source) => Ask(action, source);
         public Task<data> Drop(global::app.module.db.drop action, source source) => Ask(action, source);
+        public global::app.error.@this? Refused(source source) => null;
         public Task<data> Look(source source, global::app.actor.context.@this context)
         {
             Asked.Add($"look {source}");

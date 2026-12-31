@@ -51,16 +51,20 @@ internal sealed class @this
         var name = new StringBuilder();
         byte[] bytes;
         try { bytes = new UTF8Encoding(false, throwOnInvalidBytes: true).GetBytes(part); }
-        catch (EncoderFallbackException) { throw Refused("holds half a character"); }
+        catch (EncoderFallbackException) { throw Unnamed("holds half a character"); }
         var isDevice = Array.Exists(_device, each => part == each || part.Length == 4 && char.IsAsciiDigit(part[3]) && part.StartsWith(each, StringComparison.Ordinal));
         foreach (var each in bytes)
             if (!(isDevice && name.Length == 0) && (char.IsAsciiLetterLower((char)each) || char.IsAsciiDigit((char)each) || each is (byte)'_' or (byte)'-'))
                 name.Append((char)each);
             else name.Append('~').Append(each.ToString("x2"));
-        return name.Length <= Most ? name.ToString() : throw Refused("is too long for a folder's name");
+        return name.Length <= Most ? name.ToString() : throw Unnamed("is too long for a folder's name");
     }
 
-    private global::app.error.AppException Refused(string why)
+    /// <summary>Why no permission opens its file, when a step said it: it is in an app's stores. Null for any other.</summary>
+    internal Error? Refused => _source.Path != null && File.Location(_source.App.filesystem) is { } place && place.IsStore(_source.App.filesystem)
+        ? new global::app.error.StoreDenied(place, Verb.write) : null;
+
+    private global::app.error.AppException Unnamed(string why)
         => new(new Error($"A part in the name of the data source {_source} {why}.", "DataSourceValueRefused", 400));
 
     /// <summary>

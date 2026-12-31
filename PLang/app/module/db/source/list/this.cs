@@ -127,7 +127,8 @@ public class @this
         if (path != null && variable.Count > 0)
             throw Refused($"The data source {name} has a database for each value of {string.Join(" and ", variable)}, and a path is one file, which they would all be in. "
                 + "Leave the path out, and each lies by its name.");
-        return new Source(name, path, kind ?? Sqlite, setup, _app);
+        var source = new Source(name, path, kind ?? Sqlite, setup, _app);
+        return source.Database(action.Context).Refused(source) is { } refused ? throw new global::app.error.AppException(refused) : source;
 
         global::app.error.AppException Refused(string why) => new(new Error(why, "DataSourceNameRefused", 400));
     }

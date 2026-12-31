@@ -210,9 +210,7 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         if (caller?.App is { } home && home != App) return await home.goal.list.Find(name, caller, cancellationToken);
         var context = App.actor.list.System.Context;
         if (string.IsNullOrEmpty(name)) return data.@this<goal.@this>.From(context.NotFound(name));
-        // A name never climbs out of the folder it is written for: whoever writes the name (an input, an llm's
-        // answer) can't pick a goal outside it. Refused before anything is resolved, which would fold the `..` away.
-        if (name.Split('/', '\\').Contains(".."))
+        if (Climbs(name))
             return context.Error<goal.@this>(new Error(
                 $"'{name}' climbs out of its folder ('..'): a goal is called by its name from where it is written, never above it",
                 "GoalNameClimbs", 400));
@@ -255,15 +253,20 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     }
 
     /// <summary>The one of <paramref name="among"/> that <paramref name="name"/> names, as seen from <paramref name="caller"/>:
-    /// found as a call finds it; null when it is none of them.</summary>
+    /// found as a call finds it; null when it is none of them, and for a name a call refuses.</summary>
     internal goal.@this? Find(string name, goal.@this caller, IEnumerable<goal.@this> among)
     {
+        if (Climbs(name)) return null;
         var written = name.Replace('\\', '/');
         if (!written.StartsWith('/') && Chain(caller).FirstOrDefault(g => string.Equals(g.Name, written, StringComparison.OrdinalIgnoreCase)) is { } near)
             return near;
         var (folder, goal) = Place(written, caller);
         return Goal(goal, [.. among.Where(each => folder.Equals(each.Folder))]);
     }
+
+    // Whether `name` climbs out of the folder it is written for: whoever writes the name (an input, an llm's answer) can't
+    // pick a goal outside it. Asked before anything is resolved, which would fold the `..` away.
+    private bool Climbs(string name) => name.Split('/', '\\').Contains("..");
 
     // The folder `name`, a call's in `caller`, is written for, and the goal's own name: the app root's for an address
     // (`/orders/Foo`), else the caller's (the app root for a goal no goal called); a name's own folders (`orders/Foo`) are

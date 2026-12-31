@@ -99,7 +99,9 @@ internal sealed class @this : list.@this
         if (_goal.TryGetValue(name, out var goal)) return goal;
         var found = await _build.Find(name, _setup!, _app);
         if (!found.Success || await found.Value() is not Goal its)
-            throw new global::app.error.AppException(new Error($"The setup goal {name} of the data source {source} isn't there: {found.Error?.Message}", "GoalNotFound", 404));
+            // one that is refused, or can't be read, is said as the run says it
+            throw new global::app.error.AppException(found.Error is { Key: not "GoalNotFound" } error ? error
+                : new Error($"The setup goal {name} of the data source {source} isn't there: {found.Error?.Message}", "GoalNotFound", 404));
         if (Is(its, _setup))
             throw new global::app.error.AppException(new Error($"Setup can't be the setup goal of {source}: it makes the program's own database. Give the data source a goal of its own.", "DataSourceNameRefused", 400));
         return _goal[name] = its;
@@ -133,7 +135,6 @@ internal sealed class @this : list.@this
         {
             var source = await Said(action);
             if (source.Setup != null) await Goal(source);
-            source.Database(action.Context);
             foreach (var other in (await Before(action.Action, _setup!)).Prepend(data))
                 if (Twice(source, other) is { } twice) return twice;
             return null;

@@ -23,6 +23,14 @@ Start
 - call /plan/db/module/db/insert/ListAndForm
 / contains in words, and a % is only a %
 - call /plan/db/module/db/select/ContainsInWords
+/ starts with and ends with in words, and a % is only a %
+- call /plan/db/module/db/select/StartsAndEnds
+/ does not contain, start with or end with answers the others, and a row with no name
+- call /plan/db/module/db/select/NotInWords
+/ like is SQL's own
+- call /plan/db/module/db/select/LikeIsSqls
+/ a column in small letters finds a name in any language
+- call /plan/db/module/db/select/CapitalsOfAnyLanguage
 / in a list, also an empty one
 - call /plan/db/module/db/select/InAList
 / a value never becomes SQL
@@ -81,3 +89,5 @@ Start
 - call /plan/db/module/db/setup/AStepAddedBetween
 / a goal two goals call works in the caller's data source
 - call /plan/db/module/db/source/ASharedGoalUsesItsCallers
+/ a user's database is deleted when the answer is yes, and when it is no the step stops
+- call /plan/db/module/db/remove/ItAsksFirst

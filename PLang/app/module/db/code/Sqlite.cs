@@ -57,6 +57,12 @@ public sealed class Sqlite : IDatabase, IDisposable
 
     public Task<data.@this> Drop(drop action, source.@this source) => Write(action, source, static (database, action, ready) => database.Drop(action, ready));
 
+    public Error? Refused(source.@this source)
+    {
+        try { return new folder(source).Refused; }
+        catch (global::app.error.AppException stopped) { return stopped.Error; }
+    }
+
     public async Task<data.@this> Look(source.@this source, actor.context.@this context)
     {
         var folder = new folder(source);

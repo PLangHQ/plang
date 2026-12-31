@@ -298,28 +298,14 @@ public partial class @this
     [global::app.LlmBuilder]
     public @this? Cache { get; private set; }
 
-    /// <summary>The goal is cached: its source is the one its <see cref="Cache"/> was built from (every
-    /// step as written, in order, and the same sub-goals), every step is cached (none reopened), and so
-    /// is every sub-goal. A cached goal isn't built again — its cache stands.</summary>
-    [JsonIgnore, LlmBuilder]
-    public bool IsCached => Cache != null && Cache.Hash == Hash && Cache.Child.CountRaw == Child.CountRaw
-        && Step.IsCached && Child.Items().All(g => g.IsCached);
-
-    /// <summary>The first step whose saved code no longer holds against today's catalogue — this goal's, then its
-    /// sub-goals' — or null when all hold: whether a built goal is still the one its words would build.</summary>
-    internal async Task<global::app.error.@this?> Invalid(actor.context.@this context)
-    {
-        foreach (var step in Step.Items())
-            if (await step.Validate(context) is { } invalid) return invalid;
-        foreach (var subGoal in Child.Items())
-            if (await subGoal.Invalid(context) is { } invalid) return invalid;
-        return null;
-    }
-
-    /// <summary>A cached step whose saved code no longer holds against today's catalogue (an action gone
-    /// or renamed, a check it now fails) is opened again — its code cleared — and rebuilt, with a
-    /// warning saying why. The step's own judgement decides; sub-goals are judged the same way.</summary>
-    public async Task Reopen(actor.context.@this context)
+    /// <summary>Whether the goal is cached: its source is the one its <see cref="Cache"/> was built from (every
+    /// step as written, in order, and the same sub-goals), every step is cached, and so is every sub-goal. A
+    /// cached goal isn't built again — its cache stands. A build asks as the goal's turn comes, and the saved
+    /// steps are judged then, against what it has made by now: one whose code no longer holds (an action gone or
+    /// renamed, a check it now fails) is opened again — its code cleared — and rebuilt, with a warning saying
+    /// why. The step's own judgement decides; sub-goals are judged the same way.</summary>
+    [LlmBuilder]
+    public async Task<bool> IsCached(actor.context.@this context)
     {
         foreach (var step in Step.Items().Where(s => s.IsCached).ToList())
         {
@@ -331,7 +317,21 @@ public partial class @this
                 Message = $"step {step.Index}'s saved code no longer holds — rebuilt: {invalid.Message}",
             });
         }
-        foreach (var subGoal in Child.Items()) await subGoal.Reopen(context);
+        var isCached = Cache != null && Cache.Hash == Hash && Cache.Child.CountRaw == Child.CountRaw && Step.IsCached;
+        // every sub-goal is asked, whatever the answer is by then: each opens its own steps
+        foreach (var subGoal in Child.Items()) isCached &= await subGoal.IsCached(context);
+        return isCached;
+    }
+
+    /// <summary>The first step whose saved code no longer holds against today's catalogue — this goal's, then its
+    /// sub-goals' — or null when all hold: whether a built goal is still the one its words would build.</summary>
+    internal async Task<global::app.error.@this?> Invalid(actor.context.@this context)
+    {
+        foreach (var step in Step.Items())
+            if (await step.Validate(context) is { } invalid) return invalid;
+        foreach (var subGoal in Child.Items())
+            if (await subGoal.Invalid(context) is { } invalid) return invalid;
+        return null;
     }
 
     /// <summary>

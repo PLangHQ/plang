@@ -95,11 +95,11 @@ internal sealed class @this
     /// <summary><paramref name="goals"/>, those this build builds, in the order it builds them.</summary>
     internal async Task<Goals> Order(List<Goal> goals, app.@this app)
     {
-        var all = new List<Goal>();
+        var setups = new List<Goal>();
         foreach (var goal in goals)
-            if (await Of(goal, app.actor.list.System.Context) is { Success: true } found && await found.Value() is Goal setup && !all.Exists(each => ReferenceEquals(each, setup)))
-                all.Add(setup);
-        return new(goals, all, this, app.type.list[typeof(global::app.type.item.list.@this<Goal>)]);
+            if (await Of(goal, app.actor.list.System.Context) is { Success: true } found && await found.Value() is Goal setup && !setups.Exists(each => ReferenceEquals(each, setup)))
+                setups.Add(setup);
+        return new(goals, setups, this, app.type.list[typeof(global::app.type.item.list.@this<Goal>)]);
     }
 
     /// <summary>The goals this build builds that the data sources of <paramref name="setup"/>, of <paramref name="app"/>, name as
@@ -107,7 +107,7 @@ internal sealed class @this
     internal IEnumerable<Goal> Named(Goal setup, app.@this app)
     {
         foreach (var action in setup.Step.Items().SelectMany(step => step.Always))
-            if (action.Module.Handler(action.Name) == typeof(db.Source) && action[nameof(db.Source.Setup)]?.Value?.RawText is { } name
+            if (IsSource(action) && action[nameof(db.Source.Setup)]?.Value?.RawText is { } name
                 && app.goal.list.Find(name, setup, Top) is { } goal)
                 yield return goal;
     }
@@ -119,9 +119,13 @@ internal sealed class @this
         var text = goal.Step.Items().Select(step => step.Text).ToList();
         foreach (var step in Every(saved.Step))
             if (step.Code.Count > 0 && !text.Remove(step.Text))
-                yield return new Error($"\"{step.Text}\" in {goal.Path} is changed or taken out since it was built. Where it has run, what it did stays: "
-                    + "write what is to change as a new step.", "SetupChanged", 409);
+                yield return new Error($"\"{step.Text}\" in {goal.Path} is changed or taken out since it was built. "
+                    + (step.Code.Every.Any(IsSource)
+                        ? "From the next start its data source is as the step says now, and the databases it had stay where they are. One whose step is gone, or has another name now, stays as it was."
+                        : "Where it has run, what it did stays: write what is to change as a new step."), "SetupChanged", 409);
     }
+
+    private bool IsSource(global::app.goal.step.action.@this action) => action.Module.Handler(action.Name) == typeof(db.Source);
 
     // The steps, with the ones indented under each, as the source has them.
     private IEnumerable<Step> Every(global::app.goal.step.list.@this steps)

@@ -226,9 +226,7 @@ public class BuildDatabaseTests
         var goal = global::app.goal.@this.Parse(await System.IO.File.ReadAllTextAsync(built.At("Start.goal")), global::app.type.item.path.@this.Resolve("/Start.goal", context), context)!;
         goal.Merge(await RealGoalLoad.Read(app, await System.IO.File.ReadAllTextAsync(built.At(".build/start.pr"))));
 
-        await goal.Reopen(context);
-
-        await Assert.That(goal.IsCached).IsTrue();
+        await Assert.That(await goal.IsCached(context)).IsTrue();
     }
 
     // ---- a step of Setup that has run is not run again when it changes
@@ -245,6 +243,20 @@ public class BuildDatabaseTests
 
         await built.Goal("/Setup.goal", Built.Users[1]).Build();
         await Assert.That(built.Warning).Contains("create the table users");
+    }
+
+    // a second step for the same data source is refused, so nobody is told to write one
+    [Test]
+    public async Task AChangedDataSource_IsToldWhatItIsNow()
+    {
+        await using var built = await Built.Shop().Build();
+
+        await built.Goal("/Setup.goal", [.. Built.Users, Built.Source("shop", "ShopTables", "/shop.sqlite")]).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).IsEqualTo("");
+        await Assert.That(built.Warning).Contains("SetupChanged: \"create data source shop, setup goal ShopTables\"");
+        await Assert.That(built.Warning).Contains("as the step says now, and the databases it had stay where they are");
+        await Assert.That(built.Warning).DoesNotContain("as a new step");
     }
 
     [Test]

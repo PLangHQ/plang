@@ -1,0 +1,20 @@
+Start
+- insert into products, name="Apple juice"
+- insert into products, name="Red apple"
+- insert into products, name="Banana"
+- insert into products, name="50% off"
+- insert into products, name="500 grams"
+- insert into products, name="now at 50%"
+- select * from products where name starts with apple, write to %starts%
+- assert %starts!count% equals 1
+- assert %starts.name% equals "Apple juice"
+- select * from products where name ends with apple, write to %ends%
+- assert %ends!count% equals 1
+- assert %ends.name% equals "Red apple"
+- set %name% = "50%"
+- select * from products where name starts with %name%, write to %first%
+- assert %first!count% equals 1
+- assert %first.name% equals "50% off"
+- select * from products where name ends with %name%, write to %last%
+- assert %last!count% equals 1
+- assert %last.name% equals "now at 50%"

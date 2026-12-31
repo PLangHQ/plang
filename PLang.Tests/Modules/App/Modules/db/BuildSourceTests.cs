@@ -236,6 +236,39 @@ public class BuildSourceTests
         await Assert.That(built.Why("/Setup.goal")).Contains("Setup can't be the setup goal");
     }
 
+    // what stops the start stops the build, in the same words, and no database is made for it: a file in an app's store, a
+    // path that is no file, a value too long for a folder, a setup goal whose name climbs
+    [Test]
+    [Arguments("shop", "ShopTables", ".data/.db/data/data.sqlite", "PermissionDenied")]
+    [Arguments("shop", "ShopTables", "http://example.com/shop.sqlite", "DataSourcePathRefused")]
+    [Arguments("long", "ShopTables", null, "DataSourceValueRefused")]
+    [Arguments("shop", "x/../ShopTables", null, "GoalNameClimbs")]
+    public async Task WhatTheRunRefuses_TheBuildRefuses_InTheSameWords(string name, string setup, string? path, string key)
+    {
+        if (name == "long") name = new string('s', 300);
+        await using var program = new Program();
+        await program.Goal("/ShopTables.goal", Program.Create(Program.Orders));
+        await program.Goal("/Setup.goal", Program.Source(name, setup, path));
+        await program.Goal("/Start.goal");
+        var run = (await program.Start()).Error!;
+
+        await using var built = await new Built().Goal("/Setup.goal", Built.Source(name, setup, path)).Goal("/ShopTables.goal", Sale).Build();
+
+        await Assert.That(run.Key).IsEqualTo(key);
+        await Assert.That(built.Why("/Setup.goal")).Contains(run.Message.Replace(program.Folder, built.Folder));
+        await Assert.That(System.IO.Directory.Exists(built.At(".data/.db"))).IsFalse();
+    }
+
+    // what hangs on the machine a program runs on, and on what it is allowed there, is the run's to say
+    [Test]
+    public async Task APathOutsideTheApp_IsBuilt()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Source("shop", "ShopTables", "//tmp/plang-elsewhere/shop.sqlite"))
+            .Goal("/ShopTables.goal", Sale).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).IsEqualTo("");
+    }
+
     // a goal under another file's own is found by no call from outside, so it isn't one for the build either
     [Test]
     public async Task AGoalUnderAnotherFilesOwn_IsNoSetupGoal()

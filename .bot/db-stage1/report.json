@@ -4802,6 +4802,20 @@
         "health": "good",
         "notes": "Point 23 still needs a yes; security 17-19 in backlog."
       }
+    },
+    {
+      "id": "92ad21b2-34f9-4f31-b788-bb50208cb7e9",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T00:11:00Z",
+      "timestamp_end": "",
+      "intent": "Run 10, coder's points 1 to 6: one awaited IsCached, the build refuses what the run refuses in a create data source, SetupChanged's words, a request app's bytes, the new plang tests",
+      "before": {
+        "assumptions": "v33's gate is the baseline: only .bot changed since 9eab2335b",
+        "risk": "the surface golden (183), and the bench is on a shared machine"
+      },
+      "plan": ".bot/db-stage1/coder/v34/plan.md",
+      "actions": [],
+      "after": {}
     }
   ]
 }

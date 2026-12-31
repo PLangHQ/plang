@@ -43,6 +43,10 @@ public interface IDatabase : ICode
     /// it is somebody else's, whose tables aren't known: one it hasn't got is no mistake there.</summary>
     Task<ISchema> Schema(global::app.goal.@this? setup,IReadOnlyList<global::app.goal.step.action.@this> action, actor.context.@this context);
 
+    /// <summary>Why no database of <paramref name="source"/> can be where it says, whoever asks and whatever they are allowed;
+    /// null when one can. A build asks it too, so no database is opened for it.</summary>
+    Error? Refused(source.@this source);
+
     /// <summary>Whether the database of <paramref name="source"/> may be where it says, asked for <paramref name="context"/>
     /// as Setup makes the data source: a success, or why not. Nothing is made.</summary>
     Task<data.@this> Look(source.@this source, actor.context.@this context);

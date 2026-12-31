@@ -59,7 +59,7 @@ public class KeptStepTests
 
         var second = Parse(Second, context);
         second.Merge(await RealGoalLoad.Read(os, before));
-        await second.Reopen(context);
+        await second.IsCached(context);
 
         await Assert.That(second.Step[2].Text).IsEqualTo("write out \"c\"");
         await Assert.That(second.Step.Items().Select(s => s.IsCached).ToList()).IsEquivalentTo(new[] { true, false, true });
@@ -105,7 +105,7 @@ public class KeptStepTests
         var second = Parse(First, context);
         second.Merge(await RealGoalLoad.Read(os, pr.ToJsonString()));
 
-        await second.Reopen(context);
+        await second.IsCached(context);
 
         await Assert.That(second.Step[0].IsCached).IsFalse();
         await Assert.That(second.Step[0].Warning.Items().Single().Message).Contains("'Wait' is not a property of this action");
@@ -131,11 +131,11 @@ public class KeptStepTests
         var second = Parse(split, context);
         second.Merge(await RealGoalLoad.Read(os, pr.ToJsonString()));
 
-        await second.Reopen(context);
+        await second.IsCached(context);
 
         await Assert.That(second.Step[0].IsCached).IsFalse();
         await Assert.That(second.Step[0].Warning.Items().Single().Message).Contains("was built when Empty was a bool");
-        await Assert.That(second.IsCached).IsFalse();
+        await Assert.That(await second.IsCached(context)).IsFalse();
     }
 
     // the step's own row the same: file.read's Template written `true`, before Template was a choice — opened again
@@ -155,7 +155,7 @@ public class KeptStepTests
         var second = Parse(read, context);
         second.Merge(await RealGoalLoad.Read(os, pr.ToJsonString()));
 
-        await second.Reopen(context);
+        await second.IsCached(context);
 
         await Assert.That(second.Step[0].IsCached).IsFalse();
         await Assert.That(second.Step[0].Warning.Items().Single().Message).Contains("file.read was built when Template was a bool");
@@ -172,13 +172,36 @@ public class KeptStepTests
         var second = Parse(First, context);
         second.Merge(await RealGoalLoad.Read(os, await Pr(first, os)));
 
-        await second.Reopen(context);
+        await second.IsCached(context);
 
         await Assert.That(second.Step[0].Code.Count).IsEqualTo(0);
         await Assert.That(second.Step[0].IsCached).IsFalse();
         await Assert.That(second.Step[0].Warning.Items().Single().Key).IsEqualTo("Reopened");
         await Assert.That(second.Step[1].IsCached).IsTrue();
-        await Assert.That(second.IsCached).IsFalse();
+        await Assert.That(await second.IsCached(context)).IsFalse();
+    }
+
+    // asked once, as the build's step asks it: what no longer holds is opened in the goal and in those under it, and none
+    // is left out because the answer is known before it is reached
+    [Test]
+    public async Task AskedWhetherItIsCached_AGoalOpensWhatNoLongerHolds_InThoseUnderItToo()
+    {
+        await using var os = global::PLang.Tests.Parent.App(System.IO.Path.Combine(RepoRoot(), "os")).Testing().Building();
+        var context = os.actor.list.User.Context;
+        const string both = "Start\n- write out \"a\"\n\nUnder\n- write out \"b\"\n";
+
+        var first = Parse(both, context);
+        await Built(first, context, "output.write()");
+        await Built(first.Child.Items().Single(), context, "output.write()");
+        var second = Parse(both, context);
+        second.Merge(await RealGoalLoad.Read(os, await Pr(first, os)));
+        await context.Variable.Set("goal", second);
+
+        var answer = await new global::app.type.item.variable.@this("goal.IsCached", context.App.type.list).Start(context);
+
+        await Assert.That((await answer.Value())?.ToString()).IsEqualTo("false");
+        await Assert.That(second.Step[0].Warning.Items().Single().Key).IsEqualTo("Reopened");
+        await Assert.That(second.Child.Items().Single().Step[0].Warning.Items().Single().Key).IsEqualTo("Reopened");
     }
 
     // The goal its .pr was built from, unchanged, is cached — and the build reads that through the goal.
@@ -192,9 +215,9 @@ public class KeptStepTests
         await Built(first, context, "output.write(Data=\"a\")", "output.write(Data=\"b\")", "output.write(Data=\"c\")");
         var second = Parse(First, context);
         second.Merge(await RealGoalLoad.Read(os, await Pr(first, os)));
-        await second.Reopen(context);
+        await second.IsCached(context);
 
-        await Assert.That(second.IsCached).IsTrue();
+        await Assert.That(await second.IsCached(context)).IsTrue();
         await Assert.That(second.Cache!.Hash).IsEqualTo(second.Hash);
         await context.Variable.Set("goal", second);
         await Assert.That((await (await new global::app.type.item.variable.@this("goal.IsCached", context.App.type.list).Start(context)).Value())?.ToString()).IsEqualTo("true");
@@ -217,10 +240,10 @@ public class KeptStepTests
         await Built(first, context, "output.write(Data=\"a\")", "output.write(Data=\"b\")", "output.write(Data=\"c\")");
         var second = Parse("Start\n- write out \"a\"\n- write out \"c\"\n", context);
         second.Merge(await RealGoalLoad.Read(os, await Pr(first, os)));
-        await second.Reopen(context);
+        await second.IsCached(context);
 
         await Assert.That(second.Step.IsCached).IsTrue();
-        await Assert.That(second.IsCached).IsFalse();
+        await Assert.That(await second.IsCached(context)).IsFalse();
     }
 
     // A changed step: neither its steps nor the goal are cached.
@@ -234,9 +257,9 @@ public class KeptStepTests
         await Built(first, context, "output.write(Data=\"a\")", "output.write(Data=\"b\")", "output.write(Data=\"c\")");
         var second = Parse(Second, context);
         second.Merge(await RealGoalLoad.Read(os, await Pr(first, os)));
-        await second.Reopen(context);
+        await second.IsCached(context);
 
         await Assert.That(second.Step.IsCached).IsFalse();
-        await Assert.That(second.IsCached).IsFalse();
+        await Assert.That(await second.IsCached(context)).IsFalse();
     }
 }
