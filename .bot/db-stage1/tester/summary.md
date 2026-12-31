@@ -1,16 +1,16 @@
 # tester summary: db-stage1
 
-**Version:** v33 (run 9 round 3, judged at 32ff7ef7c). **PASS.**
+**Version:** v35 (run 10, the last of stage 1, judged at 4c2a67e92). **PASS.**
 
-**What this is:** plang's database module. Run 9: a build knows the app's data sources and judges each db step on the one it
-may be on; upsert, row ids and the open databases as run 8's reviews asked. v32 failed on missing tests; coder v33 added them.
+**What this is:** plang's database module. Run 10: `goal.IsCached` as one awaited member, a build that refuses what the
+run refuses in `create data source`, the llm's words for data sources and `where`, and the last plang tests.
 
-**What was done:** broke each line v32 named again, plus the setup goal lookup and two breaks for the rewritten timing tests:
-13 of 13 red. db classes 924 of 926 (2 baseline stubs). No production fault, no code changed. Details: `v33/result.md`.
+**What was done:** broke `IsCached` two ways (5 and 1 red), read the new plang tests and their `.pr`, took the coder's
+and builder's counts (no new red name). No coverage run (187), no code changed. Details: `v35/result.md`.
 
-**Next:** security. Architect: point 23 (`.isCached`) needs a yes. Run 10: the llm's words and the plang tests.
+**Next:** auditor, docs, merge. Open for the architect: security 20 (nothing in code holds `Source` to the step's words).
 
-```csharp
-// v32's false green, now guarded: each data source has a table only its own delete reaches
-.IsEqualTo("""{"orders":{...},"users":{...},"log":{"read":["person"],"delete":["*"]}}""");
+```plang
+- select * from products where name does not contain apple, write to %without%   / (…) is not true
+- assert %without!count% equals 2                                                / not (…) gives 1
 ```

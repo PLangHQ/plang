@@ -1,30 +1,20 @@
 {
   "tester": "tester",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T23:52:05Z",
-  "tested_version": "v33",
+  "timestamp": "2026-12-31T02:19:00Z",
+  "tested_version": "v35",
   "test_run": {
-    "csharp": {
-      "total": 12936,
-      "passed": 12933,
-      "failed": 3,
-      "skipped": 0
-    },
-    "plang": {
-      "total": 582,
-      "passed": 573,
-      "failed": 0,
-      "skipped": 1
-    },
-    "note": "counts from coder/v33/gate-tests.md on 9eab2335b (8 plang stale); db classes rerun here: 926, 2 baseline red"
+    "csharp": { "total": 12951, "passed": 12948, "failed": 3, "skipped": 0 },
+    "plang": { "total": 587, "passed": 586, "failed": 0, "skipped": 1 },
+    "note": "counts from coder/v35/gate-tests.md on b95ff7bc4, not rerun; the 3 reds are in the baseline"
   },
   "coverage": {
     "changed_files_covered": 0,
     "changed_files_total": 0,
     "uncovered_files": [],
-    "note": "no coverage run; mutations instead"
+    "note": "no coverage run (187)"
   },
   "findings": [],
   "verdict": "approved",
-  "summary": "Run 9 round 3: v32's findings are closed; 13 of 13 breaks go red, no new red name, rewritten timing tests 30 rounds green."
+  "summary": "Run 10 passes: both breaks of goal.IsCached go red, the new plang tests would catch wrong SQL, no new red names. Security 20 stays open for the architect or coder."
 }
