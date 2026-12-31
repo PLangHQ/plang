@@ -1,3 +1,21 @@
+# db-stage1, coder: v48 (the guard costs nothing where nobody guards)
+
+**What this is.** The guard of v47 worked out for each row that goes whether it is replaced, also where no event is before an update.
+
+**What was done.** The hook's table works it out once, and only when it guards an update. A statement keeps its tables itself, and the schema asks SQLite one
+question for a table, not four. What is stopped and what goes through is the same.
+
+```csharp
+// before: the answer was made for every row, asked for or not
+case raw.SQLITE_DELETE when table.Guard(IsReplaced(table, database)) is { } moment:
+// now: the table asks, when an event is before an update of it
+case raw.SQLITE_DELETE when table.Guard(database) is { } guarded:
+```
+
+**Next.** Codeanalyzer and security, then the tester (point 10) and docs.
+
+**To know.** `v48/result.md`. The gate: `v48/gate-tests.md`.
+
 # db-stage1, coder: v47 (a before update event can't be gone past)
 
 **What this is.** Security found that `insert or replace` rewrites a row past a `before update` event, and that `set rowid = 9` changes the id past one on
