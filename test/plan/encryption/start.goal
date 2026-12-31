@@ -1,5 +1,6 @@
 / encryption: a value only the right one can open. This goal is the plan's index and its proof: each comment a
 / behaviour, the step under it runs its test. The plan is .bot/encryption/architect/plan/start.md.
+/ The plan is done, so its tests live in the concept tree.
 Start
 - call Stage1
 - call Stage2a
@@ -9,78 +10,78 @@ Start
 
 Stage1
 / a created key is listed under its name
-- call /plan/encryption/module/key/create/AKeyIsCreatedUnderItsName
+- call /module/key/create/AKeyIsCreatedUnderItsName
 / the key set as default is handed out when no name is said
-- call /plan/encryption/module/key/setDefault/TheKeySetIsTheDefault
+- call /module/key/setDefault/TheKeySetIsTheDefault
 / a renamed key is the same key under its new name
-- call /plan/encryption/module/key/rename/ARenamedKeyIsTheSameKey
+- call /module/key/rename/ARenamedKeyIsTheSameKey
 / the app's keys are listed
-- call /plan/encryption/module/key/list/TheAppsKeysAreListed
+- call /module/key/list/TheAppsKeysAreListed
 / an archived key is not listed
-- call /plan/encryption/module/key/archive/AnArchivedKeyIsNotListed
+- call /module/key/archive/AnArchivedKeyIsNotListed
 / an unarchived key is in use again
-- call /plan/encryption/module/key/unarchive/AnUnarchivedKeyIsListedAgain
+- call /module/key/unarchive/AnUnarchivedKeyIsListedAgain
 / my key saved for a friend is its public half alone
-- call /plan/encryption/module/key/get/MyKeySavedForAFriend
+- call /module/key/get/MyKeySavedForAFriend
 
 Stage2a
 / an order is encrypted and decrypted to the same order
-- call /plan/encryption/module/crypto/encrypt/AnOrderComesBack
+- call /module/crypto/encrypt/AnOrderComesBack
 / a decimal comes back a decimal
-- call /plan/encryption/module/crypto/encrypt/ADecimalComesBack
+- call /module/crypto/encrypt/ADecimalComesBack
 / with one of the app's keys named
-- call /plan/encryption/module/crypto/encrypt/WithAKeyNamed
+- call /module/crypto/encrypt/WithAKeyNamed
 / another algorithm for one step
-- call /plan/encryption/module/crypto/encrypt/AnotherAlgorithmOnTheStep
+- call /module/crypto/encrypt/AnotherAlgorithmOnTheStep
 / another algorithm for the run
-- call /plan/encryption/module/crypto/encrypt/AnotherAlgorithmBySetting
+- call /module/crypto/encrypt/AnotherAlgorithmBySetting
 / saved encrypted and read back open
-- call /plan/encryption/module/crypto/decrypt/SavedAndReadBackOpen
+- call /module/crypto/decrypt/SavedAndReadBackOpen
 / a read value says it came encrypted
-- call /plan/encryption/module/crypto/decrypt/AReadValueSaysItWasEncrypted
+- call /module/crypto/decrypt/AReadValueSaysItWasEncrypted
 / an answer from a goal says it too
-- call /plan/encryption/module/crypto/decrypt/AnAnswerFromAGoalSaysSo
+- call /module/crypto/decrypt/AnAnswerFromAGoalSaysSo
 / saved to json it is plain
-- call /plan/encryption/module/crypto/decrypt/SavedToJsonItIsPlain
+- call /module/crypto/decrypt/SavedToJsonItIsPlain
 
 Stage2b
 / a changed order that came encrypted is encrypted again when saved
-- call /plan/encryption/module/file/save/AChangedOrderStaysEncrypted
+- call /module/file/save/AChangedOrderStaysEncrypted
 / a report that an encrypted order is put in is saved open
-- call /plan/encryption/module/file/save/AReportHoldingAnEncryptedOrderIsOpen
+- call /module/file/save/AReportHoldingAnEncryptedOrderIsOpen
 / a save encrypts when the step says so
-- call /plan/encryption/module/file/save/UseEncryption
+- call /module/file/save/UseEncryption
 / with one of the app's keys
-- call /plan/encryption/module/file/save/UseEncryptionWithAKey
+- call /module/file/save/UseEncryptionWithAKey
 / with a password
-- call /plan/encryption/module/file/save/UseEncryptionWithAPassword
+- call /module/file/save/UseEncryptionWithAPassword
 / asked of a .json file, the step stops and there is no file
-- call /plan/encryption/module/file/save/EncryptionAskedOfAJsonStops
+- call /module/file/save/EncryptionAskedOfAJsonStops
 / a read value says who signed the file it opened from
-- call /plan/encryption/module/crypto/decrypt/AReadOrderSaysWhoSignedIt
+- call /module/crypto/decrypt/AReadOrderSaysWhoSignedIt
 / a message seen before is an error, and on error decrypts it and goes on with it
-- call /plan/encryption/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError
+- call /module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError
 / a late message is an error, and on error decrypts it and goes on with it
-- call /plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError
+- call /module/crypto/decrypt/ALateMessageIsDecryptedOnError
 / all who signed a paper stand in one list on it
-- call /plan/encryption/module/signing/sign/ThreePeopleSignOnePaper
+- call /module/signing/sign/ThreePeopleSignOnePaper
 / a message sent on says who wrote it and who sent it
-- call /plan/encryption/module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt
+- call /module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt
 / a changed message sent on says only who sent it
-- call /plan/encryption/module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt
+- call /module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt
 / what a sign step said arrives with what is sent
-- call /plan/encryption/module/signing/sign/ASignStepsContractAndEndArrive
+- call /module/signing/sign/ASignStepsContractAndEndArrive
 / an order read past the end its signer named is expired
-- call /plan/encryption/module/signing/sign/AnOrderReadPastItsEndIsExpired
+- call /module/signing/sign/AnOrderReadPastItsEndIsExpired
 
 Stage3
 / encrypted for a key, and decrypted by who holds its other half
-- call /plan/encryption/module/crypto/encrypt/ForAKey
+- call /module/crypto/encrypt/ForAKey
 
 Stage4
 / encrypted with a password, and decrypted with it
-- call /plan/encryption/module/crypto/encrypt/WithAPassword
+- call /module/crypto/encrypt/WithAPassword
 / a wrong password opens nothing
-- call /plan/encryption/module/crypto/decrypt/AWrongPassword
+- call /module/crypto/decrypt/AWrongPassword
 / it opens after the app's setting has changed
-- call /plan/encryption/module/crypto/decrypt/AfterTheSettingChanged
+- call /module/crypto/decrypt/AfterTheSettingChanged
