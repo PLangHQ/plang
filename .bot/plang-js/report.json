@@ -770,6 +770,44 @@
         "health": "v3 findings fixed; one wiped-error path left",
         "notes": "plan.md was written with the report, not before the review; both timestamps are the write time"
       }
+    },
+    {
+      "id": "07b2750c-380e-46ca-9041-0d39c4bf3eb9",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T01:21:48Z",
+      "timestamp_end": "2026-12-31T01:32:54Z",
+      "intent": "Fix codeanalyzer's round 2 findings on plang.js stage 2a",
+      "before": {
+        "assumptions": "Only the review and bench rows came since 4f18b958f",
+        "risk": "An error put back must not be one the person cleared, or one of a page they left"
+      },
+      "plan": ".bot/plang-js/coder/v6/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/channel/type/message/this.ts",
+            "js/plang/app/screen"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the message puts its answer's errors back after each line; they read in the order said; an ask clears the page's own errors too"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "nine cases more; each finding red on the old scripts, each guard red without it; one racing test of mine fixed"
+        }
+      ],
+      "after": {
+        "status": "fixed",
+        "health": "dev.sh full on 8796e8c6f: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
+        "notes": "the entry was written at the end of the session, not at its start"
+      }
     }
   ]
 }
