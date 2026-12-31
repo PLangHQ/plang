@@ -1,22 +1,14 @@
 {
   "tester": "tester",
   "branch": "plang-js",
-  "timestamp": "2026-12-31T14:03:00Z",
-  "tested_version": "v13",
+  "timestamp": "2026-12-31T18:00:00Z",
+  "tested_version": "v14",
   "test_run": {
-    "csharp": { "total": 214, "passed": 212, "failed": 0, "skipped": 2, "scope": "PLang.Tests.Js only; the full run is the coder's gate on cfec287e11, no code since" },
-    "plang": { "total": 0, "passed": 0, "failed": 0, "skipped": 0, "note": "not run; 3a has no module or action, plang tests wait for 3b" }
+    "csharp": { "total": 219, "passed": 217, "failed": 0, "skipped": 2, "scope": "PLang.Tests.Js only; the full run is the coder's gate on f654c2779d, no code since (one red there, a test that fails as root)" },
+    "plang": { "total": 601, "passed": 600, "failed": 0, "skipped": 1, "note": "the coder's gate, not rerun; 3a has no module or action, plang tests wait for 3b" }
   },
-  "coverage": { "changed_files_covered": 0, "changed_files_total": 0, "uncovered_files": [], "note": "no production C# changed; js judged by mutation, tester/v13/coverage.json" },
-  "findings": [
-    { "id": 1, "severity": "major", "type": "weak-assertion", "test_file": "PLang.Tests/Wire/js/plang/EventTests.cs", "code_file": "js/plang/app/type/item/event/this.ts", "issue": "No test sees that a failing action stops the moment itself; AnErrorOfASubmit_StaysWhenItsEventsRunAfter(both) never checks that /order was not asked. Broken, 214 tests stay green.", "impact": "A server's guard fails and the form is sent anyway.", "suggestion": "P_AFailingActionBeforeASubmit_StopsTheSubmit in tester/v13/probes.cs.txt" },
-    { "id": 2, "severity": "major", "type": "missing-coverage", "test_file": "PLang.Tests/Wire/js/plang/BeforeAfterTests.cs", "code_file": "js/plang/app/event/on/this.ts", "issue": "No test sees a throwing click before stop the browser's own action; with stop() removed from the catch, 214 stay green.", "impact": "A page's guard throws and the checkbox toggles or the button submits.", "suggestion": "P_AThrowingClickBefore_StopsTheBrowsersOwn" },
-    { "id": 3, "severity": "minor", "type": "edge-case", "test_file": "PLang.Tests/Wire/js/plang/EventTests.cs", "code_file": "js/plang/app/screen/click/this.ts", "issue": "Every tested submit button holds plain text; contains(target) to === stays green.", "impact": "A button with a span or icon loses its click's error at the submit.", "suggestion": "P_AClickOnWhatIsInTheButton_KeepsItsError" },
-    { "id": 4, "severity": "minor", "type": "edge-case", "test_file": "PLang.Tests/Wire/js/plang/NavigateTests.cs", "code_file": "js/plang/app/type/item/navigate/this.ts", "issue": "No test sends a navigate with neither address nor step.", "impact": "Without the check the page reloads with no error.", "suggestion": "P_ANavigateWithNothing_IsAnError_AndReloadsNothing" },
-    { "id": 5, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Wire/js/plang/EventTests.cs", "code_file": "js/plang/app/event/on/this.ts", "issue": "The refusal of a `when` other than before/after is untested.", "impact": "An event bound that never runs.", "suggestion": "P_AWhenThereIsNone_IsAnError" },
-    { "id": 6, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Wire/js/plang/BeforeAfterTests.cs", "code_file": "js/plang/app/event/on/this.ts", "issue": "`after` running when the moment failed is untested.", "impact": "A page's after stops running on failures.", "suggestion": "P_After_RunsWhenTheMomentFailed" },
-    { "id": 7, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Wire/js/plang/NavigateTests.cs", "code_file": "js/plang/app/screen/element/page/this.ts", "issue": "A navigate dropping an older page load is untested; the behaviour is open for the architect.", "impact": "An older answer lands on the new address.", "suggestion": "P_ANavigate_DropsAnOlderLoad, once the architect has said it should" }
-  ],
-  "verdict": "needs-fixes",
-  "summary": "plang.js stage 3a: 214 tests, 212 pass, 2 skipped (P-384), stable. No wrong behaviour found. Two guards can be removed with everything green, and five smaller holes. coder/baseline-failures.txt is missing (process)."
+  "coverage": { "changed_files_covered": 0, "changed_files_total": 0, "uncovered_files": [], "note": "no production C# changed; js judged by mutation, tester/v14/coverage.json" },
+  "findings": [],
+  "verdict": "approved",
+  "summary": "plang.js stage 3a: v13's seven findings are closed, each seen red on its break. 219 js tests, 217 pass, 2 skipped (P-384); the three changed classes green 20 times. coder/baseline-failures.txt is missing (process). Security's medium stays open for the architect."
 }
