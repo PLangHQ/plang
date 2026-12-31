@@ -5226,6 +5226,35 @@
         "health": "the one red is runtime2 own (ATeachingFileThatCantBeRead, the container is root); plang 645 pass, 1 skipped, 0 stale",
         "notes": "an encrypted value and a picture were saved as the name of a C# class; the first stops the step now, the second is saved as its bytes. View.Text has the same fault for a url, a header and an argument, by reading: backlog"
       }
+    },
+    {
+      "id": "75440470-ea26-4c80-86cd-3b966806e2c5",
+      "bot": "builder",
+      "timestamp_start": "2026-12-31T02:30:00Z",
+      "timestamp_end": "2026-12-31T03:22:52Z",
+      "intent": "Run 11 of db-stage1: stale builds, the other-data-source refusal in two languages, llm tests live",
+      "before": {
+        "assumptions": "Coder gate green on 058e502de",
+        "risk": "Refusal depends on the decider offering a db action"
+      },
+      "plan": ".bot/db-stage1/builder/v16/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/db-stage1/builder/v16/result.md",
+            ".bot/db-stage1/builder/v16/verdict.json",
+            ".bot/db-stage1/builder/summary.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Measured in a scratch app; no teaching or .pr changed"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "Icelandic step 5 with the word for lines slips through a failing build; see result.md. The live --test llm run could not run without an env key"
+      }
     }
   ]
 }

@@ -1,27 +1,28 @@
 # db-stage1, builder
 
-**Version:** v15 (run 10, the last of stage 1, after codeanalyzer v34). The measure is in `v14/result.md`.
+**Version:** v16 (run 11, after the runtime2 merge and 058e502de). Detail in `v16/result.md`.
 
 ## What this is
-The words the llm is taught for data sources and `where`, the last plang tests built, and the measure of both.
+The builder's last check of stage 1 before runtime2: stale builds, the refusal of a table only another data source
+has, and the llm tests live.
 
 ## What was done
-- `os/system/modules/db/module.notes.md`: what holds for every db action. Notes and examples for `source`, `set`,
-  `remove`. `on/cache` says a goal's own data source isn't in the key.
-- Module notes now reach the writer (`properties.template`), and no longer the decider's state.
-- Measured: every group right at the first answer in both languages; group 12 30/30 after one added sentence.
-- All stale tests built, the five old `.pr` rebuilt.
-- Review: codeanalyzer v34 confirmed the two faults the builder reported; the coder fixed them in b95ff7bc4. v15 took
-  out of `AStepAddedBetween` the step that served only the C# walk. It is green.
-- Counts: the coder's gate on b95ff7bc4 has `plang --test` at 586 pass, 0 fail, 0 stale, 1 skipped.
+- Nothing stale; no teaching, template or `.pr` changed.
+- The five steps: English 30/30 refused. Icelandic steps 1–4 refused. Step 5 with run 10's word `línurnar` ("lines")
+  passed as a lone `variable.set(%!data%)` in 4 of 6 failing builds; refused 6/6 once steps 1–4 name their data
+  source, and 30/30 with `raðirnar` ("rows").
+- Since run 10's "Open": the coder now holds `Source` to the step's words.
+- The 13 llm tests pass live, run as ordinary goals. `--test.setting.llm=live` needs the key in the environment, which
+  my container must not have.
 
-## Open, for the architect or security
-Nothing in code holds `Source` to the step's words; `DataSourceUnfit` goes to the writer. Only the teaching stops it,
-and a miss writes to the program's own database without a word.
+## Open
+- For the backlog (C#): `write to %x%` alone passes the build checks when no reading action was offered.
+- A lone Icelandic `teldu línurnar í notes` builds as `file.read`/`file.list`, with an `Unsure` warning.
+- `test/.data`'s saved llm setting answers `SettingsUnreadable` (likely saved before the merge; not verified).
 
 ## Code example
 ```plang
-- select * from notes                     / in a goal set to shop: the build stops, "say it in the step"
-- select * from notes in data source users/%user.id%   / db.select(…, Source="users/%user.id%")
-- select * from fruit where name does not contain apple / (instr(lower(name), lower(@part)) > 0) is not true
+- veldu gagnalindina shop
+- teldu raðirnar í notes, skrifaðu í %count%    / refused: say it in the step, in data source users/%user.id%
+- teldu línurnar í notes í gagnalindinni users/%user.id%, skrifaðu í %count%   / db.select(…, Source="users/%user.id%")
 ```

@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "85acffb36e84c6baf58d1ce1dd3c66f9608f544e",
+  "summary": "Run 11, builder. Nothing stale. English 30/30 refused; Icelandic steps 1-4 refused, but step 5 with run 10's word (línurnar, 'lines') slipped through as a lone variable.set in 4 of 6 failing builds; it is refused 6/6 once steps 1-4 name their data source, so it reaches no program that builds. With raðirnar ('rows') 30/30. Live llm tests pass 13/13 run as ordinary goals; --test.setting.llm=live could not run here (needs the key in the environment). test/.data's saved llm setting is unreadable. See result.md."
+}
