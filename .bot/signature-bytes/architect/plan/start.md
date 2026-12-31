@@ -153,7 +153,9 @@ One rule, at the one place a record is read: **a field is read only in a view th
 
 ## Stages
 
-**1. The bytes.** Its first commits are the two rules the bytes must not land without: what a record from outside may say, and the one member that replaces a Data's value and drops its signature. *Red first:* a record read in `Out` with a name on a row inside it, and the name is taken; a field said twice, and it is read; a stranger's `variable` that reads ours; a signed value made into a slot's other type, and it still holds the signature.
+**First, and alone: a `variable` from outside is refused** (12), by `brief-variable.md`. It needs nothing of the rest.
+
+**1. The bytes.** Its first commits are the two rules the bytes must not land without: what a record from outside may say, and the one member that replaces a Data's value and drops its signature. *Red first:* a record read in `Out` with a name on a row inside it, and the name is taken; a field said twice, and it is read; a signed value made into a slot's other type, and it still holds the signature.
 
 Then: a signature is born with its record's bytes, by signing or by a read; the check hashes them, and a send pastes them. Messages, files, a signature kept as a value, and what is encrypted for others. *Red first:* the four rows in `.bot/encryption/coder/json-rows.md` and its row that is never read before the save; a number with no kind (`encryption` 65); a message whose json has other spaces, another field order or a field plang doesn't know (64).
 

@@ -7,6 +7,7 @@ The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` 
 | Stage | What | Status |
 |---|---|---|
 | 0 | security reads the design | passed, with five changes; its probes are run |
+| first | a `variable` from outside is refused (12), `plan/brief-variable.md` | `architect` starts it now, needs no answer of Ingi's |
 | 1 | the bytes, and first the two rules they must not land without | pending |
 | 2 | what plang keeps | pending, needs 3 |
 | 3 | the signer's words | pending |
@@ -43,7 +44,7 @@ Of its answers: `verify` and `Order` ask the bytes, `Reuse` keeps no signature a
 | 9 | Whoever puts another value in a Data drops its signature: `Declare` when it makes another value; `As<T>(answer)` is called only by tests, and goes | `architect`'s finding |
 | 10 | A name inside what somebody signed goes on in the bytes that are sent on. Nobody reads it, here or further on | **asked of Ingi**: "no name from outside" is Ingi's rule |
 | 11 | After its birth a Data's value is replaced through one private member, which drops the signature. `Keep` is the exception, and a copy takes the value first and the signature after | `architect`'s, in place of security's pair of bytes and item; security agrees |
-| 12 | `variable`'s own reader refuses one that came in, told by whose bytes it reads (`reader.Source`), never by the view. No mark on types, and nothing new in the core. `file` and `goal` stay with `from-outside`, where Ingi hasn't decided | mine, and how it is told is `architect`'s; security ran the danger. It comes with this branch, in its first commits, not before it: nobody uses plang yet |
+| 12 | `variable`'s own reader refuses one that came in, told by whose bytes it reads (`reader.Source`), never by the view. No mark on types, and nothing new in the core. `file` and `goal` stay with `from-outside`, where Ingi hasn't decided | mine, and how it is told is `architect`'s; security ran the danger. Built first and alone ([plan/brief-variable.md](plan/brief-variable.md)), since it touches nothing in the core, and it can be merged alone if Ingi's answer takes long |
 
 ## Weighed and left
 
