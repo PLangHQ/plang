@@ -2,15 +2,17 @@
 
 ## 2026-12-31: planned
 
-The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` at runtime2 d5846d1e7 by reading; nothing is run and nothing is built. `architect` runs the build, on Ingi's yes. It waits for Ingi's yes to the two rows under "The locked core" (3), and for security's reading.
+The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` at runtime2 d5846d1e7 by reading; nothing is run and nothing is built. `architect` runs the build, on Ingi's yes. It waits for Ingi's yes to the two rows under "The locked core" (3) and to 10, and for security's reading.
 
 | Stage | What | Status |
 |---|---|---|
-| 0 | security reads the design | pending |
-| 1 | what comes from outside says only what is sent | pending |
-| 2 | the bytes | pending |
-| 3 | what plang keeps | pending, needs 3 |
-| 4 | the signer's words, and P-384 | pending |
+| 0 | security reads the design | reading, with `architect`'s 1 to 6 in hand |
+| 1 | the bytes, and first the two rules they must not land without | pending |
+| 2 | what plang keeps | pending, needs 3 |
+| 3 | the signer's words | pending |
+| after | P-384, a branch of its own (8) | not planned |
+
+**`architect` read the plan against the code (seven points); each is in it.** 1, the template hole isn't there: `source`'s constructor gives a value from outside no variables, and `LoadVarsTests` pins it. I had missed it, and had told Ingi it was a danger; corrected in the plan and to Ingi. 2, a value made into another type kept its signature: now a rule (9). 3, the field is for everyone who signed, the app's own `sign` too. 4, the field asks the read's own view, and what a stranger's run may bring is said. 5, `Secret.Open`, `Secret.Opens` and `snapshot.Refusal` lean on the row's own signature: said. 6, the limit of 256 inside a record: a rule and a test. 7, P-384 waits (8).
 
 ## Decisions
 
@@ -23,7 +25,9 @@ The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` 
 | 5 | The key signs the signer's words, each after its length, as their characters were sent; no json | mine |
 | 6 | A signature made for a row of the store never leaves it: what is sent of that row is signed anew. Today it goes along when both forms are the same | mine |
 | 7 | Nothing reads an old signature: stores and `.plang` files made between the two merges start fresh, as `encryption` asked | mine, by the standing rule that nothing is kept for old versions. Ingi is told |
-| 8 | plang learns to check P-384, by the name in the signature; it signs with Ed25519 itself | Ingi (`plang-js` 17); that it is on this branch is mine |
+| 8 | plang learns to check P-384, by the name in the signature; it signs with Ed25519 itself. On a branch of its own after this one, since it adds and changes nothing | Ingi (`plang-js` 17); the branch of its own is `architect`'s, and I agree |
+| 9 | Whoever puts another value in a Data drops its signature: `Declare` when it makes another value; `As<T>(answer)` has no caller and goes | `architect`'s finding |
+| 10 | A name inside what somebody signed goes on in the bytes that are sent on. Nobody reads it, here or further on | **asked of Ingi**: "no name from outside" is Ingi's rule |
 
 ## Weighed and left
 
@@ -36,3 +40,4 @@ The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` 
 |---|---|---|
 | what I told `architect` first: the Data keeps the bytes | 2 | the signature keeps them |
 | my first shape: the name on the signature's layer | 3 | the name is in the app's own record, under its signature |
+| P-384 as a part of stage 4 | 8 | a branch of its own |
