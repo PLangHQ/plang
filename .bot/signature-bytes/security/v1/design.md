@@ -1,0 +1,21 @@
+# signature-bytes v1 — the plan at 61ac5c5c7, read only
+
+Verdict: PASS the design, with the changes below made before the first test is written. No code was run.
+
+## What has to change first
+1. **The second job of "write again" is wider than the table.** A signed message is refused today when it is not what the writer would write. That also refused every non-canonical *value text* the readers accept: a path `a/../../b`, `//`, a url's host case or userinfo, a number `1e999`, `-0`, `007`, a datetime or duration in a second form, base64 in a second form, a dict with a key twice, a field plang doesn't know, a type's `schema` (taken from any record: `type/serializer/Reader.cs` line 64, `Json.Entry`; the writer shows it in no `Out` view) or a type whose name is a file (`IsFile`: read when a step runs). With the bytes they all arrive and are believed. Ask of every reader that runs in `Out`: does it accept a text the writer would write another way? Test: a corpus signed for real by a stranger, each row either refused or read as its one canonical value. The table gets `schema` and the type name that is a file.
+2. **Duplicate keys: refuse at the read**, in the record, the type and every dict, and in the scan of a slice nobody has opened. The bytes go on to other readers (plang.js, a friend), one of which takes the first and one the last: the signer then signed two values.
+3. **The app is now a relay of bytes it never read.** The re-write was a scrub of what went on to a friend (unknown fields, depth, odd utf-8). The scan that finds the record's end must refuse invalid utf-8, depth beyond the reader's and a size beyond the cap, even when nobody opens the value. Put in the docs: the signature says who, not that the bytes are well formed for every reader.
+4. **Bind the bytes to the item, as a backstop to "drop on change".** The Data keeps (bytes, item); a send or a save pastes the bytes only while `Peek()` is that item or the item parsed from the source that held those bytes. A place that forgets `Changed()` then sends a new signature, not old content. Places that put another item under a kept signature today: `Declare` (`data/this.cs:365`), `SetValueDirect` through `data<T>.From` (`:496`, `:978`, no `Changed`), `As<T>` (`:640`, goes), `Face`/`Take` (a typed face shares the item and carries the signature), `Keep` (`:397`, same content). Items that change where they stand (a program's structure, the `!` bag) can't be caught by the item, so their writes must drop it; test each.
+5. **The new field and a stranger's run.** Decided right in 61ac5c5c7 (the reader's view only, never the type's). One test: a stranger's run record at the top, in a list and in a dict, with `signature`, `name`, `variable` and `encryption` in it and in a record inside its body (read in the run's view): none is taken but notes and the inner mark, and it doesn't go on.
+
+## The four questions
+1. Not whole: see 1 above. `variable`/`template` is closed at `source`'s birth for every kind (only `plang` exists; a new kind must not render code), `name` and `encryption` as written.
+2. Refuse, see 2.
+3. A fourth leaning: anything that reads `signature.Data` (`verify.cs`'s word on a run, `Order` at `signature/this.cs:422`, `Reuse`/`IsRow` in the list) has only bytes in the field form. `verify` has to take the type from the record's bytes. And the `held` path of `Reuse` goes: every row is signed anew, so an arrived closed value must still be signed with no word (61): keep its test.
+4. The signature pins the message buffer for as long as one small value of it is held, and a decrypted plaintext for as long as its value. Copy the record's span, not the message, for a value that is stored in a variable; the secret-in-bytes case is handled by `signature.View` staying.
+
+## Notes
+- The signer's words after their lengths: good, no canonical form left. Fix the field order in a test with fixed bytes from plang.js.
+- A `p384` refused until its branch: `signature.Proven` asks the default algorithm whatever the signature says, so refuse by name now (a `type` that isn't `ed25519`), not by its math failing.
+- Nothing keyed on signature bytes (the nonce is signer plus nonce), so a second valid form of a signature gains nothing.

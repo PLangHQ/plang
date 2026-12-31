@@ -103,6 +103,28 @@ public class SignedSnapshotTests
         await Assert.That(await Saw(result, "note")).IsEqualTo("original");
     }
 
+    // the list of a program's variables holds variables: a run that holds one still goes on
+    [Test]
+    public async Task ASavedRunHoldingVariables_GoesOn()
+    {
+        await using var first = App();
+        var step = await Holds(first);
+        var saving = first.actor.list.User.Context;
+        await (await (await saving.Action("variable.set(Name=%held%, Value=%!app.variable.list%)")).Start(saving)).IsSuccess();
+        var file = await Plang(await Saved(first, step), saving);
+        await Assert.That(System.Text.Encoding.UTF8.GetString(file)).Contains("{\"type\":{\"name\":\"variable\"},\"value\":\"%");
+
+        await using var fresh = App();
+        await Holds(fresh);
+        var context = fresh.actor.list.User.Context;
+        var read = await Read(file, context);
+        await read.IsSuccess();
+
+        var result = await Resume(read, context);
+        await Assert.That(await Saw(result, "s1")).IsEqualTo("second");
+        await Assert.That(await Saw(result, "note")).IsEqualTo("original");
+    }
+
     // a contract says what a signature is for: the app's own with any is no word that it saved this run
     [Test]
     public async Task OneTheAppSignedWithAContract_IsNotGoneOnWith()
