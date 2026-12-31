@@ -10,6 +10,7 @@ The plan is `plan/start.md`. It waits (23).
 | 8: the types that have the mark | 15 | `table`, `code` and `type` added; path and url come in as a text |
 | 11: asked in `View.Reader` | 16 | asked where a slice written for others is first opened |
 | a snapshot from somebody else can be looked into (the first plan, the architect's) | 17 | it isn't opened |
+| test 17: an answer nobody opened goes on as it came | `signature-bytes` 13 (2026-12-31) | not one that holds a `variable`: it can't be sent on, saved or stored. A `variable` from outside is refused since then, by its own reader and with no `[In]` |
 
 ## Decisions
 
