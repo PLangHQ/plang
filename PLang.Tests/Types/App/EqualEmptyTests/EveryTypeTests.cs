@@ -15,7 +15,12 @@ public class EveryTypeTests : System.IAsyncDisposable
     private readonly HttpTestServer _server = new();
     private global::app.@this? _app;
 
-    internal global::app.@this App => _app ??= global::PLang.Tests.Root.App(_root).Testing();
+    // signs as a run does, not through the test's stand-in: for a value that is sent to another app
+    internal bool Signs { get; init; }
+
+    internal global::app.@this App => _app ??= Signs
+        ? global::PLang.Tests.Root.App(_root)
+        : global::PLang.Tests.Root.App(_root).Testing();
     internal global::app.actor.context.@this Ctx => App.actor.list.User.Context;
 
     public async System.Threading.Tasks.ValueTask DisposeAsync()
