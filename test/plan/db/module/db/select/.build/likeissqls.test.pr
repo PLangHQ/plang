@@ -1,0 +1,39 @@
+{
+  "name": "LikeIsSqls",
+  "comment": "like is SQL's own: \\% on both sides finds the word anywhere, and one % at the end finds what begins with it",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/select/likeissqls', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/select/likeissqls"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "LikeIsSqls.test.goal",
+  "hash": "dd4ad1c2ab887a361c879b75ed01bbb18e95d7a4d8e9d2f9e686f50a29e1b2bd"
+}

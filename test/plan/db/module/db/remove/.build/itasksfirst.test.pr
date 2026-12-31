@@ -1,0 +1,39 @@
+{
+  "name": "ItAsksFirst",
+  "comment": "a user's database is deleted when the answer is yes, and the next insert makes a new one; when it is no, the step stops and nothing is gone",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/remove/itasksfirst', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/remove/itasksfirst"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ItAsksFirst.test.goal",
+  "hash": "2577ea8a3d0c7e4dceea8d2b103e9ba6b8bb9dd5b9f1e30e73061ca47bd7c5fe"
+}

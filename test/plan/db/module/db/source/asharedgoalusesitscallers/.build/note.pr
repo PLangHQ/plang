@@ -1,0 +1,52 @@
+{
+  "name": "Note",
+  "step": [
+    {
+      "index": 0,
+      "text": "insert into log, line=%line%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into log(id, line) values (@id, @line)",
+              "properties": {
+                "table": {"log":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict",
+                "template": "plang"
+              },
+              "value": {"line":"%line%"},
+              "variable": [
+                {
+                  "text": "%line%",
+                  "code": [
+                    {
+                      "variable": "line"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Note.goal",
+  "hash": "d1bef1d582f97f022a0e00c7de9914da7b1e69be2ddcd7d2b2b045bead85172e"
+}

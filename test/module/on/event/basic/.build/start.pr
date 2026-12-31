@@ -5,7 +5,8 @@
       "index": 0,
       "text": "before each goal call LogBefore",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
@@ -15,7 +16,7 @@
             {
               "name": "Event",
               "type": {
-                "name": "event",
+                "name": "on",
                 "template": "plang"
               },
               "value": "%!app.type.goal.on.start%",
@@ -64,7 +65,7 @@
                     "type": {
                       "name": "goal"
                     },
-                    "value": "/module/on/event/basic/LogBefore"
+                    "value": "LogBefore"
                   }
                 ]
               }
@@ -72,12 +73,12 @@
           ],
           "default": [
             {
-              "name": "scope",
+              "name": "sub",
               "type": {
                 "name": "choice",
-                "kind": "scope"
+                "kind": "sub"
               },
-              "value": "actor"
+              "value": "inherit"
             }
           ]
         }
@@ -87,7 +88,8 @@
       "index": 1,
       "text": "after each goal call LogAfter",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -97,7 +99,7 @@
             {
               "name": "Event",
               "type": {
-                "name": "event",
+                "name": "on",
                 "template": "plang"
               },
               "value": "%!app.type.goal.on.start%",
@@ -146,7 +148,7 @@
                     "type": {
                       "name": "goal"
                     },
-                    "value": "/module/on/event/basic/LogAfter"
+                    "value": "LogAfter"
                   }
                 ]
               }
@@ -154,12 +156,12 @@
           ],
           "default": [
             {
-              "name": "scope",
+              "name": "sub",
               "type": {
                 "name": "choice",
-                "kind": "scope"
+                "kind": "sub"
               },
-              "value": "actor"
+              "value": "inherit"
             }
           ]
         }
@@ -169,7 +171,8 @@
       "index": 2,
       "text": "before action variable.set call OnVarSet",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -179,22 +182,25 @@
             {
               "name": "Event",
               "type": {
-                "name": "event",
+                "name": "on",
                 "template": "plang"
               },
-              "value": "%!app.type.action.on.start%",
+              "value": "%!app.module.variable.set.on.start%",
               "variable": [
                 {
-                  "text": "%!app.type.action.on.start%",
+                  "text": "%!app.module.variable.set.on.start%",
                   "code": [
                     {
                       "variable": "!app"
                     },
                     {
-                      "property": "type"
+                      "property": "module"
                     },
                     {
-                      "property": "action"
+                      "property": "variable"
+                    },
+                    {
+                      "property": "set"
                     },
                     {
                       "property": "on"
@@ -228,7 +234,7 @@
                     "type": {
                       "name": "goal"
                     },
-                    "value": "/module/on/event/basic/OnVarSet"
+                    "value": "OnVarSet"
                   }
                 ]
               }
@@ -236,12 +242,12 @@
           ],
           "default": [
             {
-              "name": "scope",
+              "name": "sub",
               "type": {
                 "name": "choice",
-                "kind": "scope"
+                "kind": "sub"
               },
-              "value": "actor"
+              "value": "inherit"
             }
           ]
         }
@@ -251,7 +257,8 @@
       "index": 3,
       "text": "set %name% = \"hello\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -299,7 +306,8 @@
       "index": 4,
       "text": "write out %name%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -332,7 +340,8 @@
       "index": 5,
       "text": "call TestGoal",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -344,16 +353,14 @@
               "type": {
                 "name": "goal"
               },
-              "value": "/module/on/event/basic/TestGoal"
+              "value": "TestGoal"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/event/basic/Start.goal",
-  "prPath": "/module/on/event/basic/.build/start.pr",
+  "file": "Start.goal",
   "hash": "7bc97ed560e2a3fbfeb975feba15d1cd1b34a4d282ad1149056117793dc11cde"
 }

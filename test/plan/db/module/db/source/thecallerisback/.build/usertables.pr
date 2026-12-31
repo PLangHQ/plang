@@ -1,0 +1,31 @@
+{
+  "name": "UserTables",
+  "step": [
+    {
+      "index": 0,
+      "text": "create table log, columns: line(text)",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table log(id integer primary key, line text)"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "UserTables.goal",
+  "hash": "05ed66889f01fe8fa60d63f93e1d0861a242919bf63a8dca192cdabc94b7efe9"
+}

@@ -1,9 +1,12 @@
 / a step added between two others in a setup goal: on a database that is there the new one alone runs, at its next use,
 / and what an old insert put in is there once. The two folders are one app as it was and as it is after the change,
-/ each built on its own, and each copied in turn over the app that runs
+/ each built on its own, and each copied in turn over the app that runs. Each run has a folder of its own, since no
+/ step deletes an app's stores
 AStepAddedBetween
-- delete '/plan/db/module/db/setup/astepaddedbetween/running', ignore if not found
-- copy '/plan/db/module/db/setup/astepaddedbetween/before' to '/plan/db/module/db/setup/astepaddedbetween/running'
-- run app '/plan/db/module/db/setup/astepaddedbetween/running', goal=Start
-- copy '/plan/db/module/db/setup/astepaddedbetween/after' to '/plan/db/module/db/setup/astepaddedbetween/running', overwrite
-- run app '/plan/db/module/db/setup/astepaddedbetween/running', goal=Check
+- set %running% = "/plan/db/module/db/setup/astepaddedbetween/running/%!trace.id%"
+- copy '/plan/db/module/db/setup/astepaddedbetween/before' to %running%
+- run app %running%, goal=Start
+/ the old app's Start has run: its saved steps don't fit the tables as they are after, and the copy stays on disk
+- delete '%running%/.build/start.pr'
+- copy '/plan/db/module/db/setup/astepaddedbetween/after' to %running%, overwrite
+- run app %running%, goal=Check

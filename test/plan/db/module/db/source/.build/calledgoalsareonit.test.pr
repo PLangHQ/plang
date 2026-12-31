@@ -1,0 +1,39 @@
+{
+  "name": "CalledGoalsAreOnIt",
+  "comment": "set data source holds for the steps after it and for every goal they call, in whatever file; a step that names data is in the main database",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/source/calledgoalsareonit', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/source/calledgoalsareonit"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "CalledGoalsAreOnIt.test.goal",
+  "hash": "c8a1bd34779b4b0d5f564920ca69c44ba47005dae569b7554c38a512e3c11a83"
+}

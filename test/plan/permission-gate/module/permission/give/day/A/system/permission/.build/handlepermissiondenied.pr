@@ -76,7 +76,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 0 uses condition.if, which the decider was not sure of (0.83)"
+          "message": "step 0 uses condition.if, which the decider was not sure of (0.82)"
         }
       ]
     },
@@ -186,7 +186,7 @@
           ],
           "default": [
             {
-              "name": "run",
+              "name": "always",
               "type": {
                 "name": "bool"
               },

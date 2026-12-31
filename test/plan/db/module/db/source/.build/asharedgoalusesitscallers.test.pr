@@ -1,0 +1,39 @@
+{
+  "name": "ASharedGoalUsesItsCallers",
+  "comment": "a goal called by two goals, each with a data source of its own, works in the caller's each time",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/source/asharedgoalusesitscallers', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/source/asharedgoalusesitscallers"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ASharedGoalUsesItsCallers.test.goal",
+  "hash": "25893f1c98abb365ceb6b49cdfa5e2752253ad3dd109b85ad895e613b9a8a7b3"
+}

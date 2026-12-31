@@ -1,0 +1,39 @@
+{
+  "name": "TheCallerIsBack",
+  "comment": "when a goal that set a data source ends, its caller is back on what it had: data, or the one it had set itself",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/source/thecallerisback', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/source/thecallerisback"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "TheCallerIsBack.test.goal",
+  "hash": "bd66bfaeae461ea41aa676c44aa4127920d39b129057b936058cfd5b75d9d91c"
+}

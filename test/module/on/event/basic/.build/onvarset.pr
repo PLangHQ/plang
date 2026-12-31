@@ -5,7 +5,8 @@
       "index": 0,
       "text": "write out \"Variable set event fired\"",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
@@ -24,9 +25,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/event/basic/OnVarSet.goal",
-  "prPath": "/module/on/event/basic/.build/onvarset.pr",
+  "file": "OnVarSet.goal",
   "hash": "ccaa5f7e30c6c8326adc90a945af487c764568dacb0e00f35ec8aed67e99c31a"
 }

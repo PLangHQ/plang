@@ -1,0 +1,31 @@
+{
+  "name": "ShopTables",
+  "step": [
+    {
+      "index": 0,
+      "text": "create table log, columns: line(text)",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table log(id integer primary key, line text)"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ShopTables.goal",
+  "hash": "6f7cc4c7a8d732abff362d60e3d08ff008df6d5b8e2cd11f90c59f552214b8d6"
+}

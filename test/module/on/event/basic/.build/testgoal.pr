@@ -5,7 +5,8 @@
       "index": 0,
       "text": "write out \"TestGoal executed\"",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
@@ -24,9 +25,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/event/basic/TestGoal.goal",
-  "prPath": "/module/on/event/basic/.build/testgoal.pr",
+  "file": "TestGoal.goal",
   "hash": "ab016c2e73696c566611927677c4600100ca7c5c94267803d59a92537cbb354e"
 }

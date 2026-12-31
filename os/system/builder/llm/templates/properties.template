@@ -16,6 +16,8 @@ each class once, in the order the steps first name it, as %!path%(option: type =
 Keys — only when a step reads one of the app's by its key (%!app.goal["/show"]%, step.HasKey): the one line
 that teaches the form.
 
+Then what holds for every action of a listed action's module (module.notes.md), once per module.
+
 Then every listed action ONCE (goal.call too when a listed action holds actions): its signature, the
 first line of its description, its notes (their headings one level down), its examples (each a step and its formal).
 
@@ -139,6 +141,21 @@ Settings
 Keys
 - %!app.goal["/show"]% is one goal by its key: one element of %!app.goal.list% (so too %!app.module["file"]%)
 {%- endif -%}
+{%- comment %} what holds for every action of a module (its module.notes.md), once, before the actions {% endcomment -%}
+{%- assign told = "|" -%}
+{%- for n in names -%}
+{%- if n == "" -%}{%- continue -%}{%- endif -%}
+{%- assign mn = n | split: "." | first -%}
+{%- assign mark = "|" | append: mn | append: "|" -%}
+{%- if told contains mark -%}{%- continue -%}{%- endif -%}
+{%- assign told = told | append: mn | append: "|" -%}
+{%- assign m = modules | where: "Name", mn | first -%}
+{%- if m.Notes %}
+
+## Every {{ mn }} action
+{{ m.Notes | strip }}
+{%- endif -%}
+{%- endfor -%}
 {%- for n in names -%}
 {%- if n == "" -%}{%- continue -%}{%- endif -%}
 {%- assign mn = n | split: "." | first -%}

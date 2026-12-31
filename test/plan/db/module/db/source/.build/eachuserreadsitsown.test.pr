@@ -1,0 +1,39 @@
+{
+  "name": "EachUserReadsItsOwn",
+  "comment": "one data source per user: two users make the same insert, and each reads only its own",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/source/eachuserreadsitsown', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/source/eachuserreadsitsown"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "EachUserReadsItsOwn.test.goal",
+  "hash": "9a27d53e33841b41748c4bbe2385c5aa51f08887510dba4516dda6a10c34b1fe"
+}

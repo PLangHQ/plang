@@ -1,0 +1,39 @@
+{
+  "name": "ACalledGoalNamesData",
+  "comment": "a called goal that says \"in data source data\" reads the main database, also on a table both have",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/source/acalledgoalnamesdata', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/source/acalledgoalnamesdata"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ACalledGoalNamesData.test.goal",
+  "hash": "4b536a21c462e730055300030c6f35e798c718245054b15fb32b36dc85e6488c"
+}

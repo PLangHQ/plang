@@ -4879,6 +4879,58 @@
         "health": "gate on e789758fd: the three known reds, 13 stale plang tests for the builder",
         "notes": "no question; notes for the architect in summary.md"
       }
+    },
+    {
+      "id": "62a10d85-8875-4259-8223-352b2ee7920e",
+      "bot": "builder",
+      "timestamp_start": "2026-12-31T00:44:47Z",
+      "intent": "Run 10: teach the words, build the last plang tests",
+      "before": {
+        "assumptions": "coder v34 done",
+        "risk": "measure may show wrong words or Source"
+      },
+      "plan": ".bot/db-stage1/builder/v14/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "os/system/modules/db",
+            "os/system/modules/on/cache.examples.md",
+            "os/system/builder/llm/templates",
+            "os/system/modules/catalog.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "run 10 teaching; module notes to the writer"
+        },
+        {
+          "paths": [
+            "test/plan/db",
+            "test/module/on/event",
+            "test/plan/permission-gate"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "stale and old .pr built; AStepAddedBetween made rerunnable"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/builder/BuiltGoalWalkTests.cs",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Old/IsOld out; pin moved by new examples"
+        }
+      ],
+      "after": {
+        "status": "builder part done; three points for the coder",
+        "health": "plang 585 pass, 1 fail, 0 stale; Wire 700 pass",
+        "notes": "v14/result.md"
+      },
+      "timestamp_end": "2026-12-31T01:12:37Z"
     }
   ]
 }
