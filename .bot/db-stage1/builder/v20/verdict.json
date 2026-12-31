@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "06d6056b44e4e28bbebf0d1d0198c032ea34266e",
+  "summary": "Nothing in codeanalyzer v38 is the builder's. The coder's v43 touches no teaching, .goal or .pr; the teaching still matches the code, and the coder's gate has the 14 event tests green with none stale."
+}

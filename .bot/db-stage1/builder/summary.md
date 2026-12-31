@@ -1,6 +1,7 @@
 # db-stage1, builder
 
-**Version:** v19 (events on tables). Detail in `v19/result.md`.
+**Version:** v20. v19 (events on tables) is the work below; v20 read codeanalyzer v38 and the coder's v43 and found
+nothing of the builder's to fix. Detail in `v19/result.md` and `v20/result.md`.
 
 ## What this is
 A step like `after phone in users is updated, call X` binds an event on a table or a column of the program's database.
