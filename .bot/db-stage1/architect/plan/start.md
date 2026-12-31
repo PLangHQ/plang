@@ -286,31 +286,24 @@ PhoneChanged
 - send email to %user.email%, "Hi %user.name%, your number was %user!old.phone% and is now %user.phone%"
 ```
 
-- **An event is bound to a table or to a column in it:** updated, inserted, deleted, selected (Ingi, 2026-12-29). The module declares them, as `window` does its own (`[Events(…)]`), so nothing is added to the core.
+- **An event is bound to a table or to a column in it:** updated, inserted, deleted, selected (Ingi, 2026-12-29). The module declares them, as `window` does its own (`[Events(…)]`), so no moment is added to the core.
 - **A column is updated when its value changes** (Ingi: "only when it's updated"). A form that saves the same phone again starts nothing.
 - **The goal runs once for a step, with a table of the rows that changed,** whole rows (Ingi: "we should just send a list of all that is updated"). One row is a table of one, so `%user.name%` works as it is. When nothing changed, it doesn't run.
 - **`!old` is the row as it was** (Ingi), on the table and on each of its rows. After a delete the row is only there; after an insert it's empty.
-- **How the change is known, with no select first:** the provider's. In SQLite a temporary trigger on plang's own connection, made only when an event listens, which writes the rows into a temporary table inside the update itself:
-
-```sql
-create temp trigger phone_changed after update of phone on main.users
-when old.phone is not new.phone
-begin
-    insert into changed values (old.id, old.phone, new.phone);
-end;
-```
-
-  The SQL is run in Python, not through plang: the same value gives nothing, three rows give three, an empty value is a change, and an update that is undone gives nothing. It cost some 4 µs an update, and a select first some 3, so it isn't faster for one row. It's chosen since it's one step: nobody changes the row in between, and the rows aren't looked for twice. The user's file holds nothing of it.
+- **How the change is known, with no select first:** the provider's. SQLite calls plang for each row it is about to insert, change or delete, with the row's old and new values (`sqlite3_preupdate_hook`), and plang keeps the ones an event listens to (201). It's one step: nobody changes the row in between, and the rows aren't looked for twice. Nothing is made in the database, not even for the connection.
+  - It's set around one statement, as `sqlite3_update_hook` is today (`connection/handle/this.cs`, `Start`), and only when an event listens to a table the statement writes in. With none, a statement costs what it does today.
+  - SQLite tells of a row that is written with the value it had, so plang compares the column itself.
+  - The library plang ships has it on Linux, Mac and Windows (read in the files, 2.1.13); the .NET wrapper doesn't show it, so plang calls it by a `DllImport` of its own.
+  - What SQLite's pages don't say is shown by the coder first, before anything is built on it (`brief-events.md`). If something there doesn't hold, the way back is a temporary trigger on plang's connection, as this plan had it (at cddccf4fd), with what security asked for around it.
 - **A database that can't give the old values still starts the event, without them** (Ingi, 2026-12-29: "we would just send the event, without that information"). `!old` is then empty. It can't tell either whether the value changed, so the event on a column runs each time a step writes to it, and that's fine (Ingi: "Doesn't really matter"). No warning; the docs for that database say so.
-- **Plang's trigger and its table can't be reached by a program** (security, 2026-12-29). A name without a schema is looked for in `temp` first, so a program's own table called `changed` would be mixed up with plang's (run in Python).
-  - Their names have a random part, made for each connection and kept in memory, and a beginning that a `create table` in Setup may not use.
-  - A program's list refuses everything in `temp`, by the database the authorizer names. What a trigger does is asked about too: only plang's own may write in plang's table, by its whole name, which a file made earlier can't hold.
-  - A file somebody else made may have triggers and views of its own, as old databases do, and it isn't refused for that (security would refuse it). What they do is held to the same list, inside that file, and the docs say they run.
-- **The pool** (security). The triggers are put on a connection when it's taken from the pool, for the events there are then, so an event bound later is heard on every connection. The rows are read out into values before it goes back. On its way back: roll back first, then drop, since a drop inside a transaction comes back with a rollback. One whose `temp` isn't empty when it's taken is closed and not used.
+- **Nothing of it can be reached by a program:** the rows are plang's own, in memory, and there is no table or trigger of plang's to name. A program's list refuses everything in `temp`, as today. A file somebody else made may have triggers and views of its own, as old databases do, and it isn't refused for that (security would refuse it). What they do is held to the same list, inside that file; the rows they change start events as any others; and the docs say they run.
+- **The pool:** which events listen is asked at each statement, so one bound later is heard on every connection, and nothing stays on a connection that goes back.
+- **What the kept rows may take:** a table keeps every row it's handed, so an update of a million rows with an event on it holds a million rows. The same room as for rows nobody has asked for (`Room`, 256 MB): past it the step stops, says so, and nothing of it is saved.
 - A `before` event is handed the step's options, as before any action (`Documentation/v0.2/events.md`): which rows it would touch isn't known yet.
 - **What a `before` event guards is every way the app has to do it** (security). Which tables a statement touches is asked of the database, never of the step's words, so the event on `orders` runs before a delete from `users` that takes orders with it.
-  - `insert or replace` deletes the row that is in its way, and SQLite neither names it beforehand nor tells a delete trigger. So `recursive_triggers` is on, which makes it tell, and a table with a `before delete` event has a temporary trigger that stops a delete whose event hasn't run. Run in Python: `insert or replace` on a row that is there was stopped, `insert or update` and a new row went through, and so did a delete whose event had run. The error says to write `insert or update`.
+  - `insert or replace` deletes the row that is in its way, and SQLite doesn't name that beforehand. The hook is told of it (in SQLite's own source, `delete.c`). So when a row goes from a table whose `before delete` event hasn't run for this step, nothing of the step is saved: a commit hook says no, and in a transaction the step's own part is undone. The error says to write `insert or update`.
   - Another program that opens the same file starts no events, and isn't stopped by one. What has to hold there too is a constraint in Setup. The docs say so.
+- **What counts as selected** (204): a statement with a select in it that reads the table, whichever action runs it. So `insert into archive select … from salaries` starts the event, and an update that only looks at `amount` in its `where` doesn't. The database says which it is as the statement is prepared.
 - A selected column is matched with what the `.pr` says, and a step that reads every column matches them all. SQL that isn't in the `.pr` (stage 2) is matched with what the database says when it's prepared.
 - Rows that go with another (`on delete cascade`) are deleted as any others, and their event runs (the architect's).
 - An event doesn't run inside its own run, as today, so a goal that updates `phone` in `PhoneChanged` doesn't go round for ever.
@@ -318,7 +311,7 @@ end;
 - A setup goal's own steps start no table events (the architect's): they run in the middle of somebody else's step.
 
 - **In a transaction the goal runs after it has ended and is saved** (Ingi, 2026-12-29: "it should be after the transaction end"). What is undone starts nothing. The rest here is the architect's:
-  - The goals run in the order of the steps, once for each step, each with the rows as that step left them. What waits lies in the same temporary table as the change, so it's undone with it.
+  - The goals run in the order of the steps, once for each step, each with the rows as that step left them. What waits is kept with the transaction, by the part of it the step is in, so a part that is undone takes its rows with it.
   - A transaction that joined another's waits for the outer one.
   - A goal that fails then can't undo what is saved. Its error goes up as any `after` event's does, from the end of the transaction.
   - It has the data source it would have had right after the step.
@@ -326,7 +319,10 @@ end;
   - With no transaction the goal runs right after its step.
 - **The path** (the architect's): `%!db.table["users"].on.insert%`, `%!db.table["users"].column["phone"].on.update%`, and `%!db.source["shop"].table["users"]…` for one data source. `Build` in `on.event` walks it, so a table or a column that isn't there is said at build.
 
-**Open here, the architect's before it's built:** what plang calls the type of a table in a database, since `table` is the value a select answers and a name has one type.
+  - **How the path is reached is Ingi's to decide** (202). A module shows its actions and its settings, and nothing else (`module/this.cs`, `Get`), so `%!db.table%` finds nothing today. The proposal: a name after a module that is none of its actions is looked for among the module's own nodes, by the class at that address (`app.module.db.table.list`), as its settings are found by `app.module.db.setting`. One line in `Get`, in the locked core. Nothing else in the events needs the core.
+- **A table in a database is `db.table`, and a column in it `db.column`** (203), as a data source is `db.source` today. No step names one as a type (`Internal`), so `table` goes on being the rows a select answers.
+  - It is a name, and the data source when one is said; with none said it `Has` the table by that name of every data source.
+  - The one a statement touches is known by its data source as Setup writes it (`users/%user.id%`), never by the values: an actor keeps a list of events for each thing it was asked about, for as long as it lives, and with the values that would be a list for each user.
 
 **Its tests** (plang in words, unless it says C#):
 
@@ -344,14 +340,14 @@ end;
 | E10 | the event's goal fails after the save | the error comes up, and the row is there |
 | E11 | the event's goal updates the same column | no round after round |
 | E12 | an event with no data source, and one on `shop` only; the table in both | runs for both; for `shop` |
-| E13 | C#: with no event listening, and after the event is taken off | no trigger on the connection, and the update costs what it did |
-| E14 | C#: the file after events have run | nothing of the triggers in it |
-| E15 | C#: a program's own `create temp trigger`, and one that names plang's | refused, both |
+| E13 | C#: with no event listening, and after the event is taken off | no hook is set, and the update costs what it did, in time and bytes |
+| E14 | C#: `delete from users` with no `where`, prepared and kept before the event was bound; a table `without rowid`; a column added later with a default; a computed column; a column of whole numbers given a text | the event runs, with every row; its rows; the default in `!old`; its value in both; the number, as the database keeps it |
+| E15 | C#: an update of so many rows that they take more than there is room for | the step stops and says so, and no row is changed |
 | E16 | C#: an event on a table or a column that isn't there | the build says so, and names the ones there are |
 | E16b | C#: the small provider of row 35, which gives no old values; an update with a new value and with the same | the goal runs both times, `!old` is empty, and no warning |
-| E18 | C#: a program's `insert into`, `delete from` and `select *` on plang's own table, by its name and as `temp.…`; a `create table` in Setup with plang's beginning; a table called `changed` | refused; the build stops; it's a table like any other |
-| E19 | C#: a file somebody made, with a trigger named as plang's, one that writes in the table of setup steps, and a view | the first two can't write there; the view can be read |
-| E20 | C#: two connections from the pool, and an event bound after both were made; one that is given back in the middle of a transaction | heard on both; nothing of the trigger or its rows is left on it |
+| E18 | C#: events in an app for each request, a thousand of them on a thousand users' databases | the actor's lists of events don't grow with the users |
+| E19 | C#: a file somebody made, with a trigger that writes in the table of setup steps, one that changes a row of a table with an event, and a view | can't write there; the event runs with that row too; the view can be read |
+| E20 | C#: two connections from the pool, and an event bound after both were made; a statement that fails halfway | heard on both; its rows start nothing, then or later |
 | E21 | C#: a `before delete` on `users`: `insert or replace` on a row that is there; `insert or update`; a new row; the same event on `orders`, and a delete from `users` that takes orders with it | stopped, and the error says `insert or update`; goes through; goes through; the event runs first |
 | E22 | C#: an event with no data source, a write in `users/5`, and `users/6` open too | the goal has only 5's rows |
 | E23 | C#: a sensitive column in the rows, written out by the goal | `****` |
@@ -597,11 +593,13 @@ Each is red before the code. The builder measures row 2's kind, 20 of each in bo
 
 ## The locked core
 
-No new member, as far as I can see. A frame keeps the `set`s in its `property` and its open answers with `SetItem`, both there today (89, 90); that it disposes what lies on it is behaviour inside. A call on another actor would need one, so it's on `data` in stage 1 (69). The provider's line in `module/code/this.cs` is the one every module has. The app's start gains a call inside a private method, and `context.Setup` goes; neither is in the surface golden. A data source is the module's own type, under `module/db/type/`. `table` isn't among the locked value types; its write in plang's own format is, and doesn't change. That it becomes a kind of `list` may show in the surface golden, and is then pinned with decision 75. If a row's type can't be a schema as it is, that comes to Ingi first.
+**For the events, one:** a module's own nodes reached by name, in `Get` of `module/this.cs`. Ingi's to decide (202).
+
+**For stage 1, none.** A frame keeps the `set`s in its `property` and its open answers with `SetItem`, both there today (89, 90); that it disposes what lies on it is behaviour inside. A call on another actor would need one, so it's on `data` in stage 1 (69). The provider's line in `module/code/this.cs` is the one every module has. The app's start gains a call inside a private method, and `context.Setup` goes; neither is in the surface golden. A data source is the module's own type, under `module/db/type/`. `table` isn't among the locked value types; its write in plang's own format is, and doesn't change. That it becomes a kind of `list` may show in the surface golden, and is then pinned with decision 75. If a row's type can't be a schema as it is, that comes to Ingi first.
 
 ## Open
 
-1. What plang calls the type of a table in a database (the architect's, before the events are built).
+1. How `%!db.table["users"]%` is reached: a door in the locked core, Ingi's to decide, before the events are built (202).
 2. What the tests of stage 3 showed: the five points marked the architect's there.
 3. The connection string, both when stage 4 comes: whether only the password in it is hidden (Ingi: "let's look at that when we come to it"), and how a server gets it when nobody is there to answer. For the llm's key that is an environment variable.
 4. The names of the actions Ingi hasn't named, none of them in stage 1. My suggestions: `db.describe` (the columns of a table, or the tables), `db.begin`, `db.end` and `db.rollback`.
