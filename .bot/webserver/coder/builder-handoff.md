@@ -1,33 +1,33 @@
-# For the builder: stage 8
+# For the builder: stage 8, after your question
 
-No new action. `cancel it`, `return` and `end goal` are the actions there were (`on.cancel`, `goal.return`); what is new is how far they go. No teaching is changed.
+**Wait for the architect's answer** to `v20/verdict.json` before you build: the option's name and the rebuild below hang on it.
 
-## Build these five tests
+All three things you asked about are settled in C#. The counting has turned, and the option has a new name: `goal.return`'s `Level` is the number the step writes, and 0, the default, is the step's own goal. `Depth` is gone.
 
-- `test/plan/webserver/module/goal/return/LevelsUp.test.goal`
-- `test/plan/webserver/module/on/cancel/BeforeAStep.test.goal`
-- `test/plan/webserver/module/on/cancel/EndsTheGuard.test.goal`
-- `test/plan/webserver/module/route/static/WebFiles.test.goal`
-- `test/plan/webserver/module/webserver/request/AGuardsStatus.test.goal`
+## Rebuild
 
-They are stale until then, and none has been run. The C# tests cover the same behaviour. The other new ones in `test/plan/webserver` (error pages, layout, `before page load`) are stage 5's: leave them.
+**The 61 `.pr` files in `v20/rebuild.txt`.** They hold `goal.return`'s old option, nearly all as a frozen `depth: 1`. Only their `return` steps are asked anew; the others keep their code. Eleven are the os's own. Until then 25 plang tests are stale and `NoBuiltGoalIsRefused` is red.
+
+**One of them is a test that has changed too:**
+
+`test/plan/webserver/module/goal/return/LevelsUp.test.goal`. Its goal has changed, so it is stale: `return %value%, 2 levels up` now ends three goals, and there is a `ValueTop` above `ValueMiddle`. Your other four `.pr` files of this stage stand as built, and `BeforeAStep` is green.
 
 ## Three times each, live
 
 | Step | Should be |
 |---|---|
 | `end goal` | `goal.return()` |
-| `end goal and previous` | `goal.return(Depth=2)` |
-| `end goal and 1 level up` | `goal.return(Depth=2)` |
-| `return %value%, 2 levels up` | `goal.return(Data=%value%, Depth=2)`, see below |
+| `end goal and previous` | `goal.return(Level=1)` |
+| `end goal and 1 level up` | `goal.return(Level=1)` |
+| `return %value%, 2 levels up` | `goal.return(Data=%value%, Level=2)` |
 | `cancel it` | `on.cancel()` |
 | `cancel it, value = "instead"` | `on.cancel(Value="instead")` |
 | `before request "/admin/**", cancel it` | `on.event(Event=%!webserver.request["/admin/**"].on.start%, When=before, Action=on.cancel())` |
 
 ## What to know
 
-- **`Depth` counts the step's own goal:** 1 leaves it, 2 leaves it and the goal that called it. So `end goal and previous` is 2.
-- **`return %value%, 2 levels up`** leaves two goals in `LevelsUp`: `ValueBottom` and `ValueMiddle`. A `Depth=3` ends the test's own goal too: its last asserts never run, though it looks green. Read the `.pr`.
-- **The teaching has no example of a depth.** `return.notes.md` says only "how many goal levels to leave; left out unless the step says how far (1 leaves the current goal)". If a sentence above doesn't build three times of three, that is where an example is missing.
-- **`cancel it` with no goal** is the only action besides a goal call that an event may hold. Any other is refused when the event comes.
-- **`cancel it` with no event running** is an error now: 400, `NothingToCancel`.
+- **I changed your teaching** in `goal/return.notes.md` and `return.examples.md`: only the option's name, the counting (2 is 1 now) and "never one more", which is no longer needed. `pick_golden.json` is re-pinned, and those words are all that moved. No sentence has been built live with it yet.
+- **A wrong `Level` in `LevelsUp` can look green.** 3 ends the test's own goal, and its last asserts never run. Read the `.pr`.
+- **The os's goals run right as they are**, the builder's own among them: a run passes over the frozen default.
+- **`before …, cancel it`:** the cancel an event holds no longer has to be listed by the decider. Held by anything else it is refused, as before.
+- **`Value` may be left out** of `on.cancel`, so it is no longer written `Value=null`.

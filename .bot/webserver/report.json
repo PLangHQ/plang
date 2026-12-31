@@ -3019,7 +3019,62 @@
         "risk": "a set that keeps an answer unconverted where no event gave it"
       },
       "plan": ".bot/webserver/coder/v20/plan.md",
-      "actions": []
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/goal/return.cs"
+          ],
+          "type": "decision",
+          "category": "code",
+          "confidence": "high",
+          "context": "Level counts the goals above, 0 by default; a new name, since every .pr froze depth: 1"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/pick/list/this.cs",
+            "PLang/app/module/on/cancel.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "an event may hold cancel it; its Value may be left out"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/module/variable/set.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "what an event gave in an action's place lies on the frame both stand in; the set after it keeps it as it is"
+        },
+        {
+          "paths": [
+            "PLang.Tests",
+            "test/plan/webserver/module/goal/return/LevelsUp.test.goal"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "the new counting, and new tests for 165 to 167; two pins"
+        },
+        {
+          "paths": [
+            "os/system/modules/goal"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "return's teaching counts as the step does"
+        }
+      ],
+      "after": {
+        "status": "question",
+        "health": "gate on 3ae1d9a747: one new red, NoBuiltGoalIsRefused, until 61 .pr files are rebuilt",
+        "notes": ".bot/webserver/coder/v20/verdict.json"
+      },
+      "timestamp_end": "2026-12-31T17:16:05Z"
     }
   ]
 }
