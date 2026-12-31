@@ -352,15 +352,40 @@ public class EventTests
 
     // ---- the pool
 
-    // a reading that isn't finished holds its connection, so each insert is on the other one
-    [Test] public async Task AnEventBoundAfterTwoConnectionsWereMade_IsHeardOnBoth()
+    // two runs at once, each standing with rows it hasn't read, so each on a connection of its own, and then each inserting.
+    // Answers how many connections were held while both stood there
+    private static async Task<int> TwoAtOnce(Program program, int first, CancellationToken stop)
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var there = await program.Meet(2, release.Task);
+
+        async Task<global::app.data.@this> Beside(int id)
+        {
+            using var run = program.User.Child(program.User.Actor, CancellationToken.None);
+            var goal = await RealGoalLoad.ViaChannel(program.App, Make.Goal(program.Writer, "Asked", new[]
+                { Select("held", "select name from items"), Sleep(1), Add("items", id, "x"), Set("count", "%held!count%") }
+                .Select(each => each(program)).ToArray()));
+            return await goal.Start(run);
+        }
+
+        var runs = new[] { Beside(first), Beside(first + 1) };
+        await there.WaitAsync(stop);
+        var pool = Opened.Databases(program.App.Code.Get<global::app.module.db.code.IDatabase>("sqlite").Item1!)[program.Database].connection;
+        var held = ((System.Collections.ICollection)Opened.Field(pool, "_all")!).Count
+            - ((System.Collections.ICollection)Opened.Field(pool, "_free")!).Count;
+        release.SetResult();
+        foreach (var each in runs) await (await each).IsSuccess();
+        return held;
+    }
+
+    [Test, Timeout(60_000)] public async Task AnEventBoundAfterTwoConnectionsWereMade_IsHeardOnBoth(CancellationToken stop)
     {
         await using var program = await Watching(Counts, Create(Items));
         await program.Does(Add("items", 1, "a"), Add("items", 2, "b"));
-        var held = Select("held", "select name from items");
 
-        await program.Does(held, Add("items", 3, "c"), After("insert", "items", "Changed"), Add("items", 4, "d"),
-            Set("count", "%held!count%"), held, Add("items", 5, "e"), Set("count", "%held!count%"));
+        await Assert.That(await TwoAtOnce(program, 3, stop)).IsEqualTo(2);
+        await program.Does(After("insert", "items", "Changed"));
+        await Assert.That(await TwoAtOnce(program, 5, stop)).IsEqualTo(2);
 
         await Assert.That(program.Said()).IsEqualTo("1;1");
     }
