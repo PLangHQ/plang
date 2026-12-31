@@ -1,21 +1,24 @@
 # webserver, codeanalyzer
 
-**Version:** v3, stage 2 run 1. **Verdict: FAIL, next: coder** (builder has nothing to fix). Details in `v3/report.md`.
+**Version:** v4, stage 2 run 1, round 2. **Verdict: FAIL, next: coder** (builder has nothing to fix). Details in
+`v4/report.md`.
 
 **What this is.** A web server that starts, answers a GET by running a goal, and stops.
 
-**What was done.** Read the run's code, built `.pr` files and tests; probed with throwaway C# tests; ran the bench
-(build, birth, request, with rests) and added its row to `Tools/Bench/record.md`.
+**What was done.** Re-reviewed the coder's fixes for v3's 11 findings: all answered. Probed with a throwaway C# test,
+ran two announced mutations, benched birth and request (row added to `Tools/Bench/record.md`).
 
-**Open**
-- Coder: `on start` parameters; U+FFFE address 500; `%!user.path%` as json; `stop` in `on start`; the request
-  channel out of the core; break down the bench growth; the smaller list.
-- Architect: `app.Settle` and `origin.server` as core additions; route parameters read per request; `.query` in no
-  run's brief.
+**Flagged this round**
+
+- `ParameterUnnamed` from a held call prints the value, not `%x%` (`module/goal/call.cs:66`).
+- `type/list/Code.cs` pre-sizes every app's class table: sub birth 35 → 39 KB. Pre-size the scanned one only.
+
+**Open for the architect:** `on start … in parallel`; the two new internal members; a decision line for the root bytes;
+v3's five points.
 
 **Example**
 
-```plang
-- set %size% = 7
-- start webserver, port 8080, on start call Configure size=%size%     →  "Variable %size% is not set"
+```
+before:  [{<the name before =>: %x%}]: %x% alone is one value with no name
+now:     [{<the name before =>: made-up-value}]: made-up-value alone is one value with no name
 ```

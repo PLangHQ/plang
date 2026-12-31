@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "d984eb0b106d9580670f610906935f3b33a2d26c",
+  "summary": "v3's 11 are answered. Two small ones this round brought in: ParameterUnnamed from an event/route/on start now prints the variable's value instead of what was written; the 512 pre-size in type/list/Code.cs adds 4 KB to every sub app and request app (band ±2). Builder has nothing to fix."
+}

@@ -668,6 +668,46 @@
         "status": "nothing to fix from the review",
         "health": "not run here; the coder's gate on 8fd7c8844 has the same 70 reds, plang 581 pass"
       }
+    },
+    {
+      "id": "f45548ff-647a-44ba-bbdd-a4eda803311b",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T23:42:00Z",
+      "timestamp_end": "2026-12-31T00:05:00Z",
+      "intent": "Re-review webserver stage 2 run 1 after the coder's fixes for v3's 11 findings",
+      "before": {
+        "assumptions": "v3's findings are answered; the builder has no teaching change",
+        "risk": "The shared goal-call member changes events and routes too"
+      },
+      "plan": ".bot/webserver/codeanalyzer/v4/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/goal/step/action/this.Callee.cs", "PLang/app/module/goal/call.cs", "PLang/app/type/list/Code.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Two findings: ParameterUnnamed prints the value for a held call; the class table pre-size costs every sub app 4 KB. Both confirmed by probe or mutation, reverted"
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Bench row for d984eb0b1 (birth, request) on planghost, load 2.46"
+        },
+        {
+          "paths": [".bot/webserver/codeanalyzer/v4/report.md", ".bot/webserver/codeanalyzer/v4/verdict.json"],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "FAIL, next: coder"
+        }
+      ],
+      "after": {
+        "status": "fail, fix: coder",
+        "health": "gate not run again; the coder's on 8fd7c8844 stands",
+        "notes": "Next: coder, then codeanalyzer, then security"
+      }
     }
   ]
 }
