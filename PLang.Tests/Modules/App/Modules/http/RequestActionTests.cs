@@ -276,7 +276,86 @@ public class RequestActionTests
         await result.IsSuccess();
         await Assert.That((await result.Value())?.ToString()).IsEqualTo("hello");
         await Assert.That(result.Signature).IsNotNull();
-        await Assert.That(result.Signature!.Identity.ToString()).IsEqualTo(remoteKey);
+        await Assert.That(result.Signature!.First.Identity.ToString()).IsEqualTo(remoteKey);
+    }
+
+    // ---- what an answer says about itself stays in the app ----
+
+    private const string Cookie = "session=abc123";
+
+    // the next answers carry a cookie, as a server's do
+    private void SetsACookie()
+    {
+        var answers = _handler.Handler!;
+        _handler.Handler = async request =>
+        {
+            var response = await answers(request);
+            response.Headers.TryAddWithoutValidation("Set-Cookie", Cookie);
+            return response;
+        };
+    }
+
+    private async Task<global::app.data.@this> Step(string formal)
+    {
+        var result = await (await Ctx.Action(formal)).Start(Ctx);
+        await result.IsSuccess();
+        return result;
+    }
+
+    // %page%, fetched from Bob
+    private async Task Fetched()
+    {
+        SetsACookie();
+        await Ctx.Variable.Set("page", await Step("http.request(Url=\"https://bob.example/order?token=t0ken\")"));
+        var page = await Ctx.Variable.Get("page");
+        // what a step reads in the app is as it was
+        await Assert.That(((global::app.type.item.status.@this)(await page.Opened("Status"))!).Code.ToInt32()).IsEqualTo(200);
+    }
+
+    private static async Task HoldsNothingOfTheAnswer(string written)
+        => await Assert.That(written).Contains("two loaves")
+            .And.DoesNotContain(Cookie).And.DoesNotContain("t0ken").And.DoesNotContain("bob.example");
+
+    [Test]
+    public async Task ASignedAnswerPostedOn_StillSaysItsWriter_AndNothingOfTheAnswer()
+    {
+        var bob = await RemoteAnswers(ctx => ctx.Ok("two loaves"));
+        await Fetched();
+        _handler.Handler = null;
+
+        await Step("http.request(Url=\"https://anna.example/in\", Method=\"POST\", Body=%page%, Header={\"Content-Type\": \"application/plang\"})");
+
+        var sent = await _handler.LastRequest!.Content!.ReadAsByteArrayAsync();
+        await HoldsNothingOfTheAnswer(System.Text.Encoding.UTF8.GetString(sent));
+        var arrived = await Ctx.Format("application/plang").Decode(sent, Ctx, "in");
+        await arrived.IsSuccess();
+        await Assert.That(arrived.Signature!.First.Identity.ToString()).IsEqualTo(bob);
+    }
+
+    [Test]
+    public async Task AnOpenAnswerPostedOn_HoldsNothingOfTheAnswer()
+    {
+        _handler.Handler = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("{\"order\": \"two loaves\"}", Encoding.UTF8, "application/json")
+        });
+        await Fetched();
+        _handler.Handler = null;
+
+        await Step("http.request(Url=\"https://anna.example/in\", Method=\"POST\", Body=%page%, Header={\"Content-Type\": \"application/plang\"})");
+
+        await HoldsNothingOfTheAnswer(await _handler.LastRequest!.Content!.ReadAsStringAsync());
+    }
+
+    [Test]
+    public async Task AnAnswerSavedToAPlangFile_HoldsNothingOfTheAnswer()
+    {
+        await RemoteAnswers(ctx => ctx.Ok("two loaves"));
+        await Fetched();
+
+        await Step("file.save(Path=\"page.plang\", Value=%page%)");
+
+        await HoldsNothingOfTheAnswer(System.IO.File.ReadAllText(System.IO.Path.Combine(_tempDir, "page.plang")));
     }
 
     // A signed answer is checked where it arrives, without parsing it: a value the program never uses stays unparsed.

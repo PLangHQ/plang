@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "A variable from outside is never read; four small items, none stops it." }

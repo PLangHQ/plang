@@ -1,0 +1,62 @@
+# signature-bytes: the architect's log
+
+## 2026-12-31: planned
+
+The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` at runtime2 d5846d1e7 by reading; nothing is run and nothing is built. `architect` runs the build, on Ingi's yes. It waits for Ingi's yes to the two rows under "The locked core" (3) and to 10.
+
+| Stage | What | Status |
+|---|---|---|
+| 0 | security reads the design | passed, with five changes; its probes are run |
+| first | a `variable` from outside is refused (12), `plan/brief-variable.md` | built (ab5c38ab5), passed by the codeanalyzer and security; `architect` merges it into runtime2 alone, after one more full run |
+| 1 | the bytes, and first the two rules they must not land without | pending |
+| 2 | what plang keeps | pending, needs 3 |
+| 3 | the signer's words | pending |
+| after | P-384, a branch of its own (8) | not planned |
+
+**`architect` read the plan against the code (seven points); each is in it.** 1, the template hole isn't there: `source`'s constructor gives a value from outside no variables, and `LoadVarsTests` pins it. I had missed it, and had told Ingi it was a danger; corrected in the plan and to Ingi. 2, a value made into another type kept its signature: now a rule (9). 3, the field is for everyone who signed, the app's own `sign` too. 4, the field asks the read's own view, and what a stranger's run may bring is said. 5, `Secret.Open`, `Secret.Opens` and `snapshot.Refusal` lean on the row's own signature: said. 6, the limit of 256 inside a record: a rule and a test. 7, P-384 waits (8).
+
+**Security passes the design with five changes** (`../security/v1/design.md`, read at 61ac5c5c7, by reading). `architect` read each against the code, and so did I:
+
+| # | Security's | In the plan |
+|---|---|---|
+| 1 | the table isn't whole: values no writer would write, `schema`, a type whose name is a file | the last two are in the table, refused today too. The values arrive today (security, run: an unopened value is pasted into the hash), so they are pins |
+| 2 | a key twice: refused in the record, its type, every dict and the unopened slice | the record and its type. In a dict it is older than this branch: the backlog |
+| 3 | bytes nobody read go on: utf-8, depth, size | utf-8 once, in `Wire.ReadBuffered`; depth where the bytes land; no new size cap; a line in the docs |
+| 4 | bind the bytes to the item | another way (11): one member replaces the value and drops the signature. Security says yes. Its ask to limit `Keep` to a `source` isn't taken: a file and a url narrow too, and `Cacheable` says it |
+| 5 | a stranger's run: one test | as it says |
+
+Of its answers: `verify` and `Order` ask the bytes, `Reuse` keeps no signature a value arrived in from somebody else (one made for the row, a setting's or a permission's, stays as it is), the signature holds a copy of its own record's bytes, and `p384` is refused by its name.
+
+**Found while reading its first point: the type `variable`** (12). A message that says its value is a `variable` gives a live one, that reads ours. Security ran it on runtime2: at the top it arrives today, and `set %x% = %answer%` puts our `%password%` in `%x%`; in a text it stays the name. In a dict it does too, by reading. So it is older than this branch, and `from-outside`'s plan has it (part 2, which waits for Ingi). In a program's own property only the hash refuses it, and that this branch would open. I had told Ingi that a text from outside gets none of our variables. That is so for a text, and not the whole answer.
+
+## Decisions
+
+| # | Decision | Whose |
+|---|---|---|
+| 1 | A signature covers the bytes as sent, for C# and the browser alike. A signed Data keeps its bytes; changing the value drops the signature | Ingi, 2026-12-30 (`plang-js` 15, `encryption` 62) |
+| 2 | The bytes live on the signature next to the data, so what drops the signature drops them | mine |
+| 3 | What plang keeps for itself is the app's own record, whole, with the layer others signed in a `signature` field. The value is there twice: as the app holds it, and as they signed it | **asked of Ingi** |
+| 4 | What a record from outside says that plang never sends is skipped, not refused, as `properties` is (`encryption` 60). A field said twice is refused | mine, security reads it |
+| 5 | The key signs the signer's words, each after its length, as their characters were sent; no json | mine |
+| 6 | A signature made for a row of the store never leaves it: what is sent of that row is signed anew. Today it goes along when both forms are the same | mine |
+| 7 | Nothing reads an old signature: stores and `.plang` files made between the two merges start fresh, as `encryption` asked | mine, by the standing rule that nothing is kept for old versions. Ingi is told |
+| 8 | plang learns to check P-384, by the name in the signature; it signs with Ed25519 itself. On a branch of its own after this one, since it adds and changes nothing | Ingi (`plang-js` 17); the branch of its own is `architect`'s, and I agree |
+| 9 | Whoever puts another value in a Data drops its signature: `Declare` when it makes another value; `As<T>(answer)` is called only by tests, and goes | `architect`'s finding |
+| 10 | A name inside what somebody signed goes on in the bytes that are sent on. Nobody reads it, here or further on | **asked of Ingi**: "no name from outside" is Ingi's rule |
+| 11 | After its birth a Data's value is replaced through one private member, which drops the signature. `Keep` is the exception, and a copy takes the value first and the signature after | `architect`'s, in place of security's pair of bytes and item; security agrees |
+| 12 | `variable`'s own reader refuses one that came in, told by whose bytes it reads (`reader.Source`), never by the view. No mark on types, and nothing new in the core. `file` and `goal` stay with `from-outside`, where Ingi hasn't decided | mine, and how it is told is `architect`'s; security ran the danger. Built first and alone ([plan/brief-variable.md](plan/brief-variable.md)), since it touches nothing in the core. As built: it stays unread where it stands, and the first step that opens it stops (`CreateItemDeclined`), so the rest of a dict or a list still reads |
+| 13 | A message that holds a `variable` can't be sent on, saved or stored: the look for secrets opens it. Of what plang keeps, only `%!app.variable.list%` puts variables there: the run goes on, and those can't be read after it | `architect` |
+
+## Weighed and left
+
+- **Only the signed bytes in the store, with the name and the notes on the layer around them.** One copy in place of two. But a note set on a row inside a signed value (`%order.lines[0]!note%`) keeps the signature and has no place in those bytes: it would be lost at the save, and nothing would say so.
+- **Refusing what plang never sends**, in place of skipping it. Stricter, but the check would have to open every value to find it, and a newer plang.js with one more field would be refused by every older plang.
+
+## Replaced decisions
+
+| What | By | What changed |
+|---|---|---|
+| what I told `architect` first: the Data keeps the bytes | 2 | the signature keeps them |
+| my first shape: the name on the signature's layer | 3 | the name is in the app's own record, under its signature |
+| P-384 as a part of stage 4 | 8 | a branch of its own |
+| 9, how it is done: `Declare` drops it when it makes another value | 11 | one member for every writer, `Declare` among them |

@@ -1,0 +1,8 @@
+/ what the app saved encrypted is there to use where it is read, with no decrypt
+SavedAndReadBackOpen
+- set %order% = {"total": 42}
+- encrypt %order%, write to %secret%
+- save %secret% to 'order.plang'
+- read 'order.plang', write to %back%
+- assert %back.total% is 42
+- delete file 'order.plang'

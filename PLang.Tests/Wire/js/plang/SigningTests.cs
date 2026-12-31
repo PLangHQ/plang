@@ -5,8 +5,7 @@ using System.Text.Json;
 namespace PLang.Tests.Js;
 
 /// <summary>
-/// A Data the browser signs: its signature's hash is over the bytes of the record as written. Whether plang accepts the
-/// signature waits on the signature's layout, its own branch.
+/// A Data the browser signs: its signature's hash is over the bytes of the record as written, and plang accepts it.
 /// </summary>
 [ParallelLimiter<Browsers>]
 public class SigningTests
@@ -63,11 +62,16 @@ public class SigningTests
     public async Task TheSignature_IsItsKeys_OverTheLayersSigningBytes(bool withoutEd25519)
     {
         await using var page = await Page.Open(withoutEd25519);
-        var wire = await page.Text(SignText, Characters);
+        const string contract = "plang request GET http://a.is/?q=1+2&to='b' <þ😀> ` \" \\ \n \u001f \u007f";
+        var wire = await page.Text("""
+            const user = plang.app.actor.user;
+            return await plang.write(await user.identity.sign(user.context.ok(a0), [a1]));
+            """, Characters, contract);
         await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var context = app.actor.list.User.Context;
 
-        var signature = new global::app.data.Wire(global::app.View.Out, context: context).ReadBuffered(Encoding.UTF8.GetBytes(wire))!.Signature!;
+        var signature = new global::app.data.Wire(global::app.View.Out, context: context).ReadBuffered(Encoding.UTF8.GetBytes(wire))!.Signature!.Top;
+        await Assert.That(signature.Contract?.ToString()).IsEqualTo(contract);
         var bytes = signature.ToSigningBytes();
         var key = signature.Identity.PublicKey;
 
@@ -89,11 +93,11 @@ public class SigningTests
         await Assert.That(Holds(bytes)).IsFalse();
     }
 
-    private const string Waits = "waits on the signature branch: the layout it signs, and P-384 in plang";
+    private const string Waits = "plang has no P-384, which a browser without Ed25519 signs with";
 
-    [Test, Skip(Waits)]
+    [Test]
     [Arguments(false)]
-    [Arguments(true)]
+    [Arguments(true, Skip = Waits)]
     public async Task Plang_AcceptsTheBrowsersSignature(bool withoutEd25519)
     {
         await using var page = await Page.Open(withoutEd25519);
@@ -107,9 +111,9 @@ public class SigningTests
         await Assert.That((await read.Value())!.ToString()).IsEqualTo(Characters);
     }
 
-    [Test, Skip(Waits)]
+    [Test]
     [Arguments(false)]
-    [Arguments(true)]
+    [Arguments(true, Skip = Waits)]
     public async Task Plang_RefusesIt_WhenAByteChanged(bool withoutEd25519)
     {
         await using var page = await Page.Open(withoutEd25519);

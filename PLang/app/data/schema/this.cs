@@ -5,7 +5,7 @@ namespace app.data.schema;
 /// <see cref="app.type.reader.@this"/> (which keys value readers by <c>(type, kind)</c>). The
 /// writer emits <c>@schema</c> first; the Wire reads it and dispatches here:
 /// <see cref="Reader"/> returns the <see cref="ISchemaReader"/> for that schema (<c>data</c>
-/// reads the envelope, <c>signature</c> verifies + peels). The readers are stateless (per-read
+/// reads the record, <c>signature</c> peels to the Data it is over, <c>encryption</c> reads the closed value). The readers are stateless (per-read
 /// state rides the reader), so one shared instance serves every read.
 /// </summary>
 public sealed class @this
@@ -19,6 +19,7 @@ public sealed class @this
         _readers = new(System.StringComparer.OrdinalIgnoreCase);
         Add(new global::app.data.reader.@this());
         Add(new signature());
+        Add(new encryption());
     }
 
     private void Add(ISchemaReader reader) => _readers[reader.Schema] = reader;

@@ -1,0 +1,19 @@
+{
+  "branch": "encryption-shape",
+  "sessions": [
+    {
+      "id": "41f9306b-8de3-49e3-b59c-15fc4cb14910",
+      "bot": "builder",
+      "timestamp_start": "2026-12-30T00:00:00Z",
+      "timestamp_end": "2026-12-30T17:12:07Z",
+      "intent": "Teach and build encryption stage 2b and the signature layers",
+      "before": { "assumptions": "The coder's C# is in; goals are built by the builder, never hand-edited.", "risk": "Teaching moves the decider pin." },
+      "actions": [
+        { "paths": ["os/system/modules/crypto", "os/system/modules/file"], "type": "modify", "category": "doc", "context": "the one Encryption option" },
+        { "paths": ["os/system/modules/signing", "os/system/modules/on/error.examples.md", "os/system/type/signature/type.description.md"], "type": "modify", "category": "doc", "context": "Contracts became Contract; signature and sender" },
+        { "paths": ["test/plan/encryption", "test/module/signing", "Tools/Build/record.md"], "type": "modify", "category": "test", "context": "goals built and recorded" }
+      ],
+      "after": { "status": "built", "health": "42 of 43 stage tests pass", "notes": "DataHashMismatch on a forwarded message is with the coder" }
+    }
+  ]
+}

@@ -69,7 +69,7 @@ load code 'my-crypto.dll'
 
 `signing.sign` and `signing.verify` attach and check the signature a `Data` carries.
 
-**Signing is the identity's.** Signing needs the private key, which a signature can't hold: `identity.Sign(data, view, expires, contracts, context)` (`module/identity/type/identity.cs`) hashes the Data in the view it is told, builds the signature's fields and bytes, does its key's math, and the signature is born with its bytes on the Data it signs. The `sign` action, `permission.give`, a setting's save and the wire's sign-if-missing all ask the identity. `ISigning` holds only the algorithm.
+**Signing is the identity's.** Signing needs the private key, which a signature can't hold: `identity.Sign(data, …)`, and `identity.Send(data, view, context)` for a send or a save (`module/identity/type/identity.cs`) hashes the Data in the view it is told, builds the signature's fields and bytes, does its key's math, and the signature is born with its bytes on the Data it signs. The `sign` action, `permission.give`, a setting's save and plang's format at every send all ask the identity. `ISigning` holds only the algorithm.
 
 **A signed Data holds a good signature.** The signature's check is private (`type/item/signature/this.cs`). The read that brings a signature sets it and checks it before it answers: time, data hash, the signer's math and, for one that arrived, its nonce once. A read whose signature fails gives nothing. `verify` then asks only the end and the contracts. A change to a signed Data (value, type or properties) drops its signature.
 

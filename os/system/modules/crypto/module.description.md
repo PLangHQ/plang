@@ -1,1 +1,1 @@
-Cryptographic hashing and hash verification using configurable algorithms
+Cryptography on a value: encrypt and decrypt it, hash it and verify a hash, using configurable algorithms

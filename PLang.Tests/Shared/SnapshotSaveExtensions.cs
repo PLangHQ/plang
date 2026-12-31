@@ -28,7 +28,7 @@ public static class SnapshotSaveExtensions
         var asked = await context.App.actor.list.System.Identity(context);
         if (await asked.Value() is not global::app.module.identity.Identity identity) return asked;
         var signed = await identity.Sign(new global::app.data.@this("snapshot", snapshot, context: context),
-            global::app.View.Snapshot, null, null, context);
+            global::app.View.Snapshot, null, null, context, asserted: _ => [global::app.snapshot.@this.Contract]);
         if (!signed.Success) return signed;
         await context.Variable.Set("resumed", signed);
         return await (await context.Action(parallel ? "snapshot.resume(Snapshot=%resumed%, Parallel=true)" : "snapshot.resume(Snapshot=%resumed%)")).Start(context);

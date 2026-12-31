@@ -1,0 +1,1 @@
+{"status": "pass", "summary": "encryption 2a at e31a9e182: signing an arrived closed value no longer opens it (opened and never-asked cases both closed); dict, list, encrypt, snapshot, setting, cache, copy all stay closed; sub app call read; EncryptionTests 125 green; keep a test for the file only loaded"}

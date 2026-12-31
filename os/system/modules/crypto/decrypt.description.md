@@ -1,1 +1,1 @@
-Decrypt input bytes. plang can't encrypt yet, so it can't decrypt either: the step refuses (`DecryptNotSupported`, 501) and nothing comes back as if it were decrypted.
+Open an encrypted value and give back what was encrypted. One encrypted with one of the app's keys, or by a friend for this app, is opened with nothing named; one encrypted with a password is opened with that password

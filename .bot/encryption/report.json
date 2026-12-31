@@ -52,12 +52,1281 @@
           "category": "doc",
           "confidence": "medium",
           "context": "plan at c776e31c1 (encryption is a schema layer): PASS on the condition that nothing opens at the read; decrypt re-proves its key; strict layer header"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v5/design.md",
+            ".bot/encryption/security/v5/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "rules 21, 25-27 at 53f5ed8e4 (what opens by itself over the wire): PASS; W1 own file under its own outer signature, W2 sender key in the header before secret use"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v6/design.md",
+            ".bot/encryption/security/v6/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "decision 18 at 2ca5c4e13 (opens at the read from a file too, !encryption): PASS with C1 place binding and C2 pair opens from the wire only before any file is saved; C3-C7"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v7/design.md",
+            ".bot/encryption/security/v7/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "rules 21, 26, 28, 33 and decision 21 at ff755cb15: PASS; D1 root-only reader, D2 own = in use and a list of keys, D3 made-here mark fails closed, D4 unsigned signed by an outside key"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v8/design.md",
+            ".bot/encryption/security/v8/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "stage 1 at d39f7147b read plus one probe (the asker's crypto.setting.lock closed the default key; probe file removed): PASS; S1 asker chooses the lock, S2/S3 row needs version and bound public half, S4 text as key name, S5-S7 low"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v9/design.md",
+            ".bot/encryption/security/v9/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "2a layer fields and bound bytes (trace 4): PASS; own part needs no check value; no path from outside says no end; mark must follow the signature in every place it goes"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v10/design.md",
+            ".bot/encryption/security/v10/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "2a at 0a74f17fb read and two probes (typed percent text stays literal; 500 layer types coin 500 kept kinds): PASS; S-b coined kinds, S-a wipe on failure, S-c 2a must not ship without 2b, S-d cap"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v11/design.md",
+            ".bot/encryption/security/v11/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "2a siblings of sign-opens: unfixed sign opened (opened and never-asked); fixed at e31a9e182 all ways closed; dict/list/encrypt/snapshot/setting/cache closed; sub app read"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v12/design.md",
+            ".bot/encryption/security/v12/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "stage 3 friend's layer, design only (decision 34): PASS; fields as they are; check value optional for cost; rule 8 loss on explicit decrypt; kept inner signature never written under; Out view for the plaintext"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v13/design.md",
+            ".bot/encryption/security/v13/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "stage 3 as built: PASS; probes run on the real app (test file removed); six forged-layer tests red because Sent() signs (S1); saved-open and DllNotFound lows"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v14/design.md",
+            ".bot/encryption/security/v14/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "stage 4 password layer, design only (decision 37): PASS with P1-P6"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v15/design.md",
+            ".bot/encryption/security/v15/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "stage 4 as built: PASS; probes run (file removed); invariant-globalization run; six suite reds"
         }
       ],
       "after": {
-        "status": "pass at v4",
+        "status": "pass at v15",
         "health": "no critical or high open",
-        "notes": "v1 fail, v2 fail, v3 pass, v4 pass (conditional); read only"
+        "notes": "v1 fail, v2 fail, v3-v15 pass"
+      }
+    },
+    {
+      "id": "cf202828-3fbd-4301-8b6c-ccf9da956f9c",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T03:30:00Z",
+      "timestamp_end": "2026-12-30T03:56:28Z",
+      "intent": "Stage 1's tests, red first: names from outside and the app's encryption keys.",
+      "before": {
+        "assumptions": "the key module doesn't exist; tests drive formal steps",
+        "risk": "a key's saved shape is pinned before it is built"
+      },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/key/KeyTests.cs",
+            "PLang.Tests/Modules/App/Modules/identity/NameFromOutsideTests.cs",
+            "PLang.Tests/Modules/App/Modules/identity/SentIdentityTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/GateQuestionTests.cs",
+            "test/plan/encryption"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "names the plan doesn't say are listed in summary.md"
+        }
+      ],
+      "after": {
+        "status": "red for the right reason",
+        "notes": "see .bot/encryption/test-designer/summary.md"
+      }
+    },
+    {
+      "id": "ca440410-bae3-4b57-ae20-fdd1c29df5bf",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T03:30:00Z",
+      "intent": "Stage 0: the key actions and encrypt's and decrypt's options as classes that refuse; then two traces for stages 1 and 2.",
+      "before": {
+        "assumptions": "new actions move the surface golden, no member of the core does",
+        "risk": "a dotted type name may not work as a step's option"
+      },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/key",
+            "PLang/app/module/crypto/encrypt.cs",
+            "PLang/app/module/crypto/decrypt.cs",
+            "PLang/app/module/crypto/type/encryption/key/this.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "every action refuses with 501; the golden re-pinned in its own commit, naming decisions 20 and 12"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/formal/reader.cs",
+            "PLang.Tests/Wire/App/Serialization/FormalReaderTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the formal reader refused a type with a dot in its name, which the formal writer writes"
+        },
+        {
+          "paths": [
+            ".bot/encryption/coder/trace-1-named-list.md",
+            ".bot/encryption/coder/trace-2-the-root-layer.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "read from the code, nothing run"
+        },
+        {
+          "paths": [
+            "PLang/app/module/crypto/code/ILock.cs",
+            "PLang/app/module/crypto/code/None.cs",
+            "PLang/app/module/crypto/setting/this.cs",
+            "PLang/app/module/code/NamedAttribute.cs",
+            "PLang/app/module/code/this.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 1: a lock is asked for by name alone; its interface says so, so the registry holds no default for it"
+        },
+        {
+          "paths": [
+            "PLang/app/module/setting/named",
+            "PLang/app/module/identity/setting/this.cs",
+            "PLang/app/module/identity/code/Default.cs"
+          ],
+          "type": "move",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 1: what identities and keys share, moved from identity to a base both derive from"
+        },
+        {
+          "paths": [
+            "PLang/app/module/key",
+            "PLang/app/module/crypto/type/encryption/key",
+            "PLang.Tests/Modules/App/Modules/key/KeyFromOutsideTests.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "medium",
+          "context": "stage 1: the saved row holds the pair's kind beside the plan's fields, since a later X-Wing draft's keys look the same"
+        },
+        {
+          "paths": [
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/identity/serializer/Reader.cs",
+            "os/system/permission/HandlePermissionDenied.goal"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "stage 1: an identity's name is never sent and is dropped on arrival; older tests that say otherwise are left for the architect"
+        },
+        {
+          "paths": [
+            "PLang/app/module/crypto/type/encryption/key",
+            "PLang/app/module/setting/named",
+            "PLang.Tests/Modules/App/Modules/key/KeyRecordTests.cs",
+            "PLang.Tests/Modules/App/Modules/setting/NamedTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 1's review, decisions 23 to 26: a record needs a good public half, an arrived text is no key, the only one in use stays, rows read once, one Archived"
+        },
+        {
+          "paths": [
+            "PLang/app/module/crypto",
+            "PLang/app/data",
+            "PLang/app/type/item/wire/kind/plang/this.cs",
+            "PLang/app/type/item/variable/code/Property.cs",
+            "PLang/app/View.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 2a: encrypt and decrypt for the app itself, the layer and its strict reader, the opening at a read; the golden re-pinned for decision 20's three"
+        },
+        {
+          "paths": [
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/data/schema/encryption.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Signed.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Names.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "2a's two reviews: signing drops an arrived layer's mark before the hash, a literal keeps the mark, an unknown algorithm coins no kind"
+        },
+        {
+          "paths": [
+            "PLang/app/module/crypto/type/encryption/this.cs",
+            "PLang/app/module/crypto/type/encryption/Secret.cs",
+            "PLang/app/module/crypto/type/encryption/XWing.cs",
+            "PLang/app/module/crypto/type/encryption/key/Public.cs",
+            "PLang/app/module/crypto/type/encryption/key/this.cs",
+            "PLang/app/module/crypto/type/encryption/key/pair/this.cs",
+            "PLang/app/module/key/code/Default.cs",
+            "PLang/app/data/schema/encryption.cs",
+            "PLang/app/data/this.Transport.cs",
+            "PLang/app/module/crypto/encrypt.cs",
+            "PLang/app/module/signing/sign.cs",
+            "PLang/app/type/item/wire/kind/plang/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 3, for a friend: a class for each part that closes, X-Wing's Encrypt and Decrypt, a contract inside that says which key it is for; bytes the test designer made by hand open"
+        },
+        {
+          "paths": [
+            "PLang/app/module/crypto/type/encryption/Argon2id.cs",
+            "PLang/app/module/crypto/type/encryption/key/Password.cs",
+            "PLang/app/module/crypto/setting/password/this.cs",
+            "PLang/app/module/crypto/encrypt.cs",
+            "PLang/app/module/crypto/decrypt.cs",
+            "PLang/app/module/key/code/Default.cs",
+            "PLang/app/type/item/setting/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 4, with a password: Argon2id at the key provider, its numbers in the crypto setting, a nested setting born with its defaults"
+        },
+        {
+          "paths": [
+            "PLang/app/module/key/code/Default.cs",
+            "PLang/app/type/list/Code.cs",
+            "PLang/app/type/item/setting/this.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/PasswordParallelTests.cs",
+            "PLang.Tests/Runtime/App/Settings/SettingNodeTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 4's review: passwords at work are counted and each asker goes in by its own number; whether a settings member may be null is read only of one that is null, which was the request's extra bytes"
+        },
+        {
+          "paths": [
+            "PLang/app/module/crypto/setting/encryption",
+            "PLang/app/module/crypto/setting/this.cs",
+            "PLang/app/module/crypto/code/Default.cs",
+            "PLang/app/module/crypto/code/ICrypto.cs",
+            "PLang/app/module/crypto/encrypt.cs",
+            "PLang/app/module/crypto/decrypt.cs",
+            "PLang/app/module/file/save.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Setting.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "2b's shape, on the branch encryption-shape: one option, the setting class, and the provider does the work; save refuses the option for now"
+        },
+        {
+          "paths": [
+            ".bot/encryption/coder/trace-7-save-encrypts.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "2b traced; a saved crypto setting breaks every decrypt, found by a run"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/signature",
+            "PLang/app/data",
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/crypto",
+            "PLang/app/type/item/wire/kind/plang/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decisions 51 to 57 on encryption-shape (f52efbafe, tests 83495f0d7, golden 13d8322db): who signed and who sent it are two questions; a signature is over the data as it crosses, and only the top of a store row is over the store's form"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/data",
+            "PLang/app/type/item/signature",
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/type/item/wire/kind/plang",
+            "PLang/app/module/llm/code/OpenAi.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.About.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decision 60 (2ee8c04ef, d4c2ac90c, da559f137): what is about a value is neither signed nor sent; decision 64 (42b4fe413, 7df189773): what is encrypted is signed in the form it reads back in"
+        },
+        {
+          "paths": [
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/signing/sign.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decision 65: a value a step wrote is opened before the app signs it, so a number is signed with its kind; opening all unsigned data broke 61 rows, since content nobody has read goes out as it came"
+        }
+      ],
+      "after": {
+        "status": "2b is merged into encryption (1fe2d6560); decision 65 is built, not reviewed",
+        "health": "all C# suites with decision 65: no new red; the full gate and plang --test not run since 3f7af5bb1",
+        "notes": "what was signed before no longer verifies"
+      },
+      "timestamp_end": "2026-12-31T00:40:00Z"
+    },
+    {
+      "id": "6f1d3b92-8c47-4a5e-b0e3-2d9a71c4e8f5",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T04:40:00Z",
+      "timestamp_end": "2026-12-30T05:30:00Z",
+      "intent": "Review encryption stage 1: the app's keys, the lock, names from outside",
+      "before": {
+        "assumptions": "identity moved onto a shared base without change",
+        "risk": "a key's row is saved for years and stage 2 builds on it"
+      },
+      "plan": ".bot/encryption/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/key",
+            "PLang/app/module/setting/named",
+            "PLang/app/module/crypto/type/encryption/key",
+            "PLang/app/module/identity"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "two failing findings on the key's way in; bench parent and branch A B A B"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "bench rows"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "identity holds; no half-made key",
+        "notes": "coder next: findings 1 and 2"
+      }
+    },
+    {
+      "id": "b7a4e1c9-3f02-4d6b-9c5e-81a2f0d7c364",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T05:32:00Z",
+      "timestamp_end": "2026-12-30T05:45:00Z",
+      "intent": "Read the fixes to encryption stage 1",
+      "before": {
+        "assumptions": "not a new full review",
+        "risk": "stage 1 closes on this"
+      },
+      "plan": ".bot/encryption/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/crypto/type/encryption/key",
+            "PLang/app/module/setting/named"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "v1 closed; two new findings on null publicKey and a saved name-only key; a parent-saved identity row reads"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "notes": "coder next"
+      }
+    },
+    {
+      "id": "c2f8d610-7a4b-4e19-8d35-0b9c6e1f2a47",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T06:00:00Z",
+      "timestamp_end": "2026-12-30T06:15:00Z",
+      "intent": "Read f1011ef9b, the second round of fixes to encryption stage 1",
+      "before": {
+        "assumptions": "the diff alone",
+        "risk": "stage 1 closes on this"
+      },
+      "plan": ".bot/encryption/codeanalyzer/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/crypto/type/encryption/key",
+            "PLang/app/module/identity"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "the commit holds; identity's program door differs from its reader"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "notes": "one small finding"
+      }
+    },
+    {
+      "id": "9b41c7e2-3d68-4f0a-a5c1-7e2d94b8f316",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T05:00:00Z",
+      "timestamp_end": "2026-12-30T06:10:00Z",
+      "intent": "Write encryption stage 2a's tests",
+      "before": {
+        "assumptions": "the plan's stage 2a rules, coder traces 2 to 4",
+        "risk": "a value closed wrong lies in somebody's file for years"
+      },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "test/plan/encryption"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "82 C# tests, 79 red, most stopping at encrypt; 9 goal tests, unbuilt"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptRefusesTests.cs"
+          ],
+          "type": "delete",
+          "category": "test",
+          "confidence": "high",
+          "context": "it pinned the refusals stage 2a removes"
+        }
+      ],
+      "after": {
+        "status": "tests written",
+        "notes": "coder next; plang-builder builds the goals"
+      }
+    },
+    {
+      "id": "4e7a9d15-2c83-4b6f-a0e7-58c1f3b2d964",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T06:35:00Z",
+      "timestamp_end": "2026-12-30T07:20:00Z",
+      "intent": "Review encryption stage 2a, 06532d683 to 0a74f17fb",
+      "before": {
+        "assumptions": "the test designer's ten reds and the builder's pins are left out",
+        "risk": "2b and a friend's part are built on this"
+      },
+      "plan": ".bot/encryption/codeanalyzer/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/crypto/type/encryption",
+            "PLang/app/data",
+            "PLang/app/type/item/wire/kind/plang/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "signing again leaves an arrived layer bare under the app's signature; a literal drops the mark; a plain read pays 384 B"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "bytes rows for 2a and its parent"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "notes": "coder next"
+      }
+    },
+    {
+      "id": "d5f2b8a4-6e19-4c37-9a80-12c4e7b05f93",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T07:15:00Z",
+      "timestamp_end": "2026-12-30T08:05:00Z",
+      "intent": "Read the fixes to encryption stage 2a",
+      "before": {
+        "assumptions": "the five commits alone",
+        "risk": "2a closes on this and security's pass"
+      },
+      "plan": ".bot/encryption/codeanalyzer/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/module/identity"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "signing fixed; a literal copies a Data per variable; no root request growth over three runs"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "one row for the head's root request"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "notes": "coder next, one change in two places"
+      }
+    },
+    {
+      "id": "5e0a2c9f-8b14-4d7e-a3c6-1f9b7d24e805",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T07:50:00Z",
+      "timestamp_end": "2026-12-30T08:50:00Z",
+      "intent": "Write encryption stage 3 (for a friend) tests and show each can go red",
+      "before": {
+        "assumptions": "decisions 34-36 fix the friend layer",
+        "risk": "refusals that cannot fail"
+      },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "test/plan/encryption"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "friend, refusals, forged layers, one goal; kept orders made anew for part secret"
+        },
+        {
+          "paths": [
+            "PLang/app"
+          ],
+          "type": "review",
+          "category": "test",
+          "context": "mutation batches on the runtime, each reverted, none committed"
+        }
+      ],
+      "after": {
+        "status": "169/169 C# in the two encryption classes; full suite not run by me"
+      }
+    },
+    {
+      "id": "7a1c3e90-52bd-4f16-b7a4-9d0e6c81f2a5",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T08:10:00Z",
+      "timestamp_end": "2026-12-30T09:40:00Z",
+      "intent": "Review encryption stage 3, for a friend",
+      "before": {
+        "assumptions": "decisions 34 to 36; names and a test helper still changing",
+        "risk": "the password's part is built on this shape"
+      },
+      "plan": ".bot/encryption/codeanalyzer/v6/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/crypto/type/encryption",
+            "PLang/app/data/schema/encryption.cs",
+            "PLang/app/data/this.Transport.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "order of checks matches 34; reader holds each part's fields; bytes measured; throwaway probes, not committed"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "two rows; root birth growth follows class count (mutation in a removed worktree)"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "tester next; two tidies before stage 4"
+      }
+    },
+    {
+      "id": "c4b7a1e2-6d39-4f85-9b02-3a8e5c1f7d64",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T08:55:00Z",
+      "timestamp_end": "2026-12-30T09:30:00Z",
+      "intent": "Write encryption stage 4 (with a password) tests, red",
+      "before": {
+        "assumptions": "decisions 37, 38 fix the password layer",
+        "risk": "the order of its own bound fields is assumed"
+      },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "test/plan/encryption"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "opens, refusals, hand-made layers, NFC vectors, a kept-file case, three goals"
+        }
+      ],
+      "after": {
+        "status": "58 red, 169 green in the two encryption classes",
+        "notes": "kept/password.plang recorded after the build"
+      }
+    },
+    {
+      "id": "8f2d5b90-1c74-4a3e-b6d8-92e0a47c3f15",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T09:35:00Z",
+      "timestamp_end": "2026-12-30T10:30:00Z",
+      "intent": "Fix stage 4's six after the build and see its cases red",
+      "before": {
+        "assumptions": "stage 4 as built (5069d0ffa)",
+        "risk": "asserts that cannot fail"
+      },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto"
+          ],
+          "type": "modify",
+          "category": "test",
+          "context": "kept password file, Bob's file, zero-led number, never-set password"
+        },
+        {
+          "paths": [
+            "PLang/app"
+          ],
+          "type": "review",
+          "category": "test",
+          "context": "mutation batches on the runtime, each reverted, none committed"
+        }
+      ],
+      "after": {
+        "status": "230/230 in the two encryption classes; full suite not run by me",
+        "notes": "60 of 61 stage 4 cases seen red"
+      }
+    },
+    {
+      "id": "3f9b6d21-84ac-4e57-a1d0-5c7e2b9f4a68",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T09:42:00Z",
+      "timestamp_end": "2026-12-30T10:50:00Z",
+      "intent": "Review encryption stage 4, with a password",
+      "before": {
+        "assumptions": "decisions 37 to 40; six tests and three goals still coming",
+        "risk": "the last stage before Ingi's questions"
+      },
+      "plan": ".bot/encryption/codeanalyzer/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/key/code/Default.cs",
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/module/crypto"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "places multiply across settings; request +25 KB from nested defaults; fix for the places and causes tried in removed worktrees"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "rows before and after stage 4"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "notes": "coder next"
+      }
+    },
+    {
+      "id": "b84d1f07-3c6a-4d92-8e15-6a0f9c2d7b31",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T11:15:00Z",
+      "timestamp_end": "2026-12-30T11:55:00Z",
+      "intent": "Read the fixes to encryption stage 4",
+      "before": {
+        "assumptions": "the two findings only",
+        "risk": "stage 4 closes on this"
+      },
+      "plan": ".bot/encryption/codeanalyzer/v8/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/key/code/Default.cs",
+            "PLang/app/type/list/Code.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "limit probed; cancelled wait's test red under two mutations, both reverted"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "two rows"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "tester next"
+      }
+    },
+    {
+      "id": "7d2f4a18-5c3e-4b9a-9f21-2b6e0c84d1a7",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T12:35:00Z",
+      "timestamp_end": "2026-12-30T13:10:00Z",
+      "intent": "Stage 2b's tests: save encrypts, and what came encrypted is encrypted again (decisions 42 to 45)",
+      "before": {
+        "assumptions": "save takes Encryption and refuses it with SaveEncryption",
+        "risk": "a value written open that its developer believes is encrypted"
+      },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Save.cs",
+            "PLang.Tests/Modules/App/Modules/option/SettingNameTests.cs",
+            "test/plan/encryption/module/file/save/",
+            "test/plan/encryption/start.goal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "48 C# cases and the catalog rule; six goals, not built"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Password.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/PasswordParallelTests.cs",
+            "PLang.Tests/Modules/App/Modules/goal/AllowListTests.cs",
+            "PLang.Tests/Types/App/EqualEmptyTests/EveryTypeTests.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Setting.cs",
+            "test/plan/encryption/module/crypto/"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "the setting is argon2id; the case for the stub's SaveEncryption is removed"
+        }
+      ],
+      "after": {
+        "status": "red",
+        "notes": "297 green, 41 red in Save.cs at 5fcf9f9f8; EveryTypeTests 91 of 91. A resumed run drops !encryption from an opened value"
+      }
+    },
+    {
+      "id": "b3c9a1f4-2d6e-4a71-8c55-90e1f7a2c6d3",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T14:00:00Z",
+      "timestamp_end": "2026-12-30T17:00:00Z",
+      "intent": "Mutate save and the saved run; tests for decisions 48 to 50, 52 and 54",
+      "before": {
+        "assumptions": "the coder has built decisions 42 to 47",
+        "risk": "a late or repeated message that can't be gone on with, or that shows what is in it"
+      },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/crypto/code/Default.cs",
+            "PLang/app/module/file/save.cs",
+            "PLang/app/data/reader/this.cs",
+            "PLang/app/type/item/wire/kind/plang/writer.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "mutation tests, each reverted: every break of save and the saved run turned tests red"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Arrival.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Friend.Closed.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Signature.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Save.cs",
+            "test/plan/encryption/module/crypto/decrypt/",
+            "test/plan/encryption/start.goal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "arrival tests and two goals with a mailbox server; the goals are not built"
+        }
+      ],
+      "after": {
+        "status": "red",
+        "notes": "C# encryption and setting names: 304 green, 27 red of 331, decisions 49, 50 and 54 not built. plang: 26 pass, 3 stale"
+      }
+    },
+    {
+      "id": "e6a1c0b7-5d2f-4c8e-9a34-7b1f2e9d4c85",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T17:00:00Z",
+      "timestamp_end": "2026-12-30T16:30:00Z",
+      "intent": "Tests for decisions 53 to 55: the signature list, sends over another's signature, the reserved word, the limit of 256",
+      "before": {
+        "assumptions": "the coder has not built the signature list",
+        "risk": "who wrote and who sent taken for each other"
+      },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.List.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Out.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Vouch.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Signature.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Friend.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "controls without the reserved word pass; the cache test was checked red with a fixed key"
+        },
+        {
+          "paths": [
+            "test/plan/encryption/module/signing/sign/",
+            "test/plan/encryption/start.goal",
+            "test/plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError.test.goal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "five goals in words, unbuilt until the C# is in"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "test/plan/encryption/module"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Decision 56: who sent is !sender, a send is in no list; helpers walk every signature layer; goals turned. 84 red of 388, shape not yet built."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "PLang.Tests/Data",
+            "PLang.Tests/Modules/App/Modules/signing",
+            "PLang.Tests/Modules/App/Modules/sensitive",
+            "PLang.Tests/Runtime/App/Settings"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Architect's answers on 56 and Ingi's decision 57 (only the top signature's nonce). Red until the shape is built."
+        }
+      ],
+      "after": {
+        "status": "decision 56 tests written, red",
+        "notes": "goals not built until the coder's C# is in"
+      }
+    },
+    {
+      "id": "5ff2116f-2547-4ba7-8e2f-ac9ee6706528",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T17:04:47.934497+00:00",
+      "timestamp_end": "2026-12-30T17:04:47.934497+00:00",
+      "intent": "Review 83495f0d7 and write the tests it left open, with the four security asked for",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "PLang.Tests/Modules/App/Modules/signing",
+            "PLang.Tests/Modules/App/Modules/snapshot",
+            "PLang.Tests/Shared"
+          ],
+          "type": "modify",
+          "category": "test",
+          "context": "two tests that asked the wrong signature; new tests for decisions 55-57 and security"
+        }
+      ],
+      "after": {
+        "status": "one red: TwoSignersWithOneNonce_BothArrive",
+        "health": "changed classes run, no full run"
+      }
+    },
+    {
+      "id": "b7d1a3c4-9e2f-4a81-9b0d-6f3c2e8a5d17",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T16:35:00Z",
+      "timestamp_end": "2026-12-30T17:18:00Z",
+      "intent": "Review the signature layers on encryption-shape (13d8322db, decisions 51 to 57)",
+      "before": {
+        "assumptions": "the coder's full run on 13d8322db stands",
+        "risk": "the shape every signature has from now on"
+      },
+      "plan": ".bot/encryption/codeanalyzer/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/signature",
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/crypto/type/encryption/Secret.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and mutations, all reverted; the saved-run variant of finding 1 by reading only"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "parent and tip alternately, bytes only"
+        }
+      ],
+      "after": {
+        "status": "FAIL, coder next",
+        "notes": "v9/report.md"
+      }
+    },
+    {
+      "id": "d7b04183-6b52-47a0-bbfe-c09e22a20117",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T17:24:46.725249+00:00",
+      "timestamp_end": "2026-12-30T17:24:46.725249+00:00",
+      "intent": "Tests for a step between an arrival and a save (codeanalyzer v9)",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.List.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "context": "Secret.Opens sender check mutated once to see the wrapping test fail, reverted"
+        }
+      ],
+      "after": {
+        "status": "four red",
+        "health": "EncryptionTests run, no full run"
+      }
+    },
+    {
+      "id": "e713d4ff-6f1e-4288-a2ed-f0a37035f547",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T17:32:38.968346+00:00",
+      "timestamp_end": "2026-12-30T17:32:38.968346+00:00",
+      "intent": "Rule on four older tests the coder named",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/signing",
+            "PLang.Tests/Modules/App/Modules/snapshot/SignedSnapshotTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "context": "nonce key carries the signer; 4 layers, per decision 56 wider"
+        }
+      ],
+      "after": {
+        "status": "red until the coder build is pushed",
+        "health": "three classes run"
+      }
+    },
+    {
+      "id": "3c9a7f12-58d4-4b6e-8a21-d0e4b7c5f936",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T17:35:00Z",
+      "timestamp_end": "2026-12-30T18:05:00Z",
+      "intent": "Review the fixes to v9 (e26a81587)",
+      "plan": ".bot/encryption/codeanalyzer/v10/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/type/item/signature",
+            "PLang/app/data/this.Transport.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and two mutations, all reverted; the fix direction for finding 1 not tried"
+        }
+      ],
+      "after": {
+        "status": "FAIL, coder next",
+        "notes": "v10/report.md"
+      }
+    },
+    {
+      "id": "3ff56ef3-242f-4f06-bfb5-b54b3b051509",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T18:17:26.640870+00:00",
+      "timestamp_end": "2026-12-30T18:17:26.640870+00:00",
+      "intent": "Tests for a step between arrival and save, and for decision 61 (v25 to v27)",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "PLang.Tests/Modules/App/Modules/snapshot/SignedSnapshotTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "guard in Identity.Signed mutated once, reverted: only the goal case of the taken-into-a-variable tests depends on it"
+        }
+      ],
+      "after": {
+        "status": "16 red until decision 61 is built",
+        "health": "EncryptionTests and SignedSnapshotTests run, no full run"
+      }
+    },
+    {
+      "id": "7c1d9a52-4f3e-4b8a-9c41-2e6f0b7d5a11",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T18:55:00Z",
+      "timestamp_end": "2026-12-30T19:42:00Z",
+      "intent": "Review decision 61 (e26a81587..619ee7f26)",
+      "plan": ".bot/encryption/codeanalyzer/v11/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/encryption/codeanalyzer/v11/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, mutations and one test-helper change, all reverted; request bench A B A B"
+        }
+      ],
+      "after": {
+        "status": "FAIL, coder next",
+        "notes": "v11/report.md"
+      }
+    },
+    {
+      "id": "b2e84f17-6c0a-4d39-8a55-9f1d3c7e2a64",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T19:52:00Z",
+      "timestamp_end": "2026-12-30T20:06:00Z",
+      "intent": "Review the v11 rulings (619ee7f26..23cc8140c)",
+      "plan": ".bot/encryption/codeanalyzer/v12/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/encryption/codeanalyzer/v12/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and three mutations, all reverted"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "v12/report.md"
+      }
+    },
+    {
+      "id": "57e9187f-8e7c-4fc5-bb2c-5a1aa74947e5",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T21:00:00Z",
+      "timestamp_end": "2026-12-30T21:45:00Z",
+      "intent": "Red tests for decision 60: what is about a value stays in the app",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Note.cs",
+            "PLang.Tests/Wire/App/Serialization"
+          ],
+          "type": "modify",
+          "category": "test",
+          "context": "new tests and the turned ones"
+        }
+      ],
+      "after": {
+        "status": "pushed eaa8131c1, red until built"
+      }
+    },
+    {
+      "id": "689ff039-ae38-4e09-af9f-00bc170f02a9",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T22:00:00Z",
+      "timestamp_end": "2026-12-30T23:36:00Z",
+      "intent": "Review decision 60 as built (23cc8140c..cbfb44c10)",
+      "plan": ".bot/encryption/codeanalyzer/v13/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/encryption/codeanalyzer/v13/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, mutations (reverted), request bench A B A B"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "v13/report.md; next is the short look at decision 64"
+      }
+    },
+    {
+      "id": "b6a1f2d4-3c58-4e0a-9d7b-5f2c8a41e903",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T23:36:00Z",
+      "timestamp_end": "2026-12-31T00:05:00Z",
+      "intent": "Short review of decision 64 and the follow-up commits",
+      "plan": ".bot/encryption/codeanalyzer/v14/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/encryption/codeanalyzer/v14/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "round-trip probes, mutations (reverted), compared with cbfb44c10"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "open: signed plain number (v14/report.md)"
+      }
+    },
+    {
+      "id": "a12af264-1613-488b-942e-24e8727742f1",
+      "bot": "docs",
+      "timestamp_start": "2026-12-31T00:06:57Z",
+      "timestamp_end": "2026-12-31T00:06:57Z",
+      "intent": "Docs of encryption stage 5.",
+      "plan": ".bot/encryption/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2/encryption.md",
+            "CLAUDE.md",
+            "docs/modules/signing.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "medium"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "Read from code; nothing built or run."
+      }
+    },
+    {
+      "id": "e4b7c9a1-6f2d-4a83-b5c0-9d1e3f7a2b64",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T00:45:00Z",
+      "timestamp_end": "2026-12-31T00:50:00Z",
+      "intent": "Short review of decision 65 (dd79384b3)",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/identity/type/identity.cs", ".bot/encryption/codeanalyzer/v15/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "read with its callers; one mutation, reverted"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "v15/report.md"
       }
     }
   ]

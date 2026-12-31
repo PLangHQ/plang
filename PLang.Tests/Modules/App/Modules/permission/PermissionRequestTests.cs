@@ -83,9 +83,9 @@ public class PermissionRequestTests
         await requested.IsSuccess();
         await (await Checked(place, run)).IsSuccess();
         var held = run.Given.Items.Single();
-        await Assert.That(await held.Signature!.Identity.Compare(await IdentityOf(root), root.actor.list.System.Context))
+        await Assert.That(await held.Signature!.First.Identity.Compare(await IdentityOf(root), root.actor.list.System.Context))
             .IsEqualTo(global::app.data.Comparison.Equal);
-        await Assert.That(await held.Signature!.Identity.Compare(await IdentityOf(sub), root.actor.list.System.Context))
+        await Assert.That(await held.Signature!.First.Identity.Compare(await IdentityOf(sub), root.actor.list.System.Context))
             .IsNotEqualTo(global::app.data.Comparison.Equal);
     }
 

@@ -1,16 +1,51 @@
 # encryption: the architect's log
 
+## 2026-12-31: done, ready to merge
+
+A value can be encrypted for the app itself, for a friend and with a password, and it opens by itself where it is read. With it came what the plan calls 2b: who signed the data (`%x!signature.list%`) and who sent it (`%x!sender%`) are two things, what is about a value (`%x!note%`) stays in the app, and an identity's name no longer goes out. The last two rules are mine: what is closed with the app's own key is signed over the form it reads back in (64), and a value a step wrote is opened before the app signs it (65), which mended a number that couldn't be read back.
+
+Every stage is done. The gates on 11a630bdb: C# 12,970 with the standing root one red, plang 600 of 601 with one skipped, the llm tests live 13 of 13; codeanalyzer v15 and security v30 PASS; the docs, the release notes and the teaching are in, and the plan's tests are moved to the concept tree.
+
+Known and left: json an api answered, sent on unread, can't be read back from the file it is saved in. runtime2 does the same. It goes with the signature over the bytes as sent (62), the next branch, whose first red rows are in `.bot/encryption/coder/json-rows.md`.
+
+For Ingi, none of it in the way: whether `append` to a `.plang` file should stop the step (my suggestion is yes); a `.plang` file read twice in a run; what `!` in a `.plang` file should do (60, to look at later); quantum-safe signatures (undecided, in the backlog).
+
+## 2026-12-30, later: `!encryption` (Ingi, decision 18)
+
+A value that came encrypted opens where it is read, from a file too, holds `!encryption` beside `!signature`, and is encrypted again when it's saved as `.plang`. It replaces the file half of decision 16. Security read it (v6): PASS with rules 21 and 28 to 32. Its rule 28 bound the file's path in; Ingi said no (decision 19): the signature over it must be the app's own, with a setting. That rule let a taken value in through a field of what somebody sends, so rule 33 is new, and both are with security (v7). Ingi said go before going to sleep (decision 20): stage 0 and stage 1 start now, stage 2 waits for v7.
+
 ## 2026-12-30: designed with Ingi, one question at a time
 
 The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its end. Security reads the design next, before a test is written; nothing is built. The branch starts from runtime2 after `birth-cost`.
 
 | Stage | What | Status |
 |---|---|---|
-| 0 | security's answers, the wordings measured | security passed the layer; what arrives over the wire opens by itself (Ingi, decision 16), and its rules 25 to 27 are with security |
-| 1 | keys | pending |
-| 2 | encrypt and decrypt for the app itself | pending |
-| 3 | for a friend | pending |
-| 4 | with a password | pending |
+| 0 | the wordings measured | done: all 10 of 10 (fdd6357a4) |
+| 1 | names from outside, keys | done; the last fix is 9717507ea; f1011ef9b's gate is green but for the standing root one |
+| 2a | encrypt and decrypt for the app itself, and a file opening where it's read | **done** (551ffb10e): security PASS (v11), the review's findings fixed, the full run green but for the standing root one (C# 12,381, plang 582 of 583, one skipped). Not run: the llm tests live |
+| 2b | closing it again when it's saved, and `save … use encryption` | his go is there (decisions 42 and 43, 2026-12-30): the shape is on `encryption-shape` (ecb2e79af), the trace is ruled on (44), the tests are there (12c1a8551, 41 red), the coder builds, the builder measures the wordings |
+| 3 | for a friend | **done** (b290288e1): security PASS (v13), the reviewer PASS (two things to tidy go in with stage 4, decision 39), the full run green but for the standing root one (C# 12,417, plang 583 of 584, one skipped). Not run: the llm tests live |
+| 4 | with a password | **done** (8dadd7cca): security PASS (v15), the reviewer PASS (b452e519f) after two findings (decision 41), the full run green but for the standing root one (C# 12,483, plang 586 of 587, one skipped). Not run: the llm tests live |
+
+For Ingi, one at a time, before stage 2b:
+
+1. Answered (decision 42): the report is a new value and is saved open; `save` gets an option, an object, for encrypting. The object is the setting class `crypto.setting.encryption` (`algorithm`, `key`, `password`), the same one `encrypt` uses; he has said yes to it.
+2. The setting that lets others through: a list of public keys (security's, and mine), not one switch that lets everybody through.
+
+3. Not needed any more: the save closes the value, so plang's format is told nothing (decision 42).
+
+4. Answered (decision 48): opening strips no signature. `%message!signature%` is the one next to the data (who wrote it), `%message!encryption!signature%` the top one (who sent it).
+
+4b. Answered (decisions 50, 54 and 57): what a friend encrypted opens by itself whoever sent it; a signature on the data ends only when its signer named an end, and only the nonce of the one on top is checked.
+
+5. `append` to a `.plang` file leaves the value open after the first one, in an encrypted file too, and nothing reads it back (run, decision 45). Shall the step stop with an error? My suggestion is yes.
+
+5b. Answered (55): start fresh; no signature made before 2b verifies, and nothing reads one.
+6. May a goal ask `%message!signature.created%`, `.expires%` and `.contracts%`? They are there in C# and not marked for plang (decision 49). My suggestion is yes.
+
+7. Answered (decisions 55 and 56): signing the data and sending it are two things. `%x!signature.list%` is who signed the data, at most 256; a send puts the app's on top and touches none of them. Who sent it is `%x!sender%` (his). Only the sending counts once (57). Later: a `.plang` file read twice in a run.
+
+With the webserver, not now: who signs for a visitor with no key, and whether bytes saved to a `.plang` name are written as a value.
 
 Example:
 
@@ -40,3 +75,14 @@ Example:
 - **The keys lie unencrypted for now, behind a provider** (Ingi, 2026-12-30: "Yes, unencrypted for now, I think we need some code provider that decrypts the keys, for now that provider is "none" or something like that, then anybody can write their own, and override"none" in setting"). A code interface of the crypto module's that locks a key when it is saved and opens it when it is read; the one plang ships is `none`. The setting names the one to use.
 - **Mine, to look at with security:** each saved key says which provider locked it, so the setting can change and the old ones still open; a provider that is named and not loaded stops the step, and never falls back to `none`; what happens to the keys already saved when the setting changes; two ways to choose a provider, this setting and `code.setDefault`, must not become two answers; the identity's private key could use the same provider later.
 - **The first version does both** (Ingi, 2026-12-22: "both local and for friend on encryption"): `encrypt %password%` for the app itself, and `encrypt %message% for %friend%`. To design on the branch: how the app gets a friend's public key (the identity's own key signs, it doesn't encrypt), and what a Linux without OpenSSL 3.5 does. What was weighed: Only the app itself: AES-256-GCM with a random key, no curve at all. Someone else too: a public key is needed. NIST IR 8547 (October 2026, tables 4-6, read at the source): every elliptic curve, P-256 and P-384 alike, is deprecated after 2030 and disallowed after 2035; ML-KEM-768 is NIST's default for key establishment, and a hybrid with a curve is allowed; AES-256 has no end date. .NET 10 has `MLKem`, but on Linux it needs OpenSSL 3.5 (this container has 3.0.2).
+
+## 2026-12-30 — my own reading of 2b as built (13d8322db), to lay beside the codeanalyzer's
+
+- `IsKept` and the local `held` are banned words, and `held` in plang's `Encode` is four questions in one condition that the signatures should answer themselves.
+- Whether something was sent is asked in two ways: `Arrival.Sent`, and `arrival.View == Out` in `Check`.
+- The most that may stand on the data is asked in two places: `IsFull` in `sign`, and the length in `Identity.Signed`.
+- `Identity.Signed` works out a digest only for what it throws when a secret is inside, so the data is hashed for nothing on every send over others'.
+- 1000, the json writer's levels, stands in `signature.list.Depth` and in the json writer.
+- `Identity.Signed` is long, with a function handed in that decides what it lies over: do `Sign` and `Send` each have a part that is theirs?
+- From security's v24 (PASS), for the coder's one list: the nonce is remembered with its signer (`nonce:{key}:{nonce}`), so nobody can use up another's by signing with it first.
+- Security's B2 (a friend's data through the store loses its writer) isn't what I read: a test decides, by plang-test-designer. B4 (a default contract `C0` is gone) isn't so: only a comment ever said it.

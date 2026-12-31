@@ -66,11 +66,18 @@ public sealed partial class @this : IAsyncDisposable
             {
                 var provider = shipped.Value;
                 provider.IsBuiltIn = true;
-                Defaults.TryAdd(type, provider.Name);
+                Choose(type, provider);
                 // the type's "natural" default name, once — the shipped provider is its default by being first
-                BuiltIn.TryAdd(type, provider.Name);
+                if (Defaults.TryGetValue(type, out var name)) BuiltIn.TryAdd(type, name);
                 return new ConcurrentDictionary<string, ICode>(StringComparer.OrdinalIgnoreCase) { [provider.Name] = provider };
             });
+        }
+
+        // The first provider of `type` is its default; an interface asked for by name alone has none.
+        internal void Choose(System.Type type, ICode provider)
+        {
+            if (type.IsDefined(typeof(NamedAttribute), false)) return;
+            Defaults.TryAdd(type, provider.Name);
         }
     }
 
@@ -233,7 +240,7 @@ public sealed partial class @this : IAsyncDisposable
         var typeDict = table.Of(providerType)
             ?? table.Providers.GetOrAdd(providerType, _ => new ConcurrentDictionary<string, ICode>(StringComparer.OrdinalIgnoreCase));
         if (!typeDict.TryAdd(provider.Name, provider)) return false;
-        if (_under?.Default(providerType) == null) table.Defaults.TryAdd(providerType, provider.Name);
+        if (_under?.Default(providerType) == null) table.Choose(providerType, provider);
         return true;
     }
 
@@ -278,6 +285,10 @@ public sealed partial class @this : IAsyncDisposable
         if (string.IsNullOrEmpty(name))
             return Context.Error(new ActionError("Provider name is required", "ValidationError", 400));
 
+        if (providerType.IsDefined(typeof(NamedAttribute), false))
+            return Context.Error(new ActionError($"A {new kind.@this(providerType).Value} is asked for by its name, so there is no default to set",
+                "ProviderHasNoDefault", 400));
+
         // a provider its maker holds may be a layer's default too; the default is set in this registry alone
         if (Find(providerType, name) is not { } newDefault)
             return Context.Error(new ActionError($"Provider '{name}' not found", "ProviderNotFound", 404));
@@ -299,6 +310,8 @@ public sealed partial class @this : IAsyncDisposable
         Ship<IIdentity>(table, new(() => new global::app.module.identity.code.Default()));
         Ship<global::app.module.permission.code.IPermission>(table, new(() => new global::app.module.permission.code.Default()));
         Ship<ICrypto>(table, new(() => new global::app.module.crypto.code.Default()));
+        Ship<ILock>(table, new(() => new None()));
+        Ship<global::app.module.key.code.IEncryption>(table, new(() => new global::app.module.key.code.Default()));
         Ship<global::app.module.math.code.IMath>(table, new(() => new global::app.module.math.code.Default()));
         Ship<global::app.module.http.code.IHttp>(table, new(() => new global::app.module.http.code.Default()));
         Ship<global::app.module.archive.code.IArchive>(table, new(() => new global::app.module.archive.code.Default()));

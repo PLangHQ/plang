@@ -93,9 +93,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         if (Plang)
         {
             using var stream = new MemoryStream();
-            // what is sent is the value itself (what %answer% names), signed as it is — never the reference; a secret
-            // stays typed as one
-            var encoded = await PlangFormat(context).Encode(stream, context.Ok(value), context, view);
+            // what is sent is what %answer% names, whoever signed it still on it — never the reference; a secret stays
+            // typed as one
+            var encoded = await PlangFormat(context).Encode(stream, data, context, view);
             if (!encoded.Success) return encoded;
             line = Encoding.UTF8.GetString(stream.ToArray()).TrimEnd('\r', '\n');
         }

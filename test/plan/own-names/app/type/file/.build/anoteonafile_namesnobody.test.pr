@@ -1,6 +1,6 @@
 {
   "name": "ANoteOnAFile_NamesNobody",
-  "comment": "a note put on a file just read is a change: nobody signed the note, so the value names no signer",
+  "comment": "a note about a file just read leaves its signer named; a note put on it is a change, so the value names no signer",
   "step": [
     {
       "index": 0,
@@ -229,7 +229,7 @@
     },
     {
       "index": 4,
-      "text": "assert %config!signature% is null",
+      "text": "assert %config!signature% is not null",
       "line": {
         "number": 7,
         "indent": 0
@@ -266,7 +266,7 @@
                 "name": "choice",
                 "kind": "operator"
               },
-              "value": "isempty"
+              "value": "isnotempty"
             }
           ]
         }
@@ -326,9 +326,158 @@
     },
     {
       "index": 6,
-      "text": "assert %config.total% equals 5",
+      "text": "set %config.note% = \"written on it\"",
       "line": {
         "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%config.note%",
+              "variable": [
+                {
+                  "text": "%config.note%",
+                  "code": [
+                    {
+                      "variable": "config"
+                    },
+                    {
+                      "property": "note"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "written on it"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "assert %config!signature% is null",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%config!signature%",
+              "variable": [
+                {
+                  "text": "%config!signature%",
+                  "code": [
+                    {
+                      "variable": "config"
+                    },
+                    {
+                      "property": "!signature"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isempty"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "assert %config.note% equals \"written on it\"",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%config.note%",
+              "variable": [
+                {
+                  "text": "%config.note%",
+                  "code": [
+                    {
+                      "variable": "config"
+                    },
+                    {
+                      "property": "note"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "written on it"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "assert %config.total% equals 5",
+      "line": {
+        "number": 12,
         "indent": 0
       },
       "code": [
@@ -377,10 +526,10 @@
       ]
     },
     {
-      "index": 7,
+      "index": 10,
       "text": "delete file 'noted.plang'",
       "line": {
-        "number": 10,
+        "number": 13,
         "indent": 0
       },
       "code": [
@@ -411,5 +560,5 @@
   ],
   "visibility": "Public",
   "file": "ANoteOnAFile_NamesNobody.test.goal",
-  "hash": "7a36e739984fd077f439d7d21fd07c0c910942250cdb19394ba34ce4e6fb0036"
+  "hash": "5c381e405afa7d3f08ec1839e252c6d9600a0f0deb8f938cada8c0dadd504a75"
 }

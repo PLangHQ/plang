@@ -15,7 +15,14 @@ public class EveryTypeTests : System.IAsyncDisposable
     private readonly HttpTestServer _server = new();
     private global::app.@this? _app;
 
-    internal global::app.@this App => _app ??= global::PLang.Tests.Root.App(_root).Testing();
+    // signs as a run does, not through the test's stand-in: for a value that is sent to another app
+    internal bool Signs { get; init; }
+
+    internal string RootPath => _root;
+
+    internal global::app.@this App => _app ??= Signs
+        ? global::PLang.Tests.Root.App(_root)
+        : global::PLang.Tests.Root.App(_root).Testing();
     internal global::app.actor.context.@this Ctx => App.actor.list.User.Context;
 
     public async System.Threading.Tasks.ValueTask DisposeAsync()
@@ -37,7 +44,7 @@ public class EveryTypeTests : System.IAsyncDisposable
     private static readonly string[] Structures =
     [
         "app", "warning", "type", "node", "app.type.node.root", "item", "wire", "variable",
-        "app.type.item.size.setting", "signature", "setting", "app.type.item.setting.module",
+        "app.type.item.size.setting", "signature", "app.type.item.signature.list", "app.type.item.signature.contract", "encryption", "setting", "app.type.item.setting.module",
         "app.type.item.setting.action", "parallel", "app.type.item.note",
         "app.type.item.note.line", "app.type.item.kind.json.setting", "input", "modifier",
         "app.type.item.input.modifier.list", "app.type.item.duration.setting", "key", "content", "clipboard",
@@ -46,11 +53,11 @@ public class EveryTypeTests : System.IAsyncDisposable
         "app.module.window.type.window.list", "process", "app.module.terminal.setting", "app.module.signing.setting",
         "screen", "element", "app.module.screen.type.element.list", "app.module.screen.setting", "permission", "ask",
         "app.module.math.setting", "app.module.math.setting.equal", "tool.call", "message", "limit", "exchange",
-        "conversation", "app.module.llm.setting", "query", "identity", "app.module.identity.setting", "redirect",
+        "conversation", "app.module.llm.setting", "query", "identity", "encryption.key", "app.module.identity.setting", "redirect",
         "progress", "entity", "app.module.debug", "app.module.debug.setting", "app.module.debug.setting.llm",
         "app.module.debug.setting.length", "hash", "code.dll", "code.dll.loaded", "code.dll.added", "app.module.build",
         "app.module.build.setting", "cursor", "app.module.browser.type.cdp", "app.module.browser.type.cdp.session",
-        "browser", "held", "app.module.archive.setting", "goal", "step", "action", "app.goal.pattern",
+        "browser", "held", "app.module.archive.setting", "app.module.crypto.setting", "app.module.crypto.setting.argon2id", "app.module.crypto.setting.encryption","app.module.key.setting", "goal", "step", "action", "app.goal.pattern",
         "app.goal.list.setting", "event", "app.event.setting", "on", "app.event.list", "app.event.inherited",
         "app.event.code", "app.event.clause", "app.event.call", "error", "app.error.validation", "channel",
         "app.channel.setting", "app.channel.list", "format", "app.call", "app.call.step", "app.call.setting",

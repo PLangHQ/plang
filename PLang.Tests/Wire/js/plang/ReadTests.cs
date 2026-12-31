@@ -138,7 +138,8 @@ public class ReadTests : IAsyncDisposable
     {
         var data = Of("Ingi");
         data.Properties["traceId"] = "abc";
-        var wire = await data.Written(global::app.View.Out);
+        // only plang's own store writes them: a sender that isn't plang could still say some
+        var wire = await data.Written(global::app.View.Store);
         await Assert.That(wire).Contains("\"properties\"");
 
         var answer = await _page.Evaluate("""
@@ -169,6 +170,42 @@ public class ReadTests : IAsyncDisposable
 
         var written = answer.GetProperty("written").GetString()!;
         await Assert.That(Wire.Same(wire, written)).IsTrue().Because($"plang wrote {wire}, the page {written}");
+    }
+
+    // a value somebody signed is sent under the sender's signature: one over the other, each over one value
+    [Test]
+    public async Task ASignatureOverAnother_ReadsTheDataUnderBoth_AndIsWrittenAsItCame()
+    {
+        _app.RealSigning();
+        var signed = await (await _app.actor.list.System.Identity(Context))
+            .Use(identity => identity.Sign(Of("hello"), null, null, null, Context));
+        await signed.IsSuccess();
+        var wire = await signed.Sent();
+        using var sent = JsonDocument.Parse(wire);
+        var under = sent.RootElement.GetProperty("value");
+        await Assert.That(under.GetProperty("@schema").GetString()).IsEqualTo("signature");
+
+        var answer = await _page.Evaluate("""
+            const data = plang.read(a0);
+            if (!data.success) return { said: data.error.message, written: '{}' };
+            return {
+                said: [data.type.name, await plang.say(data), data.signature.under !== null, data.signature.under?.under === null].join('|'),
+                written: await plang.write(data),
+            };
+            """, wire);
+        await Assert.That(answer.GetProperty("said").GetString()).IsEqualTo("text|hello|true|true");
+        var written = answer.GetProperty("written").GetString()!;
+        await Assert.That(Wire.Same(wire, written)).IsTrue().Because($"plang wrote {wire}, the page {written}");
+    }
+
+    // a second value could put a signature over what it isn't over
+    [Test]
+    public async Task ASignatureOverTwoValues_IsRefused()
+    {
+        _app.RealSigning();
+        var wire = await Of("hello").Sent();
+        var two = wire[..^1] + ""","value":{"@schema":"data","type":{"name":"text"},"value":"other"}}""";
+        await Assert.That(await _page.Text("return plang.read(a0).error?.key ?? 'read'", two)).IsEqualTo("SignatureInvalid");
     }
 
     // a signature covers the bytes as sent, so the record under it goes out again as it came in

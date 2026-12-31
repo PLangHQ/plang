@@ -1,0 +1,4 @@
+/ answers with the order the file holds
+ReadTheOrder
+- read 'goal.plang', write to %order%
+- return %order%

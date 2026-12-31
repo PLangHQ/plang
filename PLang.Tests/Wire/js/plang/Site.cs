@@ -162,7 +162,7 @@ public sealed record Request(string Method, Uri Url, IReadOnlyDictionary<string,
     }
 
     /// <summary>What the signature says it was signed for.</summary>
-    public string Contract => string.Join(" & ", Signed.GetProperty("contracts").EnumerateArray().Select(c => c.GetString()));
+    public string Contract => string.Join(" & ", Signed.GetProperty("contract").EnumerateArray().Select(c => c.GetString()));
 
     /// <summary>What the contract of this request is to say (its exact text isn't settled: it stands here alone).</summary>
     public string Expected => $"plang request {Method} {Url}";

@@ -1,0 +1,1 @@
+{"status":"pass","summary":"decision 53 rule: ok; the trace must keep expiry/contracts on replace (R1), name sender vs writer on every reader (R2), cap the chain (R3)"}

@@ -1,0 +1,6 @@
+/ Bob: signs an order with a contract and an end, posts it, and answers who Bob is.
+SendSigned
+- set %order% = {"total": 42}
+- sign %order% with contract 'I accept', expires in 5 minutes, write to %order%
+- post %order% to %url%/message, header Content-Type: application/plang
+- set %id% = %MyIdentity%

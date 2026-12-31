@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "Stage 4's two findings are mended: the password limit holds, a root request is 3,180 KB, and the cancelled wait's test goes red." }

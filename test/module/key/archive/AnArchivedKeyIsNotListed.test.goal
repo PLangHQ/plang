@@ -1,0 +1,8 @@
+/ an archived key is not listed with the ones in use
+AnArchivedKeyIsNotListed
+- create encryption key 'home'
+- create encryption key 'office'
+- archive encryption key 'office'
+- list encryption keys, write to %keys%
+- assert %keys.count% is 1
+- assert %keys[0].name% is 'home'

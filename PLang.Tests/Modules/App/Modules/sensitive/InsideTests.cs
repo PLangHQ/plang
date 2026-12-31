@@ -30,12 +30,12 @@ public class InsideTests : SensitiveFixture
     {
         App.TestIdentity();
         await Secret("password");
-        await Run("variable.set(Name=%v%, Value=\"doc\")", "variable.set(Name=%v!pin%, Value=%password%)");
+        await Run("variable.set(Name=%v%, Value=\"doc\")", "variable.set(Name=%v.pin%, Value=%password%)");
 
         var result = await Run("signing.sign(Data=%v%)");
 
         await StopsKeeping(result);
-        await Assert.That(result.Error!.Message).IsEqualTo("v!pin is a secret, and this step can't use a value that holds one");
+        await Assert.That(result.Error!.Message).IsEqualTo("v.pin is a secret, and this step can't use a value that holds one");
     }
 
     // the secret by itself: there is no field to name

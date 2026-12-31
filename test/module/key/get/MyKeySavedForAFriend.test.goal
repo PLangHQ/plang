@@ -1,0 +1,9 @@
+/ my key saved to a file is read back as its public half, with no name
+MyKeySavedForAFriend
+- get my encryption key, write to %key%
+- assert %key.publicKey% is not empty
+- save %key% to 'friend.plang'
+- read 'friend.plang', write to %friend%
+- assert %friend.publicKey% is %key.publicKey%
+- assert %friend.name% is empty
+- delete file 'friend.plang'
