@@ -48,7 +48,7 @@ app                      the root
 app/actor                user (holds the key, signs), service (the server)
 app/actor/context        has app; every Data is born with one
 app/data                 name, type, value, properties, signature
-app/type/item/…          text, html, number, dict, list, file, signature, error, event, call, channel, ask
+app/type/item/…          text, html, number, dict, list, file, signature, error, event, call, element, channel, ask
 app/event                a moment, before or after, and what runs
 app/goal                 app.goal[address], an object with call and its events
 app/screen/element       an element of the page, and the kinds form and link
@@ -69,10 +69,11 @@ app/channel/type/…       message (a request and its answer), poll (held open),
 
 | `type` | What it does |
 |---|---|
-| a value (text, number, html, …) | an answer that names no element: shown in `plang-target`, else as the page. A step that names one sends a `call` |
+| a value (text, number, html, …) | an answer that names no element: shown in `plang-target`, else as the page. A step that names one sends an `element` |
 | `error` | shown next to the element that made the call; at the top of the page when nothing asked; a lost connection is one of these (11) |
 | `event` | bound on an element; on the moment, it calls a goal or asks a verb of an element. It lives in the browser, since the server is stateless (7). The server signs the call inside it, so its values come back unchanged or are refused (30). The user holds it, and it goes with its element (31) |
-| `call` | asks a verb of an element (`show`, `hide`, `focus`, `scroll`, `remove`, and the writes `replace`, `append`, `prepend`, `before`, `after`), or calls a goal. Its `value` says what to call; what it is called with is its `property`. A write is such a call, so nothing about it stands in `properties` (26, 36) |
+| `element` | asks something of an element: `show`, `hide`, `focus`, `scroll`, `remove`, and the writes `replace`, `append`, `prepend`, `before`, `after`. Its `value` says which element and verb; what it is given is its `property`, so nothing stands in `properties` (38) |
+| `call` | calls a goal, and nothing else: its `value` says which, its `property` with what (36, 38). The code built in 2a has both under `call`, and splits in stage 3 |
 | `channel` | opens the long poll (21) |
 | `ask` | a dialog, unless the step names an element; the callback goes back untouched. Starts this simple (23) |
 

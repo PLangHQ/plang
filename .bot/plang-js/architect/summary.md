@@ -38,6 +38,7 @@ Found by reading (not run): plang checks a signature by writing the Data again (
 | 9, in part: `data-target` | 10 | `plang-target`: other libraries use `data-target` |
 | 16: Ed25519 with "a P-3xx" | 17 | P-384 named |
 | 25, in part: `remove` is a way of writing | 26 | it writes nothing, so it is asked of the element |
+| 26 and 36, in part: an element is asked through a `call` | 38 | `call` is for goals; an element is asked by type `element` |
 
 ### Decisions
 
@@ -80,3 +81,4 @@ Found by reading (not run): plang checks a signature by writing the Data again (
 | 35 | What a call is called with stands in the Data's `property`, plang's own word, never "argument" (a write as a call on the element is shown, not yet confirmed) | "Don't use argument there in json, we use \"property\" in plang, does that work?" |
 | 36 | A write is a Data of type call on the element: `value` holds element and verb, `property` what it is called with; a goal call the same | "Yes" (to "Is this the shape?") |
 | 37 | Stage 2's browser half (2a) is built now against a stand-in server; the real server (2b) after `webserver` stages 3 and 5 | "A" (to the orchestrator's: a, 2a now with a stand-in; b, wait) |
+| 38 | `call` calls a goal and nothing else. What is asked of an element (`show`, `hide`, `focus`, `scroll`, `remove`, the writes) is a Data of type `element` (`value`: element and verb; `property`: what it is given). Replaces 26 and 36 in that. An event holds either | "I feel like call type is covering to many different actions, could that be t he case?", then "Yes" (to the split) |
