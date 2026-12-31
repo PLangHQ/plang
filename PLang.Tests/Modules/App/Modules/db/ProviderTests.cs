@@ -135,6 +135,7 @@ public class ProviderTests
         await program.Does(Set("phone", "none"), update);
 
         await Assert.That((await program.Has("phone"))?.ToString()).IsEqualTo("555");
+        await Assert.That(program.Error).IsEqualTo("");
     }
 
     // it can't say which columns a statement touches: the build says so, and the .pr has nothing made up
