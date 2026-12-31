@@ -14,10 +14,10 @@ public class NameFromOutsideTests : variable.NeverSetFixture
         {"@schema":"signature","type":"ed25519","nonce":"486f3b74-9c74-4c45-833a-e6441e7ee0d6","created":"2026-12-30T03:47:37.8744610\u002B00:00","expires":"2126-12-06T03:47:37.8744610\u002B00:00","identity":"5vJNiZbYfZKfTjY3GiaDcdaLNAMR00BvvGdog1jRjj0","hash":{"type":"keccak256","value":"etN20ibkKLkv0mnY/mGYxB4Cs3mwrVlu2lK2BG52TQk="},"signature":"zaiXuP8ohL7MktFRrkiqB38S5qJLWjS5qnRbgtHPikdlTbX6VM4PHzMVV+oeRmVUdmg+5cySSDs8gxIrWmuPAw==","value":{"@schema":"data","type":{"name":"identity"},"value":{"name":"Ingi","publicKey":"4mvELKfZnH-1dWw6GgH7_PBn6rN9-FVqAKlPQjfKsbc"}}}
         """;
 
-    // rule 17. The name is dropped as the value is read, and the signature is checked over what was read, so bytes whose
-    // signature holds a name are refused
+    // rule 17. The signature covers the bytes as they came, the name among them, so it holds; the name is dropped as the
+    // value is read, and nothing that is read has it
     [Test]
-    public async Task SignedBytesThatHoldAName_AreRefused()
+    public async Task SignedBytesThatHoldAName_Arrive_AndTheNameIsNowhere()
     {
         await using var there = global::PLang.Tests.Root.App(Dir);
         var context = there.actor.list.User.Context;
@@ -25,8 +25,17 @@ public class NameFromOutsideTests : variable.NeverSetFixture
         var arrived = await there.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(Named.Trim()), context,
             global::app.View.Out);
 
-        await Assert.That(arrived.Success).IsFalse().Because("it arrived, its name with it");
-        await Assert.That(arrived.Error!.Key).IsEqualTo("DataHashMismatch").Because(arrived.Error.Message);
+        await Assert.That(arrived.Success).IsTrue().Because(Why(arrived));
+        await context.Variable.Set("got", arrived);
+        await Assert.That(await Read(context, "got.publicKey")).IsEqualTo("4mvELKfZnH-1dWw6GgH7_PBn6rN9-FVqAKlPQjfKsbc");
+        await Assert.That(await Read(context, "got.name") ?? "").IsNotEqualTo("Ingi");
+    }
+
+    private async Task<string?> Read(global::app.actor.context.@this context, string path)
+    {
+        var read = await (await context.Action($"variable.set(Name=%read%, Value=%{path}%)")).Start(context);
+        await Assert.That(read.Success).IsTrue().Because(Why(read));
+        return (await (await context.Variable.Get("read")).Value())?.ToString();
     }
 
     private const string DeepKey = "eqwJonSw_n7EDvl9gTDBH02eLNsbfPAHoaQINW4T2cM";
@@ -49,20 +58,18 @@ public class NameFromOutsideTests : variable.NeverSetFixture
 
         await Assert.That(arrived.Success).IsTrue().Because(Why(arrived));
         await context.Variable.Set("got", arrived);
-        async Task<string?> Read(string path)
-        {
-            var read = await (await context.Action($"variable.set(Name=%read%, Value=%{path}%)")).Start(context);
-            await Assert.That(read.Success).IsTrue().Because(Why(read));
-            return (await (await context.Variable.Get("read")).Value())?.ToString();
-        }
-        await Assert.That(await Read("got.a.b[0].who.publicKey")).IsEqualTo(DeepKey);
-        await Assert.That(await Read("got.a.b[0].who.name") ?? "").IsNotEqualTo("Ingi");
-        foreach (var view in new[] { global::app.View.Out, global::app.View.Store, global::app.View.Debug })
+        await Assert.That(await Read(context, "got.a.b[0].who.publicKey")).IsEqualTo(DeepKey);
+        await Assert.That(await Read(context, "got.a.b[0].who.name") ?? "").IsNotEqualTo("Ingi");
+        async Task<string> Written(global::app.View view)
         {
             using var written = new System.IO.MemoryStream();
             await (await there.type.list.Plang.Encode(written, await context.Variable.Get("got"), context, view)).IsSuccess();
-            await Assert.That(System.Text.Encoding.UTF8.GetString(written.ToArray())).DoesNotContain("Ingi").Because(view.ToString()!);
+            return System.Text.Encoding.UTF8.GetString(written.ToArray());
         }
+        // what goes on is what was signed, name and all (10)
+        await Assert.That(await Written(global::app.View.Out)).Contains("\"name\":\"Ingi\"");
+        foreach (var view in new[] { global::app.View.Store, global::app.View.Debug })
+            await Assert.That(await Written(view)).DoesNotContain("Ingi").Because(view.ToString()!);
     }
 
     private async Task<string> Sent(global::app.data.@this data)

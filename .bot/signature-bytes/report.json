@@ -38,14 +38,55 @@
       "intent": "Review the variable-from-outside rule",
       "actions": [
         {
-          "paths": [".bot/signature-bytes/codeanalyzer/v1/report.md"],
+          "paths": [
+            ".bot/signature-bytes/codeanalyzer/v1/report.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "both production files read whole; one mutation, reverted"
         }
       ],
-      "after": { "status": "PASS", "notes": "four small items, none stops it" }
+      "after": {
+        "status": "PASS",
+        "notes": "four small items, none stops it"
+      }
+    },
+    {
+      "id": "d681a103-6953-44be-8e9a-800e09065497",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-31T11:49:38Z",
+      "timestamp_end": "2026-12-31T12:12:30Z",
+      "intent": "signature-bytes stage 1 tests",
+      "plan": ".bot/signature-bytes/architect/plan/start.md",
+      "before": {
+        "assumptions": "the architect's plan is the test plan"
+      },
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Data",
+            "PLang.Tests/Runtime",
+            "PLang.Tests/Generator"
+          ],
+          "type": "modify",
+          "category": "test",
+          "context": "Data.As<T>(answer) callers gone (bd8527450)"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "PLang.Tests/Modules/App/Modules/identity/NameFromOutsideTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "stage 1 rows"
+        }
+      ],
+      "after": {
+        "status": "21 red by design, in Modules",
+        "notes": "full sweep 4m09s"
+      }
     }
   ]
 }
