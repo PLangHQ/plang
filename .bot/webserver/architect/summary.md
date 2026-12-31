@@ -157,6 +157,18 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 114 | Only files are packed (text kinds, for a browser that takes it). A page of a goal isn't: a page that holds a secret and something the visitor chose can give the secret away by its packed size. Looked at again in stage 6 | | the architect |
 | 115 | `before request` with no address runs nothing for a file. One that names an address runs, and `/**` names one, so `before request to /**` runs for every file too, and all that is bound to the request runs with it | | the architect (8, 9; the coder's reading) |
 | 116 | How long a browser keeps a file is written in days or less: `cache 365 days`. `cache 1 year` doesn't build, since a duration knows no year | | the architect (the builder's question); the year is in the backlog |
+| 117 | Stage 6 goes before 5 and 3: 3 waits for the signature branch, 5 for Ingi (the error pages, the database a page reads), and 6 for nobody | | the architect |
+| 118 | The certificate is read by the step that starts the server. What can't be used (not there, not allowed, doesn't read, a key that doesn't fit) is the step's error. What only a browser minds (run out, another name) is told on the `error` channel, and the server starts, since what renews a certificate may need it running | | the architect (33) |
+| 119 | Whether the certificate's file has changed is asked when somebody connects, at most once a second, as a goal's is (78). The new one is taken when it and the key fit; until then the old one holds, and the `error` channel says why, once for each change. Nobody is asked for a permission then: a certbot link leads to another file at each renewal, so the permission must cover its folder, and the error names the place | | the architect (33) |
+| 120 | The plain port is a setting, `http.port`: 80 when the server's own is 443, none on another port. `0` is a free one, and `%plang.http.port%` says which. One that can't be opened doesn't stop the server; the `error` channel says it | | the architect (34) |
+| 121 | What is sent on to the one address goes with 308, so a POST stays a POST, with the path and query as they came. Its body isn't read, and no route, event or app is asked. `www.` put before the host or taken off it is sent on the same way | | the architect (34) |
+| 122 | A request for another name than the server's is a 421. A server with no host takes `localhost` and this machine's own numbers only: a page anywhere can point its own name at 127.0.0.1 and read what answers there. `host 0.0.0.0` has no name, so it takes any, and so does a request from a named proxy | | the architect |
+| 123 | From a proxy in `proxy`, `X-Forwarded-For` says who asked: the last address in it that isn't itself a named proxy. `X-Forwarded-Proto: https` makes the request an https one, for cookies and for the safety headers. `%!user.ip.proxy%` is who connected | | the architect (36, 37) |
+| 124 | A page of a website that isn't in `origin` can't post, put or delete here: 403, and the `error` channel names the website. It can ask with a GET and can't read the answer, as everywhere on the web. One that is named may do both, with its cookies. `*` is refused: a page anybody may read says so itself, with `set response header` | | the architect (36) |
+| 125 | The safety headers are `X-Content-Type-Options: nosniff` and `X-Frame-Options: SAMEORIGIN`, and over https `Strict-Transport-Security: max-age=2592000`. They go with every answer, a file's and an error's too | | the architect (46) |
+| 126 | `connection.concurrent` is 10,000 from the start, and is read as the port opens. The load test says whether it's right | | the architect (101) |
+| 127 | The server's own key is never sent by a static route, wherever it lies | | the architect (112) |
+| 128 | http/1.1 only, for now: http/2 is measured with the load test, in stage 7. A goal's page still goes unpacked (114) | | the architect |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 
@@ -405,6 +417,24 @@ Run 2 passed the codeanalyzer (v9) and security (v3) after four coder rounds, 02
 | coder v8 | a `[Default]` in a setting inside a setting is never given, and nothing says so | the backlog |
 | security, F15 | `cancel it` with a step after it, or in a loop, cancels nothing and the page runs | **with Ingi** (asked 2026-12-31): do the steps after it run? Either way the cancel must hold. It is every event's, so it is built when Ingi has answered, before anything is merged |
 | security, F16, F17, F18 | a pattern with `%id%`; an `.xml` template; a rendered `.svg` | 107, 108, 109: the first thing in stage 4 |
+
+### Stage 4 is through (2026-12-31, f73799fa1)
+
+06:27Z to 08:33Z. The codeanalyzer passed it at v13 and security at v5, after four rounds of the coder. The coder's last full run, on 0e0b9a8b1: C# 1 red (`ATeachingFileThatCantBeRead_…`, red before the branch), plang 639 pass, 1 skipped, none red. The plan's own plang tests: 39 of 39, by the builder. I read the code and the reports, and ran nothing myself. Nothing here was run on Windows or macOS: what holds there is by reading.
+
+| From | Point | Ruled |
+|---|---|---|
+| coder | its own choices in v11 | all stand; 115 is one of them |
+| builder | `cache 1 year`; a `.data` folder in a test | 116; the C# test has it |
+| codeanalyzer v10 | a goal with a `:` in its name was sent; the time; two kinds of file; a file made ready in two places | closed in the run |
+| security, F19 | on Windows and macOS another spelling of a name passed a file's guard | closed: a file is sent only by its name as the disk has it, in any case |
+| codeanalyzer v12 | the first fix for F19 was too strict and too slow | closed in the run |
+| security, F20 | a guard that only says `set response status 403` still has the film sent, and a page's goal the same | **with Ingi** (asked 2026-12-31, with F15). My suggestion: a `before request` that ends with a status of 400 or more ends the request |
+| security, F21; codeanalyzer v13 | a folder is listed at a request for a file with no plain letter in its name, and for every file on Windows and macOS | the backlog: what would end it is a member on the disk, in the locked core |
+| codeanalyzer v11, v13 | `answer.Cut` on an ended answer; two `Send`s on a request; a waiting question passed on as a yes; an index called `at` | stage 6's coder, first |
+| codeanalyzer v10 | the channel asks what kind a value is; two places say what is characters | the backlog: both need the locked core |
+| codeanalyzer v10 | a root app's birth +111 KB and its request +114 KB, from the merge of runtime2 | not this branch's. By `encryption`'s own log (26, 41 and its last reviews) about 80 of it is that branch's modules and types, and 35 KB a list that grows a step when a class more is read. Read, not measured again |
+| codeanalyzer v11 | what the stage itself costs | 8 KB at a root's birth, inside the band; nothing on a request; held memory flat after 15,000 files |
 
 ### What encryption gives (merged into runtime2 at d5846d1e7)
 

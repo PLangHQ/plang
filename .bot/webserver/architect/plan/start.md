@@ -139,10 +139,21 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 |---|---|
 | a goal file changes | the new one runs within a second, also when another goal calls it (39, 78) |
 | `ConfigureWebserver` changes | it runs again, and its new routes, events and settings take over in one go; if it fails, the old ones stay and the error is on the `error` channel |
-| the certificate's file changes | the next connection gets the new one (33) |
 | `%plang.metric.hour.p95%`, `%!webserver.route["/search"].metric.day.count%` | (41, 42) |
-| `http://plang.is/x`, `https://www.plang.is/x` | sent to `https://plang.is/x` (34) |
-| the browser's safety headers | on by default: no other website shows the page inside its own, the browser never guesses a file's type, https for 30 days (46); `set response header` changes one |
+
+### On the internet
+
+| | What happens |
+|---|---|
+| `certificate` and `key` on the start step | https. A file that isn't there, isn't allowed, doesn't read, or a key that doesn't fit: the step fails, naming the file (118) |
+| the certificate has run out, or is for another name | the server starts, and the `error` channel says it (118) |
+| the certificate's file changes | the next visitor gets the new one, within a second. One that can't be used leaves the old one in place, and the `error` channel says why (33, 119) |
+| the file is a link, as certbot's are | each renewal is another file, so the permission has to cover the folder they lie in: `/etc/letsencrypt/archive/plang.is/**` (119) |
+| `http://plang.is/x?y=1`, `https://www.plang.is/x?y=1` | 308 to `https://plang.is/x?y=1`. No goal, event or file is asked (34, 121) |
+| port 80 is taken | the server runs, and the `error` channel says it (120) |
+| asked by another name than its `host` | 421 (122). With no `host`, `localhost` and this machine's own numbers are its names |
+| the browser's safety headers | on every answer; https at once for 30 days only over https (46, 125) |
+| a page of another website posts here | 403, unless the app has named that website (124) |
 
 ### Limits and trust (35, 36)
 
@@ -153,8 +164,10 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 | `request.concurrent` | the load test says | waits |
 | `request.wait` | 2 s | 503 |
 | `stop.wait` | 30 s | the rest is stopped |
-| `proxy` | none | the proxies whose word is taken for the caller's address |
-| `origin` | none | the websites whose pages may call this one |
+| `connection.concurrent` | 10,000 | the connection is closed. Read as the port opens (101, 126) |
+| `http.port` | 80 when the server's port is 443, else none | the plain port, that only sends to https (120) |
+| `proxy` | none | the proxies whose word is taken for the caller's address, and for https: an address, a network (`10.0.0.0/8`), or a list (123) |
+| `origin` | none | the websites whose pages may call this one, each by its whole address (`https://app.plang.is`) (124) |
 
 ## How it works
 
@@ -182,7 +195,7 @@ the app that starts it                 lives as long as the server
 | `type/path` | `%!user.path%`, made once from what came in |
 | `type/ip` | `%!user.ip%` |
 | `type/metric` | counts in slots; answers its percentages |
-| `type/certificate` | the file, read again when it has changed |
+| `type/certificate` | the file and its key, read again when it has changed |
 | `channel` | the request's `output`: a message channel (`channel/type/message/this.cs`) over the answer |
 | `code/Kestrel.cs` | the only file that knows ASP.NET, behind `[Code]` as `http`'s is |
 | actions | `webserver.start`, `.stop`, `.require`; `route.add`, `.static`, `.remove`; `response.set` (status and headers), `.cookie` (90), `.redirect`. They are three modules under `app/module/`, there since stage 1, each answering `NotBuiltYet` |
@@ -270,12 +283,14 @@ Each ends with its tests green and a review, security's too, before the next one
 | 6 | **On the internet.** The certificate, port 80, `www.`, the safety headers, `proxy`, `origin`, a limit on connections (101) | https |
 | 7 | **Long running.** Reload, stopping, the numbers, the shared cache, the load test, which sets `request.concurrent` | a server that stays up |
 
-Stage 2 is through, c531c9d79. Stages 4 and 5 stand on 2 alone, and 3 waits for the signature branch, so **4 is next** (110).
+Stages 2 and 4 are through (c531c9d79, f73799fa1). Stage 3 waits for the signature branch, and 5 for Ingi, so **6 is next** (117).
 
 **To settle before its stage:**
 
 - **3, with Ingi: `--debug` on a server with a name.** `developer` is true under `--debug` (31), so a server plang.is run with it would show every visitor the whole error (security, F10).
 - **3: the types a visitor's body may name.** Security ran it: a signed body that says `path` arrives as a live path, and a step that reads it reads the server's own file. The web takes text, number, bool, datetime, list, dict and binary, at every depth, and the rest is a 400. What another plang app may send stays with `from-outside`, where Ingi hasn't decided.
+- **3: a server behind a proxy.** A request is signed for `https://plang.is`, and the server itself answers `http://plang.is:8080`. What the named proxy says (123) has to be in the address it compares with.
+- **5, with Ingi: the design of the error pages, and which database a visitor's page reads.** `set data source users/%user.id%` in `LoadUser` is gone when the page's goal starts (the database's decision 61).
 - **7: what a shared `cache for 10 min` is kept under.** By reading (`goal/step/action/this.Fingerprint.cs`): the key holds the actor's name, which is `User` for everybody, and what the step itself is given, never what a goal it calls reads. So `call ShowProduct, cache for 10 min` would show product 5 to whoever asks for 6, and one visitor's page to another (security, F9).
 
 ## What must hold
@@ -290,6 +305,9 @@ Stage 2 is through, c531c9d79. Stages 4 and 5 stand on 2 alone, and 3 waits for 
 - **The time and the size are of the whole request** (86). The 30 seconds hold reading the body, checking the signature, the goal and what it started `in parallel`. The size is counted as it comes in, and again as it unpacks when the body is compressed. Kestrel's own limits on the headers hold for `X-Signature`.
 - **A cookie is safe unless the step says otherwise** (88): not readable by a script, sent over https only when the server has it, and not sent along from another website's form.
 - **A `require` that requires nothing refuses,** also when what it requires is a variable that is false.
+- **The server's key is never sent,** though it may lie in the app's folder under a route that says `/**` (127).
+- **Where a visitor is sent is never theirs to say:** the server's own `host` is in it, never the request's.
+- **What a header says of who is asking** (`X-Forwarded-For`, `X-Forwarded-Proto`) is believed only from a proxy the app named.
 - **An error to a visitor** never names a goal, a file, a step or a setting, and `GoalNotAllowed` never says the name that was sent.
 - **Cost.** A request that a goal answers costs what the bench's request app does, and a static file makes no app. Held memory doesn't grow with the number of requests.
 
@@ -307,7 +325,7 @@ Stage 2 is through, c531c9d79. Stages 4 and 5 stand on 2 alone, and 3 waits for 
 | a type per kind, decided at birth | a goal's route and a static one are two classes; no flag, no switch |
 | one question, one answer, on the element | a route says whether it fits a path and what it needs; the pattern of requests says which it covers; a route counts itself |
 | a birth fact, not a search | a request is born with its path, settled |
-| the first asker loads it | the body is read by who asks first (the signature, else `%!user.data%`); cookies, headers and `ip` when a goal reads them; the certificate at the first connection |
+| the first asker loads it | the body is read by who asks first (the signature, else `%!user.data%`); cookies, headers and `ip` when a goal reads them; the certificate by the step that starts the server, and again by a visitor after its file has changed |
 | one door | every answer leaves through the request's channel, every address becomes a path in one place |
 | a compound name is a dot path | `request.size`, `metric.hour.p95`, `user.ip.proxy` |
 | an event is on the actor | `before request` is held by the server's app and taken in by each request's |
