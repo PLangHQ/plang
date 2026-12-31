@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "f7459d58c298ea9e69c535b09332dceac4e741dc",
+  "summary": "v8 findings closed: a body read always answers, so what runs after a request runs; each catch arm is held by a test; bench unchanged."
+}

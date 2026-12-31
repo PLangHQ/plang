@@ -1,24 +1,20 @@
 # webserver, codeanalyzer
 
-**Version:** v8, stage 2 run 2 (the fixes after v7, to 165d23d67). **Verdict: FAIL, the coder** (nothing for the builder).
-Details in `v8/report.md`.
+**Version:** v9, stage 2 run 2, the fix after v8 (to f7459d58c). **Verdict: PASS.** Next: security.
+Details in `v9/report.md`; v6 to v8 cover the rest of the run from 918a8baab.
 
 **What this is.** Plang answers on the web: what a visitor sends, the answer's status, headers, cookies and redirect,
 what a visitor is told of an error, and goals before and after a request.
 
-**What was done.** Read the fixes to v7's two findings (both closed), probed the body read with a throwaway C# test
-(deleted), tried the fix below in a temporary edit (reverted), benched birth and request.
+**What was done.** Checked that v8's two findings are closed, mutated the visitor's catch (reverted), ran the
+webserver tests, benched birth and request (unchanged).
 
-**To fix**
-
-1. `webserver/type/request/this.Data.cs:62`: a visitor's `charset=utf-7` escapes the catch, the kept read faults,
-   `Close` throws out of `End`: 500, no `after request`, nothing on the error channel. `Read` must never fault.
-2. A test for the `AppException` arm (a JSON body with `@schema` is 400; without the arm 500, all green).
-3. Architect: the decisions row for run 2's +50 KB (`coder/v8/result.md`).
+**Open (architect).** The decisions row on run 2's bytes.
 
 **Example**
 
 ```csharp
+// after the catches of what a visitor can get wrong: a read never faults, so End can wait for it
 catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.StackOverflowException))
 {
     return context.Error(global::app.error.@this.FromException(ex));

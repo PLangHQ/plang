@@ -1452,6 +1452,43 @@
         "status": "done",
         "notes": "nothing built or run"
       }
+    },
+    {
+      "id": "a1ee7569-3b7c-4c8b-8bc8-cf65511d59dd",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T05:39:48Z",
+      "intent": "Review stage 2 run 2: the fix after v8",
+      "before": {
+        "assumptions": "v6 to v8 covered the run to 165d23d67",
+        "risk": "a second way past after request"
+      },
+      "plan": ".bot/webserver/codeanalyzer/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/request/this.Data.cs",
+            "PLang.Tests/Modules/App/Modules/webserver/IncomingTests.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "request files read whole; two mutations, reverted"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "context": "bench row, birth and request"
+        }
+      ],
+      "timestamp_end": "2026-12-31T05:59:05Z",
+      "after": {
+        "status": "PASS, security next",
+        "health": "clean",
+        "notes": "decisions row on run 2 bytes is the architect's"
+      }
     }
   ]
 }
