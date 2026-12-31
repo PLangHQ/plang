@@ -422,18 +422,75 @@
       "timestamp_start": "2026-12-31T16:32:57Z",
       "timestamp_end": "2026-12-31T16:41:00Z",
       "intent": "Review the fix of v4: where a signed layer is taken",
-      "before": { "assumptions": "only the fix", "risk": "a layer taken where nothing checks it" },
+      "before": {
+        "assumptions": "only the fix",
+        "risk": "a layer taken where nothing checks it"
+      },
       "plan": ".bot/signature-bytes/codeanalyzer/v5/report.md",
       "actions": [
         {
-          "paths": [".bot/signature-bytes/codeanalyzer/v5/report.md"],
+          "paths": [
+            ".bot/signature-bytes/codeanalyzer/v5/report.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "PASS; new tests red with the old line; one harmless leftover on the top record's property"
         }
       ],
-      "after": { "status": "PASS", "health": "forgery closed", "notes": "no bench, as asked" }
+      "after": {
+        "status": "PASS",
+        "health": "forgery closed",
+        "notes": "no bench, as asked"
+      }
+    },
+    {
+      "id": "e81b5c3a-2d47-4f6b-b0c9-7a3f9d1e6058",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T17:02:00Z",
+      "timestamp_end": "2026-12-31T17:17:29Z",
+      "intent": "signature-bytes stage 3: the key signs the signer words",
+      "before": {
+        "assumptions": "a signature holds two dates and a hash as what they mean, and writes them anew when it is passed on",
+        "risk": "every signature made before is refused, stores too"
+      },
+      "plan": ".bot/signature-bytes/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/signature/this.Wire.cs",
+            "PLang/app/type/item/signature/this.cs",
+            "PLang/app/data/schema/signature.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the words as their characters were sent, signed and written again as they came"
+        },
+        {
+          "paths": [
+            "PLang/app/module/crypto/type/bound/this.cs"
+          ],
+          "type": "move",
+          "category": "code",
+          "confidence": "high",
+          "context": "serves what is closed and what is signed"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/signing/PassedOnWordsTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "another language words, passed on and kept"
+        }
+      ],
+      "after": {
+        "status": "stage 3 built",
+        "health": "the gate runs on the commit this is in; its counts are in the reply to the architect",
+        "notes": "start time is approximate"
+      }
     }
   ]
 }
