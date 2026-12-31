@@ -1,0 +1,17 @@
+/ a part of a film asked for is that part
+APart
+- delete file 'got-part.mp4', ignore if not found
+- start webserver, port 0, on start call ConfigureFilms, write to %server%
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/video/film.mp4, headers Range: "bytes=10-14", write to %answer%
+- assert %answer!status% equals 206
+- set %range% = %answer!contentHeaders["Content-Range"]%
+- assert %range% equals "bytes 10-14/20"
+- download http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/video/film.mp4, headers Range: "bytes=10-14", save to got-part.mp4
+- read 'site/video/part.mp4', write to %part%
+- read 'got-part.mp4', write to %got%
+- assert %got% equals %part%
+- delete file 'got-part.mp4'
+- stop webserver %server%
+
+ConfigureFilms
+- add static route "/plan/webserver/module/route/static/site/video/**"

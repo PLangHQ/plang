@@ -1,39 +1,31 @@
 # test-designer: webserver
 
-**Version:** v1, the tests for stage 2 (a server that answers).
+**Version:** v2, the tests for stage 4 (files). v1 was stage 2.
 
 ## What this is
-Stage 1 left the webserver actions answering `NotBuiltYet`. These tests say what stage 2 has to do.
+`add static route` is taught and builds, and its action answers `NotBuiltYet`. These tests say what stage 4 has to do (`brief-tests-4.md`).
 
 ## What was done
-- 30 plang tests under `test/plan/webserver/`, one per row under `Answers`; the index changed as `brief-tests-2.md` says (`ASignedPost` stays in `Asking`, stage 3, no file yet). No `.pr`: they are the builder's.
-- All 48 C# rows (`test-plan.md` says where). Rows 44, 46, 47, 48 are real and red for their reason; the rest are stubs.
-- `CalledGoalChangedTests` waits 1.1 s after each change: a held goal asks the disk at most once a second (78).
-- Run: only the C# classes touched, and `plang --test --test.list=plan/webserver` (30 could not load: no `.pr`). No full sweep.
+- Seven plang tests: the six under `Files` and `module/output/write/APart`, which is new in the index. No `.pr`: they are the builder's.
+- Rows 49 to 75 as stubs (`test-plan.md` says where). The four new classes were built and run: all 122 cases fail. No full sweep; the plang tests weren't run.
+- Fixtures: beside each test, in a `site/` folder, and `test/.well-known/webserver.txt`.
 
-## After the architect's read
-`%!error.status.code%` (an error has `Status`, not `statusCode`); `TwoServers` sets `%who%` without reading it; `is empty` in `QueryAndBody`; row 46 moved to `LoaderAsksTests`, where it counts the disk asks.
-
-**For the coder:** `LoaderAsksTests` has tests that expect one stat right after a load (`AHeldGoalCalledByItsName_AsksOneStatAndReadsNothing`, `AGoalLoadedAgainUnchanged_AsksOneStatAndReadsNothing`, `AGoalChangedOnDisk_IsReadAgainOnce…`). Decision 78 may move them.
-
-## Names the plang tests use (ruled by the architect)
-
-| Assumed | Used by |
-|---|---|
-| `port 0` takes a free port, and `%server.port%` says which | all of them |
-| the goal of `after request` reads `%!event!item.path%`, `.status`, `.duration` | `AfterRequest` |
-| the visitor's number is the error's `id`, read as `%!data.id%` in the error channel's goal | `OnlyANumber` |
-| the refusal of `add route` with no server has "server" in its message | `NoServer` |
-| `stop` waits for what runs after an answer | `AfterRequest` |
-
-`AtOnce` has a time in it: the caller has 3 s to get the first part while the goal sleeps.
+## To know
+- **Addresses in the plang tests are long** (`/plan/webserver/module/route/static/site/css/**`, not `/css/**`): a test's app has `test/` as its root. They change when the tests move to the concept tree.
+- `.data/` is git-ignored, so `NeverAGoal` makes its own file in `site/.data/` with a `save` step.
+- `Cache` assumes the builder writes `cache 1 year` as 365 days (a duration has no year).
 
 ## Code example
 ```plang
-- start webserver, port 0, on start call ConfigureNumbered, write to %server%
-- get http://127.0.0.1:%server.port%/product/5, write to %answer%
-- assert %answer% equals "the next is 6"
+- add static route "/plan/webserver/module/route/static/site/css/**"
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/page.txt, on error call Refused
+- assert %status% equals 404
 ```
 
+## Not ruled, so not tested
+- The case of a file's name: `%!user.path%` keeps the case asked and compares ignoring it. Is `/img/logo.png` the file `Logo.PNG`?
+- A name stored decomposed on disk (`é` as two characters): the address is composed, so it may not be found.
+- A named pipe or a device in a served folder.
+
 ## Next
-Coder for stage 2; then the builder builds the `.pr` files (the `%!user…%` steps are to be measured then).
+Coder for stage 4; then the builder builds the `.pr` files.

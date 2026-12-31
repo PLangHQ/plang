@@ -1,0 +1,27 @@
+/ before request to /video/**, call CheckAccess refuses the file, and the css beside it runs nothing
+BeforeAFile
+- delete file 'access-asked.txt', ignore if not found
+- start webserver, port 0, on start call ConfigureSold, write to %server%
+- get http://127.0.0.1:%server.port%/plan/webserver/module/on/event/site/css/site.css, write to %css%
+- assert %css% contains "color: blue"
+- check if 'access-asked.txt' exists, write to %asked%
+- assert %asked% is false
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/plan/webserver/module/on/event/site/video/film.mp4, on error call Refused
+- assert %status% equals 403
+- check if 'access-asked.txt' exists, write to %askedForTheFilm%
+- assert %askedForTheFilm% is true
+- delete file 'access-asked.txt'
+- stop webserver %server%
+
+ConfigureSold
+- add static route "/plan/webserver/module/on/event/site/css/**"
+- add static route "/plan/webserver/module/on/event/site/video/**"
+- before request to /plan/webserver/module/on/event/site/video/**, call CheckAccess
+
+CheckAccess
+- save "asked" to 'access-asked.txt'
+- throw "you have not bought this film", status 403
+
+Refused
+- set %status% = %!error.status.code%

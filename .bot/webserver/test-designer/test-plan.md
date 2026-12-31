@@ -17,3 +17,16 @@ C# under `PLang.Tests/`; `W` = `Modules/App/Modules/webserver/`.
 | 48 | `Modules/App/Modules/event/OnEventTests.cs` | real, red |
 
 plang: the 30 `.test.goal` files under `test/plan/webserver/`, one for each row under `Answers`.
+
+# webserver stage 4: where each row is tested
+
+`W` = `PLang.Tests/Modules/App/Modules/webserver/`. All are stubs.
+
+| Rows | File |
+|---|---|
+| 49 to 52 | `W StaticRouteTests.cs` |
+| 53 to 57 | `W NeverSentTests.cs` |
+| 58 to 68 | `W FileSentTests.cs` |
+| 69 to 75 | `W FileEventTests.cs` |
+
+plang: the six tests under `Files` in `test/plan/webserver/start.goal`, and `module/output/write/APart`.

@@ -96,6 +96,8 @@ Files
 - call /plan/webserver/module/route/static/Cache
 / a part of a film asked for is that part
 - call /plan/webserver/module/route/static/APart
+/ a film a goal writes out, asked for a part: the visitor gets that part
+- call /plan/webserver/module/output/write/APart
 / before request to /video/**, call CheckAccess refuses the file, and the css beside it runs nothing
 - call /plan/webserver/module/on/event/BeforeAFile
 

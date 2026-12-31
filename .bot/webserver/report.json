@@ -1496,18 +1496,68 @@
       "timestamp_start": "2026-12-31T06:00:00Z",
       "timestamp_end": "2026-12-31T06:22:00Z",
       "intent": "Security review of webserver stage 2 run 2 (918a8baab to 80ce11c7b)",
-      "before": { "assumptions": "Code as of 80ce11c7b; codeanalyzer passed", "risk": "Visitor input becoming live; a guard failing open" },
+      "before": {
+        "assumptions": "Code as of 80ce11c7b; codeanalyzer passed",
+        "risk": "Visitor input becoming live; a guard failing open"
+      },
       "plan": ".bot/webserver/security/v3/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/webserver", "PLang/app/module/response", "PLang/app/module/ui/code/Fluid.cs", "PLang/app/module/on"],
+          "paths": [
+            "PLang/app/module/webserver",
+            "PLang/app/module/response",
+            "PLang/app/module/ui/code/Fluid.cs",
+            "PLang/app/module/on"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "read; probed a live server with a throwaway C# test, removed"
         }
       ],
-      "after": { "status": "pass", "health": "4 medium open", "notes": "F15 to F18 for the coder" }
+      "after": {
+        "status": "pass",
+        "health": "4 medium open",
+        "notes": "F15 to F18 for the coder"
+      }
+    },
+    {
+      "id": "b7a2f0c4-3d18-4e6a-8f52-9c0d1a6e4b37",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-31T06:26:00Z",
+      "timestamp_end": "2026-12-31T06:26:16Z",
+      "intent": "Tests for webserver stage 4, files (brief-tests-4.md)",
+      "before": {
+        "assumptions": "Code as of 0b8ccae2e",
+        "risk": "Addresses in plang tests depend on the test app's root"
+      },
+      "plan": ".bot/webserver/test-designer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/webserver",
+            "test/.well-known"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "7 plang tests, unbuilt"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "rows 49-75 as stubs, all red"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "clean",
+        "notes": "case of a file name on disk is not ruled"
+      }
     }
   ]
 }

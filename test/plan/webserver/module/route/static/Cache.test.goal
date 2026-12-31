@@ -1,0 +1,24 @@
+/ asked again it is a 304; cache 30 days says so to the browser
+Cache
+- start webserver, port 0, on start call ConfigureCached, write to %server%
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/css/site.css, write to %css%
+- set %tag% = %css!headers["ETag"]%
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/css/site.css, headers If-None-Match: "%tag%", on error call Refused
+- assert %status% equals 304
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/img/logo.png, write to %logo%
+- set %month% = %logo!headers["Cache-Control"]%
+- assert %month% contains "max-age=2592000"
+/ one file has a time of its own
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/css/font.css, write to %font%
+- set %year% = %font!headers["Cache-Control"]%
+- assert %year% contains "max-age=31536000"
+- stop webserver %server%
+
+ConfigureCached
+- add static route "/plan/webserver/module/route/static/site/css/**"
+- add static route "/plan/webserver/module/route/static/site/css/font.css", cache 1 year
+- add static route "/plan/webserver/module/route/static/site/img/**", cache 30 days
+
+Refused
+- set %status% = %!error.status.code%

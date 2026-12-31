@@ -1,0 +1,39 @@
+/ a goal, a .pr and .data are never served, also under "/**"; /.well-known/ is, with its own route
+NeverAGoal
+- save "kept" to 'site/.data/kept.txt'
+- start webserver, port 0, on start call ConfigureAll, write to %server%
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/page.txt, write to %page%
+- assert %page% equals "for everyone"
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/NeverAGoal.test.goal, on error call Refused
+- assert %status% equals 404
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/.build/neveragoal.test.pr, on error call Refused
+- assert %status% equals 404
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/.data/kept.txt, on error call Refused
+- assert %status% equals 404
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/.env, on error call Refused
+- assert %status% equals 404
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/.hidden/a.txt, on error call Refused
+- assert %status% equals 404
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/.well-known/webserver.txt, on error call Refused
+- assert %status% equals 404
+- stop webserver %server%
+- start webserver, port 0, on start call ConfigureWellKnown, write to %open%
+- get http://127.0.0.1:%open.port%/.well-known/webserver.txt, write to %known%
+- assert %known% equals "served from well-known"
+- stop webserver %open%
+
+ConfigureAll
+- add static route "/**"
+
+ConfigureWellKnown
+- add static route "/**"
+- add static route "/.well-known/*"
+
+Refused
+- set %status% = %!error.status.code%

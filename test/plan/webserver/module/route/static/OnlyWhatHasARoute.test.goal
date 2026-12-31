@@ -1,0 +1,18 @@
+/ a file with no route is a 404, whatever its type
+OnlyWhatHasARoute
+- start webserver, port 0, on start call ConfigureCssOnly, write to %server%
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/css/site.css, write to %css%
+- assert %css% contains "color: black"
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/page.txt, on error call Refused
+- assert %status% equals 404
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/img/logo.png, on error call Refused
+- assert %status% equals 404
+- stop webserver %server%
+
+ConfigureCssOnly
+- add static route "/plan/webserver/module/route/static/site/css/**"
+
+Refused
+- set %status% = %!error.status.code%

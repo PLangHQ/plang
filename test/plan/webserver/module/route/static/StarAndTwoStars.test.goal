@@ -1,0 +1,27 @@
+/ "/img/*" stops at the folder, "/img/**" takes the folders under it
+StarAndTwoStars
+- start webserver, port 0, on start call ConfigureStars, write to %server%
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/flat/a.txt, write to %flat%
+- assert %flat% equals "the flat file"
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/flat/below/b.txt, on error call Refused
+- assert %status% equals 404
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/deep/a.txt, write to %deep%
+- assert %deep% equals "the deep file"
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/deep/below/b.txt, write to %below%
+- assert %below% equals "below the deep folder"
+/ a pattern in a name takes the names that fit it, and no other
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/img/icon-home.png, write to %icon%
+- assert %icon!status% equals 200
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/img/logo.png, on error call Refused
+- assert %status% equals 404
+- stop webserver %server%
+
+ConfigureStars
+- add static route "/plan/webserver/module/route/static/site/flat/*"
+- add static route "/plan/webserver/module/route/static/site/deep/**"
+- add static route "/plan/webserver/module/route/static/site/img/icon-*.png"
+
+Refused
+- set %status% = %!error.status.code%
