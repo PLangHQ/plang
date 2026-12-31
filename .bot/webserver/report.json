@@ -2671,7 +2671,65 @@
         "risk": "a request counted in no place, or numbers that start over when a route is replaced"
       },
       "plan": ".bot/webserver/coder/v18/plan.md",
-      "actions": []
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/route/place/this.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "the numbers are the place's, so a replaced route can go"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/route/this.cs",
+            "PLang/app/module/webserver/type/route/list/this.cs",
+            "PLang/app/module/webserver/type/request/body/this.cs",
+            "PLang/app/module/webserver/type/request/this.Data.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "one lookup over both lists; the body tells what broke it"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/metric",
+            "PLang/app/module/webserver/type/turn/list/this.cs",
+            "PLang/app/module/webserver/type/connection/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the small ones"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/name/list/this.cs"
+          ],
+          "type": "rename",
+          "category": "code",
+          "confidence": "high",
+          "context": "named is name.list"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "three new tests and one widened, each red first; golden re-pinned for the rename"
+        }
+      ],
+      "after": {
+        "status": "done, next codeanalyzer",
+        "health": "C# 1 red, red in the baseline too; plang 692 of 693, 1 skipped",
+        "notes": "finding 3 fixed another way than the report says; the load test's file figure is not measured again"
+      },
+      "timestamp_end": "2026-12-31T14:04:00Z"
     }
   ]
 }

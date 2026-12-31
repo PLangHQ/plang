@@ -1,6 +1,6 @@
 # webserver, coder
 
-**Version:** v17, stage 7: long running. Details in `v17/result.md`. Earlier stages: files are v11 to v14, the internet v15 and v16, incoming and the answer v3 to v10.
+**Version:** v18, stage 7: long running, with the codeanalyzer's findings fixed. Details in `v17/result.md` and `v18/result.md`. Earlier stages: files are v11 to v14, the internet v15 and v16, incoming and the answer v3 to v10.
 
 **What this is.** A web server that stays up for weeks. Its setup goal runs again when it changes, with no restart; it counts what it answers; and it runs only so many goals at once, so a rush makes visitors wait in line instead of stopping the server.
 
@@ -14,6 +14,20 @@ Status
 - write out %!webserver.metric.hour%
 - write out %!webserver.route["/product/%id%"].metric.day.p95%
 ```
+
+## What the codeanalyzer flagged, and what changed (v18)
+
+- **A replaced route was never let go.** The numbers are now its place's, an address and a method, and not found through the route before:
+
+```csharp
+// before: before._next = this;      every route replaced was held by the one before it
+// now:    Place = before.Place;     both count in one place, and the old route can go
+```
+
+- **`route["/order"]` could answer the POST.** It asks the running server's routes and the setup's together now, and takes the GET.
+- **A body that broke as it was read ahead** was read as if it were whole. Whoever reads it is told now. The exception isn't let out, as the report says to: then `after request` wouldn't run, and an older test says it must.
+- **Small:** the percentiles hold for a request of any length; `named` is `name.list`; `turn.list.Limit` and `connection` take the number.
+- **Not settled:** the codeanalyzer measured half my speed for a file, on a loaded machine. I have not measured it again: the machine was loaded now too.
 
 ## For the architect to look at first
 
@@ -70,15 +84,14 @@ await using var app = Setup.Make(_answer);
 - **A server that stops** gives those who wait a 503 and says nothing on the `error` channel.
 - **An older test changed with 147:** `TheTimeHoldsTheWholeRequest("slow body")` said 503 with the goal begun. It is a 408 now, and no goal runs.
 - **A plang test changed:** in `CountsAndTimes.test.goal`, `throw "made to fail"` is now `…, status 500`. A throw that names no status is a 400, which is no error in the numbers.
-- **`webserver.type.named`** (my own, from `0a374f7ef`) was open to the builder as a type. It is internal now.
+- **`webserver.type.name.list`** (my own, `named` before) was open to the builder as a type. It is internal now.
 
 ## What to know before going on
 
 - **A page loses a quarter when many wait.** 1,030 a second with 16 visitors, 736 with 64, though 16 run in both. A text loses nothing. I don't know why; it is in the backlog.
 - **What a visitor can make the server hold:** 16 kb for each connection while it sends or waits, so 160 MB at 10,000. For security.
-- The three new plang tests are stale until the builder builds them.
 - Nothing is run on Windows or macOS.
 
-**The gate:** `./dev.sh full` on `3f8a09a16`. Modules 9660, 1 red (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`,
-red in the baseline too). Types 1486, Wire 726, Data 1024, Generator 207, Runtime 1671: 0 red. plang --test 693: 689 pass,
-0 fail, 3 stale (`CountsAndTimes`, `Concurrent`, `APageSeesIt`: they have no `.pr` until the builder builds them), 1 skipped.
+**The gate:** `./dev.sh full` on `c6c2738bfc`. Modules 9666, 1 red (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`,
+red in the baseline too). Types 1486, Wire 726, Data 1024, Generator 207, Runtime 1671: 0 red. plang --test 693: 692 pass,
+0 fail, 0 stale, 1 skipped.
