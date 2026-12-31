@@ -1,5 +1,6 @@
 import type Message from '../../../channel/type/message/this.js';
 import type Data from '../../../data/this.js';
+import Goal from '../../../goal/this.js';
 import Element from '../this.js';
 
 /** The page itself. An answer that names no element is the page: its title, its body, and its address in the history. */
@@ -18,8 +19,11 @@ export default class Page extends Element {
 
     protected override get beside(): string { return 'prepend'; }
 
-    /** What the page's own code asks takes away the errors of what it asked before, and none of the person's. */
-    override covers(asker: Element): boolean { return asker.node === this.node; }
+    /** The person went back or forward: the page at the address is asked for. */
+    follow(): Promise<Data> {
+        this.clear();
+        return new Goal(location.href, this.app).start(this);
+    }
 
     /** Shows `data` as the page, unless the person has gone on. What is appended goes behind its own answer's page, and no other. */
     override async land(message: Message, verb: string, data: Data): Promise<void> {

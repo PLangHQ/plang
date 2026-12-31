@@ -17,7 +17,7 @@ export default class Link extends Element {
 
     follow(): Promise<Data> {
         this.clear();
-        return new Goal(this.#address, this.app).call(undefined, this);
+        return new Goal(this.#address, this.app).start(this);
     }
 
     // `#` alone too: it is the page's top, or a script's button

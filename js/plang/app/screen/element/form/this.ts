@@ -44,8 +44,8 @@ export default class Form extends Element {
         this.clear();
         // what is sent is read when it is sent: a before may have filled something in
         return this.start(this.on.submit, this.data, () => this.#method === 'get'
-            ? new Goal(this.#query, this.app).call(undefined, this)
-            : new Goal(this.#action, this.app).call(this.data, this));
+            ? new Goal(this.#query, this.app).start(this)
+            : new Goal(this.#action, this.app).start(this, this.data));
     }
 
     // read as attributes: an input named `action` hides the form's own member of that name

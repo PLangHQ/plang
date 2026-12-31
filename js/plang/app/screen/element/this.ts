@@ -60,16 +60,16 @@ export default class Element implements Target {
     /** The person asks from this element: the errors of what they asked before go. */
     clear(): void { this.app.screen.error.clear(this); }
 
-    /** Whether an error of `asker` goes when this element asks: its own; and one on the page, whose asker is the page, or is gone and
-     *  can't ask again. */
+    /** Whether an error of `asker` goes when the person asks from this element: its own; and one on the page, whose asker is the page
+     *  or its code, or is gone and can't ask again. */
     covers(asker: Element): boolean {
         return asker.node === this.node || asker.node === this.app.screen.page.node || !asker.node.isConnected;
     }
 
-    /** Puts `error`, what one is shown as, with this element. */
-    stand(error: globalThis.Element): void {
+    /** Puts `element`, what an error is shown as, with this one. */
+    stand(element: globalThis.Element): void {
         const part = document.createDocumentFragment();
-        part.append(error);
+        part.append(element);
         this.place(this.beside, part);
     }
 

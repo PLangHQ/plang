@@ -76,6 +76,7 @@ export default class Message {
             await this.fail(error);
             return this.#context.error(error);
         }
+        finally { this.app.screen.error.stand(this.first); }   // a script or an event of the line may have taken one away
     }
 
     async #send(): Promise<Response> {

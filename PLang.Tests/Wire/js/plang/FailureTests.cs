@@ -370,4 +370,59 @@ public class FailureTests
 
         await Assert.That(await page.Text(Errors)).IsEqualTo("");
     }
+
+    // the answer's part stands beside its asker; its script writes what holds them both, and the error, anew
+    [Test]
+    [Arguments("<script>document.querySelector('#box').innerHTML = 'new'</script>")]
+    [Arguments("""<script src="data:text/javascript,document.querySelector('%23box').innerHTML='new'"></script>""")]
+    public async Task AnErrorAScriptOfTheAnswerTakesAway_IsSeen(string script)
+    {
+        await using var site = new Site().Page("/", $"""<h1>Shop</h1><div id="box">{Cart}<div id="cart"></div></div>""");
+        site.Answer("/add", await site.Error("out of stock"), await site.Html(script));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+        await Assert.That(await page.Until("return document.querySelector('#box').textContent", "new")).IsEqualTo("new");
+
+        await Assert.That(await page.Until(Errors, "out of stock")).IsEqualTo("out of stock");
+    }
+
+    [Test]
+    [Arguments("", "out of stock")]
+    [Arguments("throw new Error('late');", "out of stock,Error: late")]
+    public async Task AnErrorAnEventOfTheAnswerTakesAway_IsSeen_BeforeTheEventsOwn(string more, string expected)
+    {
+        await using var site = new Site().Page("/", $"""<h1>Shop</h1><div id="box"><div id="cart">{Cart}</div></div>""");
+        site.Answer("/add", await site.Error("out of stock"), await site.Goal("/x", "id", await site.Text("five")));
+        site.Answer("/x");
+        await using var page = await Page.Open(site);
+        await page.Evaluate("app.goal['/x'].on.call.after(() => { document.querySelector('#box').innerHTML = 'new'; " + more + " })");
+
+        await page.Click("#go");
+        await Assert.That(await page.Until("return document.querySelector('#box').textContent", "new")).IsEqualTo("new");
+
+        await Assert.That(await page.Until(Errors, expected)).IsEqualTo(expected);
+    }
+
+    // back is the person's ask: it takes away what stands on the page. What the page's code asks takes away its own alone
+    [Test]
+    public async Task BackIsThePersonsAsk_AndACallOfThePagesCodeIsNot()
+    {
+        await using var site = new Site().Page("/", """<a id="shop" href="/shop">shop</a>""");
+        site.Answer("/shop", await site.Html($"""<h1>Shop</h1><p id="out"></p><div id="cart">{Cart}</div>"""));
+        site.Answer("/add", await site.Text("gone"), await site.Error("out of stock"));
+        site.Answer("/", await site.Error("back refused"));
+        site.Answer("/poll", await site.Error("poll refused"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#shop");
+        await Assert.That(await page.Until("return String(!!document.querySelector('#go'))", "true")).IsEqualTo("true");
+        await page.Click("#go");
+        await Assert.That(await page.Until(Errors, "out of stock")).IsEqualTo("out of stock");
+        await page.Evaluate("history.back()");
+        await Assert.That(await page.Until(Errors, "back refused")).IsEqualTo("back refused");
+        await page.Evaluate("await app.goal['/poll'].call(); await app.goal['/poll'].call()");
+
+        await Assert.That(await page.Text(Errors)).IsEqualTo("back refused,poll refused");
+    }
 }

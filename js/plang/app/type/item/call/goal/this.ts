@@ -8,6 +8,6 @@ import Call from '../this.js';
 export default class GoalCall extends Call {
     override async land(data: Data, message: Message): Promise<void> {
         const goal = new Goal(await this.word('goal', data.context), message.app);
-        await goal.call(new Dict(data.property.list, message.app.type.get(Dict.type)), message.asker, message);
+        await goal.start(message.asker, new Dict(data.property.list, message.app.type.get(Dict.type)), message);
     }
 }

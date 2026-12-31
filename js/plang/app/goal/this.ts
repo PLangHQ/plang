@@ -24,15 +24,18 @@ export default class Goal implements Bindable {
     /** Whether `item` is this goal. */
     has(item: object): boolean { return item instanceof Goal && item.url.origin === this.url.origin && item.path === this.path; }
 
-    /** Calls it with `raw`, a Data or a JavaScript value; with nothing, it is asked for (a GET). The answer is shown where `asker`
-     *  says, and the last of it answered: a failure is a Data too, never an exception. With no `asker` it is the page that asks.
-     *  `outer`: whose answer asked for this. */
-    call(raw?: unknown, asker?: Element, outer: Message | null = null): Promise<Data> {
+    /** The page's own code calls it with `raw`, a Data or a JavaScript value; with nothing, it is asked for (a GET). The answer is
+     *  shown, and the last of it answered: a failure is a Data too, never an exception. */
+    call(raw?: unknown): Promise<Data> {
+        const script = this.app.screen.script;
+        script.clear();
+        return this.start(script, raw);
+    }
+
+    /** `asker` calls it with `raw`, and says where the answer is shown. `outer`: whose answer asked for this. */
+    start(asker: Element, raw?: unknown, outer: Message | null = null): Promise<Data> {
         const context = this.app.actor.user.context;
         const data = raw instanceof Data ? raw : context.ok(raw);
-        const page = this.app.screen.page;
-        if (!asker) page.clear();
-        const element = asker ?? page;
-        return element.start(this.on.call, data, () => new Message(this, raw === undefined ? null : data, element, outer).start(), outer);
+        return asker.start(this.on.call, data, () => new Message(this, raw === undefined ? null : data, asker, outer).start(), outer);
     }
 }

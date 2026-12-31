@@ -12,17 +12,21 @@ export default class ErrorList {
     constructor(app: App) { this.#app = app; }
 
     add(error: ShownError): void {
+        if (error.message !== null) this.stand(error.message);   // the ones before it read before it
         this.#stand(error);
         this.#error = [...this.#error, error];
     }
 
     /** `asker` asks again: the errors it covers go, whether they are seen just now or not. */
     clear(asker: Element): void {
-        for (const error of this.#error) if (asker.covers(error.asker)) error.element.remove();
-        this.#error = this.#error.filter(error => !asker.covers(error.asker));
+        const kept: ShownError[] = [];
+        for (const error of this.#error)
+            if (asker.covers(error.asker)) error.element.remove();
+            else kept.push(error);
+        this.#error = kept;
     }
 
-    /** What the answer to `message` wrote may have taken errors of its own off the page: they stand again. */
+    /** The errors of the answer to `message` that something took off the page stand again. */
     stand(message: Message): void {
         for (const error of this.#error) if (error.message === message && !error.isSeen) this.#stand(error);
     }

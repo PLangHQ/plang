@@ -1,9 +1,9 @@
 import type App from '../this.js';
-import Goal from '../goal/this.js';
 import Form from './element/form/this.js';
 import Link from './element/link/this.js';
 import ElementList from './element/list/this.js';
 import Page from './element/page/this.js';
+import Script from './element/script/this.js';
 import type Selector from './element/selector/this.js';
 import ErrorList from './error/list/this.js';
 import indexer from '../indexer.js';
@@ -13,6 +13,7 @@ export default class Screen {
     readonly #app: App;
     #element: (ElementList & { readonly [selector: string]: Selector }) | null = null;
     #page: Page | null = null;
+    #script: Script | null = null;
     #error: ErrorList | null = null;
 
     constructor(app: App) { this.#app = app; }
@@ -24,6 +25,9 @@ export default class Screen {
 
     /** The page itself: where an answer lands that says no place. */
     get page(): Page { return this.#page ??= new Page(document.body, this.#app); }
+
+    /** The page's own code, as what asks. */
+    get script(): Script { return this.#script ??= new Script(document.body, this.#app); }
 
     /** The errors that are shown. */
     get error(): ErrorList { return this.#error ??= new ErrorList(this.#app); }
@@ -47,6 +51,6 @@ export default class Screen {
             void form.submit();
         });
         // a step to a section of the page that is shown comes here too, and asks for nothing
-        window.addEventListener('popstate', () => { if (!page.isShown) void new Goal(location.href, this.#app).call(); });
+        window.addEventListener('popstate', () => { if (!page.isShown) void page.follow(); });
     }
 }
