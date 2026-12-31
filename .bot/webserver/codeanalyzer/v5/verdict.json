@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "5f04d7b3524d0115c68672d87cf91fbd5127448d",
+  "summary": "v4's two findings are fixed; sub birth is 35 KB again. Open for the architect: root request is +29 KB over the parent (band ±3), measured parts in coder/v4/result.md, not yet in the branch's decisions."
+}
