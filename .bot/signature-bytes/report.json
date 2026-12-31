@@ -92,7 +92,7 @@
       "id": "b0f3c1de-52a7-4b19-8c64-91e2d7a3f506",
       "bot": "coder",
       "timestamp_start": "2026-12-31T11:50:00Z",
-      "timestamp_end": "",
+      "timestamp_end": "2026-12-31T13:04:08Z",
       "intent": "Stage 1: a signature covers the bytes as sent",
       "before": {
         "assumptions": "What plang keeps stays in its form until stage 2",
@@ -135,7 +135,11 @@
           "context": "The record is written once; its bytes are hashed, sent and hashed again"
         }
       ],
-      "after": {}
+      "after": {
+        "status": "stage 1 built",
+        "health": "red: the two use-encryption rows of the api answer (stage 2) and the root one",
+        "notes": "What plang keeps is checked by writing it again until stage 2"
+      }
     }
   ]
 }

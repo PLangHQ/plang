@@ -12,6 +12,7 @@ A signature was checked by writing the value again and hashing that, so it held 
 - **One member replaces a Data's value and drops its signature** (`Item`'s setter, `PLang/app/data/this.cs`). Only `Keep` sets the value beside it: what a read answered is the same content. `Data.As<T>(answer)` is gone.
 - **The bytes** (`PLang/app/type/item/signature/this.cs`): the signature next to the data holds a copy of its record, given in its constructor. `identity.Signed` writes it, `data/schema/signature.cs` takes it where it stands in a message, `Layer` sends it.
 - **Encrypting for a friend or with a password** is never refused for the form (`PLang/app/data/this.Transport.cs`).
+- **A signature of a type this app can't check** is refused by its name (`signature.Proven`). A signer that replaces the app's is asked for `ed25519`'s too, whatever it is called.
 
 ```csharp
 // what crosses is the bytes that were signed; what plang keeps, or dumps, is the data as it is now
@@ -25,6 +26,5 @@ What plang keeps (a row, a value closed with the app's own key) has the store's 
 
 ## What is left
 
-- The test-designer turns 31 rows that hold the old rule; then `dev.sh full`, once.
-- Refusing a signature `type` other than `ed25519` by its name: asked of the architect.
-- Stages 2 and 3.
+- Codeanalyzer and security review stage 1.
+- Stages 2 and 3. Red until stage 2: the two `use encryption` rows of `AnApisAnswer_SentOnUnread_Saved_OpensInTheNextRun`.
