@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "webserver",
-  "timestamp": "2026-12-31T06:20:00Z",
+  "timestamp": "2026-12-31T08:01:42Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -44,6 +44,23 @@
       "gaps": [
         "F13",
         "F14"
+      ]
+    },
+    {
+      "area": "static files and write out file (stage 4)",
+      "exposure": "Files under the app's folder, by static route or by a goal",
+      "trust_boundary": "The request path, Range and If-* headers",
+      "mitigations": [
+        "gate on the landed place",
+        "never-sent on the canonical place",
+        "handle checked after open (Linux)",
+        "guard runs for 304, part, HEAD",
+        "private cache when guarded"
+      ],
+      "gaps": [
+        "F14",
+        "F19",
+        "F20"
       ]
     }
   ],
@@ -252,7 +269,8 @@
       ],
       "exploit_sketch": "Open many sockets and send nothing",
       "proposed_fix": "A connection limit among the server settings",
-      "status": "open"
+      "status": "open",
+      "note": "stage 4: a download holds a handle and a buffer, a guarded one a request app, with no time limit"
     },
     {
       "id": 15,
@@ -261,10 +279,16 @@
       "vector": "A cancel in a guard before a request doesn't keep the page's goal from starting when a step follows it (in the guard, or after calling the goal that cancels), or when it is inside a loop. Handled doesn't stop a step list, and foreach ends only that item's turn.",
       "preconditions": "A developer guards with cancel, not redirect or throw, and it isn't the guard's last step",
       "impact": "The guarded goal runs for the visitor the guard refused",
-      "affected_files": ["PLang/app/module/webserver/type/request/this.cs", "PLang/app/module/on/cancel.cs", "PLang/app/goal/step/list/this.cs", "PLang/app/module/loop/foreach.cs"],
+      "affected_files": [
+        "PLang/app/module/webserver/type/request/this.cs",
+        "PLang/app/module/on/cancel.cs",
+        "PLang/app/goal/step/list/this.cs",
+        "PLang/app/module/loop/foreach.cs"
+      ],
       "exploit_sketch": "Guard: set %x% = true; if %x% is true, cancel; set %seen% = true. GET /page: 200 and the page's goal ran (run). A cancel as the last step holds.",
       "proposed_fix": "A cancel ends the event's own goal, as redirect ends the request's, out through calls and loops, without then ending the caller of a cancelled action. Event-wide and older than this branch: architect's call on where it goes.",
-      "status": "open"
+      "status": "open",
+      "note": "stage 4: a guarded file is sent the same way (run); waits for Ingi"
     },
     {
       "id": 16,
@@ -273,10 +297,13 @@
       "vector": "before request to /product/%id% (or {id}) is accepted and covers no request, though add route takes %id%",
       "preconditions": "A guard's pattern written as a route's address is",
       "impact": "The guard never runs, and nothing says so",
-      "affected_files": ["PLang/app/module/webserver/type/request/pattern/this.cs"],
+      "affected_files": [
+        "PLang/app/module/webserver/type/request/pattern/this.cs"
+      ],
       "exploit_sketch": "route /product/%id%; before request to /product/%id% with a goal that throws 403. GET /product/5: 200 (run). /product/* gives 403.",
       "proposed_fix": "Refuse % and { in a pattern (PatternRefused, naming *), or read %name% as one name",
-      "status": "open"
+      "status": "fixed",
+      "note": "stage 4"
     },
     {
       "id": 17,
@@ -285,10 +312,13 @@
       "vector": "A rendered .xml template writes its values unescaped and now goes out as application/xml, since rendered text has its template's kind. A .js template likewise goes out as text/javascript.",
       "preconditions": "A route renders an .xml template holding a value the visitor controls",
       "impact": "Reflected XSS",
-      "affected_files": ["PLang/app/module/ui/code/Fluid.cs"],
+      "affected_files": [
+        "PLang/app/module/ui/code/Fluid.cs"
+      ],
       "exploit_sketch": "t.xml: <a>{{ q }}</a>; q is an XHTML-namespace <script>: served verbatim as application/xml (run)",
       "proposed_fix": "application/xml and text/xml in the encoder map with HtmlEncoder",
-      "status": "open"
+      "status": "fixed",
+      "note": "stage 4"
     },
     {
       "id": 18,
@@ -297,11 +327,46 @@
       "vector": "A rendered .svg template is a text of kind svg, and writing it out reads that text as a file path",
       "preconditions": "Disclosure: the whole rendered text is the visitor's. The 500: any .svg template.",
       "impact": "In-root file disclosure; svg templates don't work",
-      "affected_files": ["PLang/app/module/ui/code/Fluid.cs", "PLang/app/module/webserver/channel/this.cs"],
+      "affected_files": [
+        "PLang/app/module/ui/code/Fluid.cs",
+        "PLang/app/module/webserver/channel/this.cs"
+      ],
       "exploit_sketch": "t.svg is {{ q }}, GET ?q=secret.txt: its content (run). t.svg is <svg>{{ q }}</svg>: 500 NotFound (run).",
       "proposed_fix": "A rendered text is never read as a path; test that an svg template goes out as its markup",
+      "status": "fixed",
+      "note": "stage 4"
+    },
+    {
+      "id": 19,
+      "severity": "high",
+      "category": "path-traversal",
+      "vector": "The guard matches the request's names, the disk opens its own: on Windows a trailing dot, an 8.3 name or a rooted C: path, on macOS APFS full case folding, pass before request to /video/** while a static /** sends the file",
+      "preconditions": "Server on Windows or macOS; a static route covers the guarded folder",
+      "impact": "An anonymous visitor gets the guarded files",
+      "affected_files": [
+        "PLang/app/module/webserver/type/route/static/file/this.cs",
+        "PLang/app/module/webserver/type/route/static/this.cs",
+        "PLang/app/module/webserver/type/request/pattern/this.cs"
+      ],
+      "exploit_sketch": "guard /video/**, static /**, GET /video./film.mp4 on Windows (read from code and OS path rules, not run)",
+      "proposed_fix": "A static file is sent only when each asked name is the disk's own name of the entry, ignoring case",
+      "status": "open"
+    },
+    {
+      "id": 20,
+      "severity": "medium",
+      "category": "code-execution",
+      "vector": "A before-request guard that only sets 403, or writes a text, still has the whole file sent; a goal route behaves the same",
+      "preconditions": "A guard that neither throws, redirects nor cancels last",
+      "impact": "The refused visitor gets the file",
+      "affected_files": [
+        "PLang/app/module/webserver/type/request/this.cs",
+        "PLang/app/module/webserver/type/answer/this.cs"
+      ],
+      "exploit_sketch": "Guard: set response status 403. GET guarded file: 403 with the file as body (run)",
+      "proposed_fix": "Architect's, with F15: a guard that set 4xx/5xx or wrote ends the request",
       "status": "open"
     }
   ],
-  "summary": "Stage 2 run 2 passes: no critical or high. After a redirect or a throw the page's goal can't run. Four mediums for the coder, F15 to F18. F6 and F13 fixed."
+  "summary": "Stage 4 fails on F19: guards on files can be passed on Windows and macOS. Linux holds. F16, F17, F18 fixed; F20 medium; F15 open."
 }

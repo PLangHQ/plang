@@ -1877,6 +1877,36 @@
         "health": "good",
         "notes": "Next: tester. Report written after the review; start time is approximate."
       }
+    },
+    {
+      "id": "da197bc8-d6b5-4f11-afc1-e9b345dfb80d",
+      "bot": "security",
+      "timestamp_start": "2026-12-31T07:50:00Z",
+      "timestamp_end": "2026-12-31T08:01:42Z",
+      "intent": "Security review of webserver stage 4, files",
+      "before": {
+        "assumptions": "Stage 2 passed with F15 to F18 open",
+        "risk": "A visitor gets a file past a route or a guard"
+      },
+      "plan": ".bot/webserver/security/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/webserver/security/v4/result.md",
+            ".bot/webserver/security/v4/verdict.json",
+            ".bot/webserver/security-report.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "F19 is read from code and OS rules, not run on Windows or macOS. Report written after the review; start time is approximate."
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "one high",
+        "notes": "fix: coder"
+      }
     }
   ]
 }

@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "hash": "ee5d9e613ceb9bb2201a0c7d55e937edb004b9de",
+  "fix": "coder",
+  "summary": "F19 high (read, not run): on Windows/macOS another spelling of a name passes a file's guard. F20 medium: a guard that only sets 403 sends the file. Linux holds; F16-F18 closed."
+}

@@ -1,25 +1,22 @@
 # webserver, security
 
-**Version:** v3, stage 2 run 2. **PASS** on `80ce11c7b`.
+**Version:** v4, stage 4: files. **FAIL** on `ee5d9e613`, fix: coder.
 
-**What this is.** Plang answers on the web: what a visitor sends, the answer's status, headers, cookies and redirect,
-errors, and goals before and after a request.
+**What this is.** Plang answers on the web with the app's own files (`add static route`, `write out file`), and a goal can
+guard them (`before request to /video/**`).
 
-**What was done.** Read the diff's security surface and probed a live server. Redirect and throw in a guard hold;
-visitor json stays data; an error's number gives nothing. Details in `v3/result.md`; findings in
-`../security-report.json`.
+**What was done.** Read the file-serving code and probed a live server. On Linux nothing 112 names is sent, and parts, 304
+and HEAD all pass the guard first. F16, F17, F18 closed. Details in `v4/result.md`; findings in `../security-report.json`.
 
 **Open, for the coder**
 
-- F15: a cancel in a guard with a step after it, or in a loop, lets the page's goal run.
-- F16: `before request to /product/%id%` covers nothing.
-- F17: an `.xml` template goes out unescaped as xml.
-- F18: a rendered `.svg` is read as a file path.
+- F19 (high): on Windows and macOS another spelling of a guarded file's name passes the guard. Read, not run. Fix in
+  `type/route/static/file`: the asked names must be the disk's own.
 
-```plang
-Guard
-- if %x% is true, cancel
-- set %seen% = true        / the page's goal runs anyway
 ```
+GET /video./film.mp4      Windows: guard /video/** misses, video\film.mp4 is sent
+```
+
+**Open, for the architect or Ingi:** F20 (a guard that only sets 403 sends the file, run), F15 (`cancel` with a step after).
 
 **Also open:** F14 (connections, stage 6), F1, F4, F5, F9 to F12 (stage 3 and later).
