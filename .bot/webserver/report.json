@@ -1066,6 +1066,41 @@
         "health": "Gate on b295ffe5f: C# 2 known reds, plang 0 red, 1 stale for the builder",
         "notes": "on.cancel with a step after it cancels nothing: older than the branch, for the architect"
       }
+    },
+    {
+      "id": "1821f4e0-50b4-4901-b168-c7277091b1ef",
+      "bot": "builder",
+      "timestamp_start": "2026-12-31T03:15:30.259Z",
+      "timestamp_end": "2026-12-31T03:22:06Z",
+      "intent": "Build FromAGuard, check the redirect teaching, run the plan tests",
+      "before": {
+        "assumptions": "the coder gate on b295ffe5f stands",
+        "risk": "low"
+      },
+      "plan": ".bot/webserver/builder/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/webserver/module/response/redirect/.build/fromaguard.test.pr"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "written by the builder in a throwaway app, copied unedited"
+        },
+        {
+          "paths": [
+            "os/system/modules/response/redirect.description.md",
+            "os/system/modules/response/redirect.examples.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "context": "still true; unchanged"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "plan tests 32/32"
+      }
     }
   ]
 }
