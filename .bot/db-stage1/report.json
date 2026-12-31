@@ -5959,6 +5959,55 @@
         "status": "pass",
         "notes": "50/50 event phrasings, 50/50 ordinary steps"
       }
+    },
+    {
+      "id": "65cd1e3c-60ec-4b19-90c4-6888ed487b9a",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T12:47:00Z",
+      "timestamp_end": "2026-12-31T13:14:05Z",
+      "intent": "Review events on tables (point 8 of brief-events.md) and bench the db part.",
+      "before": {
+        "assumptions": "coder v42 and builder v19 are complete",
+        "risk": "a before event guards tables; rows of one database reaching another's event"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v38/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db",
+            "PLang/app/module/on/event.cs",
+            "PLang/app/module/this.cs",
+            "PLang/app/type/table"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "read and probed; findings in v38/report.md"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "medium",
+          "context": "db rows: HEAD twice and 8cb852d8a once"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v38/verdict.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "FAIL, fix: coder"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "events work on the paths tested; three behaviour faults",
+        "notes": "next: coder. The session was entered at the end, not at its start."
+      }
     }
   ]
 }

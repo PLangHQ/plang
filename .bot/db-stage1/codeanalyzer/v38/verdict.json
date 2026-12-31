@@ -1,0 +1,1 @@
+{"status": "fail", "fix": "coder", "hash": "9413053d70ee9f6f5e7a723f0e4add58d34c20e9", "summary": "Events on tables: a restored event loses its data source and hears every database; table and column moments such as on.start bind and never run; on.event's build now refuses a goal not built yet; the look-again path has no test; one open database holds 1.3 KB more."}
