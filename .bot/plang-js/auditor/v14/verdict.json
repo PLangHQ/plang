@@ -1,0 +1,7 @@
+{
+  "status": "fail",
+  "hash": "73579eea0b170fe59e54c949db9a0e5cf18ff9ae",
+  "summary": "A1 (major): a late answer's element writes and event bindings land on the page the person moved to; probed: B's Buy button calls /cart/add with A's id",
+  "next_bot": "coder",
+  "next_scope": "plang.js 3a: element and event of an answer whose page was left don't land, with a test; architect rules on call and error"
+}

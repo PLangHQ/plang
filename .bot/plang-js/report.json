@@ -1895,6 +1895,44 @@
         "health": "green",
         "notes": "security finding 4 open for the architect; baseline-failures.txt missing"
       }
+    },
+    {
+      "id": "ee2180cc-448b-431a-b1f2-b5ea17d53a81",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-31T14:48:04.033000+00:00",
+      "intent": "Audit plang.js stage 3a (coder v14) across files and against the reviewers' verdicts",
+      "before": {
+        "assumptions": "codeanalyzer v13, tester v14, security v5 all PASS on the current code",
+        "risk": "code that comes from the server steers the page; seams between event, element, goal, screen"
+      },
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/channel/answer/this.ts",
+            "js/plang/app/type/item/event/this.ts",
+            "js/plang/app/type/item/element/this.ts"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "A1 probed in Chromium with a temporary test, removed; 219 js tests, 0 failed"
+        },
+        {
+          "paths": [
+            ".bot/plang-js/auditor/v14/report.md",
+            ".bot/plang-js/auditor/v14/verdict.json"
+          ],
+          "type": "create",
+          "category": "doc"
+        }
+      ],
+      "timestamp_end": "2026-12-31T14:58:16.526628+00:00",
+      "plan": ".bot/plang-js/auditor/v14/plan.md",
+      "after": {
+        "status": "fail",
+        "health": "one major seam",
+        "notes": "A1 pre-merge; plan field written at session end, not before the review"
+      }
     }
   ]
 }

@@ -1,22 +1,22 @@
 # auditor, plang-js
 
-**Version:** v10 (matches the coder's). **Verdict: PASS**; next is docs.
+**Version:** v14 (matches the coder's). **Verdict: FAIL**; next is coder.
 
-**What this is:** the audit of plang.js stage 2a, the browser side that sends a page's links and forms as signed Data and
-shows what comes back (`js/plang`, against a stand-in server in the tests).
+**What this is:** the audit of plang.js stage 3a, where an answer steers the page (`element`, `event`, `call`, `navigate`)
+and a page's own code runs before and after what plang.js does.
 
-**What was done:** checked the fixes for v8's A1-A5 and the wire the runtime2 merge brought, probed in Chromium that plang
-accepts the browser's signature over 16 kinds of input (temporary tests, removed), ran the plang.js tests (158 passed,
-2 skipped, 0 failed). Details: `v10/report.md`.
+**What was done:** read the other three reviews, traced the seams, probed one in Chromium (temporary test, removed), ran
+the plang.js tests (219: 217 passed, 2 skipped). Details: `v14/report.md`.
 
-**Open, deferred:** B1 a signed answer the page sends on loses its earlier signatures (decide in 2b); B2 only a plain text
-is pinned as accepted by plang; B3 four prototype verbs without an input-name test.
+**Open, pre-merge:** A1, a late answer's writes and event bindings land on the page the person moved to.
+**Deferred:** A2 events on `body` run on every later page; A3 a submit guard on a form that stays the browser's is skipped
+silently; security 4 to be settled before 3b. From v10: B1 to B3 (2b).
 
-**Code example** (B1):
+**Code example** (A1): only the page asks whether the person has gone on.
 
 ```ts
-const answer = await app.goal['/a'].call();   // signed by the server
-await app.goal['/b'].call(answer);            // goes out under the page's signature alone
+// page/this.ts: asked
+if (isFirst ? this.isPast(first) : first !== this.#shown) return;
+// type/item/event/this.ts: not asked; binds on whatever page is there
+for (const element of app.screen.element.get(selector).named) element.on.get(on).bind(when, run);
 ```
-
-**Before:** v8 failed (input names over DOM members, `data:` address); both fixed.
