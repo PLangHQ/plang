@@ -1,6 +1,6 @@
 # Brief: events on tables
 
-The plan is "Events on tables" in `start.md` beside this file, and decisions 70 to 87 and 201 to 210 in `summary.md`, with its table "Replaced". Read `Documentation/v0.2/events.md` too. Everything there is settled but 208, with Ingi's yes to 202 and 207.
+The plan is "Events on tables" in `start.md` beside this file, and decisions 70 to 87 and 201 to 210 in `summary.md`, with its table "Replaced". Read `Documentation/v0.2/events.md` too. Everything there is settled, with Ingi's yes to 202, 207 and 208.
 
 The chain is coder, builder, codeanalyzer, security, tester, docs. It goes the lighter way: one review, at the end. Security is in it since a `before` event is what guards a table. Nobody merges into runtime2: the architect starts that when this is through.
 
@@ -10,11 +10,11 @@ Not in it: transactions (rows E6 to E8 and the part of E9 inside one come with s
 
 Take `origin/runtime2` in first, if it has moved.
 
-**1. The door in the locked core** (202): in `Get` of `module/this.cs`, a name that is none of the module's own members and none of its actions, and that no item has, is looked for among the module's own nodes, by the class at `app.module.<module>.<name>.list`. That one door and nothing else in the core. If the surface golden moves, it's pinned again with 202 named. If it takes more than this, stop with the verdict `question`.
+**1. The door in the locked core** (202, 208): in `Get` of `module/this.cs`, a name that is none of the module's own members is looked for among the module's own nodes, by the class at `app.module.<module>.<name>.list`, and then among its actions, as today. With brackets it's the action, as today. That one door and nothing else in the core. A test walks every action of every module by its dotted name: each is reached as before, but `db.source`. The folders `build/goal/list` and `db/row/list` have such an address too and aren't nodes a program reaches, so they must not become it. If the surface golden moves, it's pinned again with 202 named. If it takes more than this, stop with the verdict `question`.
 
 **Answers to v40:**
 
-- **`%!db.source["shop"]%` waits for Ingi** (208), and so do the five tests that use it (three in C#, two in plang). Build everything else, leave those five red, and name them in the report. Don't build A, B or C before the answer stands here.
+- **It's your B** (208; Ingi: `%!db.source%` is the data sources). An event on the action isn't lost, since the module's brackets reach it: `%!db["source"].on.start%`. That is read in the code (`Get` with `isIndex`), so show it by a test. `%!db.source.on.start%` is refused at build, by a test too. With this the five tests that waited are yours: three in C#, two in plang.
 - **Who listens is asked at each run** (209): you're right, and what this brief said was wrong. Ask it as `Moments` does for a variable (`event/list/this.cs`): each bound event's `Item.Has(table)`, and the table's list is made only when one has it. Never a check of what type the item is. With nothing bound on a table it makes nothing.
 - **An `after select` on a step that copies rows** is handed the step's own answer (210): yes.
 - **An error on the way refuses the step at build,** and a hop that finds nothing goes on being a warning. The tables a path can name at build are the ones a db step's own check knows, from the same answer.
