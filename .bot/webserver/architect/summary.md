@@ -210,6 +210,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 166 | An event may hold `cancel it` as its action: `before request "/admin/**", cancel it` | | the architect (the builder's question) |
 | 167 | What a `cancel it` gives in a step's place is stored as it is, never turned into the type the step's own answer would have had | | the architect (the builder's question) |
 | 168 | `--debug` makes no visitor a developer: only a step does (`set user as developer`). Under `--debug` System is one, so the details show on the `debug` channel. Replaces the `--debug` part of 31 | "no on --debug, that is set by step, but --debug, would enable it on system I think so we could see it in the console(or wherever debug channel goes)" | Ingi |
+| 169 | `goal.return`'s option is `Level`, the levels above, in place of `Depth`: every built plain `return` holds a frozen `depth: 1`, which would silently end the caller too. A run passes over it, an old `Depth=2` a step wrote is refused with "rebuild the goal", and the 61 built files here are built again | | the architect (the coder's question) |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 

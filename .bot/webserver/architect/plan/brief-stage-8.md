@@ -52,3 +52,7 @@ About two hours for the whole chain. Break code to see a test fail only where a 
 4. `on.cancel`'s `Value` may be left out, as its comment says, so it is marked so.
 
 **Builder, then:** the sentences again, `end goal and 1 level up` and `before request "/admin/**", cancel it` too, and `LevelsUp` rebuilt.
+
+## After the coder's question (17:16Z), settled
+
+**(a), with the name `Level`** (169). Coder: it is built that way, so only check the gate's reds are the ones the rebuild closes. Builder: rebuild the 61 `.pr` files, the llm asked only about the steps that return; read each rebuilt `goal.return` against its step (none may gain or lose a level), then the sentences of the section above, and `LevelsUp`. Codeanalyzer: after the rebuild, `./dev.sh full` and `plang --test` are green but for what was red before this stage.
