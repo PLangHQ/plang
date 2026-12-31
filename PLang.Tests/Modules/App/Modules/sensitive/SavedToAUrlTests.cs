@@ -56,7 +56,9 @@ public class SavedToAUrlTests : SensitiveFixture
         {
             using var stream = new MemoryStream();
             await (await App.type.list.Plang.Encode(stream, new global::app.data.@this("form", form, context: Ctx), Ctx, global::app.View.Store)).IsSuccess();
-            await System.IO.File.WriteAllBytesAsync(File("form.plang"), stream.ToArray());
+            // the store's form holds the characters; signed over those bytes, it is a file somebody could make
+            await System.IO.File.WriteAllBytesAsync(File("form.plang"),
+                await Ctx.Signing(PLang.Tests.Shared.SignatureExtensions.Record(stream.ToArray())));
             await Unread("form.plang");
         }
 

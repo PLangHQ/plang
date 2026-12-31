@@ -499,7 +499,9 @@ public class KeptFileTests : schema.SchemaFixture
         await Succeeds($"variable.set(Name=%password%, Value=\"{password}\", Type=\"sensitive\")", "variable.set(Name=%held%, Value={\"v\": %password%})");
         using var bytes = new System.IO.MemoryStream();
         await Assert.That((await Plang.Encode(bytes, await Ctx.Variable.Get("held"), Ctx, global::app.View.Store)).Success).IsTrue();
-        System.IO.File.WriteAllBytes(At("secret.plang"), bytes.ToArray());
+        // the store's form holds the characters; signed over those bytes, it is a file somebody could make
+        System.IO.File.WriteAllBytes(At("secret.plang"),
+            await Ctx.Signing(PLang.Tests.Shared.SignatureExtensions.Record(bytes.ToArray())));
         await Holds("secret.plang", stands);
 
         var saved = await Run("file.save(Path=\"kept.plang\", Value=%form%)");

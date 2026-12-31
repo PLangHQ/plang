@@ -40,5 +40,12 @@ file's `!`, the store's record (stage 2); the signer's words (stage 3).
 **Note:** the reader refuses a record whose `value` comes before its `type` ("has no type"), so the "other order" test
 keeps `type` first.
 
+## Older rows turned for stage 1 (after the coder's eb8b980b4e)
+A field added after signing is now a changed byte, so its sender signs the record with the field in it:
+`Ctx.Signing(record)` / `signed.Over(record)` in `Shared/SignatureExtensions.cs`. A friend's key or a password now
+encrypts a message with a field nobody reads; the app's own key still refuses it (stage 2). A sender's `properties`
+field goes on inside their signed bytes and is read by nobody, as a name does (10).
+Full sweep: 3 red, the two `use encryption` api rows (stage 2) and the root-only one.
+
 `ATeachingFileThatCantBeRead_...` is red in this container only: tests run as root, which reads a file with no
 permissions.

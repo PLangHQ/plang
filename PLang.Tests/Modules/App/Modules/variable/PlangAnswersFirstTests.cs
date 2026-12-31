@@ -16,7 +16,8 @@ public class PlangAnswersFirstTests : schema.SchemaFixture
     private async Task<global::app.data.@this> Set(string path, object value)
         => await new global::app.type.item.variable.@this(path, App.type.list).Set(value, Ctx);
 
-    // {total: 5} signed by this app, with a property under each of `names`, and a cost, put into it on the way
+    // {total: 5} with a property under each of `names`, and a cost, written into its record and signed by this app, as a
+    // sender would
     private async Task<byte[]> Claiming(params string[] names)
     {
         var order = Ctx.Ok(new Dictionary<string, object?> { ["total"] = 5L }).Copy("order");
@@ -25,8 +26,9 @@ public class PlangAnswersFirstTests : schema.SchemaFixture
         var message = System.Text.Json.Nodes.JsonNode.Parse(bytes.ToArray())!;
         var put = new System.Text.Json.Nodes.JsonObject { ["cost"] = 7 };
         foreach (var name in names) put[name] = Claimed;
-        message["value"]!["properties"] = put;
-        return System.Text.Encoding.UTF8.GetBytes(message.ToJsonString());
+        var record = message["value"]!;
+        record["properties"] = put;
+        return await Ctx.Signing(record.ToJsonString());
     }
 
     private Task Written(string name, byte[] bytes) => System.IO.File.WriteAllBytesAsync(System.IO.Path.Combine(Dir, name), bytes);

@@ -153,7 +153,8 @@ public partial class EncryptionTests
         return found;
     }
 
-    // Bob's signed list of one order, with a `properties` field put into the record at the top, or the one under it
+    // Bob's signed list of one order, with a `properties` field put into the record at the top, or the one under it,
+    // after it was signed
     private async Task<byte[]> WithAPropertiesFieldPutIn(bool top)
     {
         At(Bob);
@@ -167,17 +168,21 @@ public partial class EncryptionTests
     }
 
     [Test]
-    public async Task AnAboutFieldPutAtTheTopOfASignedMessage_IsSkipped_AndTheSignatureHolds()
+    public async Task AnAboutFieldItsSignerWroteAtTheTopOfAMessage_IsSkipped_AndTheSignatureHolds()
     {
         var bob = await PublicKey(Bob);
-        var bytes = await WithAPropertiesFieldPutIn(top: true);
+        var bytes = await Signed(PLang.Tests.Shared.SignatureExtensions.Record(await WithAPropertiesFieldPutIn(top: true)));
 
         await Arrives(bytes);
 
         await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
         await NotThere("got!note");
         await Assert.That(await Read("got[0].buyer")).IsEqualTo(Content);
-        await Assert.That(await Written("got", global::app.View.Out)).DoesNotContain("eve-says");
+        // it goes on in the bytes its signer wrote, and is read by nobody further on either
+        var sent = await Wire("got");
+        await Assert.That(System.Text.Encoding.UTF8.GetString(sent)).Contains("eve-says");
+        await Arrives(sent, Carol);
+        await NotThere("got!note");
     }
 
     // under the top it would be read as the value's, so it is a change to what was signed

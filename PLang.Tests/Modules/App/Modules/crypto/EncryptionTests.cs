@@ -635,7 +635,7 @@ public partial class EncryptionTests : System.IAsyncDisposable
         await Save("order", "order.plang");
         var root = JsonNode.Parse(System.IO.File.ReadAllText(File("order.plang")))!.AsObject();
         Unsigned(root)["encryption"] = JsonNode.Parse("{\"@schema\":\"encryption\",\"type\":\"xchacha20-poly1305\"}");
-        System.IO.File.WriteAllText(File("order.plang"), root.ToJsonString());
+        System.IO.File.WriteAllBytes(File("order.plang"), await Ctx.Signing(Unsigned(root).ToJsonString()));
         await NextRun();
 
         await Load("order.plang", "back");

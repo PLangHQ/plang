@@ -441,7 +441,7 @@ public partial class EncryptionTests
         await Save("plain", "plain.plang");
         var root = JsonNode.Parse(System.IO.File.ReadAllText(File("plain.plang")))!.AsObject();
         Unsigned(root)["encryption"] = mark!.DeepClone();
-        System.IO.File.WriteAllText(File("plain.plang"), root.ToJsonString());
+        System.IO.File.WriteAllBytes(File("plain.plang"), await Ctx.Signing(Unsigned(root).ToJsonString()));
         await NextRun();
 
         if (message) await Arrives(System.IO.File.ReadAllBytes(File("plain.plang")), name: "outside");

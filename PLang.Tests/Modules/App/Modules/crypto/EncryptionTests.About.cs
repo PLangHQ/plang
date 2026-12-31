@@ -145,24 +145,40 @@ public partial class EncryptionTests
         await NotThere(back + "[0]!note");
     }
 
-    // a message kept as it came, its signer's field in it one no reader reads: encrypted, whoever for, it could never be
-    // opened, so the step says whose it is, and why
+    // a message kept as it came, its signer's field in it one no reader reads: closed with the app's own key it could not
+    // yet be opened, so the step says whose it is, and why
     [Test]
-    [Arguments("foo", "")]
-    [Arguments("properties", "")]
-    [Arguments("foo", ", Encryption={key: %key%}")]
-    [Arguments("foo", ", Encryption={password: %pw%}")]
-    public async Task AMessageHoldingAFieldNobodyReads_IsNotEncrypted_AndTheErrorNamesItsSigner(string field, string encryption)
+    [Arguments("foo")]
+    [Arguments("properties")]
+    public async Task AMessageHoldingAFieldNobodyReads_IsNotEncrypted_AndTheErrorNamesItsSigner(string field)
+    {
+        var eve = await PublicKey(Eve);
+        await Arrives(await FromEveHolding(field), Anna);
+
+        var closed = await Run("crypto.encrypt(Value=%got%)");
+
+        await Assert.That(closed.Error?.Key).IsEqualTo("SignedFormNotKept");
+        await Assert.That(closed.Error!.Message).Contains(eve);
+    }
+
+    // for somebody else it is closed as it crosses, so it opens, signed by whoever wrote it
+    [Test]
+    [Arguments("{key: %key%}", "")]
+    [Arguments("{password: %pw%}", ", Password=%pw%")]
+    public async Task AMessageHoldingAFieldNobodyReads_EncryptedForSomebodyElse_OpensWithItsSigner(string encryption, string opening)
     {
         var eve = await PublicKey(Eve);
         await Friend(Carol, Anna);
         await Pw();
-        await Arrives(await FromEveHolding(field), Anna);
+        await Arrives(await FromEveHolding("foo"), Anna);
+        await Into("secret", $"crypto.encrypt(Value=%got%, Encryption={encryption})");
 
-        var closed = await Run($"crypto.encrypt(Value=%got%{encryption})");
+        await Arrives(await Wire("secret"), who: Carol);
+        await Pw();
+        await Into("back", $"crypto.decrypt(Value=%got%{opening})");
 
-        await Assert.That(closed.Error?.Key).IsEqualTo("SignedFormNotKept");
-        await Assert.That(closed.Error!.Message).Contains(eve);
+        await Assert.That(await Read("back.form.total")).IsEqualTo("5");
+        await Assert.That(await Read("back!signature.identity")).IsEqualTo(eve);
     }
 
     // what is about a value in a list stays in the app as one on its own does

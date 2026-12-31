@@ -163,27 +163,14 @@ public partial class EncryptionTests
         return password ? ("{password: %pw%}", ", Password=%pw%") : ("{key: %key%}", "");
     }
 
-    // Bob couldn't open what he got: what she signed wouldn't be what is read. So encrypt says it, and names her
-    [Test]
-    [Arguments("a friend's key")]
-    [Arguments("a password")]
-    public async Task HerMessageHoldingAnUnknownField_IsNotEncryptedForSomebodyElse(string with)
-    {
-        var hers = await PublicKey(Eve);
-        var (encryption, _) = await ForBob(with, "foo");
-
-        var made = await Run($"crypto.encrypt(Value=%message%, Encryption={encryption})");
-        await Assert.That(made.Error?.Key).IsEqualTo("SignedFormNotKept");
-        await Assert.That(made.Error!.Message).Contains(hers);
-    }
-
-    // what can be opened again is encrypted, however it is written: for Bob it crosses as it came, so an escaped letter
-    // opens. "nothing" shows the refusal above is about the field.
+    // for Bob it crosses as it came, so it opens however she wrote it, a field nobody reads in it too
     [Test]
     [Arguments("a friend's key", "nothing")]
     [Arguments("a password", "nothing")]
     [Arguments("a friend's key", "an escaped letter")]
     [Arguments("a password", "an escaped letter")]
+    [Arguments("a friend's key", "foo")]
+    [Arguments("a password", "foo")]
     public async Task HerMessageThatStillOpens_IsEncryptedForBob_AndOpensWithHerSignature(string with, string field)
     {
         var hers = await PublicKey(Eve);

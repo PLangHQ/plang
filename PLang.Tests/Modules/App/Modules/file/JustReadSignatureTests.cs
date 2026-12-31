@@ -183,19 +183,21 @@ public class JustReadSignatureTests : schema.SchemaFixture
 
     private const string Anna = "made-up-key-of-annas";
 
-    // {total: 5} as this app signs and sends it, with a property `signature` naming Anna put into it on the way
+    // {total: 5} with a property `signature` naming Anna written into its record, and signed by this app, as a sender
+    // would
     private async Task<byte[]> Claiming()
     {
         var order = Ctx.Ok(new Dictionary<string, object?> { ["total"] = 5L }).Copy("order");
         using var bytes = new System.IO.MemoryStream();
         await (await App.type.list.Plang.Encode(bytes, order, Ctx, global::app.View.Out)).IsSuccess();
         var message = System.Text.Json.Nodes.JsonNode.Parse(bytes.ToArray())!;
-        message["value"]!["properties"] = new System.Text.Json.Nodes.JsonObject
+        var record = message["value"]!;
+        record["properties"] = new System.Text.Json.Nodes.JsonObject
         {
             ["signature"] = new System.Text.Json.Nodes.JsonObject { ["identity"] = Anna },
             ["note"] = "put-in",
         };
-        return System.Text.Encoding.UTF8.GetBytes(message.ToJsonString());
+        return await Ctx.Signing(record.ToJsonString());
     }
 
     private Task Written(byte[] bytes) => System.IO.File.WriteAllBytesAsync(System.IO.Path.Combine(Dir, "order.plang"), bytes);

@@ -1,7 +1,5 @@
 using System.Text;
-using binary = global::app.type.item.binary.@this;
-using hash = global::app.module.crypto.type.hash.@this;
-using Signature = global::app.type.item.signature.@this;
+using static PLang.Tests.Shared.SignatureExtensions;
 
 namespace PLang.Tests.App.Modules.encrypting;
 
@@ -11,49 +9,16 @@ public partial class EncryptionTests
     private const string RecordStart = "{\"@schema\":\"data\"";
 
     // a message holding exactly record, under a signature who made for real over those bytes, whatever they say
-    private async Task<byte[]> Signed(byte[] record, string who = Bob)
+    private Task<byte[]> Signed(byte[] record, string who = Bob)
     {
         At(who);
-        var signed = await (await _app.Identity()).Sign(new global::app.data.@this("x", "x", context: Ctx),
-            null, null, null, Ctx);
-        var layer = signed.Signature!.Top;
-        var signer = _app.Code.Get<global::app.module.signing.code.ISigning>().Item1!;
-        var binary = _app.type.list[typeof(binary)];
-        var forged = new Signature(layer.Type, layer.Data, layer.Algorithm,
-            Ctx.Text(System.Guid.NewGuid().ToString()), layer.Created, layer.Identity,
-            hash.Of(record, layer.Hash.Algorithm!),
-            unsigned => signer.Sign(new binary(unsigned.ToSigningBytes(), binary), Ctx.Text(layer.Identity.Secret!.Characters)),
-            layer.Expires, layer.Contract);
-        var written = Encoding.UTF8.GetString(await signed.Holding(forged).AsSigned());
-        var head = written[..written.IndexOf("\"value\":" + RecordStart, System.StringComparison.Ordinal)];
-        return [.. Encoding.UTF8.GetBytes(head + "\"value\":"), .. record, (byte)'}'];
+        return Ctx.Signing(record);
     }
 
     private Task<byte[]> Signed(string record, string who = Bob) => Signed(Encoding.UTF8.GetBytes(record), who);
 
     // a record of a value of the type, as a writer writes it
     private static string Of(string type, string value) => $"{RecordStart},\"type\":{{\"name\":\"{type}\"}},\"value\":{value}}}";
-
-    // the record in a message, as it stands there
-    private static string Record(byte[] message)
-    {
-        var text = Encoding.UTF8.GetString(message);
-        var start = text.IndexOf(RecordStart, System.StringComparison.Ordinal);
-        var depth = 0;
-        var quoted = false;
-        for (var at = start; ; at++)
-        {
-            if (quoted)
-            {
-                if (text[at] == '\\') at++;
-                else if (text[at] == '"') quoted = false;
-                continue;
-            }
-            if (text[at] == '"') quoted = true;
-            else if (text[at] == '{') depth++;
-            else if (text[at] == '}' && --depth == 0) return text[start..(at + 1)];
-        }
-    }
 
     // Bob's order as a message
     private async Task<byte[]> BobsOrder()

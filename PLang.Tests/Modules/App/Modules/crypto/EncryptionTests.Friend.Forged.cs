@@ -81,6 +81,9 @@ public partial class EncryptionTests
 
     // %message% as it lies inside a friend's layer: signed by who, with the contracts said, in the form that is sent
     private async Task<byte[]> Inner(string who, params string[] contracts)
+        => await (await InnerSigned(who, contracts)).AsSigned();
+
+    private async Task<global::app.data.@this> InnerSigned(string who, params string[] contracts)
     {
         var identity = await Signer(who);
         await Done(Message);
@@ -92,7 +95,7 @@ public partial class EncryptionTests
         }
         var signed = await identity.Sign((await Ctx.Variable.Get("message")).Copy(), global::app.View.Out, null, asserted, Ctx);
         await signed.IsSuccess();
-        return await signed.AsSigned();
+        return signed;
     }
 
     // the layer as its sender puts it on the wire: the whole of the message, under the sender's signature
@@ -198,17 +201,17 @@ public partial class EncryptionTests
         await Refused(Forge(forBob, carols, bob), Carol, Bob);
     }
 
-    // no hash covers a name, so the signature holds with one a friend put in, and it is dropped
+    // a name a friend wrote into what they signed: the signature covers it, and it is dropped
     [Test]
     public async Task ANameAFriendPutIn_IsDropped()
     {
         var anna = await Half(Anna);
         var bob = (await Signer(Bob)).PublicKey;
-        var inner = Encoding.UTF8.GetString(await Inner(Bob, For(anna)));
-        const string record = "\"@schema\":\"data\",";
-        await Assert.That(inner).Contains(record);
-        var at = inner.IndexOf(record, System.StringComparison.Ordinal) + record.Length;
-        var layer = Forge(Encoding.UTF8.GetBytes(inner.Insert(at, "\"name\":\"planted\",")), anna, bob);
+        var signed = await InnerSigned(Bob, For(anna));
+        var record = PLang.Tests.Shared.SignatureExtensions.Record(await signed.AsSigned());
+        var named = record.Replace("{\"@schema\":\"data\",", "{\"@schema\":\"data\",\"name\":\"planted\",");
+        await Assert.That(named).IsNotEqualTo(record);
+        var layer = Forge(await signed.Over(Encoding.UTF8.GetBytes(named)), anna, bob);
 
         At(Anna);
         var closed = await Bare(layer.ToJsonString());

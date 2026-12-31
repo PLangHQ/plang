@@ -192,7 +192,8 @@ public class SensitiveLeavingTests : SensitiveFixture
         await Held();
         var wire = await Written(await Ctx.Variable.Get("form"), global::app.View.Store);
         await Assert.That(wire).Contains(Password);
-        var received = await App.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(wire), Ctx, view: global::app.View.Out);
+        var message = await Ctx.Signing(PLang.Tests.Shared.SignatureExtensions.Record(System.Text.Encoding.UTF8.GetBytes(wire)));
+        var received = await App.type.list.Plang.Decode(message, Ctx, view: global::app.View.Out);
         await received.IsSuccess();
         received.Name = "got";
         await Ctx.Variable.Set(received);

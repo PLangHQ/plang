@@ -323,7 +323,8 @@ public partial class EncryptionTests
         await Holds("kept");
     }
 
-    // only the Data's own answer is !encryption: a property of that name put into a message isn't there at all
+    // only the Data's own answer is !encryption: a property of that name its sender wrote into a message isn't there at
+    // all
     [Test]
     public async Task ASentPropertyNamedEncryption_DoesNotAnswer()
     {
@@ -331,7 +332,7 @@ public partial class EncryptionTests
         var message = JsonNode.Parse(await Wire("order"))!;
         message["value"]!["properties"] = new JsonObject { ["encryption"] = "xchacha20-poly1305" };
 
-        await Arrives(System.Text.Encoding.UTF8.GetBytes(message.ToJsonString()));
+        await Arrives(await Ctx.Signing(Unsigned(message).ToJsonString()));
 
         await Holds("got");
         await Assert.That((await Ctx.Variable.Get("got")).Properties.ContainsKey("encryption")).IsFalse();
