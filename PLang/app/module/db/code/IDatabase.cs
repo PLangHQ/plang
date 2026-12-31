@@ -3,30 +3,33 @@ using app.module.code;
 namespace app.module.db.code;
 
 /// <summary>A kind of database, found by its name. An action comes to it whole, with the data source it is for, and the
-/// kind alone knows how its database is reached and what it can do.</summary>
+/// kind alone knows how its database is reached and what it can do. A step that an event on a table may be for brings its
+/// events: the kind has them run what is before the statement (<see cref="@event.@this.Before"/>), and hands them the rows that
+/// were saved (<see cref="@event.@this.Add"/>), with what they were when it can say that. With none, null, it does nothing more
+/// than the step asks.</summary>
 public interface IDatabase : ICode
 {
     /// <summary>The rows the action asks for.</summary>
-    Task<data.@this> Select(select action, source.@this source);
+    Task<data.@this> Select(select action, source.@this source, @event.@this? @event);
 
     /// <summary>What the action asks that isn't a select's, as a table: what a table is, how a select is read.</summary>
-    Task<data.@this> Query(query action, source.@this source);
+    Task<data.@this> Query(query action, source.@this source, @event.@this? @event);
 
     /// <summary>The id of the row the action adds; of each, in their order, when it is given a list.</summary>
-    Task<data.@this> Insert(insert action, source.@this source);
+    Task<data.@this> Insert(insert action, source.@this source, @event.@this? @event);
 
     /// <summary>The id of the row the action adds, or changes when it is there already; of each when it is given a
     /// list.</summary>
-    Task<data.@this> Upsert(upsert action, source.@this source);
+    Task<data.@this> Upsert(upsert action, source.@this source, @event.@this? @event);
 
     /// <summary>How many rows the action changes.</summary>
-    Task<data.@this> Update(update action, source.@this source);
+    Task<data.@this> Update(update action, source.@this source, @event.@this? @event);
 
     /// <summary>How many rows the action takes out.</summary>
-    Task<data.@this> Delete(delete action, source.@this source);
+    Task<data.@this> Delete(delete action, source.@this source, @event.@this? @event);
 
     /// <summary>How many rows the action adds, changes or takes out.</summary>
-    Task<data.@this> Execute(execute action, source.@this source);
+    Task<data.@this> Execute(execute action, source.@this source, @event.@this? @event);
 
     /// <summary>Makes the table, the view or the index the action says, and warns when it is there already.</summary>
     Task<data.@this> Create(create action, source.@this source);

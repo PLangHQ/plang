@@ -284,11 +284,25 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>One step by dot: the module's own members first (<c>.name</c>, <c>.list</c>, <c>.action</c>, …), then
     /// one of its children by name — <c>%!module.file.read%</c> is the catalog action a program binds events on. An
-    /// item's inner members are not the module's: <c>%!module.variable%</c> is the variable module.</summary>
+    /// item's inner members are not the module's: <c>%!module.variable%</c> is the variable module. A name none of them
+    /// has is one of the module's own nodes: <c>%!db.table%</c>.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
-        => !Declares(key) && Child(key) is { } child
-            ? new global::app.data.@this(key, child, parent: parent)
-            : await base.Get(parent, key);
+    {
+        if (!Declares(key) && Child(key) is { } child) return new global::app.data.@this(key, child, parent: parent);
+        var member = await base.Get(parent, key);
+        return member.IsInitialized || !member.Success || Node(parent, key) is not { } node ? member
+            : new global::app.data.@this(key, node, parent: parent);
+    }
+
+    // The node `key` of this module: the collection of a concept of its own, whose class is `<key>.list` beside its actions'
+    // classes. Null when it has none, and for the app's module, whose nodes are its modules.
+    private global::app.type.item.@this? Node(global::app.data.@this parent, string key)
+    {
+        if (_root == null || !key.All(char.IsAsciiLetterOrDigit) || Actions.FirstOrDefault(action => action.Class != null)?.Class is not { } action) return null;
+        var node = action.Assembly.GetType($"{action.Namespace}.{key.ToLowerInvariant()}.list.this");
+        return node == null || !typeof(global::app.type.item.@this).IsAssignableFrom(node) ? null
+            : parent.Context.App.type.list[node].Make(this, new global::app.data.@this(key, context: parent.Context)) as global::app.type.item.@this;
+    }
 
     /// <summary>Brackets pick a child by name — <c>%!module["list"]%</c> is the list module, whose name the app's
     /// module's own <c>.list</c> takes.</summary>

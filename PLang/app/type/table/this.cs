@@ -10,7 +10,7 @@ namespace app.type.table;
 ///
 /// <para>A dot is always a column: <c>%order.product%</c> is the first row's, <c>%order[2].product%</c> the third's. What
 /// is the table's own is read with <c>!</c>: <c>%order!count%</c>, <c>!first</c>, <c>!last</c>, <c>!random</c>,
-/// <c>!all</c>, <c>!column</c>. So a column named <c>count</c> never changes what a program reads. A name that is no column
+/// <c>!all</c>, <c>!column</c>, and <c>!old</c>, the rows an event was handed as they were before. So a column named <c>count</c> never changes what a program reads. A name that is no column
 /// is an error, with rows or without. One that is set in a row, or that a row put in the table has, is a column more, the
 /// last; the other rows are empty there. It is in the table that is answered, and nowhere else.</para>
 ///
@@ -66,10 +66,39 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
     internal override global::app.type.item.list.@this Of(ImmutableList<object?> rows, global::app.actor.context.@this context)
         => new @this(Column.Lay(rows, context, out var cells), cells, Type);
 
-    // ---- its rows: each kept as its values alone, in an array, where the columns stand. No array leaves the table.
+    // ---- its rows: each kept as its values alone, in an array, where the columns stand, and with those it had before when
+    // it is one that was changed. No array leaves the table.
 
     /// <summary>The row whose values the slot is, made at each read. O(columns).</summary>
-    private protected override object? Read(object? slot) => Column.Row((object?[])slot!);
+    private protected override object? Read(object? slot)
+        => slot is row.change change ? Column.Row(change.Cell, change.Old) : Column.Row((object?[])slot!);
+
+    /// <summary>Its rows as they were before they were changed, read as <c>%user!old%</c>: a table with its columns. Null when
+    /// none of them has anything old.</summary>
+    private @this? Old
+    {
+        get
+        {
+            var old = ImmutableList.CreateBuilder<object?>();
+            foreach (var slot in base.Lent)
+                if (slot is row.change change) old.Add(change.Old);
+            return old.Count == 0 ? null : new(Column, old.ToImmutable(), Type);
+        }
+    }
+
+    /// <summary>Whether it knows how its rows were before they were changed.</summary>
+    internal bool HasOld => base.Lent is { IsEmpty: false } rows && rows[0] is row.change;
+
+    /// <summary>Its rows that were changed in the column <paramref name="name"/>, with all their columns; null when none was. A
+    /// row that has nothing old isn't among them.</summary>
+    internal @this? Changed(string name)
+    {
+        if (Column.At(name) is not { } at) return null;
+        var changed = ImmutableList.CreateBuilder<object?>();
+        foreach (var slot in base.Lent)
+            if (slot is row.change change && change.Has(at)) changed.Add(change);
+        return changed.Count == 0 ? null : new(Column, changed.ToImmutable(), Type);
+    }
 
     /// <summary>Each row that is made, with its array.</summary>
     private protected override IEnumerable<(object? Row, Data Element)> Each(global::app.actor.context.@this context)
@@ -85,7 +114,9 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
     private protected override Held Lent => new Open(Slots().GetEnumerator());
 
     /// <summary>The array with each of its values made again.</summary>
-    private protected override object? Again(object? slot, Func<object?, object?> each) => Array.ConvertAll((object?[])slot!, each.Invoke);
+    private protected override object? Again(object? slot, Func<object?, object?> each)
+        => slot is row.change change ? new row.change(Array.ConvertAll(change.Cell, each.Invoke), Array.ConvertAll(change.Old, each.Invoke))
+            : Array.ConvertAll((object?[])slot!, each.Invoke);
 
     /// <summary>A row put in it is its values, laid out by the columns; a name that is no column is one more, last, and the
     /// rows that are there have nothing in it. O(its values).</summary>
@@ -112,6 +143,7 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
         var context = parent.Context;
         if (Column[key] != null) return First(context) is { } row ? await row.Get(key) : context.NotFound(key);
         if (int.TryParse(key, out var index)) return At(index, context) ?? context.NotFound(key);
+        if (Column.Missing(key) is { } missing) return context.Error(missing);
 
         var hint = IsColumn(key) || Listed(key, context) != null
             ? $" What is the table's own is written with !: %{parent.Name}!{key.ToLowerInvariant()}%." : "";
@@ -154,12 +186,15 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
     public new System.Threading.Tasks.ValueTask<global::app.type.item.list.@this> All(global::app.actor.context.@this context,
         global::app.type.item.dict.@this? setting = null) => base.All(context, setting);
 
-    /// <summary>What is the table's own, read with <c>!</c>: <c>column</c>, and what a list answers of itself (<c>count</c>,
-    /// <c>first</c>, <c>last</c>, <c>random</c>, <c>all</c>).</summary>
+    /// <summary>What is the table's own, read with <c>!</c>: <c>column</c>, <c>old</c> (its rows as they were, when they are
+    /// ones that were changed), and what a list answers of itself (<c>count</c>, <c>first</c>, <c>last</c>, <c>random</c>,
+    /// <c>all</c>).</summary>
     internal override async System.Threading.Tasks.ValueTask<Data?> Fact(string key, Data parent)
-        => IsColumn(key)
-            ? new Data(key, new column.@this(this, parent.Context.App.type.list[typeof(column.@this)]), parent: parent)
-            : Listed(key, parent.Context) is { } member ? await member.Read(this, parent) : null;
+    {
+        if (IsColumn(key)) return new Data(key, new column.@this(this, parent.Context.App.type.list[typeof(column.@this)]), parent: parent);
+        if (string.Equals(key, nameof(Old), System.StringComparison.OrdinalIgnoreCase)) return new Data(key, Old, parent: parent);
+        return Listed(key, parent.Context) is { } member ? await member.Read(this, parent) : null;
+    }
 
     // The member `key` of what a list lists.
     private new global::app.type.property.@this? Listed(string key, global::app.actor.context.@this context)

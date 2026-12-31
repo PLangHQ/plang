@@ -10,8 +10,10 @@ using Sets = app.module.db.source.set.list.@this;
 namespace app.module.db.source.list;
 
 // inside, since the actions db.source and db.set have these names one namespace out
+using Event = app.module.db.@event.@this;
 using Set = app.module.db.source.set.@this;
 using Source = app.module.db.source.@this;
+using Table = app.module.db.schema.table.@this;
 
 /// <summary>
 /// The data sources of an app: the program's own, <c>data</c>, and each that a step of Setup made, kept in the app's store.
@@ -27,8 +29,8 @@ public class @this
     /// <summary>The kind of database a data source has when none is said.</summary>
     internal const string Sqlite = "sqlite";
 
-    // the store's table of them
-    private const string Table = "db.source";
+    // where the store keeps them
+    private const string Address = "db.source";
 
     private protected readonly app.@this _app;
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -67,7 +69,7 @@ public class @this
     private async Task<IReadOnlyList<Source>> Read()
     {
         var context = _app.actor.list.System.Context;
-        var rows = await _app.store.GetAll<Source>(Table);
+        var rows = await _app.store.GetAll<Source>(Address);
         if (!rows.Success) throw new global::app.error.AppException(rows.Error!);
         var all = new List<Source>();
         foreach (var row in (await rows.Value())!.Items(context))
@@ -152,7 +154,7 @@ public class @this
         await _gate.WaitAsync();
         try
         {
-            var kept = await _app.store.Set(Table, key, new data.@this(key, source, context: _app.actor.list.System.Context));
+            var kept = await _app.store.Set(Address, key, new data.@this(key, source, context: _app.actor.list.System.Context));
             if (!kept.Success) return kept;
             _all = [.. _all!.Where(each => each.Name.Key != key), source];
         }
@@ -395,11 +397,39 @@ public class @this
         catch (OperationCanceledException) { return context.Error(global::app.error.GoalError.Cancelled()); }
     }
 
+    // ---- a table by its name
+
+    /// <summary>The tables by the name <paramref name="name"/> in the databases of the program, one for each that has it, as their
+    /// setup goals make them; none when they may have it and nobody here knows. When it is known that none has it, that is
+    /// thrown, with the ones there are.</summary>
+    internal async Task<IReadOnlyList<Table>> Table(string name, actor.context.@this context)
+    {
+        var table = new List<Table>();
+        var isKnown = true;
+        await _fit.WaitAsync(context.CancellationToken);
+        try
+        {
+            foreach (var source in (await All()).Prepend(data))
+                if (await Table(source, context) is { } its) table.AddRange(its);
+                else isKnown = false;
+        }
+        finally { _fit.Release(); }
+        var found = table.FindAll(each => string.Equals(each.Name, name, StringComparison.OrdinalIgnoreCase));
+        return found.Count > 0 || !isKnown ? found : throw new global::app.error.AppException(new Error($"There is no table {name}: "
+            + (table.Count == 0 ? "there is none yet." : $"the tables are {string.Join(", ", table.Select(each => each.Name).Distinct(StringComparer.OrdinalIgnoreCase))}."),
+            "TableNotFound", 404));
+    }
+
+    /// <summary>The tables of <paramref name="source"/>, as its setup goal makes them; null when they aren't known.</summary>
+    private protected virtual async Task<IReadOnlyList<Table>?> Table(Source source, actor.context.@this context)
+        => await source.Schema(context) is { } schema ? await schema.Table(context) : null;
+
     // ---- an action
 
     /// <summary>What <paramref name="work"/> answers for <paramref name="action"/> with the data source it uses and that one's
-    /// database. SQL with a variable in it goes to none.</summary>
-    internal async Task<data.@this> Do<T>(T action, Func<IDatabase, T, Source, Task<data.@this>> work) where T : ISql
+    /// database. SQL with a variable in it goes to none. The events on tables the step starts are handed along, null when there
+    /// are none, and what is after them runs once the database is done with the step.</summary>
+    internal async Task<data.@this> Do<T>(T action, Func<IDatabase, T, Source, Event?, Task<data.@this>> work) where T : ISql
     {
         var context = action.Context;
         if (action.Sql.HasVariable) return context.Error(action.Variable);
@@ -411,11 +441,22 @@ public class @this
             if (action is ISetup making && !ReferenceEquals(run?.Source, source)) return context.Error(making.Outside);
             if (run is { Source.Setup: not null } && !ReferenceEquals(run.Source, source))
                 return context.Error(action.Beside(run.Source, source.Name));
-            var answer = await work(source.Database(context), action, source);
-            return answer.Error is { Key: "SqlInvalid" } unfit && action is not ISetup ? context.Error(await Elsewhere(action, source, unfit)) : answer;
+            var @event = await IsHeard(source, context) ? new Event(action, source) : null;
+            var answer = await work(source.Database(context), action, source, @event);
+            if (answer.Error is { Key: "SqlInvalid" } unfit && action is not ISetup) answer = context.Error(await Elsewhere(action, source, unfit));
+            return @event == null ? answer : await @event.After(answer);
         }
         catch (global::app.error.AppException stopped) { return context.Error(stopped.Error); }
         catch (OperationCanceledException) { return context.Error(global::app.error.GoalError.Cancelled()); }
+    }
+
+    // Whether an event of the actor is on a table that `source` may have. Every step on a database asks, so with none it makes
+    // nothing. What a setup of `source` does is no step of the program's, and nobody hears it.
+    private async ValueTask<bool> IsHeard(Source source, actor.context.@this context)
+    {
+        var events = context.Actor!.@event;
+        await events.Loaded(context.CancellationToken);
+        return events.Items().Any(source.table.IsBound) && Run(context, source) == null;
     }
 
     // `unfit`, why the SQL of `action` doesn't fit the database of `source`, with the data sources it fits, when there are any:

@@ -65,7 +65,7 @@ public sealed partial class @this
             limit.CancelAfter(Patience);
             using var child = context.Child(context.Actor!, limit.Token);
             // a value for each name in it: nothing, since a build has none of the program's
-            var value = (connection.Look(text, change.Allow, [], out _)?.Name ?? [])
+            var value = (connection.Look(text, change.Allow, out _)?.Name ?? [])
                 .Aggregate(new dict(context.App.type.list["dict"]), (all, name) => all.Set(name, (object?)null));
             data.@this done;
             try
@@ -98,10 +98,9 @@ public sealed partial class @this
             var table = await Table(context);
             using var connection = await _database.connection.Take(context);
 
-            var act = new List<allow.act.@this>();
             var (statement, fault) = _setup == null
                 ? await new schema.@this(connection, context).Look(text, allow, _database._create.Allow, _database._alter.Allow)
-                : (connection.Look(text, allow, act, out var stopped), stopped);
+                : (connection.Look(text, allow, out var stopped), stopped);
             var error = change != null ? (await Do(change, text, connection, false, context)).Error
                 : fault?.Error ?? (statement != null ? write?.Refused(statement) : null);
             if (error != null) return new() { Error = Unfit(error, fault?.Message, sql, table) };
@@ -122,7 +121,8 @@ public sealed partial class @this
             if (change != null) return new() { Text = [.. sql.Text] };
             if (_setup == null) return new() { Table = null, Text = [.. sql.Text] };
 
-            var insert = act.Find(each => each is { Code: raw.SQLITE_INSERT, Trigger: null }).First is { } name ? Find(name) : null;
+            var act = statement.Act!;
+            var insert = act.FirstOrDefault(each => each is { Code: raw.SQLITE_INSERT, Trigger: null }).First is { } name ? Find(name) : null;
             if ((insert == null ? [] : await Insert(text, sql, allow, insert, connection, context)) is not { } column)
                 return new() { Table = null, Text = [.. sql.Text] };
             if (write is { IsSeeking: true } && insert != null && value != null && field != null
@@ -131,7 +131,7 @@ public sealed partial class @this
                 return new() { Error = new Error($"Nothing the SQL names is unique in {insert.Name}, so an upsert can't find the row that is there: "
                     + $"each run would add a new row. Name a column that is unique, make one unique in Setup, or give the row's id. {insert.Sentence}.", "NothingUnique", 400) };
 
-            return new() { Table = [.. table.Where(each => act.Any(one => Is(one, each))).Select(each => Touched(each, each == insert ? column : null, act))],
+            return new() { Table = [.. table.Where(each => act.Any(one => one.Is(each))).Select(each => statement.Touch(each, each == insert ? column : null))],
                 Text = [.. sql.Text] };
 
             Table? Find(string name) => table.FirstOrDefault(each => string.Equals(each.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -182,28 +182,6 @@ public sealed partial class @this
                 [.. table.Column.Select(each => each.Name).Where(sql.Has)]);
             return _named[key] = column is { Count: 0 } ? [.. table.Column.Select(each => each.Name)] : column;
         }
-
-        // What `act`, all a statement does, comes to for `table`; `insert` is what it names there for a row of its own. A
-        // trigger's insert says no column, so it is every one.
-        private touch.table.@this Touched(Table table, List<string>? insert, List<allow.act.@this> act)
-        {
-            var its = act.Where(one => Is(one, table)).ToLookup(one => one.Code, one => one.Second);
-            var every = table.Column.Select(column => column.Name).ToList();
-            return new(table)
-            {
-                // a read that names no column counts the rows
-                Read = its.Contains(raw.SQLITE_READ) ? Column(raw.SQLITE_READ) : null,
-                Insert = its.Contains(raw.SQLITE_INSERT) ? insert ?? every : null,
-                Update = its.Contains(raw.SQLITE_UPDATE) ? Column(raw.SQLITE_UPDATE) : null,
-                Delete = its.Contains(raw.SQLITE_DELETE) ? every : null,
-            };
-
-            List<string> Column(int code) => [.. its[code].Where(name => !string.IsNullOrEmpty(name)).Select(name => name!).Distinct(StringComparer.OrdinalIgnoreCase)];
-        }
-
-        private bool Is(allow.act.@this act, Table table)
-            => act.Code is raw.SQLITE_READ or raw.SQLITE_INSERT or raw.SQLITE_UPDATE or raw.SQLITE_DELETE
-               && string.Equals(act.First, table.Name, StringComparison.OrdinalIgnoreCase);
 
         public void Dispose() => _database.Dispose();
     }

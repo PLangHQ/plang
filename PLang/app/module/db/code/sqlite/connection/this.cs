@@ -1,7 +1,7 @@
+namespace app.module.db.code.sqlite.connection;
+
 using table = global::app.type.table.@this;
 using text = global::app.type.item.text.@this;
-
-namespace app.module.db.code.sqlite.connection;
 
 /// <summary>
 /// One holder's connection to a SQLite database, from the pool until it is disposed. Each time one is taken it is a new
@@ -32,27 +32,65 @@ public sealed class @this : IDisposable
     /// <c>@name</c> in it the value <paramref name="value"/> has by that name. One that answers rows answers a table, whose
     /// rows are read as they are asked for; it stops when <paramref name="context"/>'s run does.
     /// </summary>
-    public async Task<data.@this> Run(text sql, dict? value, allow.@this allow, actor.context.@this context)
+    public Task<data.@this> Run(text sql, dict? value, allow.@this allow, actor.context.@this context) => Run(sql, value, allow, null, context);
+
+    /// <summary>The same, for a step an event on a table may be for: with a <paramref name="hook"/> it is only run as that one looked
+    /// at it.</summary>
+    internal async Task<data.@this> Run(text sql, dict? value, allow.@this allow, hook.@this? hook, actor.context.@this context)
     {
-        var answer = await Do(sql, value, allow, context);
+        var answer = await Do(sql, value, allow, hook, context);
         return answer.Success && answer.Peek() is table table ? await table.Type.Create(table, context) : answer;
+    }
+
+    /// <summary>What <paramref name="sql"/> does under <paramref name="allow"/> to the tables that <paramref name="event"/> has, for
+    /// the hook that the statement is then run with. Null with what stopped it. Nothing is run.</summary>
+    internal async Task<(hook.@this? Hook, data.@this? Failed)> Look(text sql, allow.@this allow, global::app.module.db.@event.@this @event,
+        actor.context.@this context)
+    {
+        statement.@this? statement = null;
+        try
+        {
+            var schema = new schema.@this(this, context);
+            var type = context.App.type.list;
+            var hook = new hook.@this(await schema.Version(), type);
+            (var fault, statement) = await _pool.Prepare(this, _handle, sql.RawText!, allow, hook, context.CancellationToken);
+            if (statement == null) return (null, await Failed(fault!, context));
+            hook.Act = statement.Act!;
+            // one that only explains does nothing of what it was asked about
+            if (statement.IsExplaining) return (hook, null);
+            foreach (var name in statement.Act!.Where(act => act.IsTouching).Select(act => act.First!).Distinct(StringComparer.OrdinalIgnoreCase).Where(@event.Has))
+            {
+                if (!statement.Table.TryGetValue(name, out var table))
+                {
+                    var its = await schema.Table(name);
+                    statement.Table[name] = table = (its, new(its, type));
+                }
+                hook.Add(new(table.Table, table.Column, statement.Touch(table.Table)));
+            }
+            return (hook, null);
+        }
+        catch (global::app.error.AppException refused) { return (null, context.Error(refused.Error)); }
+        catch (OperationCanceledException) { return (null, context.Error(global::app.error.GoalError.Cancelled())); }
+        finally { if (statement != null) _handle.Give(statement); }
     }
 
     /// <summary>Does <paramref name="sql"/> for plang, as <see cref="Run(text, dict?, allow.@this, actor.context.@this)"/>
     /// runs it. A table it answers is nobody's value yet, so no event is told of it: an event's goal could ask for the place
     /// to write, which whoever asks this may have.</summary>
-    internal async Task<data.@this> Do(text sql, dict? value, allow.@this allow, actor.context.@this context)
+    internal Task<data.@this> Do(text sql, dict? value, allow.@this allow, actor.context.@this context) => Do(sql, value, allow, null, context);
+
+    private async Task<data.@this> Do(text sql, dict? value, allow.@this allow, hook.@this? hook, actor.context.@this context)
     {
         fault.@this? fault;
         statement.@this? statement = null;
         statement.answer.@this? answer = null;
         try
         {
-            (fault, statement) = await _pool.Prepare(this, _handle, sql.RawText!, allow, context.CancellationToken);
+            (fault, statement) = await _pool.Prepare(this, _handle, sql.RawText!, allow, hook, context.CancellationToken);
             if (statement != null)
             {
                 await statement.Bind(value, context);
-                (fault, answer) = await _pool.Start(this, _handle, statement, context);
+                (fault, answer) = await _pool.Start(this, _handle, statement, hook, context);
             }
         }
         catch (global::app.error.AppException refused) { return context.Error(refused.Error); }
@@ -68,9 +106,9 @@ public sealed class @this : IDisposable
     /// of it. It is prepared once, given what is the same for every row once, and then each row its own. The first row that
     /// fails ends it, and the error says which it was; the ones before it are written, so a list is run in a transaction. So is
     /// one that looks for the row that is there: it may find another's by the id plang gave its own, and has changed it by the
-    /// time that is known.
+    /// time that is known. A <paramref name="hook"/> is told of the rows of them all.
     /// </summary>
-    internal async Task<data.@this> Run(text sql, row.list.@this rows, write.@this write, actor.context.@this context)
+    internal async Task<data.@this> Run(text sql, row.list.@this rows, write.@this write, hook.@this? hook, actor.context.@this context)
     {
         fault.@this? fault;
         statement.@this? statement = null;
@@ -78,7 +116,7 @@ public sealed class @this : IDisposable
         var place = 0;
         try
         {
-            (fault, statement) = await _pool.Prepare(this, _handle, sql.RawText!, write.Allow, context.CancellationToken);
+            (fault, statement) = await _pool.Prepare(this, _handle, sql.RawText!, write.Allow, hook, context.CancellationToken);
             if (statement == null) return await Failed(fault!, context);
             if (write.Refused(statement) is { } refused) return context.Error(refused);
             statement.IsRepeated = true;
@@ -95,7 +133,7 @@ public sealed class @this : IDisposable
                 long? snowflake = write.IsNew && id == null ? _handle.id.Next() : null;
                 await statement.Bind(rows, each, id, snowflake, context);
                 // a run that is stopped starts no more of them
-                (fault, var answer) = await _pool.Start(this, _handle, statement, context);
+                (fault, var answer) = await _pool.Start(this, _handle, statement, hook, context);
                 if (fault != null) return context.Error(await rows.Stopped((await Failed(fault, context)).Error!, each, place, context));
                 result.Add(write.Row(statement, id?.Peek() ?? (object?)snowflake, _handle.Changed(this), answer));
                 // the row that was there has the id plang gave a new one: it is another's, and not the one the step means
@@ -121,10 +159,9 @@ public sealed class @this : IDisposable
     /// nothing.</summary>
     internal allow.act.@this? Named(text sql, allow.@this allow) => _handle.Named(this, sql.RawText!, allow);
 
-    /// <summary><paramref name="sql"/> prepared under <paramref name="allow"/> to be looked at, never run; everything it would do
-    /// is added to <paramref name="act"/>. Null with what stopped it.</summary>
-    internal statement.@this? Look(text sql, allow.@this allow, List<allow.act.@this> act, out fault.@this? fault)
-        => _handle.Look(this, sql.RawText!, allow, act, out fault);
+    /// <summary><paramref name="sql"/> prepared under <paramref name="allow"/> to be looked at, never run; it says everything it
+    /// would do. Null with what stopped it.</summary>
+    internal statement.@this? Look(text sql, allow.@this allow, out fault.@this? fault) => _handle.Look(this, sql.RawText!, allow, out fault);
 
     // SQLite's own words may hold a row's values, so they are said in debug alone
     private async Task<data.@this> Failed(fault.@this fault, actor.context.@this context)

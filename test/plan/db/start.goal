@@ -103,8 +103,8 @@ Start
 - call /plan/db/module/on/event/EachRowIsReadAsItIsAndAsItWas
 / an inserted row has nothing old
 - call /plan/db/module/on/event/AnInsertHasNothingOld
-/ a deleted row is read with !old
-- call /plan/db/module/on/event/ADeletedRowIsOnlyInOld
+/ a deleted row is read as it was, with !old and without
+- call /plan/db/module/on/event/ADeletedRowIsReadAsItWas
 / rows that are deleted with another run their own table's event
 - call /plan/db/module/on/event/RowsThatGoWithAnotherRunTheirEvent
 / an event on a select runs when the table is read

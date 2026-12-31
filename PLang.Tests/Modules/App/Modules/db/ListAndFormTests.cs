@@ -270,7 +270,7 @@ public class ListAndFormTests
             var field = new global::app.type.item.dict.@this(program.App.type.list["dict"]).Set("name", "name");
             var source = new global::app.module.db.row.list.@this(list, field, null, run);
             var stopping = new Stopping(limit, 3);
-            var answer = await connection.Write(() => connection.Run(Text(program, Named), source, stopping, run), run);
+            var answer = await connection.Write(() => connection.Run(Text(program, Named), source, stopping, null, run), run);
             await Assert.That(answer.Error!.Key).IsEqualTo("Cancelled");
             await Assert.That(stopping.Done).IsEqualTo(3);
         }

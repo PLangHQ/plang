@@ -41,13 +41,25 @@ internal sealed class @this(connection.@this connection, actor.context.@this con
                                        + $"and name <> '{mark.list.@this.Table}' order by name"))
         {
             if (view.Contains(name) && !await IsWhole(name)) continue;
-            // a column hidden in a virtual table isn't one of its rows'
-            var column = await Ask("select name from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
-            var type = await Ask("select type from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
-            all.Add(new(name, [.. column.Zip(type, (each, its) => new global::app.module.db.schema.column.@this(each, its))]));
+            all.Add(await Table(name));
         }
         return all;
     }
+
+    /// <summary>The table <paramref name="name"/>, with no column when there is none.</summary>
+    internal async Task<global::app.module.db.schema.table.@this> Table(string name)
+    {
+        // a column hidden in a virtual table isn't one of its rows'
+        var column = await Ask("select name from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
+        var type = await Ask("select type from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
+        // 2 is worked out at each read, and 3 as the row is written
+        var hidden = await Ask("select hidden from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
+        return new(name, [.. column.Select((each, i) => new global::app.module.db.schema.column.@this(each, type[i])
+            { IsComputed = hidden[i] is "2" or "3", IsStored = hidden[i] != "2" })]);
+    }
+
+    /// <summary>What SQLite counts up each time the tables are changed, whoever changes them.</summary>
+    internal async Task<string> Version() => (await Ask("pragma schema_version"))[0];
 
     /// <summary>Whether a row that names <paramref name="column"/> can be found by a value <paramref name="table"/> takes once:
     /// there is a unique index all of whose columns are among them. One on something worked out (<c>lower(email)</c>) counts,
@@ -82,7 +94,7 @@ internal sealed class @this(connection.@this connection, actor.context.@this con
             {
                 var renamed = await Rename(name, _none);
                 if (!renamed.Success) return renamed;
-                connection.Look(sql, allow, [], out var fault);
+                connection.Look(sql, allow, out var fault);
                 if (fault?.Message?.EndsWith($" has no column named {name}", StringComparison.OrdinalIgnoreCase) == true) named.Add(name);
                 renamed = await Rename(_none, name);
                 if (!renamed.Success) return renamed;
@@ -151,7 +163,7 @@ internal sealed class @this(connection.@this connection, actor.context.@this con
         connection.fault.@this? fault = null;
         var done = await connection.Undone(async () =>
         {
-            do statement = connection.Look(sql, allow, [], out fault);
+            do statement = connection.Look(sql, allow, out fault);
             while (statement == null && fault!.Message is { } message && await Fill(message, create, alter));
             return context.Ok();
         }, context);

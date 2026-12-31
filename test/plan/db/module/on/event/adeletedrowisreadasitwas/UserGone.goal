@@ -1,0 +1,3 @@
+UserGone
+- set %gone% = %user.name%
+- set %was% = %user!old.name%

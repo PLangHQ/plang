@@ -22,9 +22,11 @@ internal sealed class @this
     // How long, in milliseconds, opening waits for another program that is opening the same file.
     private const int Opening = 1000;
 
-    // How long, in milliseconds, rows nobody has asked for are read, and how many megabytes of them.
+    // How long, in milliseconds, rows nobody has asked for are read.
     private const int Patience = 5000;
-    private const int Room = 256;
+
+    /// <summary>How many megabytes of rows are kept: ones nobody has asked for, and ones an event is to be handed.</summary>
+    internal const int Room = 256;
 
     private readonly Lock _gate = new();
     private readonly sqlite3 _handle;
@@ -46,6 +48,9 @@ internal sealed class @this
     // Whether it changes rows of the table it adds rows to; and everything it does, while somebody asks for that.
     private bool _isChanging;
     private List<allow.act.@this>? _act;
+    // What is told of the rows of the statement that runs, and that one's own, while it runs for a step an event may be for.
+    private hook.@this? _hook;
+    private sqlite3_stmt? _running;
     // Told of each row that is added or changed, while a statement that may do either runs; and whether one was changed.
     private readonly strdelegate_update _written;
     private bool _isFound;
@@ -77,7 +82,7 @@ internal sealed class @this
         _snowflake = (answer, _, _) => raw.sqlite3_result_int64(answer, id.Next());
         _authorizer = Asked;
         _written = Written;
-        _progress = _ => _stop.IsCancellationRequested || Environment.TickCount64 >= _until ? 1 : 0;
+        _progress = _ => _stop.IsCancellationRequested || Environment.TickCount64 >= _until || _hook is { IsStopped: true } ? 1 : 0;
 
         // a setting SQLite doesn't take leaves the connection open to what it shuts out, so it isn't used
         if (Shut(isJournaled) is not { } error) return;
@@ -157,6 +162,12 @@ internal sealed class @this
     private int Asked(object user, int code, string? first, string? second, string? database, string? inside)
     {
         var act = new allow.act.@this(code, first, second, database, inside);
+        // it prepares the statement again before it runs, since the tables were changed: that may do now what no event was asked of
+        if (_hook != null && raw.sqlite3_stmt_busy(_running!) == 0 && !_hook.Act.Contains(act))
+        {
+            _hook.IsStale = true;
+            return raw.SQLITE_DENY;
+        }
         if (!act.IsReading) _first ??= act;
         if (act.IsNaming) _named ??= act;
         if (act.IsListed) _listed++;
@@ -241,18 +252,33 @@ internal sealed class @this
     // ---- its statements
 
     /// <summary><paramref name="sql"/>, one statement, prepared under <paramref name="allow"/>, for
-    /// <paramref name="holder"/>: the one kept, else one prepared now. Null with what stopped it.</summary>
-    internal statement.@this? Take(connection.@this holder, string sql, allow.@this allow, out fault.@this? fault)
+    /// <paramref name="holder"/>: the one kept, else one prepared now. With a <paramref name="hook"/> it is one that says all it
+    /// does, by the tables there are now, and of whose rows SQLite tells when the hook is to be told. Null with what stopped
+    /// it.</summary>
+    internal statement.@this? Take(connection.@this holder, string sql, allow.@this allow, hook.@this? hook, out fault.@this? fault)
     {
         lock (_gate)
         {
             Held(holder);
             Finish();
             if ((fault = Undone) != null) return null;
-            if (_statement[sql, allow] is { } kept) return kept;
-            var statement = Prepared(sql, allow, out fault);
+            if (_statement[sql, allow, hook?.IsTold == true] is { } kept && (hook == null || kept.Version == hook.Version)) return kept;
+            var statement = hook == null ? Prepared(sql, allow, out fault) : Prepared(sql, allow, hook, out fault);
             if (statement != null) _statement.Add(statement);
             return statement;
+        }
+    }
+
+    // `sql` prepared under `allow` for `hook`: with all it does, and to tell of its rows when that is to be told.
+    private statement.@this? Prepared(string sql, allow.@this allow, hook.@this hook, out fault.@this? fault)
+    {
+        _act = [];
+        hook.Set(_handle, isPart: true);
+        try { return Prepared(sql, allow, out fault, hook); }
+        finally
+        {
+            hook.Clear(_handle);
+            _act = null;
         }
     }
 
@@ -270,15 +296,14 @@ internal sealed class @this
     }
 
     /// <summary><paramref name="sql"/> prepared under <paramref name="allow"/> to be looked at, and closed again: it can't be
-    /// run. Everything it would do is added to <paramref name="act"/>, as SQLite asks about it. Null with what stopped
-    /// it.</summary>
-    internal statement.@this? Look(connection.@this holder, string sql, allow.@this allow, List<allow.act.@this> act, out fault.@this? fault)
+    /// run. It says everything it would do. Null with what stopped it.</summary>
+    internal statement.@this? Look(connection.@this holder, string sql, allow.@this allow, out fault.@this? fault)
     {
         lock (_gate)
         {
             Held(holder);
             Finish();
-            _act = act;
+            _act = [];
             var statement = Prepared(sql, allow, out fault);
             _act = null;
             statement?.Close();
@@ -286,8 +311,8 @@ internal sealed class @this
         }
     }
 
-    // `sql` prepared under `allow`; null with what stopped it.
-    private statement.@this? Prepared(string sql, allow.@this allow, out fault.@this? fault)
+    // `sql` prepared under `allow`, for `hook` when there is one; null with what stopped it.
+    private statement.@this? Prepared(string sql, allow.@this allow, out fault.@this? fault, hook.@this? hook = null)
     {
         fault = null;
         _refused = _first = _named = null;
@@ -301,13 +326,16 @@ internal sealed class @this
         try
         {
             // one that only explains does nothing of what it was asked about
-            var first = raw.sqlite3_stmt_isexplain(handle) == 0 ? _first : null;
+            var isExplaining = raw.sqlite3_stmt_isexplain(handle) != 0;
+            var first = isExplaining ? null : _first;
             var listed = _listed;
+            IReadOnlyList<allow.act.@this>? act = _act == null ? null : [.. _act];
             if (!IsBlank(rest))
                 fault = new(new Error("The SQL holds more than one statement. A step runs one: write each in a step of its own.", "SqlManyStatements", 400));
             else if (!allow.Takes(first))
                 fault = new(new Error($"The SQL changes nothing, and {allow.Name} is for SQL that does. Rows are read with select, and what a table is with query.", "SqlRefused", 403));
-            else return new(handle, sql, allow, first, listed, _type) { IsChanging = _isChanging };
+            else return new(handle, sql, allow, first, listed, _type)
+                { IsChanging = _isChanging, IsExplaining = isExplaining, IsTold = hook?.IsTold == true, Act = act, Version = hook?.Version };
         }
         catch (global::app.error.AppException refused) { fault = new(refused.Error); }
         raw.sqlite3_finalize(handle);
@@ -339,43 +367,80 @@ internal sealed class @this
 
     /// <summary>Runs <paramref name="statement"/> for <paramref name="context"/>: one that reads, to its first row, and
     /// <paramref name="answer"/> is where the rest is; any other to its end, waiting for the disk when it saves if
-    /// <paramref name="isFull"/>. What stopped it, or null. Busy, it is as it was, and may be run again.</summary>
-    internal fault.@this? Start(connection.@this holder, statement.@this statement, bool isFull, actor.context.@this context,
+    /// <paramref name="isFull"/>. <paramref name="hook"/>, when there is one, is told of the rows it writes meanwhile. What stopped
+    /// it, or null. Busy, it is as it was, and may be run again.</summary>
+    internal fault.@this? Start(connection.@this holder, statement.@this statement, bool isFull, hook.@this? hook, actor.context.@this context,
         out statement.answer.@this? answer)
     {
         lock (_gate)
         {
             Held(holder);
             answer = null;
-            var stop = context.CancellationToken;
-            if (stop.IsCancellationRequested) return new(raw.SQLITE_INTERRUPT, null);
+            if (context.CancellationToken.IsCancellationRequested) return new(raw.SQLITE_INTERRUPT, null);
             if (Undone is { } undone) return undone;
             if (!statement.IsReading && Tell(isFull) is { } untold) return untold;
-            fault.@this? fault;
-            // no rows, so nobody is handed any
-            if (statement.Column.Count == 0)
-            {
-                while (Step(statement, stop, long.MaxValue, out fault)) { }
-                if (fault != null) raw.sqlite3_reset(statement.Handle);
-                return fault;
-            }
-
-            var rows = new statement.answer.@this(holder, this, statement, context);
-            // all it writes is written before its first row is there
-            _isFound = false;
-            if (statement.IsChanging) raw.sqlite3_update_hook(_handle, _written, null);
-            fault = rows.Start();
-            if (statement.IsChanging) raw.sqlite3_update_hook(_handle, (strdelegate_update?)null, null);
-            if (fault != null)
-            {
-                raw.sqlite3_reset(statement.Handle);
-                return fault;
-            }
-            answer = rows;
-            // what is changed is changed now, however many of its rows are asked for
-            while (!statement.IsReading && rows.Fill(long.MaxValue)) { }
-            return rows.Failed is { } stopped ? new(stopped) : null;
+            return hook == null ? Start(holder, statement, context, out answer) : Start(holder, statement, hook, context, out answer);
         }
+    }
+
+    // Starts `statement` with `hook` told of its rows. One that isn't what the events were asked of isn't run.
+    private fault.@this? Start(connection.@this holder, statement.@this statement, hook.@this hook, actor.context.@this context,
+        out statement.answer.@this? answer)
+    {
+        answer = null;
+        if (!statement.Act!.SequenceEqual(hook.Act))
+        {
+            hook.IsStale = true;
+            return Stale;
+        }
+        var kept = hook.Kept;
+        (_hook, _running) = (hook, statement.Handle);
+        hook.Set(_handle, holder.IsWriting);
+        try
+        {
+            var fault = Start(holder, statement, context, out answer);
+            // one it stopped too late is undone by whoever has the transaction
+            if (hook.IsStopped) fault = hook.Error is { } error ? new(error) : Stale;
+            if (fault != null) hook.Fail(raw.sqlite3_errcode(_handle), kept);
+            return fault;
+        }
+        finally
+        {
+            hook.Clear(_handle);
+            (_hook, _running) = (null, null);
+        }
+    }
+
+    // Why a statement wasn't run when the tables were changed after it was looked at.
+    private fault.@this Stale => new(new Error("The tables of the database are being changed, so the step didn't run.", "DatabaseBusy", 503));
+
+    private fault.@this? Start(connection.@this holder, statement.@this statement, actor.context.@this context, out statement.answer.@this? answer)
+    {
+        answer = null;
+        fault.@this? fault;
+        // no rows, so nobody is handed any
+        if (statement.Column.Count == 0)
+        {
+            while (Step(statement, context.CancellationToken, long.MaxValue, out fault)) { }
+            if (fault != null) raw.sqlite3_reset(statement.Handle);
+            return fault;
+        }
+
+        var rows = new statement.answer.@this(holder, this, statement, context);
+        // all it writes is written before its first row is there
+        _isFound = false;
+        if (statement.IsChanging) raw.sqlite3_update_hook(_handle, _written, null);
+        fault = rows.Start();
+        if (statement.IsChanging) raw.sqlite3_update_hook(_handle, (strdelegate_update?)null, null);
+        if (fault != null)
+        {
+            raw.sqlite3_reset(statement.Handle);
+            return fault;
+        }
+        answer = rows;
+        // what is changed is changed now, however many of its rows are asked for
+        while (!statement.IsReading && rows.Fill(long.MaxValue)) { }
+        return rows.Failed is { } stopped ? new(stopped) : null;
     }
 
     /// <summary>How many rows the last change <paramref name="holder"/> ran changed, as SQLite counts them.</summary>

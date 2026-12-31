@@ -2,10 +2,12 @@ using IMark = app.goal.setup.IMark;
 using Place = app.type.item.path.file.place.@this;
 using pool = app.module.db.code.sqlite.connection.list.@this;
 using Run= app.goal.setup.run.@this;
-using table = app.type.table.@this;
-using text = app.type.item.text.@this;
 
 namespace app.module.db.code.sqlite;
+
+using @event = global::app.module.db.@event.@this;
+using table = global::app.type.table.@this;
+using text = global::app.type.item.text.@this;
 
 /// <summary>
 /// A database in SQLite: in memory, its own, which no other reaches; or in a file. It answers for itself; what asks it
@@ -220,30 +222,62 @@ public sealed partial class @this : IDisposable
     // ---- rows read
 
     /// <summary>The rows <paramref name="action"/> asks for: a table, or what its one row holds.</summary>
-    internal async Task<data.@this> Select(select action) => await Read(action, (await action.One.Value())?.Value == true);
+    internal async Task<data.@this> Select(select action, @event? @event) => await Read(action, (await action.One.Value())?.Value == true, @event);
 
     /// <summary>What <paramref name="action"/> asks, a table: rows, or what a table is.</summary>
-    internal Task<data.@this> Query(query action) => Read(action, false);
+    internal Task<data.@this> Query(query action, @event? @event) => Read(action, false, @event);
 
-    private async Task<data.@this> Read(ISql action, bool isOne)
+    private async Task<data.@this> Read(ISql action, bool isOne, @event? @event)
     {
         var allow = Reads(action)!;
         var context = action.Context;
         var sql = await action.Sql.Value();
-        var value = await Value(action.Value);
-        var connection = await Take(context);
-        // left with its goal, it goes back with the rows; until then a step that stops gives it back here
-        var isLeft = false;
-        try
+        for (var turn = 0; ; turn++)
         {
-            var answer = await connection.Run(sql!, value, allow, context);
-            if (!answer.Success) return answer;
-            if (isOne) return await One((table)answer.Peek(), connection, context);
-            connection.Leave(context.call.Scope);
-            isLeft = true;
-            return answer;
+            hook.@this? hook = null;
+            if (@event != null)
+            {
+                (hook, var stopped) = await Look(sql!, allow, @event, turn, context);
+                if (hook == null) return stopped!;
+            }
+            var value = await Value(action.Value);
+            var connection = await Take(context);
+            // left with its goal, it goes back with the rows; until then a step that stops gives it back here
+            var isLeft = false;
+            try
+            {
+                var answer = await connection.Run(sql!, value, allow, hook, context);
+                if (hook is { IsStale: true }) continue;
+                if (!answer.Success) return answer;
+                if (isOne) return await One((table)answer.Peek(), connection, context);
+                connection.Leave(context.call.Scope);
+                isLeft = true;
+                return answer;
+            }
+            finally { if (!isLeft) connection.Dispose(); }
         }
-        finally { if (!isLeft) connection.Dispose(); }
+    }
+
+    // ---- a step that an event on a table may be for
+
+    // How many times a statement is looked at, while the tables it is about change.
+    private const int Looks = 10;
+
+    // What `sql` does to the tables `event` has, for the statement that is then run, once the events before it have run: they
+    // hold no connection, and may write here themselves. Null with the step's answer when it isn't to be run.
+    private async Task<(hook.@this? Hook, data.@this? Answer)> Look(text sql, allow.@this allow, @event @event, int turn, actor.context.@this context)
+    {
+        if (turn == Looks)
+            return (null, context.Error(new Error("The database is busy: its tables were changed each time the step was about to run. Nothing was done.", "DatabaseBusy", 503)));
+        hook.@this? hook;
+        using (var connection = await Take(context))
+        {
+            (hook, var failed) = await connection.Look(sql, allow, @event, context);
+            if (hook == null) return (null, failed);
+        }
+        if (await @event.Before(hook.Touch) is { } answer) return (null, answer);
+        hook.Look(@event);
+        return (hook, null);
     }
 
     // The first row of `rows`, the rest of them never read; its value when it has one column, empty when there is no row.
@@ -256,38 +290,54 @@ public sealed partial class @this : IDisposable
     }
 
     // ---- rows written: each does `ready`, when there is one, once what the step gives it is read and before it asks for a
-    // connection, so a step whose values can't be read leaves no database behind
+    // connection, so a step whose values can't be read leaves no database behind. With an `event` its tables have to be there
+    // to be looked at before anything is read, since an event before the statement may set what the step gives it.
 
     /// <summary>Adds the rows <paramref name="action"/> says, and answers the id each has.</summary>
-    internal Task<data.@this> Insert(insert action, Func<Task>? ready) => Write(action, ready);
+    internal Task<data.@this> Insert(insert action, Func<Task>? ready, @event? @event) => Write(action, ready, @event);
 
     /// <summary>Adds the rows <paramref name="action"/> says, or changes the ones that are there, and answers the id each
     /// has.</summary>
-    internal Task<data.@this> Upsert(upsert action, Func<Task>? ready) => Write(action, ready);
+    internal Task<data.@this> Upsert(upsert action, Func<Task>? ready, @event? @event) => Write(action, ready, @event);
 
     /// <summary>Changes rows, and answers how many.</summary>
-    internal async Task<data.@this> Update(update action, Func<Task>? ready) => await Write(action, ready, (await action.Optional.Value())?.Value == true);
+    internal async Task<data.@this> Update(update action, Func<Task>? ready, @event? @event)
+        => await Write(action, ready, @event, (await action.Optional.Value())?.Value == true);
 
     /// <summary>Takes rows out, and answers how many.</summary>
-    internal Task<data.@this> Delete(delete action, Func<Task>? ready) => Write(action, ready);
+    internal Task<data.@this> Delete(delete action, Func<Task>? ready, @event? @event) => Write(action, ready, @event);
 
     /// <summary>Changes rows in any way, and answers how many.</summary>
-    internal Task<data.@this> Execute(execute action, Func<Task>? ready) => Write(action, ready);
+    internal Task<data.@this> Execute(execute action, Func<Task>? ready, @event? @event) => Write(action, ready, @event);
 
-    private async Task<data.@this> Write(ISql action, Func<Task>? ready, bool isOptional = false)
+    private async Task<data.@this> Write(ISql action, Func<Task>? ready, @event? @event, bool isOptional = false)
     {
         var write = Writes(action, isOptional)!;
         var context = action.Context;
         var sql = (await action.Sql.Value())!;
         // a file or an address is read here, before anybody waits for the place to write
-        var rows = await Rows(action);
+        var rows = @event == null ? await Rows(action) : null;
         if (ready != null) await ready();
-        using var connection = await Take(context);
-        if (context.call.Scope?.GetItem<Run>() is { } run && run.Ends(context.call.Current?.Action))
-            return await Once(run, connection, Add, context);
-        return rows.IsList || write.IsSeeking ? await connection.Write(Add, context) : await Add();
+        for (var turn = 0; ; turn++)
+        {
+            hook.@this? hook = null;
+            if (@event != null)
+            {
+                (hook, var stopped) = await Look(sql, write.Allow, @event, turn, context);
+                if (hook == null) return stopped!;
+                rows ??= await Rows(action);
+            }
+            using var connection = await Take(context);
+            if (context.call.Scope?.GetItem<Run>() is { } run && run.Ends(context.call.Current?.Action))
+                return await Once(run, connection, Add, context);
+            var answer = rows!.IsList || write.IsSeeking ? await connection.Write(Add, context) : await Add();
+            if (hook == null) return answer;
+            if (hook.IsStale) continue;
+            if (answer.Success || hook.IsSaved) hook.Hand(@event!);
+            return answer;
 
-        Task<data.@this> Add() => connection.Run(sql, rows, write, context);
+            Task<data.@this> Add() => connection.Run(sql, rows!, write, hook, context);
+        }
     }
 
     // The rows `action` writes: the list or the form it is given, or the one its values say.

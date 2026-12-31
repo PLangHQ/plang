@@ -12,17 +12,15 @@ internal abstract class written(string name, string type) : @this(name, type)
     /// <summary>What <paramref name="text"/> says; null when it says none.</summary>
     private protected abstract object? Parse(ReadOnlySpan<char> text);
 
-    internal override object? Read(sqlite3_stmt statement, int at)
+    internal override object? Read(cell.@this cell)
     {
-        if (raw.sqlite3_column_type(statement, at) != raw.SQLITE_TEXT) return base.Read(statement, at);
-        // a file may keep its text in UTF-16: asked for as text, SQLite makes it UTF-8, and only then are its bytes that
-        raw.sqlite3_column_text(statement, at);
-        var bytes = raw.sqlite3_column_blob(statement, at);
+        if (cell.Code != raw.SQLITE_TEXT) return base.Read(cell);
+        var bytes = cell.Letters;
         if (bytes.Length <= Longest)
         {
             Span<char> text = stackalloc char[Longest];
             if (Parse(text[..System.Text.Encoding.UTF8.GetChars(bytes, text)]) is { } value) return value;
         }
-        return base.Read(statement, at);
+        return base.Read(cell);
     }
 }

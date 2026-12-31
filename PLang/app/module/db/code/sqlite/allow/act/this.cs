@@ -19,6 +19,12 @@ public readonly record struct @this(int Code, string? First, string? Second, str
     public bool IsChanging(@this? first) => Code == raw.SQLITE_UPDATE && Trigger == null
         && first is { Code: raw.SQLITE_INSERT, First: var table } && string.Equals(table, First, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Whether it is done to the rows of a table: they are read, added, changed or taken out.</summary>
+    public bool IsTouching => Code is raw.SQLITE_READ or raw.SQLITE_INSERT or raw.SQLITE_UPDATE or raw.SQLITE_DELETE;
+
+    /// <summary>Whether it is done to the rows of <paramref name="table"/>.</summary>
+    public bool Is(global::app.module.db.schema.table.@this table) => IsTouching && string.Equals(First, table.Name, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Whether it is done to rows in one of the program's own tables.</summary>
     public bool IsRow => IsMain && !IsReserved;
 

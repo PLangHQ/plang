@@ -26,5 +26,5 @@ public partial class update : IRow
     /// none.</summary>
     public partial data.@this<source.name.@this>? Source { get; init; }
 
-    public Task<data.@this> Start() => Context.App.goal.list.Setup.source.Do(this, static (database, action, source) => database.Update(action, source));
+    public Task<data.@this> Start() => Context.App.goal.list.Setup.source.Do(this, static (database, action, source, @event) => database.Update(action, source, @event));
 }

@@ -37,25 +37,32 @@ public sealed class Sqlite : IDatabase, IDisposable
     public bool IsBuiltIn { get; set; }
     public string? Source { get; set; }
 
-    public Task<data.@this> Select(select action, source.@this source) => Read(action, source, static (database, action) => database.Select(action));
+    public Task<data.@this> Select(select action, source.@this source, @event.@this? @event)
+        => Read(action, source, @event, static (database, action, @event) => database.Select(action, @event));
 
-    public Task<data.@this> Query(query action, source.@this source) => Read(action, source, static (database, action) => database.Query(action));
+    public Task<data.@this> Query(query action, source.@this source, @event.@this? @event)
+        => Read(action, source, @event, static (database, action, @event) => database.Query(action, @event));
 
-    public Task<data.@this> Insert(insert action, source.@this source) => Write(action, source, static (database, action, ready) => database.Insert(action, ready));
+    public Task<data.@this> Insert(insert action, source.@this source, @event.@this? @event)
+        => Write(action, source, @event, static (database, action, ready, @event) => database.Insert(action, ready, @event));
 
-    public Task<data.@this> Upsert(upsert action, source.@this source) => Write(action, source, static (database, action, ready) => database.Upsert(action, ready));
+    public Task<data.@this> Upsert(upsert action, source.@this source, @event.@this? @event)
+        => Write(action, source, @event, static (database, action, ready, @event) => database.Upsert(action, ready, @event));
 
-    public Task<data.@this> Update(update action, source.@this source) => Write(action, source, static (database, action, ready) => database.Update(action, ready));
+    public Task<data.@this> Update(update action, source.@this source, @event.@this? @event)
+        => Write(action, source, @event, static (database, action, ready, @event) => database.Update(action, ready, @event));
 
-    public Task<data.@this> Delete(delete action, source.@this source) => Write(action, source, static (database, action, ready) => database.Delete(action, ready));
+    public Task<data.@this> Delete(delete action, source.@this source, @event.@this? @event)
+        => Write(action, source, @event, static (database, action, ready, @event) => database.Delete(action, ready, @event));
 
-    public Task<data.@this> Execute(execute action, source.@this source) => Write(action, source, static (database, action, ready) => database.Execute(action, ready));
+    public Task<data.@this> Execute(execute action, source.@this source, @event.@this? @event)
+        => Write(action, source, @event, static (database, action, ready, @event) => database.Execute(action, ready, @event));
 
-    public Task<data.@this> Create(create action, source.@this source) => Write(action, source, static (database, action, ready) => database.Create(action, ready));
+    public Task<data.@this> Create(create action, source.@this source) => Write(action, source, null, static (database, action, ready, _) => database.Create(action, ready));
 
-    public Task<data.@this> Alter(alter action, source.@this source) => Write(action, source, static (database, action, ready) => database.Alter(action, ready));
+    public Task<data.@this> Alter(alter action, source.@this source) => Write(action, source, null, static (database, action, ready, _) => database.Alter(action, ready));
 
-    public Task<data.@this> Drop(drop action, source.@this source) => Write(action, source, static (database, action, ready) => database.Drop(action, ready));
+    public Task<data.@this> Drop(drop action, source.@this source) => Write(action, source, null, static (database, action, ready, _) => database.Drop(action, ready));
 
     public Error? Refused(source.@this source)
     {
@@ -138,28 +145,30 @@ public sealed class Sqlite : IDatabase, IDisposable
 
     // What `work` reads for `action` on the database of `source`. Reading makes none: where there is none, what is read is what
     // its setup goal makes, on a database that is gone after.
-    private Task<data.@this> Read<T>(T action, source.@this source, Func<database, T, Task<data.@this>> work) where T : ISql
-        => On(source, action.Context, (Sqlite: this, action, source, work), static (database, at)
-            => database.IsReady(at.source) ? at.work(database, at.action) : at.Sqlite.First(database, at.action, at.source, at.work));
+    private Task<data.@this> Read<T>(T action, source.@this source, @event.@this? @event, Func<database, T, @event.@this?, Task<data.@this>> work) where T : ISql
+        => On(source, action.Context, (Sqlite: this, action, source, @event, work), static (database, at)
+            => database.IsReady(at.source) ? at.work(database, at.action, at.@event) : at.Sqlite.First(database, at.action, at.source, at.@event, at.work));
 
     // The same, on `database` before it is known to be there and set up.
-    private async Task<data.@this> First<T>(database database, T action, source.@this source, Func<database, T, Task<data.@this>> work) where T : ISql
+    private async Task<data.@this> First<T>(database database, T action, source.@this source, @event.@this? @event,
+        Func<database, T, @event.@this?, Task<data.@this>> work) where T : ISql
     {
         var context = action.Context;
         if (!await database.IsThere(context))
         {
             await Missing(database, source, context);
-            return source.Setup == null ? await work(_empty, action) : await Passing(action, source, work);
+            return source.Setup == null ? await work(_empty, action, @event) : await Passing(action, source, @event, work);
         }
         if (!database.IsReady(source)) await Ready(database, source, context);
-        return await work(database, action);
+        return await work(database, action, @event);
     }
 
     // What `work` answers for `action`, which writes to the database of `source`. It makes the database and sets it up, when that
     // is to be done, at the moment it asks for: what it is handed for that is null when there is nothing to do.
-    private Task<data.@this> Write<T>(T action, source.@this source, Func<database, T, Func<Task>?, Task<data.@this>> work) where T : ISql
-        => On(source, action.Context, (Sqlite: this, action, source, work), static (database, at)
-            => at.work(database, at.action, database.IsReady(at.source) ? null : at.Sqlite.Made(database, at.source, at.action.Context)));
+    private Task<data.@this> Write<T>(T action, source.@this source, @event.@this? @event,
+        Func<database, T, Func<Task>?, @event.@this?, Task<data.@this>> work) where T : ISql
+        => On(source, action.Context, (Sqlite: this, action, source, @event, work), static (database, at)
+            => at.work(database, at.action, database.IsReady(at.source) ? null : at.Sqlite.Made(database, at.source, at.action.Context), at.@event));
 
     // What `work`, handed `at`, answers on the database of `source`. Where it didn't work out, and the file of that database turned
     // out not to be at its name any more, nothing of it was saved, and it is done on the one that is there now.
@@ -204,11 +213,12 @@ public sealed class Sqlite : IDatabase, IDisposable
 
     // What `work` reads for `action` where `source` has no database yet: one in memory, for this step alone, set up as the
     // first write would. It is gone when its rows are read.
-    private async Task<data.@this> Passing<T>(T action, source.@this source, Func<database, T, Task<data.@this>> work) where T : ISql
+    private async Task<data.@this> Passing<T>(T action, source.@this source, @event.@this? @event,
+        Func<database, T, @event.@this?, Task<data.@this>> work) where T : ISql
     {
         using var passing = new database(_context, _id);
         await Ready(passing, source, action.Context);
-        return await work(passing, action);
+        return await work(passing, action, @event);
     }
 
     // Goes on when `database`, that of `source`, is set up: what of its setup goal hasn't run there runs now, all of it saved or

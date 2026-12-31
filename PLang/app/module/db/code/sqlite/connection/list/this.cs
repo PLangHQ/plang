@@ -197,23 +197,25 @@ public sealed class @this : IDisposable
     }
 
     /// <summary>The statement <paramref name="sql"/> is under <paramref name="allow"/>, on <paramref name="handle"/>, which
-    /// <paramref name="holder"/> has. SQLite reads what tables there are to prepare one, so it may have to wait too.</summary>
+    /// <paramref name="holder"/> has, for <paramref name="hook"/> when a step an event may be for has one. SQLite reads what
+    /// tables there are to prepare one, so it may have to wait too.</summary>
     internal async ValueTask<(fault.@this? Fault, statement.@this? Statement)> Prepare(connection.@this holder, handle.@this handle,
-        string sql, allow.@this allow, CancellationToken stop)
+        string sql, allow.@this allow, hook.@this? hook, CancellationToken stop)
     {
         var began = Environment.TickCount64;
         for (var turn = 0; ; turn++)
         {
-            var statement = handle.Take(holder, sql, allow, out var fault);
+            var statement = handle.Take(holder, sql, allow, hook, out var fault);
             if (fault is not { IsBusy: true } || !await Waited(handle, began, turn, stop)) return (fault, statement);
         }
     }
 
     /// <summary>Starts <paramref name="statement"/> on <paramref name="handle"/>, which <paramref name="holder"/> has, when
     /// it is its turn: one that may write waits for the one that does, and any waits a while for a database that is busy.
-    /// Who waits holds no thread, and stops waiting when <paramref name="context"/>'s run stops.</summary>
+    /// Who waits holds no thread, and stops waiting when <paramref name="context"/>'s run stops. <paramref name="hook"/>, when there
+    /// is one, is told of the rows it writes.</summary>
     internal async ValueTask<(fault.@this? Fault, statement.answer.@this? Answer)> Start(connection.@this holder, handle.@this handle,
-        statement.@this statement, actor.context.@this context)
+        statement.@this statement, hook.@this? hook, actor.context.@this context)
     {
         var stop = context.CancellationToken;
         // in a transaction it is its turn already
@@ -226,7 +228,7 @@ public sealed class @this : IDisposable
             var began = Environment.TickCount64;
             for (var turn = 0; ; turn++)
             {
-                var fault = handle.Start(holder, statement, isFull, context, out var answer);
+                var fault = handle.Start(holder, statement, isFull, hook, context, out var answer);
                 if (fault is not { IsBusy: true } || !await Waited(handle, began, turn, stop)) return (fault, answer);
             }
         }

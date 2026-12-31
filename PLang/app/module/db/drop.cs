@@ -16,5 +16,5 @@ public partial class drop : ISetup
     /// none.</summary>
     public partial data.@this<source.name.@this>? Source { get; init; }
 
-    public Task<data.@this> Start() => Context.App.goal.list.Setup.source.Do(this, static (database, action, source) => database.Drop(action, source));
+    public Task<data.@this> Start() => Context.App.goal.list.Setup.source.Do(this, static (database, action, source, _) => database.Drop(action, source));
 }

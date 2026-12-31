@@ -3,3 +3,4 @@ Start
 - after delete from users, call UserGone user=%!data%
 - delete from users where id=%id%
 - assert %gone% equals "Anna"
+- assert %was% equals "Anna"

@@ -19,6 +19,10 @@ public sealed class @this(schema.table.@this table)
     /// <summary>The columns of the rows it takes out: every one there is.</summary>
     public IReadOnlyCollection<string>? Delete { get; init; }
 
+    /// <summary>Whether it selects from it: a select in the statement reads it. A statement that only looks for its rows
+    /// (<c>where id = @id</c>) reads it and selects nothing.</summary>
+    public bool IsSelected { get; init; }
+
     /// <summary>Whether it names <paramref name="column"/>, for anything it does.</summary>
     public bool Has(string column) => Word.Any(word => word.Column.Contains(column, StringComparer.OrdinalIgnoreCase));
 

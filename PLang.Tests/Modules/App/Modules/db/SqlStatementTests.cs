@@ -121,7 +121,7 @@ public class SqlStatementTests
         var kept = Kept(connection, sql, list)!;
         await Assert.That(raw.sqlite3_bind_parameter_count(kept)).IsEqualTo(1);
         var handle = (global::app.module.db.code.sqlite.connection.handle.@this)Opened.Handle(connection);
-        var statement = handle.Take(connection, sql, list, out _)!;
+        var statement = handle.Take(connection, sql, list, null, out _)!;
         await Assert.That(ReferenceEquals(statement.Handle, kept)).IsTrue();
         await Assert.That(handle.Step(statement, default, long.MaxValue, out _)).IsTrue();
         await Assert.That(raw.sqlite3_column_type(kept, 0)).IsEqualTo(raw.SQLITE_NULL);

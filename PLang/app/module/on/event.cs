@@ -30,28 +30,32 @@ public partial class OnEvent : IContext
     public partial data.@this<global::app.type.item.choice.@this<global::app.@event.Sub>> Sub { get; init; }
 
     /// <summary>
-    /// Build-time check: the moment's path is walked hop by hop. A name the item's moments refuse (<c>…on.before</c>)
-    /// is the answer — every item has the same moments, so it can never bind. Any other hop that reaches nothing
+    /// Build-time check: the moment's path is walked hop by hop. A hop that answers an error (a table that isn't there, a
+    /// name the item's moments refuse, <c>…on.before</c>) is the answer: it can never bind. One that reaches nothing
     /// surfaces a warning on Channel("builder") naming it — the item may only exist at run (a channel a step before
-    /// it creates).
+    /// it creates). So is a moment its item takes no event on, on the side the step writes.
     /// </summary>
     public async Task<data.@this> Build()
     {
         if (__action?["Event"]?.Value?.Variable is not [{ } path, ..]) return Context.Ok();
 
+        // what a hop reaches may be what the step's place in the program says
+        await using var call = __action.Step is { } step ? Context.call.Push(step, await Context.call.Setting()) : null;
         data.@this? reached = null;
         foreach (var hop in path.Code.Items())
         {
             var on = reached?.Peek() as global::app.@event.on.@this;
             reached = await hop.Start(reached, Context);
-            if (reached.IsInitialized && reached.Success) continue;
+            if (!reached.Success) return reached;
+            if (reached.IsInitialized) continue;
             if (on != null) return reached;
             await __action.Warn(new global::app.error.@this(
                 $"on.event: '{path.Text}' reaches nothing at '{hop.Text}' at build time — it binds only if that exists when the step runs",
                 "EventUnreached", 404), Context);
-            break;
+            return Context.Ok();
         }
-        return Context.Ok();
+        if (reached?.Peek() is not global::app.@event.on.@this { item: IRefusing item } moment || __action["When"]?.Value is { HasVariable: true }) return Context.Ok();
+        return await When.Use(when => Task.FromResult(item.Refused(moment.Name, when.Value) is { } refused ? Context.Error(refused) : Context.Ok()));
     }
 
     public async Task<data.@this<global::app.@event.@this>> Start()
@@ -75,6 +79,7 @@ public partial class OnEvent : IContext
         // by this action for the actor that bound it, a sub app taking it in as Sub says.
         return data.@this<global::app.@event.@this>.From(await When.Use(when => Action.Use(action => Sub.Use(async sub =>
         {
+            if ((item as IRefusing)?.Refused(moment.Name, when.Value) is { } refused) return Context.Error(refused);
             var @event = await Context.Actor!.@event.Add(
                 action.Event(item, moment.Name, when.Value, __action!, Context.Actor!, sub.Value));
             return (data.@this)Context.Ok<global::app.@event.@this>(@event);

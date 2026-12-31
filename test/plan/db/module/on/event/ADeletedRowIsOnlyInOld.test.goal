@@ -1,3 +1,0 @@
-/ after a delete the row is read with !old
-ADeletedRowIsOnlyInOld
-- run app '/plan/db/module/on/event/adeletedrowisonlyinold', goal=Start

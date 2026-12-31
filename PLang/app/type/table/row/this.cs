@@ -8,7 +8,8 @@ namespace app.type.table.row;
 /// table, whose other rows would be held for as long as it is.
 ///
 /// <para>A dot is always a column: <c>%order.count%</c> is the column named count, and a name that is no column is an error
-/// that names the ones there are. What is the row's own is read with <c>!</c>: <c>%order!count%</c>, <c>%order!key%</c>.
+/// that names the ones there are. What is the row's own is read with <c>!</c>: <c>%order!count%</c>, <c>%order!key%</c>, and
+/// <c>%order!old%</c>, the row as it was before the change an event was handed it for.
 /// Setting a name that is no column gives this row alone a column more.</para>
 /// </summary>
 [global::app.Attributes.PlangType("row")]
@@ -20,9 +21,17 @@ public sealed class @this : global::app.type.item.dict.@this, global::app.type.i
     private readonly column.list.@this _column;
 
     /// <summary>The row of <paramref name="column"/>, which makes it: a value in each, as <paramref name="entry"/> has them,
-    /// each standing where <paramref name="index"/> says. Born holding <paramref name="type"/>, the app's <c>row</c>.</summary>
+    /// each standing where <paramref name="index"/> says. One that was changed has the values it had before in
+    /// <paramref name="old"/>. Born holding <paramref name="type"/>, the app's <c>row</c>.</summary>
     internal @this(column.list.@this column, ImmutableList<KeyValuePair<string, object?>> entry,
-        ImmutableDictionary<string, int> index, global::app.type.@this type) : base(entry, index, type) => _column = column;
+        ImmutableDictionary<string, int> index, global::app.type.@this type, object?[]? old = null) : base(entry, index, type)
+    {
+        _column = column;
+        _old = old;
+    }
+
+    // the values it had before it was changed, each where its column stands; null for one that wasn't
+    private readonly object?[]? _old;
 
     /// <summary>A row passes; nothing else is made one, since only a table's row has columns.</summary>
     public static new @this? Create(object? value, global::app.type.@this? type, Data data)
@@ -41,7 +50,8 @@ public sealed class @this : global::app.type.item.dict.@this, global::app.type.i
     protected internal override global::app.type.item.@this Clone() => Again(Cloned);
 
     // The row of what `each` answers for each of its values.
-    private @this Again(Func<object?, object?> each) => _column.Row([.. KeyNames.Select(name => each(Stored(name)))]);
+    private @this Again(Func<object?, object?> each) => _column.Row([.. KeyNames.Select(name => each(Stored(name)))],
+        _old == null ? null : Array.ConvertAll(_old, each.Invoke));
 
     /// <summary>The column <paramref name="key"/>; any other name is an error that names the columns, and says how the row's
     /// own is read.</summary>
@@ -49,6 +59,7 @@ public sealed class @this : global::app.type.item.dict.@this, global::app.type.i
     {
         var context = parent.Context;
         if (Get(key, context) is { } value) return new(value);
+        if (_column.Missing(key) is { } missing) return new(context.Error(missing));
         var hint = IsKey(key) || IsCount(key) || Listed(key, context) != null
             ? $" What is the row's own is written with !: %{parent.Name}!{key.ToLowerInvariant()}%." : "";
         return new(context.Error(new global::app.error.@this(
@@ -59,9 +70,14 @@ public sealed class @this : global::app.type.item.dict.@this, global::app.type.i
     /// with a dot, and a dot is a column.</summary>
     public new global::app.type.item.number.@this Count => base.Count;
 
-    /// <summary>What is the row's own, read with <c>!</c>: <c>key</c>, <c>count</c>, and what a dict answers of itself.</summary>
+    /// <summary>What is the row's own, read with <c>!</c>: <c>key</c>, <c>count</c>, <c>old</c> (the row as it was, when it is one
+    /// that was changed), and what a dict answers of itself.</summary>
     internal override ValueTask<Data?> Fact(string key, Data parent)
-        => IsKey(key) ? base.Fact(key, parent) : IsCount(key) ? new(new Data(key, Count, parent: parent)) : Member(parent, key);
+        => IsKey(key) ? base.Fact(key, parent)
+            : IsCount(key) ? new(new Data(key, Count, parent: parent))
+            : IsOld(key) ? new(new Data(key, _old == null ? null : _column.Row(_old), parent: parent)) : Member(parent, key);
+
+    private static bool IsOld(string key) => string.Equals(key, "old", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsKey(string key) => string.Equals(key, "key", StringComparison.OrdinalIgnoreCase);
 
@@ -73,6 +89,6 @@ public sealed class @this : global::app.type.item.dict.@this, global::app.type.i
     {
         // the dict's own change, with what it refuses
         var column = _column.Lay(Set(key, value), context, out object?[] cell);
-        return new(context.Ok(column.Row(cell)));
+        return new(context.Ok(column.Row(cell, _old)));
     }
 }

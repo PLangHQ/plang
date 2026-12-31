@@ -23,10 +23,15 @@ internal sealed class @this : IReadOnlyList<Property>
     // the app's type for a row
     private readonly global::app.type.@this _row;
 
+    // the names whoever made the rows had no value for, each with why
+    private readonly IReadOnlyDictionary<string, global::app.error.@this>? _missing;
+
     /// <summary>The columns <paramref name="column"/>, a name that has come before left out; each row of them is born holding
-    /// <paramref name="row"/>, the app's <c>row</c>.</summary>
-    internal @this(IEnumerable<Property> column, global::app.type.@this row)
+    /// <paramref name="row"/>, the app's <c>row</c>. A name in <paramref name="missing"/> is no column here, and whoever reads it
+    /// is told why.</summary>
+    internal @this(IEnumerable<Property> column, global::app.type.@this row, IReadOnlyDictionary<string, global::app.error.@this>? missing = null)
     {
+        _missing = missing;
         var index = ImmutableDictionary.CreateBuilder<string, int>(StringComparer.OrdinalIgnoreCase);
         var kept = ImmutableArray.CreateBuilder<Property>();
         foreach (var each in column)
@@ -36,8 +41,10 @@ internal sealed class @this : IReadOnlyList<Property>
         _row = row;
     }
 
-    private @this(ImmutableArray<Property> column, ImmutableDictionary<string, int> index, global::app.type.@this row)
+    private @this(ImmutableArray<Property> column, ImmutableDictionary<string, int> index, global::app.type.@this row,
+        IReadOnlyDictionary<string, global::app.error.@this>? missing)
     {
+        _missing = missing;
         _column = column;
         _index = index;
         _row = row;
@@ -52,6 +59,10 @@ internal sealed class @this : IReadOnlyList<Property>
 
     /// <summary>Where the column named <paramref name="name"/> stands; null when there is none.</summary>
     internal int? At(string name) => _index.TryGetValue(name, out var at) ? at : null;
+
+    /// <summary>Why there is no column <paramref name="name"/> when whoever made the rows had no value for it; null for any other
+    /// name.</summary>
+    internal global::app.error.@this? Missing(string name) => _missing?.GetValueOrDefault(name);
 
     // `column`, when its name is one a column may have: a row is written as an object, and `@schema` in one says what the
     // object is.
@@ -70,7 +81,7 @@ internal sealed class @this : IReadOnlyList<Property>
         if (At(name) is not { } at)
         {
             at = Count;
-            column = new(_column.Add(Named(new Property { Name = name, Type = type })), _index.Add(name, at), _row);
+            column = new(_column.Add(Named(new Property { Name = name, Type = type })), _index.Add(name, at), _row, _missing);
         }
         if (at >= cell.Length) Array.Resize(ref cell, column.Count);
         cell[at] = value;
@@ -78,12 +89,12 @@ internal sealed class @this : IReadOnlyList<Property>
     }
 
     /// <summary>The row whose values are <paramref name="cell"/>, each where its column stands. One that is shorter than the
-    /// columns is empty in the rest. O(columns).</summary>
-    internal row.@this Row(object?[] cell)
+    /// columns is empty in the rest. <paramref name="old"/> is what they were, of a row that was changed. O(columns).</summary>
+    internal row.@this Row(object?[] cell, object?[]? old = null)
     {
         var entry = new KeyValuePair<string, object?>[_column.Length];
         for (var at = 0; at < entry.Length; at++) entry[at] = new(_column[at].Name, at < cell.Length ? cell[at] : null);
-        return new(this, ImmutableList.Create<KeyValuePair<string, object?>>(entry.AsSpan()), _index, _row);
+        return new(this, ImmutableList.Create<KeyValuePair<string, object?>>(entry.AsSpan()), _index, _row, old);
     }
 
     /// <summary>The row <paramref name="slot"/> is, laid out by these columns: its values are <paramref name="cell"/>, each

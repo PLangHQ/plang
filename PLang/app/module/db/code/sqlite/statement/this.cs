@@ -37,6 +37,7 @@ internal sealed class @this
         _listed = listed;
         _isListHeld = first is { Code: not raw.SQLITE_DELETE };
         _type = type;
+        _cell = new cell.statement(handle);
         Column = new(handle, type);
         IsReading = Column.Count > 0 && raw.sqlite3_stmt_readonly(handle) != 0;
         _name = new string[raw.sqlite3_bind_parameter_count(handle)];
@@ -63,6 +64,47 @@ internal sealed class @this
 
     /// <summary>Whether it changes the row that is there already when it can't add its own.</summary>
     internal bool IsChanging { get; init; }
+
+    // ---- what it does
+
+    /// <summary>All it does, as SQLite asked about it; null when nobody was to know.</summary>
+    internal IReadOnlyList<allow.act.@this>? Act { get; init; }
+
+    /// <summary>Whether it only explains, and does nothing of <see cref="Act"/>.</summary>
+    internal bool IsExplaining { get; init; }
+
+    /// <summary>What it does to <paramref name="table"/>; <paramref name="insert"/> is the columns it names there for a row of its
+    /// own, every one when they aren't said. A trigger's insert says no column, so it is every one.</summary>
+    internal global::app.module.db.touch.table.@this Touch(global::app.module.db.schema.table.@this table, List<string>? insert = null)
+    {
+        var its = Act!.Where(act => act.Is(table)).ToLookup(act => act.Code, act => act.Second);
+        var every = table.Column.Select(column => column.Name).ToList();
+        return new(table)
+        {
+            // a read that names no column counts the rows
+            Read = its.Contains(raw.SQLITE_READ) ? Column(raw.SQLITE_READ) : null,
+            Insert = its.Contains(raw.SQLITE_INSERT) ? insert ?? every : null,
+            Update = its.Contains(raw.SQLITE_UPDATE) ? Column(raw.SQLITE_UPDATE) : null,
+            Delete = its.Contains(raw.SQLITE_DELETE) ? every : null,
+            // the values of a list are read by a select too, which is none of a table's
+            IsSelected = its.Contains(raw.SQLITE_READ) && (IsReading || Act!.Count(act => act.Code == raw.SQLITE_SELECT) > _listed),
+        };
+
+        List<string> Column(int code) => [.. its[code].Where(name => !string.IsNullOrEmpty(name)).Select(name => name!).Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    // ---- for a step that an event on a table may be for
+
+    /// <summary>Whether SQLite tells of each row it writes: it was prepared for that.</summary>
+    internal bool IsTold { get; init; }
+
+    /// <summary>What the database's tables were at when it was prepared, with <see cref="Act"/>.</summary>
+    internal string? Version { get; init; }
+
+    /// <summary>The tables it touches that an event was on, each with the columns its rows are read by: they are asked for
+    /// once.</summary>
+    internal Dictionary<string, (global::app.module.db.schema.table.@this Table, column.list.@this Column)> Table => _table ??= new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, (global::app.module.db.schema.table.@this Table, column.list.@this Column)>? _table;
 
     /// <summary>The names of its values, without the <c>@</c>, in SQLite's order.</summary>
     internal IReadOnlyList<string> Name => _name;
@@ -94,7 +136,9 @@ internal sealed class @this
     }
 
     /// <summary>The row it stands on.</summary>
-    internal object?[] Row() => Column.Row(Handle);
+    internal object?[] Row() => Column.Row(_cell);
+
+    private readonly cell.@this _cell;
 
     /// <summary>Its run is done: it is as it was before, no value held and no row stood on; closed when it isn't kept. One
     /// that is run again for the next row holds its values.</summary>

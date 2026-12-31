@@ -1,0 +1,3 @@
+/ after a delete the row is read by its columns as it was, with !old and without
+ADeletedRowIsReadAsItWas
+- run app '/plan/db/module/on/event/adeletedrowisreadasitwas', goal=Start

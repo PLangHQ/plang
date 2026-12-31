@@ -69,6 +69,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     internal @this Root => _root ?? this;
     private readonly @this? _root;
 
+    /// <summary>Its tables, as an event on one is bound to them: the <see cref="Root"/>'s, so that an actor keeps one list of
+    /// events for a table, however many databases it is in.</summary>
+    internal table.list.@this table => _root?.table ?? (_table ??= new(this, App));
+    private table.list.@this? _table;
+
     /// <summary>The database of it that <paramref name="name"/>, a name a step says and one of its, is for: with the values it
     /// has now for <paramref name="context"/>.</summary>
     internal async ValueTask<@this> Of(Name name, actor.context.@this context)

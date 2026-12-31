@@ -9,6 +9,7 @@ using Variable = app.type.item.variable.@this;
 namespace app.module.db.source.list.build;
 
 using Source = app.module.db.source.@this;
+using Table = app.module.db.schema.table.@this;
 using Touch = app.module.db.touch.@this;
 
 /// <summary>
@@ -437,6 +438,17 @@ internal sealed class @this : list.@this
         if (touch.Error is not { Key: "SqlInvalid" } unfit || steps.Find(step => step.Code.Count == 0) is not { } open) return touch;
         return new() { Error = isIts ? new Error($"{unfit.Message} {Open(open, setup)}.", unfit.Key, unfit.Status)
             : new Error($"{Open(open, setup)}: {setup.Name} isn't built. Fix that step and build again.", "SetupNotBuilt", 400) };
+    }
+
+    // ---- a path that names a table
+
+    /// <summary>The tables <paramref name="source"/> has for the step that names one: what a step on a database there is looked
+    /// at on. Not known while a step that makes them has no code.</summary>
+    private protected override async Task<IReadOnlyList<Table>?> Table(Source source, actor.context.@this context)
+    {
+        if (_missing != null) throw new global::app.error.AppException(_missing);
+        if (await Setup(source, _build.Built(context.call.Step!.Goal)) is not { } setup || setup.Step.Items().Any(step => step.Code.Count == 0)) return null;
+        return await (await source.Schema(setup, setup.Step.Items(), context)).Table(context);
     }
 
     // `unfit`, why the SQL of `action`, of `goal`, doesn't fit `source`, with the data sources it fits, when there are any.

@@ -107,7 +107,7 @@ public static class Make
         if (arguments.Length == 0) return Action(ctx, "goal", "call", ("Name", goal));
         // A %ref% argument is an authored template, as the builder stamps it — it renders against
         // live variables when the callee reads it.
-        var rows = arguments.Select(a => a.value is string s && System.Text.RegularExpressions.Regex.IsMatch(s, "%[A-Za-z_]")
+        var rows = arguments.Select(a => a.value is string s && System.Text.RegularExpressions.Regex.IsMatch(s, "%!?[A-Za-z_]")
             ? Built(ctx, a.name, s, new global::app.type.@this("text", template: new global::app.type.item.template.kind.plang.@this()))
             : new global::app.data.@this(a.name, a.value, context: ctx)).ToList();
         return Action(ctx, "goal", "call", ("Name", goal),

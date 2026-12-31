@@ -59,17 +59,8 @@ internal sealed class @this : IEnumerator<object?>
             return first;
         }
         if (_ahead?.TryDequeue(out var row) != true) return null;
-        Size -= Bytes(row!);
+        Size -= _statement.Column.Bytes(row!);
         return row;
-    }
-
-    // about how many bytes `row` takes, each of its values an object
-    private long Bytes(object?[] row)
-    {
-        const int Each = 24;
-        long size = Each;
-        foreach (var value in row) size += 8 + value switch { null => 0, string text => Each + 2L * text.Length, byte[] bytes => Each + bytes.LongLength, _ => Each };
-        return size;
     }
 
     // ---- its connection's, under the connection's lock
@@ -92,7 +83,7 @@ internal sealed class @this : IEnumerator<object?>
     {
         if (_isDone || Read(CancellationToken.None, until) is not { } row) return false;
         (_ahead ??= new()).Enqueue(row);
-        Size += Bytes(row);
+        Size += _statement.Column.Bytes(row);
         return true;
     }
 
