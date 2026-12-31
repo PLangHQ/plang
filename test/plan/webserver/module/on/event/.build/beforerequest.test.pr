@@ -1,0 +1,611 @@
+{
+  "name": "BeforeRequest",
+  "comment": "LoadUser runs before the page's goal, which reads %user%",
+  "step": [
+    {
+      "index": 0,
+      "text": "start webserver, port 0, on start call ConfigureVisitor, write to %server%",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "webserver",
+          "name": "start",
+          "property": [
+            {
+              "name": "Port",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            },
+            {
+              "name": "OnStart",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "ConfigureVisitor"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%server%",
+              "variable": [
+                {
+                  "text": "%server%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "get http://127.0.0.1:%server.port%/me, write to %answer%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "http",
+          "name": "request",
+          "property": [
+            {
+              "name": "Url",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "http://127.0.0.1:%server.port%/me",
+              "variable": [
+                {
+                  "text": "%server.port%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    },
+                    {
+                      "property": "port"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "method",
+              "type": {
+                "name": "choice",
+                "kind": "httpmethod"
+              },
+              "value": "GET"
+            },
+            {
+              "name": "content",
+              "type": {
+                "name": "entity"
+              },
+              "value": {
+                "mime": "application/json",
+                "encoding": "utf-8"
+              }
+            },
+            {
+              "name": "timeout",
+              "type": {
+                "name": "duration"
+              },
+              "value": "30s"
+            },
+            {
+              "name": "unsigned",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "redirect",
+              "type": {
+                "name": "redirect"
+              },
+              "value": {
+                "follow": true,
+                "max": 10
+              }
+            },
+            {
+              "name": "maxresponsesize",
+              "type": {
+                "name": "number"
+              },
+              "value": 104857600
+            },
+            {
+              "name": "maxssebuffersize",
+              "type": {
+                "name": "number"
+              },
+              "value": 10485760
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%answer%",
+              "variable": [
+                {
+                  "text": "%answer%",
+                  "code": [
+                    {
+                      "variable": "answer"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %answer% equals \"hello Anna\"",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%answer%",
+              "variable": [
+                {
+                  "text": "%answer%",
+                  "code": [
+                    {
+                      "variable": "answer"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "hello Anna"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "stop webserver %server%",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "webserver",
+          "name": "stop",
+          "property": [
+            {
+              "name": "Webserver",
+              "type": {
+                "name": "webserver",
+                "template": "plang"
+              },
+              "value": "%server%",
+              "variable": [
+                {
+                  "text": "%server%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "ConfigureVisitor",
+      "step": [
+        {
+          "index": 0,
+          "text": "add route \"/me\", call Me",
+          "line": {
+            "number": 9,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "route",
+              "name": "add",
+              "property": [
+                {
+                  "name": "Path",
+                  "type": {
+                    "name": "route.address"
+                  },
+                  "value": "/me"
+                },
+                {
+                  "name": "Goal",
+                  "type": {
+                    "name": "action"
+                  },
+                  "value": {
+                    "module": "goal",
+                    "name": "call",
+                    "property": [
+                      {
+                        "name": "Name",
+                        "type": {
+                          "name": "goal"
+                        },
+                        "value": "Me"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "default": [
+                {
+                  "name": "method",
+                  "type": {
+                    "name": "choice",
+                    "kind": "httpmethod"
+                  },
+                  "value": "GET"
+                },
+                {
+                  "name": "unsigned",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "before request, call LoadUser",
+          "line": {
+            "number": 10,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "on",
+              "name": "event",
+              "property": [
+                {
+                  "name": "Event",
+                  "type": {
+                    "name": "on",
+                    "template": "plang"
+                  },
+                  "value": "%!webserver.request.on.start%",
+                  "variable": [
+                    {
+                      "text": "%!webserver.request.on.start%",
+                      "code": [
+                        {
+                          "variable": "!webserver"
+                        },
+                        {
+                          "property": "request"
+                        },
+                        {
+                          "property": "on"
+                        },
+                        {
+                          "property": "start"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "When",
+                  "type": {
+                    "name": "choice",
+                    "kind": "when"
+                  },
+                  "value": "before"
+                },
+                {
+                  "name": "Action",
+                  "type": {
+                    "name": "action"
+                  },
+                  "value": {
+                    "module": "goal",
+                    "name": "call",
+                    "property": [
+                      {
+                        "name": "Name",
+                        "type": {
+                          "name": "goal"
+                        },
+                        "value": "LoadUser"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "default": [
+                {
+                  "name": "sub",
+                  "type": {
+                    "name": "choice",
+                    "kind": "sub"
+                  },
+                  "value": "inherit"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "2e504bcd81e09f0a7a42a25d3cfaee871233e2dc925d293d62c6ce9172f49274"
+    },
+    {
+      "name": "LoadUser",
+      "step": [
+        {
+          "index": 0,
+          "text": "read 'visitor.json', write to %user%",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "file",
+              "name": "read",
+              "property": [
+                {
+                  "name": "Path",
+                  "type": {
+                    "name": "path"
+                  },
+                  "value": "visitor.json"
+                }
+              ]
+            },
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%user%",
+                  "variable": [
+                    {
+                      "text": "%user%",
+                      "code": [
+                        {
+                          "variable": "user"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!data%",
+                  "variable": [
+                    {
+                      "text": "%!data%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Type",
+                  "type": {
+                    "name": "type"
+                  },
+                  "value": {
+                    "name": "file",
+                    "kind": "json"
+                  }
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "ccfd57cfea4ec281ddaf453d17d54608e70f5bcb93219db52a940d43e9851fec"
+    },
+    {
+      "name": "Me",
+      "step": [
+        {
+          "index": 0,
+          "text": "write out \"hello %user.name%\"",
+          "line": {
+            "number": 16,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "output",
+              "name": "write",
+              "property": [
+                {
+                  "name": "Data",
+                  "type": {
+                    "name": "text",
+                    "template": "plang"
+                  },
+                  "value": "hello %user.name%",
+                  "variable": [
+                    {
+                      "text": "%user.name%",
+                      "code": [
+                        {
+                          "variable": "user"
+                        },
+                        {
+                          "property": "name"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "ef971cd6c26fbb68ba6b8bbcf5a1af2c47af66c9d37ed6b04f4044a1a6898dab"
+    }
+  ],
+  "visibility": "Public",
+  "file": "BeforeRequest.test.goal",
+  "hash": "d873efdde00587639718f0957d044a241da323b2c90b86928ef30557de7093d4"
+}

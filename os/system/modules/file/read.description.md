@@ -1,1 +1,1 @@
-Read what a step says to read, a file or a folder: a file gives its content, a folder the folder itself; optionally resolve %var% patterns in the text before returning
+Read what a step says to read, a file or a folder: a file gives its content, a folder the folder itself; optionally resolve %var% patterns in the text before returning. A step that writes a file out (`write out file "brochure.pdf"`) reads it: the writing is output.write's.

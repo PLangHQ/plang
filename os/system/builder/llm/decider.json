@@ -25,7 +25,7 @@
       "false": "the step doesn't return; calling another goal is not returning, and neither is answering a web request with a status (`return status 204`)"
     },
     "output.write": {
-      "true": "the step shows or writes something out, to the user or to a named channel: `write out \"Hello\"`, `show %message%`, `write %x% to \"log\" channel`",
+      "true": "the step shows or writes something out, to the user or to a named channel: `write out \"Hello\"`, `show %message%`, `write %x% to \"log\" channel`, `write out file \"brochure.pdf\"` (the file's content is what is written out)",
       "false": "the step shows nothing; `…, write to %x%` keeps a value in a variable, it is not output"
     },
     "on.error": {
@@ -45,7 +45,7 @@
       "false": "the step tests nothing"
     },
     "file.read": {
-      "true": "the step reads a file's content: `read 'notes.txt'`, `read file %path%, write to %text%`",
+      "true": "the step reads a file's content: `read 'notes.txt'`, `read file %path%, write to %text%`, `write out file \"brochure.pdf\"` (the file is read, then written out)",
       "false": "the step reads no file; saving, listing or deleting a file is not reading it"
     }
   },

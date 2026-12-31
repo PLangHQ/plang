@@ -288,7 +288,7 @@ Copy a file or folder from Source to Destination, optionally overwriting and inc
 **Returns:** the destination path.
 
 ## read
-Read what a step says to read, a file or a folder: a file gives its content, a folder the folder itself; optionally resolve %var% patterns in the text before returning
+Read what a step says to read, a file or a folder: a file gives its content, a folder the folder itself; optionally resolve %var% patterns in the text before returning. A step that writes a file out (`write out file "brochure.pdf"`) reads it: the writing is output.write's.
 
 - read file.txt, write to %content%
 - read 'config/settings.json'
@@ -349,7 +349,7 @@ Check whether a file or directory exists at Path — what "if '<file>' exists", 
 **Returns:** the path itself; whether it exists is the value's truthiness, so `if %x% is true` probes it (a filesystem stat, or an HTTP HEAD for a URL) at the moment you test it.
 
 ## save
-Write Value to a file at Path, replacing whatever the file held; directories are made as needed. Keeping what is there and adding at its end is file.append. Saving a `%!x.setting%` setting (`save %!llm.setting%`) is not this: that is setting.save.
+Write Value to a file at Path, replacing whatever the file held; directories are made as needed. Keeping what is there and adding at its end is file.append. Saving a `%!x.setting%` setting (`save %!llm.setting%`) is not this: that is setting.save. `write out file "brochure.pdf"` saves nothing: the file is read and written to the output.
 
 | Property | How you say it | Type | Required | Default | What it changes |
 |----------|----------------|------|----------|---------|-----------------|

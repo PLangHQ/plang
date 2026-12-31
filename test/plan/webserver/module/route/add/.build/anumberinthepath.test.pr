@@ -56,7 +56,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 0 uses on.error, which the decider was not sure of (0.68)"
+          "message": "step 0 uses on.error, which the decider was not sure of (0.75)"
         }
       ]
     },
@@ -731,6 +731,38 @@
           ]
         }
       ]
+    },
+    {
+      "index": 10,
+      "text": "delete file 'number-ran.txt'",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "number-ran.txt"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "child": [
@@ -741,7 +773,7 @@
           "index": 0,
           "text": "add route \"/product/%id%(number)\", call ShowNext",
           "line": {
-            "number": 15,
+            "number": 16,
             "indent": 0
           },
           "code": [
@@ -807,7 +839,7 @@
           "index": 0,
           "text": "save \"ran\" to 'number-ran.txt'",
           "line": {
-            "number": 18,
+            "number": 19,
             "indent": 0
           },
           "code": [
@@ -837,7 +869,7 @@
           "index": 1,
           "text": "set %next% = %id% + 1",
           "line": {
-            "number": 19,
+            "number": 20,
             "indent": 0
           },
           "code": [
@@ -946,7 +978,7 @@
           "index": 2,
           "text": "write out \"the next is %next%\"",
           "line": {
-            "number": 20,
+            "number": 21,
             "indent": 0
           },
           "code": [
@@ -987,7 +1019,7 @@
           "index": 0,
           "text": "set %status% = %!error.status.code%",
           "line": {
-            "number": 23,
+            "number": 24,
             "indent": 0
           },
           "code": [
@@ -1056,5 +1088,5 @@
   ],
   "visibility": "Public",
   "file": "ANumberInThePath.test.goal",
-  "hash": "4d268cca8a0e893da149c3273bbc42090879b45563474303edd7c5078fd18635"
+  "hash": "5e14453818d4eb84cdc4fdf6f193d3f6446aeb579c59816ab3f03366ca936e2e"
 }

@@ -8,7 +8,7 @@ AfterRequest
 - stop webserver %server%
 - read 'saved-request.json', write to %saved%
 - assert %saved.path% equals "/counted"
-- assert %saved.status% contains "200"
+- assert %saved.status% equals 200
 - assert %saved.duration% is not empty
 - delete file 'saved-request.json'
 
