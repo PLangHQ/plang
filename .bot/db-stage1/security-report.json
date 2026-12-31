@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T22:00:00Z",
+  "timestamp": "2026-12-31T02:06:16Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -335,7 +335,7 @@
       ],
       "exploit_sketch": "create data source other, path .data/.db/data/data.sqlite: builds; start answers PermissionDenied",
       "proposed_fix": "the build asks what folder asks of a path, without a permission question; backlog",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 19,
@@ -350,8 +350,36 @@
       ],
       "exploit_sketch": "create data source shop, setup goal x/../ShopTables",
       "proposed_fix": "one '..' refusal that both goal.list.Find overloads ask; backlog with 18",
+      "status": "fixed"
+    },
+    {
+      "id": 20,
+      "severity": "medium",
+      "category": "injection",
+      "vector": "The build takes a Source the step words do not say: the llm answer alone decides which database the step writes to",
+      "preconditions": "the writer (llm) adds Source; likeliest at the retry after DataSourceUnfit. The builder saw it in 4 of 10 real builds before a sentence of teaching, 0 of 30 after",
+      "impact": "rows are inserted, changed or deleted in another database than the step is on, with no error or warning. The program own database was seen; a literal such as users/5 matches users/%user.id% and would be a named user (by reading)",
+      "affected_files": [
+        "PLang/app/module/db/source/list/build/this.cs"
+      ],
+      "exploit_sketch": "goal: set data source shop; delete from notes where id=%id%, with notes only in data; the writer answers Source=data: it builds",
+      "proposed_fix": "in Validate(ISql): refuse when a step that is not formal has a Source whose written name is not in step.Text (ignoring case). db module only, no core surface. A name that is also a word of the step still passes",
+      "status": "open"
+    },
+    {
+      "id": 21,
+      "severity": "low",
+      "category": "path-traversal",
+      "vector": "A data source with a path, renamed in Setup: the build takes it, the start refuses it",
+      "preconditions": "the app has run once with the old name",
+      "impact": "the program does not start (DataSourceTwice); no step removes the kept row. Nothing is opened or written",
+      "affected_files": [
+        "PLang/app/module/db/source/list/this.cs"
+      ],
+      "exploit_sketch": "create data source old, path data/old.sqlite; run; rename to archive; build; start",
+      "proposed_fix": "a design call for the backlog: a new data source takes over a kept path when no step of Setup says the old one",
       "status": "open"
     }
   ],
-  "summary": "Run 9 at dfc1e5172: no critical, high or medium. 15 and 16 fixed. Low open: 2, 6, 7, 8, 9, 12, 13, 14, 17, 18, 19. semgrep: no finding under module/build or module/db."
+  "summary": "db-stage1 run 10 (42800bea2): pass. 18 and 19 fixed. One medium open (20: nothing in code holds Source to the step words), and lows."
 }

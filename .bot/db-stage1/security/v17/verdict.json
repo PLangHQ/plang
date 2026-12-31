@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "42800bea23bb880e57eeba011a9e78e8771b2213",
+  "summary": "Run 10 passes, no critical or high. One medium open for the coder (20): the build takes a Source the step's words don't say, so the llm can send a write to another database with no word. 18 and 19 are fixed; 13b's test asks and is answered by the test's own input alone; one new low (21)."
+}

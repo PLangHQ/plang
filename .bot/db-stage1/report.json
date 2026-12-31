@@ -5094,6 +5094,38 @@
         "health": "DataSourceSetupTests 53/53, PickListTests 9/9, BuiltGoalWalkTests 1/1, setup plang 6/6",
         "notes": "v35/report.md; bench not run, no part reaches the changed path"
       }
+    },
+    {
+      "id": "067cc329-0c67-4a49-9871-4a334dd02938",
+      "bot": "security",
+      "timestamp_start": "2026-12-31T01:56:00Z",
+      "timestamp_end": "2026-12-31T02:06:16Z",
+      "intent": "Review run 10: build against run refusals, an unsaid Source, 13b test",
+      "before": {
+        "assumptions": "Run 9 passed; only what came after 32ff7ef7c is new",
+        "risk": "A step that gets a Source its words do not say writes to another database"
+      },
+      "plan": ".bot/db-stage1/security/v17/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/source/list/build/this.cs",
+            "PLang/app/module/db/source/list/this.cs",
+            "PLang/app/goal/list/this.cs",
+            "os/system/modules/db/module.notes.md",
+            "test/plan/db/module/db/remove/ItAsksFirst.test.goal"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "18 and 19 fixed; 20 medium and 21 low open"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "BuildSourceTests 72/72, semgrep 28 as before",
+        "notes": "v17/result.md; 20 is for the coder"
+      }
     }
   ]
 }
