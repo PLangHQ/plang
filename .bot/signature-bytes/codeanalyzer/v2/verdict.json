@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "Stage 1 holds; one secret check has no test and should get it before stage 2 builds on it." }

@@ -1,16 +1,15 @@
 # codeanalyzer: signature-bytes
 
-**Version:** v1, the first piece (0f86c3973..ab5c38ab5). **Verdict: PASS.**
+**Version:** v2, stage 1, the bytes (c7f88c1869). **Verdict: PASS.** (v1, the first piece: PASS.)
 
 ## What this is
-A `variable` names a variable of whoever reads it. One a stranger sends could make the program hold, send or show its own `%password%`.
+A signature covers the signed record's bytes as sent: they are hashed, sent and hashed again, never rewritten to check.
 
 ## What was done
-Review only: `v1/report.md`. The rule holds; taken out, five of Eve's rows go red. Four small items: two comments, one untested error arm, one pair of parentheses.
+Review only: `v2/report.md`. Two findings: the secret check in a signature's own write has no test (coder, before stage 2); "do the bytes cross in this view" is asked three times. Bench: request bytes unchanged. Signing costs fewer bytes; a signed value holds its record.
 
 ## Code example
 ```csharp
-if (reader.Source is not { IsBuilt: false } source) return Resolve(...);  // ours
-if (source is wire) throw new DeclinedException(...);                     // being opened
-return new wire.text(...);                                                // left unread
+if (under == null && crosses) { /* write once */ record = stream.ToArray(); digest = hash.Of(record, kind); }
+else digest = under?.Top.Digest(kind) ?? await settled.Digest(view!, kind, context);
 ```
