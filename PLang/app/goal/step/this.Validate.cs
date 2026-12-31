@@ -55,10 +55,13 @@ public sealed partial class @this
         // variables compare
         var step = new global::app.type.item.variable.parser.@this(Text, context.App.type.list);
         var code = new global::app.type.item.variable.parser.@this(answer, context.App.type.list);
+        // each with those written inside its path: the answer says %name% in %!db.table[%name%].on.insert% too
+        var said = step.Variable.SelectMany(Written).Distinct().ToList();
+        var answered = code.Variable.SelectMany(Written).Distinct().ToList();
         // whether one of the code's variables names v — v itself, or a path through the app's variables that selects it
         async System.Threading.Tasks.Task<bool> Named(global::app.type.item.variable.@this v)
         {
-            foreach (var a in code.Variable)
+            foreach (var a in answered)
                 if (await a.Names(v, context)) return true;
             return false;
         }
@@ -68,18 +71,18 @@ public sealed partial class @this
         {
             if (await Named(v)) continue;
             // the parser answers which of the step's variables an answer's starts most like, as its text
-            problems.Add(code.Variable.Where(a => !step.Variable.Contains(a))
+            problems.Add(answered.Where(a => !said.Contains(a))
                     .FirstOrDefault(a => global::app.type.item.variable.list.@this.Comparer.Equals(step.Nearest(a.Text), v.Text)) is { } near
                 ? $"step {Index}: {v.Text} is in the step but not in your answer: the step writes `{v.Text}`; your answer has `{near.Text}` — copy it exactly"
                 : $"step {Index}: {v.Text} is in the step but not in your answer: copy it exactly");
         }
         // and the other way: a variable the answer names that the step's words don't is invented — a
         // system variable (%!data%, %!error%) excepted
-        foreach (var v in code.Variable.Distinct())
-            if (v.Code.Root.IsProgram && !step.Variable.Contains(v)) problems.Add($"step {Index}: {v.Text} isn't in the step — use only the step's variables");
+        foreach (var v in answered)
+            if (v.Code.Root.IsProgram && !said.Contains(v)) problems.Add($"step {Index}: {v.Text} isn't in the step — use only the step's variables");
         // a %!…% the answer names that names nothing — no binding, shortcut, app member or module (%!photo.png%) —
         // reads nothing at run
-        foreach (var v in code.Variable.Distinct())
+        foreach (var v in answered)
             if (!await v.Code.Root.Names(context))
                 problems.Add($"step {Index}: {v.Text} names nothing plang has — a %!…% reads one of its own: %!data% (the last answer), a shortcut (%!goal%, %!step%, %!error%), %!app…%, or a module's (%!llm.setting.cache%)");
         // %!data% first in a block holds what came before the block, which the step meant only when it names it itself; a
@@ -135,6 +138,13 @@ public sealed partial class @this
                     && !literals.Any(l => l.Contains(t, System.StringComparison.OrdinalIgnoreCase))))
                     problems.Add($"step {Index}: your answer writes \"{t}\"{(t == text ? "" : $" in \"{text}\"")}, which the step doesn't — leave out what the step doesn't give");
         return problems;
+
+        // `variable`, and those written inside its path: in brackets or among a method's values, and in a text there, which
+        // may be a name that is written with them (["users/%user.id%"])
+        IEnumerable<global::app.type.item.variable.@this> Written(global::app.type.item.variable.@this variable)
+            => variable.Code.Items().SelectMany(hop => hop.Inside
+                    .Concat(new global::app.type.item.variable.parser.@this(hop.Text, context.App.type.list).Variable))
+                .Distinct().SelectMany(Written).Prepend(variable);
 
         // Whether the step's words have `name` as a name of its own. A letter, digit or _ of any language beside it makes it a
         // piece of another word, a / a piece of a longer name (shop/main), and a % a piece of a variable (%data%).

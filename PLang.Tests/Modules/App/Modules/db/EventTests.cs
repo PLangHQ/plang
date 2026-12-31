@@ -365,21 +365,43 @@ public class EventTests
     }
 
     [Test]
-    [Arguments("%!db.source[\"shop\"].table[\"items\"].on.insert%")]
-    [Arguments("%!db.source[\"users/%user.id%\"].table[\"items\"].on.insert%")]
-    [Arguments("%!db.source[\"data\"].table[\"items\"].on.insert%")]
-    [Arguments("%!db[\"source\"].on.start%")]
-    public async Task APathOfADataSource_Builds(string path)
+    [Arguments("after insert into items in data source shop", "%!db.source[\"shop\"].table[\"items\"].on.insert%")]
+    [Arguments("after insert into items in data source users/%user.id%", "%!db.source[\"users/%user.id%\"].table[\"items\"].on.insert%")]
+    [Arguments("after insert into items in data source data", "%!db.source[\"data\"].table[\"items\"].on.insert%")]
+    [Arguments("after create data source", "%!db[\"source\"].on.start%")]
+    public async Task APathOfADataSource_Builds(string words, string path)
     {
-        await using var built = await new Built()
-            .Goal("/Setup.goal", Built.Create("items", Items), Built.Source("shop", "ShopTables"), Built.Source("users/%user.id%", "ShopTables"))
-            .Goal("/ShopTables.goal", Built.Create("items", Items))
-            .Goal("/Changed.goal", "write out 1 => output.write(Data=1)")
-            .Goal("/Start.goal", $"after that, call Changed => on.event(Event={path}, When=after, Action=goal.call(Name=\"Changed\"))")
-            .Build();
+        await using var built = await On(words, path);
 
         await Assert.That(string.Join("; ", built.Error.Select(goal => $"{goal.Key}: {goal.Value.Message}"))).IsEqualTo("");
         await Assert.That(built.Warning).DoesNotContain("source");
+    }
+
+    // a step on the data source each user has is on no other, and its words say the variable that the path has to hold
+    [Test]
+    [Arguments("%!db.source[\"shop\"].table[\"items\"].on.insert%", "%user.id% is in the step but not in your answer")]
+    [Arguments("%!db.source[\"users/5\"].table[\"items\"].on.insert%", "%user.id% is in the step but not in your answer")]
+    [Arguments("%!db.source[\"users/%name%\"].table[\"items\"].on.insert%", "%user.id% is in the step but not in your answer")]
+    [Arguments("%!db.source[\"users/%name%\"].table[\"items\"].on.insert%", "%name% isn't in the step")]
+    [Arguments("%!db.table[\"items\"].on.insert%", "%user.id% is in the step but not in your answer")]
+    [Arguments("%!db.source[\"users/%user.id%\"].table[\"itmes\"].on.insert%", "There is no table itmes in users/%user.id%")]
+    public async Task AStepOnTheDataSourceOfEachUser_WithAnotherPath_IsRefusedAtBuild(string path, string says)
+    {
+        await using var built = await On("after insert into items in data source users/%user.id%", path);
+
+        await Assert.That(built.Why("/Start.goal")).Contains(says);
+    }
+
+    // a variable in a path is one the step names, as any other is
+    [Test]
+    [Arguments("%!db.table[%name%].on.insert%", "%name% isn't in the step")]
+    [Arguments("%!db.table[name].on.insert%", "%name% isn't in the step")]
+    [Arguments("%!db.source[\"users/%user.id%\"].table[\"items\"].on.insert%", "%user.id% isn't in the step")]
+    public async Task APathWithAVariableTheStepDoesNotName_IsRefusedAtBuild(string path, string says)
+    {
+        await using var built = await On("after insert into items", path);
+
+        await Assert.That(built.Why("/Start.goal")).Contains(says);
     }
 
     // a first build: the goal the event is on is built after the one that binds it
@@ -425,7 +447,7 @@ public class EventTests
     [Arguments("%!app.variable[%name%].on.set%")]
     public async Task APathWithAVariableInIt_Builds_WithAWarning(string path)
     {
-        await using var built = await On(path);
+        await using var built = await On("after that of %name%", path);
 
         await Assert.That(string.Join("; ", built.Error.Select(goal => $"{goal.Key}: {goal.Value.Message}"))).IsEqualTo("");
         await Assert.That(built.Warning).Contains("EventUnreached").And.Contains("[%name%]");
@@ -434,7 +456,7 @@ public class EventTests
     // what is before the variable is looked at all the same
     [Test] public async Task APathWithAVariableAfterATableThatIsNotThere_IsRefusedAtBuild()
     {
-        await using var built = await On("%!db.table[\"itmes\"].column[%name%].on.update%");
+        await using var built = await On("after %name% in itmes is updated", "%!db.table[\"itmes\"].column[%name%].on.update%");
 
         await Assert.That(built.Why("/Start.goal")).Contains("There is no table itmes");
     }
@@ -448,11 +470,14 @@ public class EventTests
         await Assert.That(program.Said()).IsEqualTo("heard");
     }
 
-    /// <summary>A build of an app with <c>items</c>, and an event on <paramref name="path"/>.</summary>
-    private static Task<Built> On(string path) => new Built().Goal("/Setup.goal", Built.Create("items", Items))
+    /// <summary>A build of an app with <c>items</c> of its own, in <c>shop</c> and in the data source each user has, whose step
+    /// says <paramref name="words"/> and is answered with an event on <paramref name="path"/>.</summary>
+    private static Task<Built> On(string words, string path) => new Built()
+        .Goal("/Setup.goal", Built.Create("items", Items), Built.Source("shop", "ShopTables"), Built.Source("users/%user.id%", "ShopTables"))
+        .Goal("/ShopTables.goal", Built.Create("items", Items))
         .Goal("/Changed.goal", "write out 1 => output.write(Data=1)")
         .Goal("/Start.goal", "set %name% = \"items\" => variable.set(Name=%name%, Value=\"items\")",
-            $"after that, call Changed => on.event(Event={path}, When=after, Action=goal.call(Name=\"Changed\"))")
+            $"{words}, call Changed => on.event(Event={path}, When=after, Action=goal.call(Name=\"Changed\"))")
         .Build();
 
     /// <summary>A program with <c>items</c> of its own and in the data source <c>shop</c>, whose setup goal has the steps
