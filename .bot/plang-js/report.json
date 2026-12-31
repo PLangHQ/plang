@@ -1,1390 +1,1441 @@
 {
-  "branch": "plang-js",
-  "sessions": [
+ "branch": "plang-js",
+ "sessions": [
+  {
+   "id": "1275dc82-573d-4a1d-90c7-0ba5d2f989ac",
+   "bot": "architect",
+   "timestamp_start": "2026-12-30T19:29:15Z",
+   "timestamp_end": "2026-12-31T00:15:00Z",
+   "intent": "Plan plang.js, the browser side of plang 2, with Ingi, and start stage 1",
+   "before": {
+    "assumptions": "The design starts from the webserver branch's notes (plan/js.md) and v0.1's js/plang; a full rework as OBP",
+    "risk": "Signing from a browser: the server side has only been checked between C# processes"
+   },
+   "plan": ".bot/plang-js/architect/plan.md",
+   "actions": [
     {
-      "id": "1275dc82-573d-4a1d-90c7-0ba5d2f989ac",
-      "bot": "architect",
-      "timestamp_start": "2026-12-30T19:29:15Z",
-      "timestamp_end": "2026-12-31T00:15:00Z",
-      "intent": "Plan plang.js, the browser side of plang 2, with Ingi, and start stage 1",
-      "before": {
-        "assumptions": "The design starts from the webserver branch's notes (plan/js.md) and v0.1's js/plang; a full rework as OBP",
-        "risk": "Signing from a browser: the server side has only been checked between C# processes"
-      },
-      "plan": ".bot/plang-js/architect/plan.md",
-      "actions": [
-        {
-          "paths": [
-            ".bot/plang-js/architect/plan.md",
-            ".bot/plang-js/architect/summary.md"
-          ],
-          "type": "decision",
-          "category": "doc",
-          "confidence": "high",
-          "context": "36 decisions with Ingi; the plan written from them"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/architect/stage-1-data.md",
-            ".bot/plang-js/architect/plan/test-strategy.md",
-            ".bot/plang-js/architect/plan/test-coverage.md",
-            ".bot/plang-js/architect/plan/brief-tests.md"
-          ],
-          "type": "create",
-          "category": "doc",
-          "confidence": "medium",
-          "context": "Stage 1 carved and the test designer's brief; asked the session 'me' to open the test designer"
-        }
-      ],
-      "after": {
-        "status": "stage 1 built and passed; stage 2 waits on webserver stages 3 and 5",
-        "health": "one known red, from before the branch",
-        "notes": "4 tests wait on the signature branch; validating the server's signature is parked; no docs run, nothing merged"
-      }
+     "paths": [
+      ".bot/plang-js/architect/plan.md",
+      ".bot/plang-js/architect/summary.md"
+     ],
+     "type": "decision",
+     "category": "doc",
+     "confidence": "high",
+     "context": "36 decisions with Ingi; the plan written from them"
     },
     {
-      "id": "d7802237-7882-4c8b-bc1c-8754938aff40",
-      "bot": "test-designer",
-      "timestamp_start": "2026-12-30T21:32:25Z",
-      "intent": "Write plang.js stage 1 tests, red",
-      "before": {
-        "assumptions": "A plang test can drive a headless page",
-        "risk": "No web server; Chromium path; tsc not in repo"
-      },
-      "plan": ".bot/plang-js/test-designer/v1/plan.md",
-      "actions": [
-        {
-          "paths": [
-            ".bot/plang-js/test-designer/v1/plan.md"
-          ],
-          "type": "decision",
-          "category": "doc",
-          "context": "Headless browser can't hear the page and file:// blocks modules: harness choice sent to the architect"
-        },
-        {
-          "paths": [
-            "PLang.Tests/Wire/js/plang"
-          ],
-          "type": "create",
-          "category": "test",
-          "confidence": "medium",
-          "context": "C# stage 1 tests and harness (architect's pick); the plang.js names they stand on are in Page.Contract"
-        },
-        {
-          "paths": [
-            "PLang/app/module/browser/type/cdp/this.cs"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "A Data made without context: every DevTools request throws. Patched locally to check the harness, reverted"
-        }
-      ],
-      "after": {
-        "status": "57 tests written: 53 red, 4 skipped",
-        "notes": "the cdp fault blocks all browser tests and browser.start"
-      },
-      "timestamp_end": "2026-12-30T21:50:00Z"
-    },
-    {
-      "id": "b1c237c8-786b-45af-add3-4d471d066880",
-      "bot": "coder",
-      "timestamp_start": "2026-12-30T21:42:00Z",
-      "intent": "plang.js stage 1: the Data in the browser, its build, keys and signing",
-      "before": {
-        "assumptions": "Page.Contract's names yield to C#'s; the signature's layout is today's until its own branch",
-        "risk": "Digits, bytes and signing must agree between two languages; the locked surface"
-      },
-      "plan": ".bot/plang-js/coder/v1/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "PLang/app/module/browser/type/cdp/this.cs"
-          ],
-          "type": "modify",
-          "category": "code",
-          "confidence": "high",
-          "context": "DevTools' message is born in the System context of the pipe's app"
-        },
-        {
-          "paths": [
-            "plang.js.targets",
-            "PlangConsole/PLangConsole.csproj",
-            "PLang.Tests/Directory.Build.props",
-            "dev.sh"
-          ],
-          "type": "create",
-          "category": "config",
-          "confidence": "high",
-          "context": "The compiler pinned by version and sha512 per platform, one per repo under obj/tsc; imported by the console and Wire only. dev.sh counts js/plang as Wire's"
-        },
-        {
-          "paths": [
-            "js/plang"
-          ],
-          "type": "create",
-          "category": "code",
-          "confidence": "high",
-          "context": "app, actor, context, data, types, plang's format, identity, signing, store. Its own json reader: JSON.parse rounds and forgets the characters"
-        },
-        {
-          "paths": [
-            "PLang/app/type/item/number/kind/long/this.cs",
-            "PLang/app/type/item/number/kind/decimal/this.cs"
-          ],
-          "type": "modify",
-          "category": "code",
-          "confidence": "high",
-          "context": "A long and a decimal written as text are read; no surface change"
-        },
-        {
-          "paths": [
-            "PLang/app/type/item/number/this.cs"
-          ],
-          "type": "decision",
-          "category": "code",
-          "confidence": "high",
-          "context": "Not built: number's Write(plang.Writer) adds a line to the pinned surface, and the brief says stop and ask. Proposal in v1/result.md"
-        },
-        {
-          "paths": [
-            "PLang.Tests/Wire/js/plang",
-            "PLang.Tests/Wire/App/Serialization/NumberSerializerTests.cs"
-          ],
-          "type": "modify",
-          "category": "test",
-          "confidence": "high",
-          "context": "Page.Contract to C#'s names; new: the signature's math, near-miss json, refused JavaScript values, a browser that keeps nothing, numbers as text"
-        }
-      ],
-      "after": {
-        "status": "stage 1 built; writing a large number as text waits on the architect (the pinned surface)",
-        "health": "dev.sh full on 0eda17149: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567, 1 skipped",
-        "notes": "4 tests skipped until the signature branch. See coder/v1/result.md"
-      },
-      "timestamp_end": "2026-12-30T22:20:00Z"
-    },
-    {
-      "id": "d89ebd9a-da8c-44cd-8be0-ef8b1fc39ffa",
-      "bot": "codeanalyzer",
-      "timestamp_start": "2026-12-30T22:06:03Z",
-      "intent": "Review plang.js stage 1",
-      "before": {
-        "assumptions": "Parent is runtime2 bd90c71a3; coder's gate is the full run",
-        "risk": "Two languages that must agree; signing"
-      },
-      "plan": ".bot/plang-js/codeanalyzer/v1/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang",
-            "plang.js.targets",
-            "PLang/app/module/browser/type/cdp/this.cs",
-            "PLang/app/type/item/number/kind"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "Whole diff; four bugs confirmed with throwaway probes, removed"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/codeanalyzer/v1/report.md",
-            ".bot/plang-js/codeanalyzer/v1/verdict.json"
-          ],
-          "type": "create",
-          "category": "doc",
-          "context": "FAIL, next: coder"
-        }
-      ],
-      "after": {
-        "status": "FAIL, next: coder",
-        "health": "Four behaviour bugs, each small",
-        "notes": "Finding 2 needs a decision; bench not run (load 60+)"
-      },
-      "timestamp_end": "2026-12-30T22:20:00Z"
-    },
-    {
-      "id": "41b205aa-5f0f-4ec3-8c44-d8e7f6c227a8",
-      "bot": "coder",
-      "timestamp_start": "2026-12-30T22:17:20Z",
-      "intent": "Fix codeanalyzer's round 1 findings on plang.js stage 1",
-      "before": {
-        "assumptions": "Only .bot/ changed since 81280d25d",
-        "risk": "The store's behaviour when the database is silent decides who the user is"
-      },
-      "plan": ".bot/plang-js/coder/v2/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app",
-            "plang.js.targets"
-          ],
-          "type": "modify",
-          "category": "code",
-          "confidence": "high",
-          "context": "Findings 1-7 and two nits; a silent or failing database fails the signing (option a), to be confirmed"
-        },
-        {
-          "paths": [
-            "PLang/app/module/browser/type/cdp",
-            "PLang/app/module/browser/type/browser"
-          ],
-          "type": "modify",
-          "category": "code",
-          "confidence": "medium",
-          "context": "The pipe's error thrown whole; the two filters that swallowed the old exception take the new one, by reading"
-        },
-        {
-          "paths": [
-            "PLang.Tests/Wire/js/plang",
-            "PLang.Tests/Modules/App/Modules/browser/CdpEventTests.cs"
-          ],
-          "type": "modify",
-          "category": "test",
-          "confidence": "high",
-          "context": "Behaviour tests seen red first, except the cdp one"
-        }
-      ],
-      "after": {
-        "status": "round 1 fixed; two questions to the architect",
-        "health": "dev.sh full on d247e357f: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil)",
-        "notes": "See coder/v2/result.md"
-      },
-      "timestamp_end": "2026-12-30T22:30:43Z"
-    },
-    {
-      "id": "bc81b724-1eb6-4c3d-95b4-2864f8a2ec7b",
-      "bot": "codeanalyzer",
-      "timestamp_start": "2026-12-30T22:31:29Z",
-      "intent": "Re-review plang.js stage 1 after round 1 fixes",
-      "before": {
-        "assumptions": "v1's findings are fixed in d247e357f",
-        "risk": "the store's new failure path and cdp's new throw move behaviour beyond the findings"
-      },
-      "plan": ".bot/plang-js/codeanalyzer/v2/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang",
-            "plang.js.targets",
-            "PLang/app/module/browser"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "Round 1 fixes; fix tests seen red on 81280d25d (mutation, restored), green on HEAD"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/codeanalyzer/v2/report.md",
-            ".bot/plang-js/codeanalyzer/v2/verdict.json"
-          ],
-          "type": "decision",
-          "category": "doc",
-          "confidence": "high",
-          "context": "PASS; next tester. Store (a) and large numbers open for the architect"
-        }
-      ],
-      "timestamp_end": "2026-12-30T22:45:30Z",
-      "after": {
-        "status": "PASS, next tester",
-        "health": "good",
-        "notes": "Bench build part owed (load 55+)"
-      }
-    },
-    {
-      "id": "306cdba8-1b26-414f-bed3-bfe511bf9159",
-      "bot": "security",
-      "timestamp_start": "2026-12-30T22:46:00Z",
-      "timestamp_end": "2026-12-30T22:48:37Z",
-      "intent": "Security review of plang.js stage 1",
-      "before": {
-        "assumptions": "codeanalyzer passed 8b926a624",
-        "risk": "keys, signing and outside input are all touched",
-        "note": "entry written at the end; start time approximate"
-      },
-      "plan": ".bot/plang-js/security/v1/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang",
-            "plang.js.targets",
-            "PLang/app/module/browser",
-            "PLang/app/type/item/number/kind"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "medium",
-          "context": "Read-only; tests not run; compiler hashes checked against npm"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/security-report.json",
-            ".bot/plang-js/security/v1/verdict.json"
-          ],
-          "type": "decision",
-          "category": "doc",
-          "confidence": "high",
-          "context": "PASS, two low items"
-        }
-      ],
-      "after": {
-        "status": "PASS, next auditor",
-        "health": "good",
-        "notes": "Low items belong to stages 2 and 3"
-      }
-    },
-    {
-      "id": "2de004f3-f9de-4748-8e70-0a7fc998c2be",
-      "bot": "auditor",
-      "timestamp_start": "2026-12-30T22:50:00Z",
-      "timestamp_end": "2026-12-30T22:50:00Z",
-      "intent": "Audit plang.js stage 1",
-      "before": {
-        "assumptions": "coder, codeanalyzer, tester and security have run",
-        "risk": "signing and outside input"
-      },
-      "plan": ".bot/plang-js/auditor/v2/plan.md",
-      "actions": [
-        {
-          "paths": [
-            ".bot/plang-js/auditor/v2/report.md",
-            ".bot/plang-js/auditor/v2/verdict.json"
-          ],
-          "type": "decision",
-          "category": "doc",
-          "confidence": "high",
-          "context": "The tester has no output on the branch: blocked, no code judged"
-        }
-      ],
-      "after": {
-        "status": "blocked, next tester",
-        "health": "not assessed",
-        "notes": "No tests run"
-      }
-    },
-    {
-      "id": "8003f3a2-d94e-473a-9559-7774847add50",
-      "bot": "tester",
-      "timestamp_start": "2026-12-30T23:00:00Z",
-      "timestamp_end": "2026-12-30T23:39:00Z",
-      "intent": "Test review of plang.js stage 1",
-      "before": {
-        "assumptions": "The coder's gate on d247e357f covers HEAD",
-        "risk": "Browser tests green while plang.js is subtly wrong. This entry was written at the end of the session; the start time is approximate"
-      },
-      "plan": ".bot/plang-js/tester/v2/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "PLang.Tests/Wire/js/plang",
-            "js/plang"
-          ],
-          "type": "review",
-          "category": "test",
-          "confidence": "high",
-          "context": "Tests run and repeated, built js mutated and restored, browser/plang agreement probed with a temporary test"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/test-report.json",
-            ".bot/plang-js/tester/v2/verdict.json",
-            ".bot/plang-js/tester/v2/result.md",
-            ".bot/plang-js/tester/summary.md"
-          ],
-          "type": "create",
-          "category": "doc",
-          "confidence": "high",
-          "context": "PASS; missing coverage listed, none blocking"
-        }
-      ],
-      "after": {
-        "status": "pass, next auditor",
-        "health": "no new red names, no confirmed false green",
-        "notes": "coder/baseline-failures.txt is missing; names are in coder/v1/baseline-tests.md"
-      }
-    },
-    {
-      "id": "62c22e45-d394-45c4-b29c-98f525df6677",
-      "bot": "auditor",
-      "timestamp_start": "2026-12-30T23:40:02Z",
-      "timestamp_end": "2026-12-30T23:48:00Z",
-      "intent": "Audit plang.js stage 1 after the tester",
-      "before": {
-        "assumptions": "coder v2, codeanalyzer v2, security v1, tester v2 have run",
-        "risk": "signing and wire agreement between the browser and plang"
-      },
-      "plan": ".bot/plang-js/auditor/v2/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang",
-            "PLang/app/type/item/number/kind",
-            "PLang/app/module/browser",
-            "plang.js.targets",
-            "dev.sh"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "Seams traced; Wire 799 with 0 fail; a probe of the number text read, with an announced and restored mutation"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/auditor/v2/report.md",
-            ".bot/plang-js/auditor/v2/verdict.json",
-            ".bot/plang-js/auditor/summary.md"
-          ],
-          "type": "decision",
-          "category": "doc",
-          "confidence": "high",
-          "context": "FAIL: one minor pre-merge regression in number/long"
-        }
-      ],
-      "after": {
-        "status": "fail, next coder",
-        "health": "good apart from one small regression",
-        "notes": "No developer step found that reaches it"
-      }
-    },
-    {
-      "id": "50fe999e-79a6-4749-b2a0-9c210e887dcf",
-      "bot": "coder",
-      "timestamp_start": "2026-12-30T23:49:29+00:00",
-      "timestamp_end": "2026-12-30T23:56:28Z",
-      "intent": "Fix the auditor's finding: the long kind refuses text with white space",
-      "before": {
-        "assumptions": "Only .bot/ changed since d247e357f",
-        "risk": "None beyond the one read"
-      },
-      "plan": ".bot/plang-js/coder/v3/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "PLang/app/type/item/number/kind/long",
-            "PLang.Tests/Wire/App/Serialization"
-          ],
-          "type": "modify",
-          "category": "code",
-          "confidence": "high",
-          "context": "NumberStyles.Integer; a test through the type's door, red for long before"
-        }
-      ],
-      "after": {
-        "status": "fixed",
-        "health": "dev.sh full on a00117b1b: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil)",
-        "notes": "timestamp_start is the fix's commit; the session began shortly before"
-      }
-    },
-    {
-      "id": "6354f7ed-75d0-45c9-b6f5-d068586785ff",
-      "bot": "tester",
-      "timestamp_start": "2026-12-30T23:57:29.661626+00:00",
-      "intent": "Test review of the auditor fix on plang.js stage 1",
-      "before": {
-        "assumptions": "Only number/long and its test changed since the v2 PASS",
-        "risk": "The text read differs from what long took before"
-      },
-      "plan": ".bot/plang-js/tester/v3/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "PLang/app/type/item/number/kind/long/this.cs",
-            "PLang.Tests/Wire/App/Serialization/NumberSerializerTests.cs"
-          ],
-          "type": "review",
-          "category": "test",
-          "confidence": "high",
-          "context": "Deletion test (temporary edit, reverted) and a temporary probe against the parent's parse (removed)."
-        },
-        {
-          "paths": [
-            ".bot/plang-js/tester/v3/result.md",
-            ".bot/plang-js/test-report.json"
-          ],
-          "type": "create",
-          "category": "doc",
-          "confidence": "high",
-          "context": "PASS"
-        }
-      ],
-      "timestamp_end": "2026-12-31T00:01:32.109527+00:00",
-      "after": {
-        "status": "pass",
-        "health": "no new red names, no confirmed false green",
-        "notes": "Full gate is the coder's, not re-run."
-      }
-    },
-    {
-      "id": "7425d6dc-2342-46c6-b571-0b14d0f2d71c",
-      "bot": "auditor",
-      "timestamp_start": "2026-12-31T00:01:54Z",
-      "timestamp_end": "2026-12-31T00:07:44Z",
-      "intent": "Audit v3: the fix for the v2 finding on plang.js stage 1",
-      "before": {
-        "assumptions": "Only number/long and its test changed since v2",
-        "risk": "low",
-        "note": "entry written at session end; start time is approximate"
-      },
-      "plan": ".bot/plang-js/auditor/v3/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "PLang/app/type/item/number/kind/long/this.cs",
-            "PLang.Tests/Wire/App/Serialization/NumberSerializerTests.cs"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "fix reads as the parent did; 27/0"
-        },
-        {
-          "paths": [
-            "Tools/Bench/record.md"
-          ],
-          "type": "modify",
-          "category": "doc",
-          "confidence": "medium",
-          "context": "build part, owed by codeanalyzer; no earlier planghost row, tsc alone 0.13 s"
-        }
-      ],
-      "after": {
-        "status": "pass",
-        "health": "good",
-        "notes": "next: docs"
-      }
-    },
-    {
-      "id": "879b418c-93fc-4540-836c-27bad458f471",
-      "bot": "test-designer",
-      "timestamp_start": "2026-12-31T00:14:41Z",
-      "intent": "Tests for plang.js stage 2a (on the page, against a stand-in server), red today.",
-      "before": {
-        "assumptions": "Stage 1 is built; the harness in PLang.Tests/Wire/js/plang serves it to Chromium.",
-        "risk": "The wire shape of a call and the shown form of html are not settled in the plan."
-      },
-      "plan": ".bot/plang-js/test-designer/v2/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "PLang.Tests/Wire/js/plang/Site.cs",
-            "PLang.Tests/Wire/js/plang/Page.cs"
-          ],
-          "type": "modify",
-          "category": "test",
-          "confidence": "high",
-          "context": "a stand-in server on stage 1's harness; proven with a throwaway start.js in bin, deleted after"
-        },
-        {
-          "paths": [
-            "PLang.Tests/Wire/js/plang/SendTests.cs",
-            "PLang.Tests/Wire/js/plang/ShowTests.cs",
-            "PLang.Tests/Wire/js/plang/GoalTests.cs",
-            "PLang.Tests/Wire/js/plang/FailureTests.cs"
-          ],
-          "type": "create",
-          "category": "test",
-          "confidence": "medium",
-          "context": "28 cases, one per coverage row; names the plan didn't give are listed in summary.md"
-        }
-      ],
-      "after": {
-        "status": "tests written, all 28 red",
-        "health": "stage 1: 72 pass, 4 skipped",
-        "notes": "size cap and contract text are not settled in the plan"
-      },
-      "timestamp_end": "2026-12-31T00:31:26Z"
-    },
-    {
-      "id": "104d1f5c-84a0-473d-8a3b-42956adeb176",
-      "bot": "coder",
-      "timestamp_start": "2026-12-31T00:32:00Z",
-      "timestamp_end": "2026-12-31T00:47:16Z",
-      "intent": "plang.js stage 2a: links and forms send signed Data, answers land on the page",
-      "before": {
-        "assumptions": "Stage 1 stands; the 28 tests of stage 2a are red for want of start.js",
-        "risk": "What an answer shows runs beside the user's key"
-      },
-      "plan": ".bot/plang-js/coder/v4/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app"
-          ],
-          "type": "create",
-          "category": "code",
-          "confidence": "high",
-          "context": "goal, channel/type/message, screen, event, code, call, start.ts; on.click left out, it doesn't fall out"
-        },
-        {
-          "paths": [
-            "js/plang/app/channel/type/message/this.ts"
-          ],
-          "type": "decision",
-          "category": "code",
-          "confidence": "high",
-          "context": "mode same-origin: a redirect to another site would have run its html as this one's"
-        },
-        {
-          "paths": [
-            "PLang.Tests/Wire/js/plang"
-          ],
-          "type": "modify",
-          "category": "test",
-          "confidence": "high",
-          "context": "tests for the goal call, form inputs, order of pages, a failed empty answer, a redirect to another site"
-        }
-      ],
-      "after": {
-        "status": "done",
-        "health": "dev.sh full on 711bf55d4: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
-        "notes": "timestamp_start is approximate: the entry was written at the end of the session, not at its start"
-      }
-    },
-    {
-      "id": "df1061bf-27c7-40ec-876c-abaf8a6f6b4b",
-      "bot": "codeanalyzer",
-      "timestamp_start": "2026-12-31T00:45:00Z",
-      "timestamp_end": "2026-12-31T01:00:00Z",
-      "intent": "Review plang.js stage 2a",
-      "before": {
-        "assumptions": "the stage's tests are green on d067359e8",
-        "risk": "behaviour the tests don't reach"
-      },
-      "plan": ".bot/plang-js/codeanalyzer/v3/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "passes 1-5; Chromium probe and guard-removal mutation, both reverted"
-        },
-        {
-          "paths": [
-            "Tools/Bench/record.md"
-          ],
-          "type": "modify",
-          "category": "doc",
-          "confidence": "high",
-          "context": "one bench row: ptest and sweep"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/codeanalyzer/v3/report.md",
-            ".bot/plang-js/codeanalyzer/v3/verdict.json"
-          ],
-          "type": "create",
-          "category": "doc",
-          "confidence": "high",
-          "context": "FAIL, next coder"
-        }
-      ],
-      "after": {
-        "status": "FAIL",
-        "health": "tests green, seven behaviours fail",
-        "notes": "next: coder"
-      }
-    },
-    {
-      "id": "5ca464be-b37f-4725-969f-7a1e8ad76cb4",
-      "bot": "coder",
-      "timestamp_start": "2026-12-31T00:58:32Z",
-      "timestamp_end": "2026-12-31T01:08:03Z",
-      "intent": "Fix codeanalyzer's round 1 findings on plang.js stage 2a",
-      "before": {
-        "assumptions": "Only the review and a bench row came since d067359e8",
-        "risk": "A nested call shares its answer's state; script order depends on load events"
-      },
-      "plan": ".bot/plang-js/coder/v5/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app"
-          ],
-          "type": "modify",
-          "category": "code",
-          "confidence": "high",
-          "context": "all thirteen findings; Message.first holds one answer's place, start and errors"
-        },
-        {
-          "paths": [
-            "PLang.Tests/Wire/js/plang"
-          ],
-          "type": "modify",
-          "category": "test",
-          "confidence": "high",
-          "context": "ten tests more; each finding red on the old scripts, each silent guard red without it"
-        }
-      ],
-      "after": {
-        "status": "fixed",
-        "health": "dev.sh full on b6a1241c5: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
-        "notes": "the entry was written at the end of the session, not at its start"
-      }
-    },
-    {
-      "id": "a9ab0dab-ce1d-41d7-b68d-1e1e4bc4e1c0",
-      "bot": "codeanalyzer",
-      "timestamp_start": "2026-12-31T01:21:17.700Z",
-      "timestamp_end": "2026-12-31T01:21:17.700Z",
-      "intent": "Review plang.js stage 2a after review round 1",
-      "before": {
-        "assumptions": "The 13 v3 findings are fixed as the coder says",
-        "risk": "Fix code is new and needs its own review"
-      },
-      "plan": ".bot/plang-js/codeanalyzer/v4/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "Read, Chromium probe, deletion test (reverted)"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/codeanalyzer/v4/report.md",
-            ".bot/plang-js/codeanalyzer/v4/verdict.json"
-          ],
-          "type": "decision",
-          "category": "doc",
-          "context": "FAIL, next coder"
-        },
-        {
-          "paths": [
-            "Tools/Bench/record.md"
-          ],
-          "type": "modify",
-          "category": "config",
-          "context": "two bench rows: sweep and ptest"
-        }
-      ],
-      "after": {
-        "status": "FAIL, next coder",
-        "health": "v3 findings fixed; one wiped-error path left",
-        "notes": "plan.md was written with the report, not before the review; both timestamps are the write time"
-      }
-    },
-    {
-      "id": "07b2750c-380e-46ca-9041-0d39c4bf3eb9",
-      "bot": "coder",
-      "timestamp_start": "2026-12-31T01:21:48Z",
-      "timestamp_end": "2026-12-31T01:32:54Z",
-      "intent": "Fix codeanalyzer's round 2 findings on plang.js stage 2a",
-      "before": {
-        "assumptions": "Only the review and bench rows came since 4f18b958f",
-        "risk": "An error put back must not be one the person cleared, or one of a page they left"
-      },
-      "plan": ".bot/plang-js/coder/v6/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app/channel/type/message/this.ts",
-            "js/plang/app/screen"
-          ],
-          "type": "modify",
-          "category": "code",
-          "confidence": "high",
-          "context": "the message puts its answer's errors back after each line; they read in the order said; an ask clears the page's own errors too"
-        },
-        {
-          "paths": [
-            "PLang.Tests/Wire/js/plang"
-          ],
-          "type": "modify",
-          "category": "test",
-          "confidence": "high",
-          "context": "nine cases more; each finding red on the old scripts, each guard red without it; one racing test of mine fixed"
-        }
-      ],
-      "after": {
-        "status": "fixed",
-        "health": "dev.sh full on 8796e8c6f: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
-        "notes": "the entry was written at the end of the session, not at its start"
-      }
-    },
-    {
-      "id": "8cfa365c-00b5-4c59-a34f-0b1f84505181",
-      "bot": "codeanalyzer",
-      "timestamp_start": "2026-12-31T02:20:35Z",
-      "timestamp_end": "2026-12-31T02:20:35Z",
-      "intent": "Review plang.js stage 2a after review round 2",
-      "before": {
-        "assumptions": "The 4 v4 findings are fixed as the coder says",
-        "risk": "Restoring errors after each line is new behaviour"
-      },
-      "plan": ".bot/plang-js/codeanalyzer/v5/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "Read, Chromium probe, deletion test (both reverted)"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/codeanalyzer/v5/report.md",
-            ".bot/plang-js/codeanalyzer/v5/verdict.json"
-          ],
-          "type": "decision",
-          "category": "doc",
-          "context": "FAIL, next coder"
-        },
-        {
-          "paths": [
-            "Tools/Bench/record.md"
-          ],
-          "type": "modify",
-          "category": "config",
-          "context": "sweep and ptest rows, A B against 4f18b958f"
-        }
-      ],
-      "after": {
-        "status": "FAIL, next coder",
-        "health": "v4 findings fixed; three error-display paths left",
-        "notes": "report.json entry written at the end, so both timestamps are the write time"
-      }
-    },
-    {
-      "id": "428a8638-6fa4-4cd2-95dd-9494a4749da3",
-      "bot": "coder",
-      "timestamp_start": "2026-12-31T02:21:02Z",
-      "timestamp_end": "2026-12-31T02:33:47Z",
-      "intent": "Fix codeanalyzer's round 3 findings on plang.js stage 2a",
-      "before": {
-        "assumptions": "Only the review and bench rows came since 19bc487d3",
-        "risk": "A third fix of the same kind: the model of who holds an error, not a line"
-      },
-      "plan": ".bot/plang-js/coder/v7/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app/screen/error"
-          ],
-          "type": "create",
-          "category": "code",
-          "confidence": "high",
-          "context": "one list of the errors on the screen; replaces what the message held and the walk over siblings"
-        },
-        {
-          "paths": [
-            "js/plang/app/screen/element",
-            "js/plang/app/goal",
-            "js/plang/app/channel/type/message/this.ts"
-          ],
-          "type": "modify",
-          "category": "code",
-          "confidence": "high",
-          "context": "clearing where the person asks; an event's failure is part of the answer its call came in; errors stand again before a part's scripts run"
-        },
-        {
-          "paths": [
-            "PLang.Tests/Wire/js/plang"
-          ],
-          "type": "modify",
-          "category": "test",
-          "confidence": "high",
-          "context": "eight tests more; the findings red on the old scripts, each rule of the list red without it"
-        }
-      ],
-      "after": {
-        "status": "fixed",
-        "health": "dev.sh full on b34065208: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
-        "notes": "the entry was written at the end of the session, not at its start"
-      }
-    },
-    {
-      "id": "212c4765-9efa-449d-a101-74af6a2a0ec9",
-      "bot": "codeanalyzer",
-      "timestamp_start": "2026-12-31T02:30:00Z",
-      "timestamp_end": "2026-12-31T02:55:00Z",
-      "intent": "Review plang.js stage 2a after review round 3",
-      "before": {
-        "assumptions": "v5's three findings fixed by one error list",
-        "risk": "the move drops behaviour that held before"
-      },
-      "plan": ".bot/plang-js/codeanalyzer/v6/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app/screen/element/this.ts",
-            "js/plang/app/screen/element/page/this.ts",
-            "js/plang/app/screen/error/list/this.ts",
-            "js/plang/app/screen/this.ts"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "Probed in Chromium against 19bc487d3's scripts; probe and mutations removed"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/codeanalyzer/v6/report.md",
-            ".bot/plang-js/codeanalyzer/v6/verdict.json",
-            ".bot/plang-js/codeanalyzer/summary.md",
-            "Tools/Bench/record.md"
-          ],
-          "type": "create",
-          "category": "doc",
-          "confidence": "high",
-          "context": "Report, verdict, bench row"
-        }
-      ],
-      "after": {
-        "status": "FAIL",
-        "health": "two findings, one blocking",
-        "notes": "Next: coder"
-      }
-    },
-    {
-      "id": "5f196b14-6345-45fe-9e0a-eee2d176c62a",
-      "bot": "coder",
-      "timestamp_start": "2026-12-31T03:00:28Z",
-      "timestamp_end": "2026-12-31T03:10:54Z",
-      "intent": "Fix codeanalyzer's round 4 findings on plang.js stage 2a",
-      "before": {
-        "assumptions": "Only the review and a bench row came since ba25a9f2f",
-        "risk": "The review's fix covers scripts, not an event of a call in the answer"
-      },
-      "plan": ".bot/plang-js/coder/v8/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app/channel/type/message/this.ts",
-            "js/plang/app/screen/error/list/this.ts"
-          ],
-          "type": "modify",
-          "category": "code",
-          "confidence": "high",
-          "context": "errors stand again after each whole line, one place for scripts and events; the lost ones before a new one"
-        },
-        {
-          "paths": [
-            "js/plang/app/screen/element/script/this.ts",
-            "js/plang/app/goal/this.ts",
-            "js/plang/app/screen"
-          ],
-          "type": "modify",
-          "category": "code",
-          "confidence": "high",
-          "context": "the page's own code is an asker of its own; back and forward is the person's, Page.follow"
-        },
-        {
-          "paths": [
-            "PLang.Tests/Wire/js/plang/FailureTests.cs"
-          ],
-          "type": "modify",
-          "category": "test",
-          "confidence": "high",
-          "context": "five cases more, red on the old scripts"
-        }
-      ],
-      "after": {
-        "status": "fixed",
-        "health": "dev.sh full on e730b8d13: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
-        "notes": "the entry was written at the end of the session, not at its start"
-      }
-    },
-    {
-      "id": "4df1d0dc-9479-40b3-abbb-d2ab9f95925a",
-      "bot": "codeanalyzer",
-      "timestamp_start": "2026-12-31T03:11:00Z",
-      "timestamp_end": "2026-12-31T03:31:38Z",
-      "intent": "Review plang.js stage 2a after the coder's fourth round",
-      "before": {
-        "assumptions": "The v6 findings are the scope, with what their fix moved",
-        "risk": "A fix that puts errors back moves another behaviour"
-      },
-      "plan": ".bot/plang-js/codeanalyzer/v7/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "Both findings fixed at the root; deletion test announced and reverted; Page.land's stand has no test"
-        },
-        {
-          "paths": [
-            "Tools/Bench/record.md"
-          ],
-          "type": "modify",
-          "category": "doc",
-          "confidence": "medium",
-          "context": "Two rows: the first sweep ran under load 45, the second is at the edge of the band"
-        }
-      ],
-      "after": {
-        "status": "PASS, next tester",
-        "health": "FailureTests 32 green; sweep red is the baseline one",
-        "notes": "the entry was written at the end of the session, not at its start"
-      }
-    },
-    {
-      "id": "78279982-0cdd-43e1-b45e-606b4b10b11e",
-      "bot": "security",
-      "timestamp_start": "2026-12-31T03:30:00Z",
-      "timestamp_end": "2026-12-31T03:50:00Z",
-      "intent": "Security review of plang.js stage 2a",
-      "before": {
-        "assumptions": "stage 1 passed at 8b926a624",
-        "risk": "answers from a server run as html beside the user's key"
-      },
-      "plan": ".bot/plang-js/security/v2/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "one medium, reproduced with a temporary test that was removed"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/security-report.json",
-            ".bot/plang-js/security/v2/verdict.json"
-          ],
-          "type": "create",
-          "category": "doc",
-          "confidence": "high",
-          "context": "PASS, next coder"
-        }
-      ],
-      "after": {
-        "status": "PASS with one medium, next coder",
-        "health": "branch tests not run by security",
-        "notes": "the entry was written at the end of the session, not at its start; start time is approximate"
-      }
-    },
-    {
-      "id": "ef711834-9ede-4478-a112-e6ad65d23a21",
-      "bot": "tester",
-      "timestamp_start": "2026-12-31T03:45:00Z",
-      "timestamp_end": "2026-12-31T04:15:26Z",
-      "intent": "Test review of plang.js stage 2a",
-      "before": {
-        "assumptions": "The coder gate on e730b8d13 covers HEAD",
-        "risk": "Silent failures in what the page sends or drops"
-      },
-      "plan": ".bot/plang-js/tester/v8/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "PLang.Tests/Wire/js/plang",
-            "js/plang/app"
-          ],
-          "type": "review",
-          "category": "test",
-          "confidence": "high",
-          "context": "12 runs, mutants on the built js with a canary, probes; no source committed"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/tester/v8/result.md",
-            ".bot/plang-js/test-report.json"
-          ],
-          "type": "create",
-          "category": "doc",
-          "confidence": "high"
-        }
-      ],
-      "after": {
-        "status": "pass",
-        "health": "green",
-        "notes": "Two major test holes, not blocking"
-      }
-    },
-    {
-      "id": "3f258451-b275-470c-b318-8b2a2e0f80a4",
-      "bot": "auditor",
-      "timestamp_start": "2026-12-31T04:16:03Z",
-      "intent": "Audit plang.js stage 2a after codeanalyzer, security and tester",
-      "before": {
-        "assumptions": "All three upstream reviews ran on the same code; security left one medium open for the coder",
-        "risk": "Contracts between plang.js and plang's C# (format, signature, goal patterns, render) that no per-file review crosses"
-      },
-      "actions": [
-        {
-          "paths": [
-            "js/plang"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "Seams and DOM behaviour probed in Chromium; temporary tests removed"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/auditor/v8/report.md",
-            ".bot/plang-js/auditor/v8/verdict.json",
-            ".bot/plang-js/auditor/summary.md"
-          ],
-          "type": "create",
-          "category": "doc"
-        }
-      ],
-      "plan": ".bot/plang-js/auditor/v8/plan.md",
-      "after": {
-        "status": "FAIL, next coder",
-        "health": "145 plang.js tests: 141 pass, 4 skipped",
-        "notes": "Input names overwrite DOM members; data: address still open"
-      },
-      "timestamp_end": "2026-12-31T04:20:28Z"
-    },
-    {
-      "id": "ff32c937-d4f0-4da0-811f-0c522cf3fbce",
-      "bot": "coder",
-      "timestamp_start": "2026-12-31T04:21:49Z",
-      "timestamp_end": "2026-12-31T04:43:38Z",
-      "intent": "Stage 2a after the auditor: A1 to A5, then merge runtime2 and follow its wire",
-      "before": {
-        "assumptions": "runtime2's wire differs from the page's only in the name of the contract field",
-        "risk": "the merge brings 484 commits; a signature that no longer matches fails silently in the browser"
-      },
-      "plan": ".bot/plang-js/coder/v9/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app/screen/element/this.ts",
-            "js/plang/app/channel/type/message/this.ts",
-            "js/plang/app/type/item/call/goal/this.ts"
-          ],
-          "type": "modify",
-          "category": "code",
-          "confidence": "high",
-          "context": "A1, A2, A3, A5; commit 2774ad568"
-        },
-        {
-          "paths": [
-            "js/plang/app/type/item/signature/this.ts",
-            "js/plang/app/module/identity/type/identity.ts"
-          ],
-          "type": "modify",
-          "category": "code",
-          "confidence": "high",
-          "context": "contract; a signature over another is read; two values refused; signed bytes escaped as plang's; commit 95f4d2bc3"
-        },
-        {
-          "paths": [
-            "PLang.Tests/Wire/js/plang"
-          ],
-          "type": "modify",
-          "category": "test",
-          "confidence": "high",
-          "context": "each seen red first; the Ed25519 acceptance tests are no longer skipped"
-        }
-      ],
-      "after": {
-        "status": "done",
-        "health": "gate on 95f4d2bc3: one red, known (ATeachingFileThatCantBeRead...)",
-        "notes": "the entry was written at the end of the session, not at its start"
-      }
-    },
-    {
-      "id": "15626bd1-784e-4efa-bdb5-241a23ad5aa0",
-      "bot": "codeanalyzer",
-      "timestamp_start": "2026-12-31T04:40:00Z",
-      "intent": "Review plang.js stage 2a after the auditor (2774ad568, 95f4d2bc3)",
-      "before": {
-        "assumptions": "A1-A5 done, gate green but one known red",
-        "risk": "a DOM member still read off a node; signed bytes not matching plang's"
-      },
-      "plan": ".bot/plang-js/codeanalyzer/v8/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app",
-            "PLang.Tests/Wire/js/plang"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "probe (blob: link) and deletion test (Signature.under), both reverted; bench sweep and ptest"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/codeanalyzer/v8/report.md"
-          ],
-          "type": "decision",
-          "category": "doc",
-          "context": "FAIL, next coder: two small findings"
-        }
-      ],
-      "after": {
-        "status": "FAIL, next: coder",
-        "health": "A1-A5 hold; sweep red in Modules as before",
-        "notes": "plang --test 4.4 to 7.2 s, from the runtime2 merge's tests"
-      },
-      "timestamp_end": "2026-12-31T05:14:00Z"
-    },
-    {
-      "id": "a6e04fc0-9ad5-43d2-a32a-dc1afe9071b7",
-      "bot": "coder",
-      "timestamp_start": "2026-12-31T05:13:54Z",
-      "timestamp_end": "2026-12-31T05:25:23Z",
-      "intent": "codeanalyzer's two findings on stage 2a after the auditor",
-      "before": {
-        "assumptions": "both findings are as reported",
-        "risk": "a goal of another site must still be refused before signing"
-      },
-      "plan": ".bot/plang-js/coder/v10/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app/goal/this.ts",
-            "js/plang/app/screen/element/this.ts",
-            "js/plang/app/screen/element/link/this.ts",
-            "js/plang/app/channel/type/message/this.ts",
-            "js/plang/app/type/item/signature/this.ts",
-            "PLang.Tests/Wire/js/plang"
-          ],
-          "type": "modify",
-          "category": "code",
-          "confidence": "high",
-          "context": "one answer on the goal; Signature.under removed; the blob: row seen red first; commit b4d32e67c"
-        }
-      ],
-      "after": {
-        "status": "done",
-        "health": "gate on b4d32e67c: one red, known (ATeachingFileThatCantBeRead...)",
-        "notes": "the entry was written at the end of the session, not at its start"
-      }
-    },
-    {
-      "id": "401a5223-c68d-4726-a1c3-af2bca9983ad",
-      "bot": "codeanalyzer",
-      "timestamp_start": "2026-12-31T05:26:17Z",
-      "intent": "Review plang.js stage 2a, the coder's round on codeanalyzer v8",
-      "before": {
-        "assumptions": "v8's two findings and the nit are addressed in b4d32e67c; no C# production change",
-        "risk": "one answer to 'this site?' must still refuse data:, blob: and other sites before signing"
-      },
-      "plan": ".bot/plang-js/codeanalyzer/v9/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app/goal/this.ts",
-            "js/plang/app/screen/element/this.ts",
-            "js/plang/app/screen/element/link/this.ts",
-            "js/plang/app/channel/type/message/this.ts",
-            "js/plang/app/type/item/signature/this.ts",
-            "PLang.Tests/Wire/js/plang/SendTests.cs",
-            "PLang.Tests/Wire/js/plang/ReadTests.cs"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "high",
-          "context": "v8's findings fixed, no new one; the protocol half of isThisSites removed as an announced mutation: SendTests and GoalTests blob rows red; reverted"
-        },
-        {
-          "paths": [
-            "Tools/Bench/record.md"
-          ],
-          "type": "modify",
-          "category": "doc",
-          "confidence": "low",
-          "context": "sweep and plang --test row; taken at load ~40, the sweep time is not trustworthy"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/codeanalyzer/v9/report.md",
-            ".bot/plang-js/codeanalyzer/v9/verdict.json",
-            ".bot/plang-js/codeanalyzer/summary.md"
-          ],
-          "type": "create",
-          "category": "doc",
-          "confidence": "high",
-          "context": "PASS; next: tester"
-        }
-      ],
-      "after": {
-        "status": "PASS",
-        "health": "no new finding",
-        "notes": "next: tester"
-      },
-      "timestamp_end": "2026-12-31T05:36:00Z"
-    },
-    {
-      "id": "b673f278-62be-4dad-b5fa-641fa48689d4",
-      "bot": "security",
-      "timestamp_start": "2026-12-31T05:38:13Z",
-      "timestamp_end": "2026-12-31T05:38:13Z",
-      "intent": "Review plang.js stage 2a after the auditor (v3)",
-      "before": {
-        "assumptions": "A3 refuses data:, blob: and other origins before signing",
-        "risk": "the merged wire or the prototype reads leave a way round",
-        "note": "entry written at the end; both timestamps are the time of writing"
-      },
-      "plan": ".bot/plang-js/security/v3/plan.md",
-      "actions": [
-        {
-          "paths": [
-            "js/plang/app/channel/type/message/this.ts",
-            "js/plang/app/screen/element/this.ts",
-            "js/plang/app/type/item/signature/this.ts",
-            "js/plang/app/type/item/call/goal/this.ts"
-          ],
-          "type": "review",
-          "category": "code",
-          "confidence": "medium",
-          "context": "by reading and semgrep; no tests or probes run"
-        },
-        {
-          "paths": [
-            ".bot/plang-js/security/v3/result.md",
-            ".bot/plang-js/security/v3/verdict.json",
-            ".bot/plang-js/security-report.json",
-            ".bot/plang-js/security/summary.md"
-          ],
-          "type": "create",
-          "category": "doc"
-        }
-      ],
-      "after": {
-        "status": "pass",
-        "health": "finding 3 fixed, no new finding",
-        "notes": "next: auditor"
-      }
-    },
-    {
-      "id": "7f3b1c92-5d4e-4a8b-9e61-2c0a8f4d10e7",
-      "bot": "tester",
-      "timestamp_start": "2026-12-31T05:40:00Z",
-      "intent": "Test review of plang.js stage 2a after the auditor (coder v10): would the tests catch a subtle break?",
-      "before": {
-        "assumptions": "the coder's full gate on b4d32e67c stands; later commits are records only",
-        "risk": "the new guards are tested along one path only"
-      },
-      "plan": ".bot/plang-js/tester/v10/plan.md",
-      "actions": [
-        {
-          "paths": ["PLang.Tests/Wire/js/plang", "js/plang"],
-          "type": "review",
-          "category": "test",
-          "confidence": "high",
-          "context": "plang.js tests repeated; built js broken in two batches and restored; no source changed"
-        },
-        {
-          "paths": [".bot/plang-js/tester/v10/result.md", ".bot/plang-js/tester/v10/verdict.json", ".bot/plang-js/tester/v10/coverage.json", ".bot/plang-js/test-report.json", ".bot/plang-js/tester/summary.md"],
-          "type": "create",
-          "category": "doc"
-        }
-      ],
-      "timestamp_end": "2026-12-31T06:22:00Z",
-      "after": { "status": "pass", "health": "A1-A5 pinned; one minor hole", "notes": "full gate not rerun (coder's on b4d32e67c)" }
+     "paths": [
+      ".bot/plang-js/architect/stage-1-data.md",
+      ".bot/plang-js/architect/plan/test-strategy.md",
+      ".bot/plang-js/architect/plan/test-coverage.md",
+      ".bot/plang-js/architect/plan/brief-tests.md"
+     ],
+     "type": "create",
+     "category": "doc",
+     "confidence": "medium",
+     "context": "Stage 1 carved and the test designer's brief; asked the session 'me' to open the test designer"
     }
-  ]
+   ],
+   "after": {
+    "status": "stage 1 built and passed; stage 2 waits on webserver stages 3 and 5",
+    "health": "one known red, from before the branch",
+    "notes": "4 tests wait on the signature branch; validating the server's signature is parked; no docs run, nothing merged"
+   }
+  },
+  {
+   "id": "d7802237-7882-4c8b-bc1c-8754938aff40",
+   "bot": "test-designer",
+   "timestamp_start": "2026-12-30T21:32:25Z",
+   "intent": "Write plang.js stage 1 tests, red",
+   "before": {
+    "assumptions": "A plang test can drive a headless page",
+    "risk": "No web server; Chromium path; tsc not in repo"
+   },
+   "plan": ".bot/plang-js/test-designer/v1/plan.md",
+   "actions": [
+    {
+     "paths": [
+      ".bot/plang-js/test-designer/v1/plan.md"
+     ],
+     "type": "decision",
+     "category": "doc",
+     "context": "Headless browser can't hear the page and file:// blocks modules: harness choice sent to the architect"
+    },
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang"
+     ],
+     "type": "create",
+     "category": "test",
+     "confidence": "medium",
+     "context": "C# stage 1 tests and harness (architect's pick); the plang.js names they stand on are in Page.Contract"
+    },
+    {
+     "paths": [
+      "PLang/app/module/browser/type/cdp/this.cs"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "A Data made without context: every DevTools request throws. Patched locally to check the harness, reverted"
+    }
+   ],
+   "after": {
+    "status": "57 tests written: 53 red, 4 skipped",
+    "notes": "the cdp fault blocks all browser tests and browser.start"
+   },
+   "timestamp_end": "2026-12-30T21:50:00Z"
+  },
+  {
+   "id": "b1c237c8-786b-45af-add3-4d471d066880",
+   "bot": "coder",
+   "timestamp_start": "2026-12-30T21:42:00Z",
+   "intent": "plang.js stage 1: the Data in the browser, its build, keys and signing",
+   "before": {
+    "assumptions": "Page.Contract's names yield to C#'s; the signature's layout is today's until its own branch",
+    "risk": "Digits, bytes and signing must agree between two languages; the locked surface"
+   },
+   "plan": ".bot/plang-js/coder/v1/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "PLang/app/module/browser/type/cdp/this.cs"
+     ],
+     "type": "modify",
+     "category": "code",
+     "confidence": "high",
+     "context": "DevTools' message is born in the System context of the pipe's app"
+    },
+    {
+     "paths": [
+      "plang.js.targets",
+      "PlangConsole/PLangConsole.csproj",
+      "PLang.Tests/Directory.Build.props",
+      "dev.sh"
+     ],
+     "type": "create",
+     "category": "config",
+     "confidence": "high",
+     "context": "The compiler pinned by version and sha512 per platform, one per repo under obj/tsc; imported by the console and Wire only. dev.sh counts js/plang as Wire's"
+    },
+    {
+     "paths": [
+      "js/plang"
+     ],
+     "type": "create",
+     "category": "code",
+     "confidence": "high",
+     "context": "app, actor, context, data, types, plang's format, identity, signing, store. Its own json reader: JSON.parse rounds and forgets the characters"
+    },
+    {
+     "paths": [
+      "PLang/app/type/item/number/kind/long/this.cs",
+      "PLang/app/type/item/number/kind/decimal/this.cs"
+     ],
+     "type": "modify",
+     "category": "code",
+     "confidence": "high",
+     "context": "A long and a decimal written as text are read; no surface change"
+    },
+    {
+     "paths": [
+      "PLang/app/type/item/number/this.cs"
+     ],
+     "type": "decision",
+     "category": "code",
+     "confidence": "high",
+     "context": "Not built: number's Write(plang.Writer) adds a line to the pinned surface, and the brief says stop and ask. Proposal in v1/result.md"
+    },
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang",
+      "PLang.Tests/Wire/App/Serialization/NumberSerializerTests.cs"
+     ],
+     "type": "modify",
+     "category": "test",
+     "confidence": "high",
+     "context": "Page.Contract to C#'s names; new: the signature's math, near-miss json, refused JavaScript values, a browser that keeps nothing, numbers as text"
+    }
+   ],
+   "after": {
+    "status": "stage 1 built; writing a large number as text waits on the architect (the pinned surface)",
+    "health": "dev.sh full on 0eda17149: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567, 1 skipped",
+    "notes": "4 tests skipped until the signature branch. See coder/v1/result.md"
+   },
+   "timestamp_end": "2026-12-30T22:20:00Z"
+  },
+  {
+   "id": "d89ebd9a-da8c-44cd-8be0-ef8b1fc39ffa",
+   "bot": "codeanalyzer",
+   "timestamp_start": "2026-12-30T22:06:03Z",
+   "intent": "Review plang.js stage 1",
+   "before": {
+    "assumptions": "Parent is runtime2 bd90c71a3; coder's gate is the full run",
+    "risk": "Two languages that must agree; signing"
+   },
+   "plan": ".bot/plang-js/codeanalyzer/v1/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang",
+      "plang.js.targets",
+      "PLang/app/module/browser/type/cdp/this.cs",
+      "PLang/app/type/item/number/kind"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "Whole diff; four bugs confirmed with throwaway probes, removed"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/codeanalyzer/v1/report.md",
+      ".bot/plang-js/codeanalyzer/v1/verdict.json"
+     ],
+     "type": "create",
+     "category": "doc",
+     "context": "FAIL, next: coder"
+    }
+   ],
+   "after": {
+    "status": "FAIL, next: coder",
+    "health": "Four behaviour bugs, each small",
+    "notes": "Finding 2 needs a decision; bench not run (load 60+)"
+   },
+   "timestamp_end": "2026-12-30T22:20:00Z"
+  },
+  {
+   "id": "41b205aa-5f0f-4ec3-8c44-d8e7f6c227a8",
+   "bot": "coder",
+   "timestamp_start": "2026-12-30T22:17:20Z",
+   "intent": "Fix codeanalyzer's round 1 findings on plang.js stage 1",
+   "before": {
+    "assumptions": "Only .bot/ changed since 81280d25d",
+    "risk": "The store's behaviour when the database is silent decides who the user is"
+   },
+   "plan": ".bot/plang-js/coder/v2/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app",
+      "plang.js.targets"
+     ],
+     "type": "modify",
+     "category": "code",
+     "confidence": "high",
+     "context": "Findings 1-7 and two nits; a silent or failing database fails the signing (option a), to be confirmed"
+    },
+    {
+     "paths": [
+      "PLang/app/module/browser/type/cdp",
+      "PLang/app/module/browser/type/browser"
+     ],
+     "type": "modify",
+     "category": "code",
+     "confidence": "medium",
+     "context": "The pipe's error thrown whole; the two filters that swallowed the old exception take the new one, by reading"
+    },
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang",
+      "PLang.Tests/Modules/App/Modules/browser/CdpEventTests.cs"
+     ],
+     "type": "modify",
+     "category": "test",
+     "confidence": "high",
+     "context": "Behaviour tests seen red first, except the cdp one"
+    }
+   ],
+   "after": {
+    "status": "round 1 fixed; two questions to the architect",
+    "health": "dev.sh full on d247e357f: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil)",
+    "notes": "See coder/v2/result.md"
+   },
+   "timestamp_end": "2026-12-30T22:30:43Z"
+  },
+  {
+   "id": "bc81b724-1eb6-4c3d-95b4-2864f8a2ec7b",
+   "bot": "codeanalyzer",
+   "timestamp_start": "2026-12-30T22:31:29Z",
+   "intent": "Re-review plang.js stage 1 after round 1 fixes",
+   "before": {
+    "assumptions": "v1's findings are fixed in d247e357f",
+    "risk": "the store's new failure path and cdp's new throw move behaviour beyond the findings"
+   },
+   "plan": ".bot/plang-js/codeanalyzer/v2/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang",
+      "plang.js.targets",
+      "PLang/app/module/browser"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "Round 1 fixes; fix tests seen red on 81280d25d (mutation, restored), green on HEAD"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/codeanalyzer/v2/report.md",
+      ".bot/plang-js/codeanalyzer/v2/verdict.json"
+     ],
+     "type": "decision",
+     "category": "doc",
+     "confidence": "high",
+     "context": "PASS; next tester. Store (a) and large numbers open for the architect"
+    }
+   ],
+   "timestamp_end": "2026-12-30T22:45:30Z",
+   "after": {
+    "status": "PASS, next tester",
+    "health": "good",
+    "notes": "Bench build part owed (load 55+)"
+   }
+  },
+  {
+   "id": "306cdba8-1b26-414f-bed3-bfe511bf9159",
+   "bot": "security",
+   "timestamp_start": "2026-12-30T22:46:00Z",
+   "timestamp_end": "2026-12-30T22:48:37Z",
+   "intent": "Security review of plang.js stage 1",
+   "before": {
+    "assumptions": "codeanalyzer passed 8b926a624",
+    "risk": "keys, signing and outside input are all touched",
+    "note": "entry written at the end; start time approximate"
+   },
+   "plan": ".bot/plang-js/security/v1/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang",
+      "plang.js.targets",
+      "PLang/app/module/browser",
+      "PLang/app/type/item/number/kind"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "medium",
+     "context": "Read-only; tests not run; compiler hashes checked against npm"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/security-report.json",
+      ".bot/plang-js/security/v1/verdict.json"
+     ],
+     "type": "decision",
+     "category": "doc",
+     "confidence": "high",
+     "context": "PASS, two low items"
+    }
+   ],
+   "after": {
+    "status": "PASS, next auditor",
+    "health": "good",
+    "notes": "Low items belong to stages 2 and 3"
+   }
+  },
+  {
+   "id": "2de004f3-f9de-4748-8e70-0a7fc998c2be",
+   "bot": "auditor",
+   "timestamp_start": "2026-12-30T22:50:00Z",
+   "timestamp_end": "2026-12-30T22:50:00Z",
+   "intent": "Audit plang.js stage 1",
+   "before": {
+    "assumptions": "coder, codeanalyzer, tester and security have run",
+    "risk": "signing and outside input"
+   },
+   "plan": ".bot/plang-js/auditor/v2/plan.md",
+   "actions": [
+    {
+     "paths": [
+      ".bot/plang-js/auditor/v2/report.md",
+      ".bot/plang-js/auditor/v2/verdict.json"
+     ],
+     "type": "decision",
+     "category": "doc",
+     "confidence": "high",
+     "context": "The tester has no output on the branch: blocked, no code judged"
+    }
+   ],
+   "after": {
+    "status": "blocked, next tester",
+    "health": "not assessed",
+    "notes": "No tests run"
+   }
+  },
+  {
+   "id": "8003f3a2-d94e-473a-9559-7774847add50",
+   "bot": "tester",
+   "timestamp_start": "2026-12-30T23:00:00Z",
+   "timestamp_end": "2026-12-30T23:39:00Z",
+   "intent": "Test review of plang.js stage 1",
+   "before": {
+    "assumptions": "The coder's gate on d247e357f covers HEAD",
+    "risk": "Browser tests green while plang.js is subtly wrong. This entry was written at the end of the session; the start time is approximate"
+   },
+   "plan": ".bot/plang-js/tester/v2/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang",
+      "js/plang"
+     ],
+     "type": "review",
+     "category": "test",
+     "confidence": "high",
+     "context": "Tests run and repeated, built js mutated and restored, browser/plang agreement probed with a temporary test"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/test-report.json",
+      ".bot/plang-js/tester/v2/verdict.json",
+      ".bot/plang-js/tester/v2/result.md",
+      ".bot/plang-js/tester/summary.md"
+     ],
+     "type": "create",
+     "category": "doc",
+     "confidence": "high",
+     "context": "PASS; missing coverage listed, none blocking"
+    }
+   ],
+   "after": {
+    "status": "pass, next auditor",
+    "health": "no new red names, no confirmed false green",
+    "notes": "coder/baseline-failures.txt is missing; names are in coder/v1/baseline-tests.md"
+   }
+  },
+  {
+   "id": "62c22e45-d394-45c4-b29c-98f525df6677",
+   "bot": "auditor",
+   "timestamp_start": "2026-12-30T23:40:02Z",
+   "timestamp_end": "2026-12-30T23:48:00Z",
+   "intent": "Audit plang.js stage 1 after the tester",
+   "before": {
+    "assumptions": "coder v2, codeanalyzer v2, security v1, tester v2 have run",
+    "risk": "signing and wire agreement between the browser and plang"
+   },
+   "plan": ".bot/plang-js/auditor/v2/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang",
+      "PLang/app/type/item/number/kind",
+      "PLang/app/module/browser",
+      "plang.js.targets",
+      "dev.sh"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "Seams traced; Wire 799 with 0 fail; a probe of the number text read, with an announced and restored mutation"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/auditor/v2/report.md",
+      ".bot/plang-js/auditor/v2/verdict.json",
+      ".bot/plang-js/auditor/summary.md"
+     ],
+     "type": "decision",
+     "category": "doc",
+     "confidence": "high",
+     "context": "FAIL: one minor pre-merge regression in number/long"
+    }
+   ],
+   "after": {
+    "status": "fail, next coder",
+    "health": "good apart from one small regression",
+    "notes": "No developer step found that reaches it"
+   }
+  },
+  {
+   "id": "50fe999e-79a6-4749-b2a0-9c210e887dcf",
+   "bot": "coder",
+   "timestamp_start": "2026-12-30T23:49:29+00:00",
+   "timestamp_end": "2026-12-30T23:56:28Z",
+   "intent": "Fix the auditor's finding: the long kind refuses text with white space",
+   "before": {
+    "assumptions": "Only .bot/ changed since d247e357f",
+    "risk": "None beyond the one read"
+   },
+   "plan": ".bot/plang-js/coder/v3/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "PLang/app/type/item/number/kind/long",
+      "PLang.Tests/Wire/App/Serialization"
+     ],
+     "type": "modify",
+     "category": "code",
+     "confidence": "high",
+     "context": "NumberStyles.Integer; a test through the type's door, red for long before"
+    }
+   ],
+   "after": {
+    "status": "fixed",
+    "health": "dev.sh full on a00117b1b: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil)",
+    "notes": "timestamp_start is the fix's commit; the session began shortly before"
+   }
+  },
+  {
+   "id": "6354f7ed-75d0-45c9-b6f5-d068586785ff",
+   "bot": "tester",
+   "timestamp_start": "2026-12-30T23:57:29.661626+00:00",
+   "intent": "Test review of the auditor fix on plang.js stage 1",
+   "before": {
+    "assumptions": "Only number/long and its test changed since the v2 PASS",
+    "risk": "The text read differs from what long took before"
+   },
+   "plan": ".bot/plang-js/tester/v3/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "PLang/app/type/item/number/kind/long/this.cs",
+      "PLang.Tests/Wire/App/Serialization/NumberSerializerTests.cs"
+     ],
+     "type": "review",
+     "category": "test",
+     "confidence": "high",
+     "context": "Deletion test (temporary edit, reverted) and a temporary probe against the parent's parse (removed)."
+    },
+    {
+     "paths": [
+      ".bot/plang-js/tester/v3/result.md",
+      ".bot/plang-js/test-report.json"
+     ],
+     "type": "create",
+     "category": "doc",
+     "confidence": "high",
+     "context": "PASS"
+    }
+   ],
+   "timestamp_end": "2026-12-31T00:01:32.109527+00:00",
+   "after": {
+    "status": "pass",
+    "health": "no new red names, no confirmed false green",
+    "notes": "Full gate is the coder's, not re-run."
+   }
+  },
+  {
+   "id": "7425d6dc-2342-46c6-b571-0b14d0f2d71c",
+   "bot": "auditor",
+   "timestamp_start": "2026-12-31T00:01:54Z",
+   "timestamp_end": "2026-12-31T00:07:44Z",
+   "intent": "Audit v3: the fix for the v2 finding on plang.js stage 1",
+   "before": {
+    "assumptions": "Only number/long and its test changed since v2",
+    "risk": "low",
+    "note": "entry written at session end; start time is approximate"
+   },
+   "plan": ".bot/plang-js/auditor/v3/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "PLang/app/type/item/number/kind/long/this.cs",
+      "PLang.Tests/Wire/App/Serialization/NumberSerializerTests.cs"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "fix reads as the parent did; 27/0"
+    },
+    {
+     "paths": [
+      "Tools/Bench/record.md"
+     ],
+     "type": "modify",
+     "category": "doc",
+     "confidence": "medium",
+     "context": "build part, owed by codeanalyzer; no earlier planghost row, tsc alone 0.13 s"
+    }
+   ],
+   "after": {
+    "status": "pass",
+    "health": "good",
+    "notes": "next: docs"
+   }
+  },
+  {
+   "id": "879b418c-93fc-4540-836c-27bad458f471",
+   "bot": "test-designer",
+   "timestamp_start": "2026-12-31T00:14:41Z",
+   "intent": "Tests for plang.js stage 2a (on the page, against a stand-in server), red today.",
+   "before": {
+    "assumptions": "Stage 1 is built; the harness in PLang.Tests/Wire/js/plang serves it to Chromium.",
+    "risk": "The wire shape of a call and the shown form of html are not settled in the plan."
+   },
+   "plan": ".bot/plang-js/test-designer/v2/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang/Site.cs",
+      "PLang.Tests/Wire/js/plang/Page.cs"
+     ],
+     "type": "modify",
+     "category": "test",
+     "confidence": "high",
+     "context": "a stand-in server on stage 1's harness; proven with a throwaway start.js in bin, deleted after"
+    },
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang/SendTests.cs",
+      "PLang.Tests/Wire/js/plang/ShowTests.cs",
+      "PLang.Tests/Wire/js/plang/GoalTests.cs",
+      "PLang.Tests/Wire/js/plang/FailureTests.cs"
+     ],
+     "type": "create",
+     "category": "test",
+     "confidence": "medium",
+     "context": "28 cases, one per coverage row; names the plan didn't give are listed in summary.md"
+    }
+   ],
+   "after": {
+    "status": "tests written, all 28 red",
+    "health": "stage 1: 72 pass, 4 skipped",
+    "notes": "size cap and contract text are not settled in the plan"
+   },
+   "timestamp_end": "2026-12-31T00:31:26Z"
+  },
+  {
+   "id": "104d1f5c-84a0-473d-8a3b-42956adeb176",
+   "bot": "coder",
+   "timestamp_start": "2026-12-31T00:32:00Z",
+   "timestamp_end": "2026-12-31T00:47:16Z",
+   "intent": "plang.js stage 2a: links and forms send signed Data, answers land on the page",
+   "before": {
+    "assumptions": "Stage 1 stands; the 28 tests of stage 2a are red for want of start.js",
+    "risk": "What an answer shows runs beside the user's key"
+   },
+   "plan": ".bot/plang-js/coder/v4/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app"
+     ],
+     "type": "create",
+     "category": "code",
+     "confidence": "high",
+     "context": "goal, channel/type/message, screen, event, code, call, start.ts; on.click left out, it doesn't fall out"
+    },
+    {
+     "paths": [
+      "js/plang/app/channel/type/message/this.ts"
+     ],
+     "type": "decision",
+     "category": "code",
+     "confidence": "high",
+     "context": "mode same-origin: a redirect to another site would have run its html as this one's"
+    },
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang"
+     ],
+     "type": "modify",
+     "category": "test",
+     "confidence": "high",
+     "context": "tests for the goal call, form inputs, order of pages, a failed empty answer, a redirect to another site"
+    }
+   ],
+   "after": {
+    "status": "done",
+    "health": "dev.sh full on 711bf55d4: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
+    "notes": "timestamp_start is approximate: the entry was written at the end of the session, not at its start"
+   }
+  },
+  {
+   "id": "df1061bf-27c7-40ec-876c-abaf8a6f6b4b",
+   "bot": "codeanalyzer",
+   "timestamp_start": "2026-12-31T00:45:00Z",
+   "timestamp_end": "2026-12-31T01:00:00Z",
+   "intent": "Review plang.js stage 2a",
+   "before": {
+    "assumptions": "the stage's tests are green on d067359e8",
+    "risk": "behaviour the tests don't reach"
+   },
+   "plan": ".bot/plang-js/codeanalyzer/v3/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "passes 1-5; Chromium probe and guard-removal mutation, both reverted"
+    },
+    {
+     "paths": [
+      "Tools/Bench/record.md"
+     ],
+     "type": "modify",
+     "category": "doc",
+     "confidence": "high",
+     "context": "one bench row: ptest and sweep"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/codeanalyzer/v3/report.md",
+      ".bot/plang-js/codeanalyzer/v3/verdict.json"
+     ],
+     "type": "create",
+     "category": "doc",
+     "confidence": "high",
+     "context": "FAIL, next coder"
+    }
+   ],
+   "after": {
+    "status": "FAIL",
+    "health": "tests green, seven behaviours fail",
+    "notes": "next: coder"
+   }
+  },
+  {
+   "id": "5ca464be-b37f-4725-969f-7a1e8ad76cb4",
+   "bot": "coder",
+   "timestamp_start": "2026-12-31T00:58:32Z",
+   "timestamp_end": "2026-12-31T01:08:03Z",
+   "intent": "Fix codeanalyzer's round 1 findings on plang.js stage 2a",
+   "before": {
+    "assumptions": "Only the review and a bench row came since d067359e8",
+    "risk": "A nested call shares its answer's state; script order depends on load events"
+   },
+   "plan": ".bot/plang-js/coder/v5/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app"
+     ],
+     "type": "modify",
+     "category": "code",
+     "confidence": "high",
+     "context": "all thirteen findings; Message.first holds one answer's place, start and errors"
+    },
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang"
+     ],
+     "type": "modify",
+     "category": "test",
+     "confidence": "high",
+     "context": "ten tests more; each finding red on the old scripts, each silent guard red without it"
+    }
+   ],
+   "after": {
+    "status": "fixed",
+    "health": "dev.sh full on b6a1241c5: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
+    "notes": "the entry was written at the end of the session, not at its start"
+   }
+  },
+  {
+   "id": "a9ab0dab-ce1d-41d7-b68d-1e1e4bc4e1c0",
+   "bot": "codeanalyzer",
+   "timestamp_start": "2026-12-31T01:21:17.700Z",
+   "timestamp_end": "2026-12-31T01:21:17.700Z",
+   "intent": "Review plang.js stage 2a after review round 1",
+   "before": {
+    "assumptions": "The 13 v3 findings are fixed as the coder says",
+    "risk": "Fix code is new and needs its own review"
+   },
+   "plan": ".bot/plang-js/codeanalyzer/v4/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "Read, Chromium probe, deletion test (reverted)"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/codeanalyzer/v4/report.md",
+      ".bot/plang-js/codeanalyzer/v4/verdict.json"
+     ],
+     "type": "decision",
+     "category": "doc",
+     "context": "FAIL, next coder"
+    },
+    {
+     "paths": [
+      "Tools/Bench/record.md"
+     ],
+     "type": "modify",
+     "category": "config",
+     "context": "two bench rows: sweep and ptest"
+    }
+   ],
+   "after": {
+    "status": "FAIL, next coder",
+    "health": "v3 findings fixed; one wiped-error path left",
+    "notes": "plan.md was written with the report, not before the review; both timestamps are the write time"
+   }
+  },
+  {
+   "id": "07b2750c-380e-46ca-9041-0d39c4bf3eb9",
+   "bot": "coder",
+   "timestamp_start": "2026-12-31T01:21:48Z",
+   "timestamp_end": "2026-12-31T01:32:54Z",
+   "intent": "Fix codeanalyzer's round 2 findings on plang.js stage 2a",
+   "before": {
+    "assumptions": "Only the review and bench rows came since 4f18b958f",
+    "risk": "An error put back must not be one the person cleared, or one of a page they left"
+   },
+   "plan": ".bot/plang-js/coder/v6/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app/channel/type/message/this.ts",
+      "js/plang/app/screen"
+     ],
+     "type": "modify",
+     "category": "code",
+     "confidence": "high",
+     "context": "the message puts its answer's errors back after each line; they read in the order said; an ask clears the page's own errors too"
+    },
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang"
+     ],
+     "type": "modify",
+     "category": "test",
+     "confidence": "high",
+     "context": "nine cases more; each finding red on the old scripts, each guard red without it; one racing test of mine fixed"
+    }
+   ],
+   "after": {
+    "status": "fixed",
+    "health": "dev.sh full on 8796e8c6f: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
+    "notes": "the entry was written at the end of the session, not at its start"
+   }
+  },
+  {
+   "id": "8cfa365c-00b5-4c59-a34f-0b1f84505181",
+   "bot": "codeanalyzer",
+   "timestamp_start": "2026-12-31T02:20:35Z",
+   "timestamp_end": "2026-12-31T02:20:35Z",
+   "intent": "Review plang.js stage 2a after review round 2",
+   "before": {
+    "assumptions": "The 4 v4 findings are fixed as the coder says",
+    "risk": "Restoring errors after each line is new behaviour"
+   },
+   "plan": ".bot/plang-js/codeanalyzer/v5/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "Read, Chromium probe, deletion test (both reverted)"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/codeanalyzer/v5/report.md",
+      ".bot/plang-js/codeanalyzer/v5/verdict.json"
+     ],
+     "type": "decision",
+     "category": "doc",
+     "context": "FAIL, next coder"
+    },
+    {
+     "paths": [
+      "Tools/Bench/record.md"
+     ],
+     "type": "modify",
+     "category": "config",
+     "context": "sweep and ptest rows, A B against 4f18b958f"
+    }
+   ],
+   "after": {
+    "status": "FAIL, next coder",
+    "health": "v4 findings fixed; three error-display paths left",
+    "notes": "report.json entry written at the end, so both timestamps are the write time"
+   }
+  },
+  {
+   "id": "428a8638-6fa4-4cd2-95dd-9494a4749da3",
+   "bot": "coder",
+   "timestamp_start": "2026-12-31T02:21:02Z",
+   "timestamp_end": "2026-12-31T02:33:47Z",
+   "intent": "Fix codeanalyzer's round 3 findings on plang.js stage 2a",
+   "before": {
+    "assumptions": "Only the review and bench rows came since 19bc487d3",
+    "risk": "A third fix of the same kind: the model of who holds an error, not a line"
+   },
+   "plan": ".bot/plang-js/coder/v7/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app/screen/error"
+     ],
+     "type": "create",
+     "category": "code",
+     "confidence": "high",
+     "context": "one list of the errors on the screen; replaces what the message held and the walk over siblings"
+    },
+    {
+     "paths": [
+      "js/plang/app/screen/element",
+      "js/plang/app/goal",
+      "js/plang/app/channel/type/message/this.ts"
+     ],
+     "type": "modify",
+     "category": "code",
+     "confidence": "high",
+     "context": "clearing where the person asks; an event's failure is part of the answer its call came in; errors stand again before a part's scripts run"
+    },
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang"
+     ],
+     "type": "modify",
+     "category": "test",
+     "confidence": "high",
+     "context": "eight tests more; the findings red on the old scripts, each rule of the list red without it"
+    }
+   ],
+   "after": {
+    "status": "fixed",
+    "health": "dev.sh full on b34065208: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
+    "notes": "the entry was written at the end of the session, not at its start"
+   }
+  },
+  {
+   "id": "212c4765-9efa-449d-a101-74af6a2a0ec9",
+   "bot": "codeanalyzer",
+   "timestamp_start": "2026-12-31T02:30:00Z",
+   "timestamp_end": "2026-12-31T02:55:00Z",
+   "intent": "Review plang.js stage 2a after review round 3",
+   "before": {
+    "assumptions": "v5's three findings fixed by one error list",
+    "risk": "the move drops behaviour that held before"
+   },
+   "plan": ".bot/plang-js/codeanalyzer/v6/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app/screen/element/this.ts",
+      "js/plang/app/screen/element/page/this.ts",
+      "js/plang/app/screen/error/list/this.ts",
+      "js/plang/app/screen/this.ts"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "Probed in Chromium against 19bc487d3's scripts; probe and mutations removed"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/codeanalyzer/v6/report.md",
+      ".bot/plang-js/codeanalyzer/v6/verdict.json",
+      ".bot/plang-js/codeanalyzer/summary.md",
+      "Tools/Bench/record.md"
+     ],
+     "type": "create",
+     "category": "doc",
+     "confidence": "high",
+     "context": "Report, verdict, bench row"
+    }
+   ],
+   "after": {
+    "status": "FAIL",
+    "health": "two findings, one blocking",
+    "notes": "Next: coder"
+   }
+  },
+  {
+   "id": "5f196b14-6345-45fe-9e0a-eee2d176c62a",
+   "bot": "coder",
+   "timestamp_start": "2026-12-31T03:00:28Z",
+   "timestamp_end": "2026-12-31T03:10:54Z",
+   "intent": "Fix codeanalyzer's round 4 findings on plang.js stage 2a",
+   "before": {
+    "assumptions": "Only the review and a bench row came since ba25a9f2f",
+    "risk": "The review's fix covers scripts, not an event of a call in the answer"
+   },
+   "plan": ".bot/plang-js/coder/v8/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app/channel/type/message/this.ts",
+      "js/plang/app/screen/error/list/this.ts"
+     ],
+     "type": "modify",
+     "category": "code",
+     "confidence": "high",
+     "context": "errors stand again after each whole line, one place for scripts and events; the lost ones before a new one"
+    },
+    {
+     "paths": [
+      "js/plang/app/screen/element/script/this.ts",
+      "js/plang/app/goal/this.ts",
+      "js/plang/app/screen"
+     ],
+     "type": "modify",
+     "category": "code",
+     "confidence": "high",
+     "context": "the page's own code is an asker of its own; back and forward is the person's, Page.follow"
+    },
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang/FailureTests.cs"
+     ],
+     "type": "modify",
+     "category": "test",
+     "confidence": "high",
+     "context": "five cases more, red on the old scripts"
+    }
+   ],
+   "after": {
+    "status": "fixed",
+    "health": "dev.sh full on e730b8d13: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
+    "notes": "the entry was written at the end of the session, not at its start"
+   }
+  },
+  {
+   "id": "4df1d0dc-9479-40b3-abbb-d2ab9f95925a",
+   "bot": "codeanalyzer",
+   "timestamp_start": "2026-12-31T03:11:00Z",
+   "timestamp_end": "2026-12-31T03:31:38Z",
+   "intent": "Review plang.js stage 2a after the coder's fourth round",
+   "before": {
+    "assumptions": "The v6 findings are the scope, with what their fix moved",
+    "risk": "A fix that puts errors back moves another behaviour"
+   },
+   "plan": ".bot/plang-js/codeanalyzer/v7/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "Both findings fixed at the root; deletion test announced and reverted; Page.land's stand has no test"
+    },
+    {
+     "paths": [
+      "Tools/Bench/record.md"
+     ],
+     "type": "modify",
+     "category": "doc",
+     "confidence": "medium",
+     "context": "Two rows: the first sweep ran under load 45, the second is at the edge of the band"
+    }
+   ],
+   "after": {
+    "status": "PASS, next tester",
+    "health": "FailureTests 32 green; sweep red is the baseline one",
+    "notes": "the entry was written at the end of the session, not at its start"
+   }
+  },
+  {
+   "id": "78279982-0cdd-43e1-b45e-606b4b10b11e",
+   "bot": "security",
+   "timestamp_start": "2026-12-31T03:30:00Z",
+   "timestamp_end": "2026-12-31T03:50:00Z",
+   "intent": "Security review of plang.js stage 2a",
+   "before": {
+    "assumptions": "stage 1 passed at 8b926a624",
+    "risk": "answers from a server run as html beside the user's key"
+   },
+   "plan": ".bot/plang-js/security/v2/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "one medium, reproduced with a temporary test that was removed"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/security-report.json",
+      ".bot/plang-js/security/v2/verdict.json"
+     ],
+     "type": "create",
+     "category": "doc",
+     "confidence": "high",
+     "context": "PASS, next coder"
+    }
+   ],
+   "after": {
+    "status": "PASS with one medium, next coder",
+    "health": "branch tests not run by security",
+    "notes": "the entry was written at the end of the session, not at its start; start time is approximate"
+   }
+  },
+  {
+   "id": "ef711834-9ede-4478-a112-e6ad65d23a21",
+   "bot": "tester",
+   "timestamp_start": "2026-12-31T03:45:00Z",
+   "timestamp_end": "2026-12-31T04:15:26Z",
+   "intent": "Test review of plang.js stage 2a",
+   "before": {
+    "assumptions": "The coder gate on e730b8d13 covers HEAD",
+    "risk": "Silent failures in what the page sends or drops"
+   },
+   "plan": ".bot/plang-js/tester/v8/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang",
+      "js/plang/app"
+     ],
+     "type": "review",
+     "category": "test",
+     "confidence": "high",
+     "context": "12 runs, mutants on the built js with a canary, probes; no source committed"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/tester/v8/result.md",
+      ".bot/plang-js/test-report.json"
+     ],
+     "type": "create",
+     "category": "doc",
+     "confidence": "high"
+    }
+   ],
+   "after": {
+    "status": "pass",
+    "health": "green",
+    "notes": "Two major test holes, not blocking"
+   }
+  },
+  {
+   "id": "3f258451-b275-470c-b318-8b2a2e0f80a4",
+   "bot": "auditor",
+   "timestamp_start": "2026-12-31T04:16:03Z",
+   "intent": "Audit plang.js stage 2a after codeanalyzer, security and tester",
+   "before": {
+    "assumptions": "All three upstream reviews ran on the same code; security left one medium open for the coder",
+    "risk": "Contracts between plang.js and plang's C# (format, signature, goal patterns, render) that no per-file review crosses"
+   },
+   "actions": [
+    {
+     "paths": [
+      "js/plang"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "Seams and DOM behaviour probed in Chromium; temporary tests removed"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/auditor/v8/report.md",
+      ".bot/plang-js/auditor/v8/verdict.json",
+      ".bot/plang-js/auditor/summary.md"
+     ],
+     "type": "create",
+     "category": "doc"
+    }
+   ],
+   "plan": ".bot/plang-js/auditor/v8/plan.md",
+   "after": {
+    "status": "FAIL, next coder",
+    "health": "145 plang.js tests: 141 pass, 4 skipped",
+    "notes": "Input names overwrite DOM members; data: address still open"
+   },
+   "timestamp_end": "2026-12-31T04:20:28Z"
+  },
+  {
+   "id": "ff32c937-d4f0-4da0-811f-0c522cf3fbce",
+   "bot": "coder",
+   "timestamp_start": "2026-12-31T04:21:49Z",
+   "timestamp_end": "2026-12-31T04:43:38Z",
+   "intent": "Stage 2a after the auditor: A1 to A5, then merge runtime2 and follow its wire",
+   "before": {
+    "assumptions": "runtime2's wire differs from the page's only in the name of the contract field",
+    "risk": "the merge brings 484 commits; a signature that no longer matches fails silently in the browser"
+   },
+   "plan": ".bot/plang-js/coder/v9/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app/screen/element/this.ts",
+      "js/plang/app/channel/type/message/this.ts",
+      "js/plang/app/type/item/call/goal/this.ts"
+     ],
+     "type": "modify",
+     "category": "code",
+     "confidence": "high",
+     "context": "A1, A2, A3, A5; commit 2774ad568"
+    },
+    {
+     "paths": [
+      "js/plang/app/type/item/signature/this.ts",
+      "js/plang/app/module/identity/type/identity.ts"
+     ],
+     "type": "modify",
+     "category": "code",
+     "confidence": "high",
+     "context": "contract; a signature over another is read; two values refused; signed bytes escaped as plang's; commit 95f4d2bc3"
+    },
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang"
+     ],
+     "type": "modify",
+     "category": "test",
+     "confidence": "high",
+     "context": "each seen red first; the Ed25519 acceptance tests are no longer skipped"
+    }
+   ],
+   "after": {
+    "status": "done",
+    "health": "gate on 95f4d2bc3: one red, known (ATeachingFileThatCantBeRead...)",
+    "notes": "the entry was written at the end of the session, not at its start"
+   }
+  },
+  {
+   "id": "15626bd1-784e-4efa-bdb5-241a23ad5aa0",
+   "bot": "codeanalyzer",
+   "timestamp_start": "2026-12-31T04:40:00Z",
+   "intent": "Review plang.js stage 2a after the auditor (2774ad568, 95f4d2bc3)",
+   "before": {
+    "assumptions": "A1-A5 done, gate green but one known red",
+    "risk": "a DOM member still read off a node; signed bytes not matching plang's"
+   },
+   "plan": ".bot/plang-js/codeanalyzer/v8/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app",
+      "PLang.Tests/Wire/js/plang"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "probe (blob: link) and deletion test (Signature.under), both reverted; bench sweep and ptest"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/codeanalyzer/v8/report.md"
+     ],
+     "type": "decision",
+     "category": "doc",
+     "context": "FAIL, next coder: two small findings"
+    }
+   ],
+   "after": {
+    "status": "FAIL, next: coder",
+    "health": "A1-A5 hold; sweep red in Modules as before",
+    "notes": "plang --test 4.4 to 7.2 s, from the runtime2 merge's tests"
+   },
+   "timestamp_end": "2026-12-31T05:14:00Z"
+  },
+  {
+   "id": "a6e04fc0-9ad5-43d2-a32a-dc1afe9071b7",
+   "bot": "coder",
+   "timestamp_start": "2026-12-31T05:13:54Z",
+   "timestamp_end": "2026-12-31T05:25:23Z",
+   "intent": "codeanalyzer's two findings on stage 2a after the auditor",
+   "before": {
+    "assumptions": "both findings are as reported",
+    "risk": "a goal of another site must still be refused before signing"
+   },
+   "plan": ".bot/plang-js/coder/v10/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app/goal/this.ts",
+      "js/plang/app/screen/element/this.ts",
+      "js/plang/app/screen/element/link/this.ts",
+      "js/plang/app/channel/type/message/this.ts",
+      "js/plang/app/type/item/signature/this.ts",
+      "PLang.Tests/Wire/js/plang"
+     ],
+     "type": "modify",
+     "category": "code",
+     "confidence": "high",
+     "context": "one answer on the goal; Signature.under removed; the blob: row seen red first; commit b4d32e67c"
+    }
+   ],
+   "after": {
+    "status": "done",
+    "health": "gate on b4d32e67c: one red, known (ATeachingFileThatCantBeRead...)",
+    "notes": "the entry was written at the end of the session, not at its start"
+   }
+  },
+  {
+   "id": "401a5223-c68d-4726-a1c3-af2bca9983ad",
+   "bot": "codeanalyzer",
+   "timestamp_start": "2026-12-31T05:26:17Z",
+   "intent": "Review plang.js stage 2a, the coder's round on codeanalyzer v8",
+   "before": {
+    "assumptions": "v8's two findings and the nit are addressed in b4d32e67c; no C# production change",
+    "risk": "one answer to 'this site?' must still refuse data:, blob: and other sites before signing"
+   },
+   "plan": ".bot/plang-js/codeanalyzer/v9/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app/goal/this.ts",
+      "js/plang/app/screen/element/this.ts",
+      "js/plang/app/screen/element/link/this.ts",
+      "js/plang/app/channel/type/message/this.ts",
+      "js/plang/app/type/item/signature/this.ts",
+      "PLang.Tests/Wire/js/plang/SendTests.cs",
+      "PLang.Tests/Wire/js/plang/ReadTests.cs"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "v8's findings fixed, no new one; the protocol half of isThisSites removed as an announced mutation: SendTests and GoalTests blob rows red; reverted"
+    },
+    {
+     "paths": [
+      "Tools/Bench/record.md"
+     ],
+     "type": "modify",
+     "category": "doc",
+     "confidence": "low",
+     "context": "sweep and plang --test row; taken at load ~40, the sweep time is not trustworthy"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/codeanalyzer/v9/report.md",
+      ".bot/plang-js/codeanalyzer/v9/verdict.json",
+      ".bot/plang-js/codeanalyzer/summary.md"
+     ],
+     "type": "create",
+     "category": "doc",
+     "confidence": "high",
+     "context": "PASS; next: tester"
+    }
+   ],
+   "after": {
+    "status": "PASS",
+    "health": "no new finding",
+    "notes": "next: tester"
+   },
+   "timestamp_end": "2026-12-31T05:36:00Z"
+  },
+  {
+   "id": "b673f278-62be-4dad-b5fa-641fa48689d4",
+   "bot": "security",
+   "timestamp_start": "2026-12-31T05:38:13Z",
+   "timestamp_end": "2026-12-31T05:38:13Z",
+   "intent": "Review plang.js stage 2a after the auditor (v3)",
+   "before": {
+    "assumptions": "A3 refuses data:, blob: and other origins before signing",
+    "risk": "the merged wire or the prototype reads leave a way round",
+    "note": "entry written at the end; both timestamps are the time of writing"
+   },
+   "plan": ".bot/plang-js/security/v3/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang/app/channel/type/message/this.ts",
+      "js/plang/app/screen/element/this.ts",
+      "js/plang/app/type/item/signature/this.ts",
+      "js/plang/app/type/item/call/goal/this.ts"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "medium",
+     "context": "by reading and semgrep; no tests or probes run"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/security/v3/result.md",
+      ".bot/plang-js/security/v3/verdict.json",
+      ".bot/plang-js/security-report.json",
+      ".bot/plang-js/security/summary.md"
+     ],
+     "type": "create",
+     "category": "doc"
+    }
+   ],
+   "after": {
+    "status": "pass",
+    "health": "finding 3 fixed, no new finding",
+    "notes": "next: auditor"
+   }
+  },
+  {
+   "id": "7f3b1c92-5d4e-4a8b-9e61-2c0a8f4d10e7",
+   "bot": "tester",
+   "timestamp_start": "2026-12-31T05:40:00Z",
+   "intent": "Test review of plang.js stage 2a after the auditor (coder v10): would the tests catch a subtle break?",
+   "before": {
+    "assumptions": "the coder's full gate on b4d32e67c stands; later commits are records only",
+    "risk": "the new guards are tested along one path only"
+   },
+   "plan": ".bot/plang-js/tester/v10/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "PLang.Tests/Wire/js/plang",
+      "js/plang"
+     ],
+     "type": "review",
+     "category": "test",
+     "confidence": "high",
+     "context": "plang.js tests repeated; built js broken in two batches and restored; no source changed"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/tester/v10/result.md",
+      ".bot/plang-js/tester/v10/verdict.json",
+      ".bot/plang-js/tester/v10/coverage.json",
+      ".bot/plang-js/test-report.json",
+      ".bot/plang-js/tester/summary.md"
+     ],
+     "type": "create",
+     "category": "doc"
+    }
+   ],
+   "timestamp_end": "2026-12-31T06:22:00Z",
+   "after": {
+    "status": "pass",
+    "health": "A1-A5 pinned; one minor hole",
+    "notes": "full gate not rerun (coder's on b4d32e67c)"
+   }
+  },
+  {
+   "id": "99b0321c-7291-4a94-88f7-e3e5f494fecf",
+   "bot": "auditor",
+   "timestamp_start": "2026-12-31T06:18:23Z",
+   "intent": "Audit plang.js stage 2a after A1-A5 and the runtime2 merge (coder v10)",
+   "before": {
+    "assumptions": "codeanalyzer v9, tester v10, security v3 passed on b4d32e67c",
+    "risk": "seams between plang.js and runtime2's wire"
+   },
+   "plan": ".bot/plang-js/auditor/v10/plan.md",
+   "actions": [
+    {
+     "paths": [
+      "js/plang",
+      "PLang.Tests/Wire/js/plang"
+     ],
+     "type": "review",
+     "category": "code",
+     "confidence": "high",
+     "context": "round since v8 and merged wire; temporary probe tests, removed"
+    },
+    {
+     "paths": [
+      ".bot/plang-js/auditor/v10/report.md",
+      ".bot/plang-js/auditor/v10/verdict.json",
+      ".bot/plang-js/auditor/summary.md"
+     ],
+     "type": "create",
+     "category": "doc"
+    }
+   ],
+   "timestamp_end": "2026-12-31T06:25:53Z",
+   "after": {
+    "status": "pass",
+    "health": "v8 findings fixed; 3 minor deferred",
+    "notes": "full gate not rerun (coder's on b4d32e67c)"
+   }
+  }
+ ]
 }

@@ -1,0 +1,7 @@
+{
+  "status": "pass",
+  "hash": "9205c6cb8d2ca47bc0dcf8619e1cf880fec24298",
+  "summary": "v8's A1-A5 are fixed and the merged wire holds; three minor findings, all deferred (a signed answer sent on loses its earlier signatures).",
+  "next_bot": "docs",
+  "next_scope": "plang.js stage 2a; carry B1-B3 to stage 2b / backlog"
+}
