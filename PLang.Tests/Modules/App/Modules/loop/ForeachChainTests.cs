@@ -32,7 +32,6 @@ public class ForeachChainTests : System.IAsyncDisposable
     [Arguments($"condition.if(Left=%i%, Operator=\">\", Right=1) {{ {Log}%i%) }}", "2")]
     [Arguments($"condition.if(Left=%i%, Operator=\">\", Right=1) {{ {Log}\"big\") }}; condition.else() {{ {Log}\"small\") }}", "big,small")]
     [Arguments($"loop.foreach(Collection=[10, 20], Item=%j%); {Log}%j%)", "10,10,20,20")]
-    [Arguments($"{Log}%i%); on.cancel(Value=1); {Log}\"after\")", "1,2")]
     [Arguments($"math.add(A=%i%, B=1); variable.set(Name=%r%, Value=%!data%); {Log}%r%)", "2,3")]
     public async Task AnItem_RunsTheStepsChain(string chain, string logged)
     {
@@ -47,6 +46,18 @@ public class ForeachChainTests : System.IAsyncDisposable
             if (parallel != "") await (await ((global::app.task.@this)(await ran.Value())!).Wait()).IsSuccess();
             await Assert.That(await loop.Logged()).IsEqualTo(logged).Because($"with '{parallel}'");
         }
+    }
+
+    // with no event running there is nothing to cancel: an error, so the loop ends at the first item
+    [Test]
+    public async Task ACancelInAnItem_WithNoEventRunning_IsRefused()
+    {
+        await Ctx.Variable.Set("!app.log", new List<object?>());
+
+        var ran = await (await Built($"loop.foreach(Collection=[1, 2], Item=%i%); {Log}%i%); on.cancel(Value=1); {Log}\"after\")")).Start(Ctx);
+
+        await Assert.That(ran.Error?.Status.Code.ToInt32()).IsEqualTo(400);
+        await Assert.That(await Logged()).IsEqualTo("1");
     }
 
     [Test]

@@ -1,0 +1,28 @@
+/ a before request that answers 403 ends the request: the visitor gets what it wrote, and the page never runs
+AGuardsStatus
+- delete file 'ticket-page-ran.txt', ignore if not found
+- start webserver, port 0, on start call ConfigureTickets, write to %server%
+- set %status% = 0
+- set %message% = "none"
+- get http://127.0.0.1:%server.port%/show, on error call Refused
+- assert %status% equals 403
+- assert %message% contains "no ticket"
+- check if 'ticket-page-ran.txt' exists, write to %ran%
+- assert %ran% is false
+- stop webserver %server%
+
+ConfigureTickets
+- add route "/show", call Show
+- before request, call CheckTicket
+
+CheckTicket
+- set response status 403
+- write out "no ticket"
+
+Show
+- save "ran" to 'ticket-page-ran.txt'
+- write out "the show"
+
+Refused
+- set %status% = %!error.status.code%
+- set %message% = %!error.message%

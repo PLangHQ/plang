@@ -60,3 +60,18 @@ plang: the four tests under `Internet` in `test/plan/webserver/start.goal`.
 
 plang: `metric/CountsAndTimes`, `setting/APageSeesIt`, `setting/Concurrent` under `test/plan/webserver/module/webserver/`.
 `on/cache/TwoRequestsOneRun` has no test: it waits for Ingi.
+
+# webserver stage 8: where each row is tested
+
+`P` = `PLang.Tests/Modules/App/Modules/`. All are stubs.
+
+| Rows | File |
+|---|---|
+| 147 to 158 | `P event/CancelTests.cs` |
+| 159 to 163 | `P webserver/GuardStatusTests.cs` |
+| 164 | `P webserver/FileTypeTests.cs` |
+| 165 to 167 | `P webserver/SlowUploadTests.cs` |
+
+plang: the five tests under `HowFarUp` in `test/plan/webserver/start.goal`.
+Changed: `loop/ForeachChainTests` — a `cancel it` with no event running is now an error (row 153), so its case became
+`ACancelInAnItem_WithNoEventRunning_IsRefused` (red until the code is there).

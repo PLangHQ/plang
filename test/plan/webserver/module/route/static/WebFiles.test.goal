@@ -1,0 +1,13 @@
+/ an .mjs and an .ico come with their own content type
+WebFiles
+- start webserver, port 0, on start call ConfigureWebFiles, write to %server%
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/app.mjs, write to %script%
+- set %scriptType% = %script!contentHeaders["Content-Type"]%
+- assert %scriptType% contains "text/javascript"
+- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/favicon.ico, write to %icon%
+- set %iconType% = %icon!contentHeaders["Content-Type"]%
+- assert %iconType% contains "image/x-icon"
+- stop webserver %server%
+
+ConfigureWebFiles
+- add static route "/plan/webserver/module/route/static/site/app.mjs", "/plan/webserver/module/route/static/site/favicon.ico"

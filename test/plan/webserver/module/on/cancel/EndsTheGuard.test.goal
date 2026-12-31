@@ -1,0 +1,33 @@
+/ cancel it ends the guard and every goal it called, and the page never runs
+EndsTheGuard
+- delete file 'refuse-went-on.txt', ignore if not found
+- delete file 'guard-went-on.txt', ignore if not found
+- delete file 'page-ran.txt', ignore if not found
+- start webserver, port 0, on start call ConfigureAge, write to %server%
+- get http://127.0.0.1:%server.port%/page, on error call Answered
+- check if 'refuse-went-on.txt' exists, write to %refuse%
+- assert %refuse% is false
+- check if 'guard-went-on.txt' exists, write to %guard%
+- assert %guard% is false
+- check if 'page-ran.txt' exists, write to %page%
+- assert %page% is false
+- stop webserver %server%
+
+ConfigureAge
+- add route "/page", call Page
+- before request, call CheckAge
+
+CheckAge
+- call Refuse
+- save "went on" to 'guard-went-on.txt'
+
+Refuse
+- cancel it
+- save "went on" to 'refuse-went-on.txt'
+
+Page
+- save "ran" to 'page-ran.txt'
+- write out "the page"
+
+Answered
+- set %answered% = true

@@ -8,6 +8,7 @@ Start
 - call Pages
 - call Internet
 - call LongRunning
+- call HowFarUp
 
 Answers
 / the on start goal runs before the port opens, so the first request finds its route
@@ -128,3 +129,15 @@ LongRunning
 - call /plan/webserver/module/webserver/setting/Concurrent
 / a changed goal, and a changed on start goal, are taken while the server runs — C# test, the goal is built between
 / two requests; a certificate that changes — C# test
+
+HowFarUp
+/ cancel it ends the guard and every goal it called, and the page never runs
+- call /plan/webserver/module/on/cancel/EndsTheGuard
+/ before a file is read, cancel it gives the step its answer, and the goal that reads goes on
+- call /plan/webserver/module/on/cancel/BeforeAStep
+/ end goal ends its own goal; with a level up, the goal that called it too
+- call /plan/webserver/module/goal/return/LevelsUp
+/ a before request that answers 403 ends the request: the visitor gets what it wrote, and the page never runs
+- call /plan/webserver/module/webserver/request/AGuardsStatus
+/ an .mjs and an .ico come with their own content type
+- call /plan/webserver/module/route/static/WebFiles

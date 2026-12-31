@@ -1,0 +1,43 @@
+/ end goal ends its own goal; with a level up, the goal that called it too
+LevelsUp
+- set %bottomWentOn% = "no"
+- set %middleWentOn% = "no"
+- call OwnMiddle
+- assert %bottomWentOn% equals "no"
+- assert %middleWentOn% equals "yes"
+/ end goal and previous
+- set %middleWentOn% = "no"
+- call PreviousMiddle
+- assert %bottomWentOn% equals "no"
+- assert %middleWentOn% equals "no"
+/ return with a value, two levels up
+- set %middleWentOn% = "no"
+- call ValueMiddle, write to %given%
+- assert %given% equals "from the bottom"
+- assert %bottomWentOn% equals "no"
+- assert %middleWentOn% equals "no"
+
+OwnMiddle
+- call OwnBottom
+- set %middleWentOn% = "yes"
+
+OwnBottom
+- end goal
+- set %bottomWentOn% = "yes"
+
+PreviousMiddle
+- call PreviousBottom
+- set %middleWentOn% = "yes"
+
+PreviousBottom
+- end goal and previous
+- set %bottomWentOn% = "yes"
+
+ValueMiddle
+- call ValueBottom
+- set %middleWentOn% = "yes"
+
+ValueBottom
+- set %value% = "from the bottom"
+- return %value%, 2 levels up
+- set %bottomWentOn% = "yes"

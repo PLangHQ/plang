@@ -1,0 +1,19 @@
+/ before a file is read, cancel it gives the step its answer, and the goal that reads goes on
+BeforeAStep
+- save "the real words" to 'real.txt'
+- set %guardWentOn% = "no"
+- set %refuseWentOn% = "no"
+- before action file.read, call CheckAge
+- read 'real.txt', write to %content%
+- assert %content% equals "instead"
+- assert %guardWentOn% equals "no"
+- assert %refuseWentOn% equals "no"
+- delete file 'real.txt'
+
+CheckAge
+- call Refuse
+- set %guardWentOn% = "yes"
+
+Refuse
+- cancel it, value = "instead"
+- set %refuseWentOn% = "yes"
