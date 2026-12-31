@@ -1,57 +1,50 @@
 # webserver, coder
 
-**Version:** v10, the answer to the codeanalyzer's third review of stage 2, run 2. The whole run is v6 to v10.
+**Version:** v11, stage 4: files. The details are in `v11/result.md`; stage 2 is v3 to v10.
 
-**What this is.** Plang answers on the web. Run 1 opened the port and let a goal answer an address. Run 2 adds what a visitor sends, how much and for how long, the answer's status, headers, cookies and redirect, what a visitor is told of an error, and goals that run before and after a request.
+**What this is.** Plang answers on the web. Until now only a goal could answer an address. Now the app's own files can, and a goal can guard them:
 
 ```plang
 Configure
-- add route "/admin/user", call ShowUser
-- before request to /admin/**, call Guard
+- add static route "/css/**", "/img/**", cache 30 days
+- add static route "/video/**"
+- before request to /video/**, call Guard
 
 Guard
-- redirect to "/login"
+- if %user% is empty, redirect to "/login"
 ```
 
-`ShowUser` never starts, and the visitor gets a 302 with nothing in it.
+A picture is sent with no app made for it. A film runs `Guard` first, each time, also for a part of it or when the browser has it already.
 
-**What the reviewer flagged, and what changed.** The details are in `v10/result.md`; the earlier reviews' are in `v8/result.md` and `v9/result.md`.
+**How it is built** (`PLang/app/module/webserver/type/`):
 
-- **A body in utf-7 made a request skip what runs after it, and nobody was told.** Reading a body now always answers: what doesn't read is the visitor's 400, and anything else that goes wrong is a 500 with its number, on the `error` channel (`type/request/this.Data.cs`).
-- **One arm of that catch had no test.** Each arm has a case that goes red without it.
+- `route/static/this.cs`: a route the app's files answer. It finds the file, asks the gate, and judges what is never sent on the file it lands on, in one method (`IsSent`).
+- `file/this.cs` says what goes back: all of it, a part, a 304, packed or not. `file/part/this.cs` is the bytes, 64 KB at a time.
+- `answer/this.cs` is still the one place a head and bytes go through. A static route and `write out file` both use its `Send`.
+- `request/this.cs`: `IsNamed` says whether an event names the address, and only then is an app made. The time stands still while a file is sent.
+- `module/route/type/address/segment/`: `*` (`glob`) and `**` (`folder`) are segments. A route's address and an event's pattern have one reader.
 
-```csharp
-// after the catches of what a visitor can get wrong
-catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.StackOverflowException))
-{
-    return context.Error(global::app.error.@this.FromException(ex));
-}
-```
+**What stage 2 left, done first:** a pattern with `%id%` in it covers what its route does (F16); values are escaped in every xml template (F17); a rendered svg is its characters, sent or saved (F18); `action.IsParallel` answers for `webserver.start` and `event/call`.
 
-**How it is built.**
+**What to know before going on:**
 
-- `PLang/app/module/webserver/type/request/`: one request, from what came in to its answer's end. `this.cs` runs it and holds its time; `this.Data.cs` reads what was sent, when it is first asked for; `body/` counts the bytes as they come and as they unpack; `pattern/` is what an event is bound to.
-- `type/path/this.cs`: the one place an address is settled, a visitor's and a pattern's.
-- `type/answer/this.cs`: the one place an answer's head and bytes go through. The head goes with the first write, and is refused after it.
-- `PLang/app/module/response/`: `set`, `cookie` and `redirect`, three steps over that one place.
-- `setting/request/this.cs`: what a request may send and take, 16 kb and 30 seconds when nothing is set (F13).
-- `code/Kestrel.cs` is still the only file that knows ASP.NET.
-- `PLang/app/module/ui/code/Fluid.cs`: a rendered page is a text of its template's kind, so it goes out as html.
+- `before request` with no address runs nothing for a file. `before request to /**` runs for every one.
+- A file a goal writes out has no tag and gives no 304, and a part only when it is the first thing written.
+- `.ico`, `.mjs`, `.wasm` and `.vtt` go as `application/octet-stream`: formats are locked (backlog).
+- A pipe or a device can't be told from a file; one is never opened, and goes out as empty.
 
-**The gate:** `./dev.sh full` on `9f97602dd` (what follows it is only reports).
+**The gate:** `./dev.sh full` on `a9db37463` (what follows it is only reports).
 
 | Suite | Total | Red |
 |---|---|---|
-| Modules | 7460 | 2: `AListOfAddresses_TakesOneFromAVariable` (waits for stage 4), `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
-| Types, Wire, Data, Generator, Runtime | 1326, 714, 990, 207, 1681 | 0 |
-| plang --test | 599 | 0 (598 pass, 1 skipped) |
+| Modules | 8314 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
+| Types, Wire, Data, Generator, Runtime | 1452, 721, 987, 207, 1691 | 0 |
+| plang --test | 640 | 0 (632 pass, 1 skipped, 7 stale: stage 4's, not built yet) |
 
-`ATimeoutsDeadline_IsTakenOff_AfterTheSleepItWasFor` was green.
+`AListOfAddresses_TakesOneFromAVariable` is green.
 
-**For the architect**
+**What's left:**
 
-- The row for the decisions on run 2's bytes (`v8/result.md`, 4).
-- `return … 2 levels up` in an event after a step now leaves the goal the step is in; in an event before one it is still dropped (`v8/result.md`, 1). An error it returns past is told on the `error` channel, never handled.
-- In the backlog: a `[Default]` in a setting inside a setting is never given, and `on.cancel` with a step after it cancels nothing.
-
-**Next:** the codeanalyzer, with the bench's request and birth, then security. The builder has nothing to build: no step, action or teaching changed.
+- The builder builds the seven plang tests of stage 4 (`builder-handoff.md`).
+- Nothing is run on Windows or on a disk that ignores case.
+- F14 waits for stage 6, F15 for Ingi. This isn't merged into runtime2.

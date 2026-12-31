@@ -1563,15 +1563,83 @@
       "id": "590e62a4-8957-493d-8c46-791ad502ce91",
       "bot": "coder",
       "timestamp_start": "2026-12-31T06:27:14Z",
-      "timestamp_end": null,
+      "timestamp_end": "2026-12-31T07:09:36Z",
       "intent": "webserver stage 4: files, and what stage 2 left",
       "before": {
         "assumptions": "path.file has Stat and Open, so no locked member is needed",
         "risk": "a guard passed by another way of asking for a file; what is judged isn't what is opened"
       },
       "plan": ".bot/webserver/coder/v11/plan.md",
-      "actions": [],
-      "after": {}
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/route/type/address/segment",
+            "PLang/app/module/webserver/type/request/pattern/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a pattern is read by the address's reader; * and ** are segments"
+        },
+        {
+          "paths": [
+            "PLang/app/module/ui/code/Fluid.cs",
+            "PLang/app/type/item/image/this.cs",
+            "PLang/app/goal/step/action/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "F17, F18 and IsParallel"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/route/static/this.cs",
+            "PLang/app/module/webserver/type/file/this.cs",
+            "PLang/app/module/webserver/type/file/part/this.cs",
+            "PLang/app/module/webserver/type/answer/content/this.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "static routes, and one place that sends a file"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/answer/this.cs",
+            "PLang/app/module/webserver/type/request/this.cs",
+            "PLang/app/module/webserver/channel/this.cs",
+            "PLang/app/module/route/static.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "an app only for an event that names the address; write out file streams"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem/this.cs"
+          ],
+          "type": "decision",
+          "category": "code",
+          "confidence": "high",
+          "context": "sharing the opened file was tried and taken out: the test was green without it"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "the bodies of rows 49 to 75; rows 53-57 and 69-72 seen red by mutation"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate on a9db37463: one C# red, in the baseline too; 7 plang tests stale, for the builder",
+        "notes": "seven plang tests wait for the builder"
+      }
     }
   ]
 }
