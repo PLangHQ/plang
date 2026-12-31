@@ -347,6 +347,25 @@
         "health": "the gate runs on the commit this is in; its counts are in the reply to the architect",
         "notes": "start time is approximate"
       }
+    },
+    {
+      "id": "b4f0a2d6-8c31-4e7a-9f15-6d2e0a7c9b83",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T16:06:26Z",
+      "timestamp_end": "2026-12-31T16:16:00Z",
+      "intent": "Review stage 2's round: the sender leak, the reader line, Replace taking the Data",
+      "before": { "assumptions": "only the round's commits", "risk": "the reader line widens where a signed layer is taken" },
+      "plan": ".bot/signature-bytes/codeanalyzer/v4/report.md",
+      "actions": [
+        {
+          "paths": [".bot/signature-bytes/codeanalyzer/v4/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "FAIL: a stranger's run brings an unchecked signed layer; probe and mutations reverted"
+        }
+      ],
+      "after": { "status": "FAIL, coder next", "health": "leak closed", "notes": "no bench, as asked" }
     }
   ]
 }

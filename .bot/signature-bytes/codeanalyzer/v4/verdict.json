@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "The leak is closed; data/reader line 102 now takes an unchecked signed layer inside a stranger's run, and signing.verify answers true on a forged one." }
