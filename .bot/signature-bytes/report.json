@@ -149,14 +149,20 @@
       "intent": "Review signature-bytes stage 1",
       "actions": [
         {
-          "paths": [".bot/signature-bytes/codeanalyzer/v2/report.md", "Tools/Bench/record.md"],
+          "paths": [
+            ".bot/signature-bytes/codeanalyzer/v2/report.md",
+            "Tools/Bench/record.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "four commits and their callers; four mutations, reverted; bench birth and request"
         }
       ],
-      "after": { "status": "PASS", "notes": "one missing secret test, one repeated question" }
+      "after": {
+        "status": "PASS",
+        "notes": "one missing secret test, one repeated question"
+      }
     },
     {
       "id": "7c2f5b91-0d3e-4a68-b1f4-52e9a6c80d17",
@@ -165,22 +171,85 @@
       "timestamp_end": "2026-12-31T14:06:00Z",
       "intent": "signature-bytes stage 2 tests: what plang keeps",
       "plan": ".bot/signature-bytes/architect/plan/start.md",
-      "before": { "assumptions": "the architect's plan is the test plan" },
+      "before": {
+        "assumptions": "the architect's plan is the test plan"
+      },
       "actions": [
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/crypto", "PLang.Tests/Modules/App/Modules/http/RequestActionTests.cs"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "PLang.Tests/Modules/App/Modules/http/RequestActionTests.cs"
+          ],
           "type": "create",
           "category": "test",
           "context": "one commit per part: note inside, the app's record, credentials, a normal .plang file"
         },
         {
-          "paths": ["test/plan/signature-bytes"],
+          "paths": [
+            "test/plan/signature-bytes"
+          ],
           "type": "create",
           "category": "test",
           "context": "three plang tests in words; plang-builder asked to build them"
         }
       ],
-      "after": { "status": "44 red by design, in Modules; .pr files not built yet" }
+      "after": {
+        "status": "44 red by design, in Modules; .pr files not built yet"
+      }
+    },
+    {
+      "id": "cbd32a82-4bba-41f6-bb35-260a3249e6f3",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T12:00:00Z",
+      "timestamp_end": "2026-12-31T15:20:00Z",
+      "intent": "signature-bytes stage 2: what plang keeps",
+      "before": {
+        "assumptions": "the four commits of the plan, in its order",
+        "risk": "stores and files of the old form are refused"
+      },
+      "plan": ".bot/signature-bytes/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/variable/code/Hop.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a note on something inside a value lands"
+        },
+        {
+          "paths": [
+            "PLang/app/data/inside/this.cs",
+            "PLang/app/type/item/signature/this.cs",
+            "PLang/app/type/item/signature/list/this.cs",
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/type/item/wire/kind/plang/writer.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the app own record around the signed layer"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/channel/type/file/this.cs",
+            "PLang/app/type/item/content/this.cs",
+            "PLang/app/module/llm/type/message/this.cs",
+            "PLang/app/module/llm/type/tool/call/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a normal .plang file keeps what is about its value"
+        }
+      ],
+      "after": {
+        "status": "done but for variable.list.Replace, which waits for approval",
+        "health": "plang tests 649 pass, 1 skipped; C# red: 3 waiting on Replace, 1 row to turn, 1 red only as root",
+        "notes": "the gate is not run yet; timestamp_start is approximate"
+      }
     }
   ]
 }
