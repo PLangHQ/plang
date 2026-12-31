@@ -32,4 +32,7 @@ stale.
 **After security v4** (FAIL on `ee5d9e613`, F19, fixed by the coder in `e262f45ec`; codeanalyzer v11 passed): nothing
 for the builder; C# only. The coder's gate on `e262f45ec` has plang 639 pass, 1 skipped, none stale.
 
+**After codeanalyzer v12** (FAIL on `4daf2a6e1`, fixed by the coder in `0e0b9a8b1`): nothing for the builder; C# only.
+The coder's gate on `0e0b9a8b1` has plang 639 pass, 1 skipped, none stale.
+
 **Next:** codeanalyzer and security again.
