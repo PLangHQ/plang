@@ -148,6 +148,57 @@ public abstract class ServerFixture : variable.NeverSetFixture
         return ((int)answer.StatusCode, await answer.Content.ReadAsStringAsync());
     }
 
+    /// <summary>The step that lets the files at <paramref name="address"/> be asked for, kept by a browser for
+    /// <paramref name="cache"/>.</summary>
+    protected static string Static(string address, string? cache = null)
+        => $"route.static(Path=[\"{address}\"]{(cache == null ? "" : $", Cache=\"{cache}\"")})";
+
+    /// <summary>The file <paramref name="name"/> in the test's folder, holding <paramref name="content"/>: its path.</summary>
+    protected string Put(string name, byte[] content)
+    {
+        var path = System.IO.Path.Combine(Dir, name.TrimStart('/'));
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+        System.IO.File.WriteAllBytes(path, content);
+        return path;
+    }
+
+    protected string Put(string name, string content) => Put(name, System.Text.Encoding.UTF8.GetBytes(content));
+
+    /// <summary>A file of <paramref name="length"/> zeros, which takes no room on the disk.</summary>
+    protected string PutBig(string name, long length)
+    {
+        var path = Put(name, "");
+        using var file = System.IO.File.OpenWrite(path);
+        file.SetLength(length);
+        return path;
+    }
+
+    /// <summary>What a request with the <paramref name="header"/> lines (<c>X: y</c>) answers, its body not read yet.</summary>
+    protected static async Task<HttpResponseMessage> Ask(Server server, string path, string method = "GET", params string[] header)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(method), Url(server, path));
+        foreach (var line in header) request.Headers.TryAddWithoutValidation(line.Split(": ")[0], line.Split(": ", 2)[1]);
+        return await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+    }
+
+    /// <summary>A header of <paramref name="answer"/>, whichever part of it .NET keeps it in; null when it isn't there.</summary>
+    protected static string? Header(HttpResponseMessage answer, string name)
+        => answer.Headers.NonValidated.TryGetValues(name, out var own) ? string.Join(", ", own)
+            : answer.Content.Headers.NonValidated.TryGetValues(name, out var content) ? string.Join(", ", content) : null;
+
+    /// <summary>How many bytes are allocated, by the server and who asks it, while <paramref name="path"/> is read to its
+    /// end, and how many it held.</summary>
+    protected static async Task<(long Allocated, long Length)> Read(Server server, string path)
+    {
+        var buffer = new byte[128 * 1024];
+        var before = System.GC.GetTotalAllocatedBytes(precise: true);
+        using var answer = await Ask(server, path);
+        await using var stream = await answer.Content.ReadAsStreamAsync();
+        long length = 0;
+        while (await stream.ReadAsync(buffer) is > 0 and var read) length += read;
+        return (System.GC.GetTotalAllocatedBytes(precise: true) - before, length);
+    }
+
     /// <summary>The step that runs the goal <paramref name="goal"/> <paramref name="when"/> each request, or each to
     /// <paramref name="pattern"/>.</summary>
     protected static string On(string when, string goal, string? pattern = null)
@@ -186,6 +237,8 @@ public abstract class ServerFixture : variable.NeverSetFixture
         }
 
         protected override async Task Send(System.ReadOnlyMemory<byte> bytes, System.Threading.CancellationToken ct) => await _bytes.WriteAsync(bytes, ct);
+
+        protected override bool IsGone => false;
 
         protected override Task Close() => Task.CompletedTask;
 

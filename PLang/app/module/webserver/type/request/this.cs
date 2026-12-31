@@ -27,6 +27,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     private global::app.type.item.size.@this _size = null!;
     private System.TimeSpan _timeout;
 
+    // cuts it when its time is up; null when it makes no app
+    private System.Threading.CancellationTokenSource? _time;
+
     /// <summary>The request <paramref name="message"/> is, made to <paramref name="webserver"/> and answered through
     /// <paramref name="answer"/>.</summary>
     internal @this(webserver.@this webserver, message.@this message, answer.@this answer) : base(webserver.App.type.list[typeof(@this)])
@@ -86,6 +89,34 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     internal System.Threading.Tasks.Task<global::app.data.@this> Redirect(string location, global::app.actor.context.@this context)
         => _answer.Redirect(location, context);
 
+    /// <summary>Whether a step bound an event to an address that covers it (<c>before request to /video/**</c>). One bound to
+    /// each request there is names none.</summary>
+    internal async System.Threading.Tasks.Task<bool> IsNamed()
+    {
+        var user = Webserver.App.actor.list.User;
+        await user.@event.Loaded(user.Context.CancellationToken);
+        return user.@event.Items().Any(each => each.Item is pattern.@this { IsNamed: true } pattern && pattern.Has(this));
+    }
+
+    /// <summary>Sends its answer the file <paramref name="make"/> makes for what the visitor sent, in
+    /// <paramref name="context"/>. One that isn't <paramref name="isTimed"/> takes as long as the visitor takes to get it:
+    /// the request's time stands still meanwhile, and goes on for what its events started.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Send(System.Func<message.@this, file.@this> make,
+        global::app.actor.context.@this context, bool isTimed)
+    {
+        if (!isTimed) _time?.CancelAfter(System.Threading.Timeout.InfiniteTimeSpan);
+        var sent = await _answer.Send(make(_message), context, context.CancellationToken);
+        if (!isTimed) _time?.CancelAfter(_timeout);
+        return sent;
+    }
+
+    /// <summary>Answers that there is nothing at its address, and says no more.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Absent(global::app.actor.context.@this context)
+    {
+        await _answer.End(404);
+        return context.Ok();
+    }
+
     /// <summary>Answers it, and ends when all it started has. Whatever goes wrong is told here: nothing is thrown.</summary>
     internal async System.Threading.Tasks.Task Start()
     {
@@ -128,6 +159,15 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // The answer to what no goal of the app's is asked about: its status alone.
     private System.Threading.Tasks.Task Refuse(int status, string? allow = null) => End(() => _answer.End(status, allow: allow));
 
+    /// <summary>Answers with <paramref name="work"/>, which runs nothing of the app's: no app is made for it.</summary>
+    internal async System.Threading.Tasks.Task Run(System.Func<System.Threading.Tasks.Task<global::app.data.@this>> work)
+    {
+        var user = Webserver.App.actor.list.User;
+        var result = await Answer(work, user.Context);
+        await End(() => result.Success ? _answer.End() : _answer.End(Code(result.Error!), Told(result.Error!)));
+        if (!result.Success) await user.Channel.Report(result);
+    }
+
     /// <summary>Runs <paramref name="work"/> as the caller, in an app made for this request, its address's values
     /// <paramref name="given"/> its variables, and answers with it. What runs before a request runs once those are set, so
     /// what it sets stands; what runs after one runs when the answer has ended. It all has the request's time, what the work
@@ -145,6 +185,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         var timeout = new System.Threading.Tasks.TaskCompletionSource(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = time.Token.Register(() => { Cut(app); timeout.TrySetResult(); });
         time.CancelAfter(_timeout);
+        _time = time;
         context.PushCancellation(time);
 
         // on a thread of its own, so the time is held whatever the goal does with the one it is on

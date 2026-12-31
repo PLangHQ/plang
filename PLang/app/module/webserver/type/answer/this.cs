@@ -74,23 +74,74 @@ public abstract class @this
         await _leaving.WaitAsync(ct);
         try
         {
-            if (_ended)
-                return context.Error(new global::app.error.@this("the answer has ended: nothing more can be written to it", "AnswerEnded", 409));
-            if (_status is 204 or 205 or 304)
-                return context.Error(new global::app.error.@this($"an answer with the status {_status} has nothing written in it", "AnswerHasNoBody", 409));
+            if (Shut is { } shut) return context.Error(shut);
             using var bytes = new System.IO.MemoryStream();
             var written = await encode(_kind ?? kind, bytes);
             if (!written.Success) return written;
             if (_kind == null)
             {
                 _kind = kind;
-                if (!_header.Any(each => IsNamed(each, "Content-Type"))) _header.Add(new("Content-Type", Content(kind)));
+                Add("Content-Type", new content.@this(kind).ToString());
                 await Open(_status, _header);
             }
             await Send(bytes.GetBuffer().AsMemory(0, (int)bytes.Length), ct);
             return written;
         }
         finally { _leaving.Release(); }
+    }
+
+    /// <summary>Sends <paramref name="file"/>, read from the disk as it leaves: what of it goes, and what the head says of
+    /// it, is the file's to say, and it may be the answer's end. One that stops in the middle cuts the answer off, so the
+    /// visitor sees it isn't whole.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Send(file.@this file, global::app.actor.context.@this context,
+        System.Threading.CancellationToken ct)
+    {
+        await _leaving.WaitAsync(ct);
+        try
+        {
+            if (Shut is { } shut) return context.Error(shut);
+            var (part, refused) = await file.Part(_status, _kind != null, _header);
+            if (part == null) return refused!;
+            await using var _ = part;
+            if (_kind == null)
+            {
+                (_kind, _status) = (file.Kind ?? context.App.type.list["binary"].kind, part.Status);
+                foreach (var (name, value) in part.Header) Add(name, value);
+                if (_status is not (304 or 416)) Add("Content-Type", new content.@this(file.Kind).ToString());
+                await Open(_status, _header);
+            }
+            try
+            {
+                await foreach (var bytes in part.Bytes(ct))
+                {
+                    if (IsGone) break;
+                    await Send(bytes, ct);
+                }
+            }
+            catch
+            {
+                _ended = true;
+                Cut();
+                throw;
+            }
+            // who left was told of more than they were sent: there is no end to send them
+            if (part.IsEnd && IsGone) _ended = true;
+            else if (part.IsEnd) await Ended();
+            return context.Ok();
+        }
+        finally { _leaving.Release(); }
+    }
+
+    // Why nothing can be written to it; null when it can.
+    private global::app.error.@this? Shut
+        => _ended ? new("the answer has ended: nothing more can be written to it", "AnswerEnded", 409)
+            : _status is 204 or 205 or 304 ? new($"an answer with the status {_status} has nothing written in it", "AnswerHasNoBody", 409)
+            : null;
+
+    // Says a header nobody has said, for what is sent. What an answer varies by is said beside what was said of it.
+    private void Add(string name, string value)
+    {
+        if (name == "Vary" || !_header.Any(each => IsNamed(each, name))) _header.Add(new(name, value));
     }
 
     /// <summary>Ends it as it was said: where the writing is, or its head alone when nothing was written.</summary>
@@ -148,10 +199,6 @@ public abstract class @this
         await Close();
     }
 
-    // What kind is, as a header says it: its mime, and utf-8 where it is text.
-    private string Content(global::app.type.kind.@this kind)
-        => kind.Mime is [var mime, ..] ? kind.IsText ? $"{mime}; charset=utf-8" : mime : "application/octet-stream";
-
     private bool IsNamed(KeyValuePair<string, string> header, string name)
         => string.Equals(header.Key, name, System.StringComparison.OrdinalIgnoreCase);
 
@@ -174,6 +221,9 @@ public abstract class @this
 
     /// <summary>Sends <paramref name="bytes"/>, on their way when it returns.</summary>
     protected abstract System.Threading.Tasks.Task Send(System.ReadOnlyMemory<byte> bytes, System.Threading.CancellationToken ct);
+
+    /// <summary>Whether whoever asked has left: what is sent goes nowhere.</summary>
+    protected abstract bool IsGone { get; }
 
     /// <summary>Nothing more comes.</summary>
     protected abstract System.Threading.Tasks.Task Close();

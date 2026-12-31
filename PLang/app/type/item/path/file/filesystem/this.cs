@@ -501,8 +501,10 @@ public class @this
     // a name of its own beside p, for what is made whole before it is put there
     private global::app.type.item.path.file.@this Beside(Place p) => (file.@this)p.WithName($".{Guid.NewGuid():N}.part");
 
-    /// <summary>The file, to be read as it streams, which waits for no lock.</summary>
-    protected internal virtual Task<System.IO.Stream> Open(Place p) => Task.FromResult<System.IO.Stream>(Opened(p, new()));
+    /// <summary>The file, to be read as it streams, which waits for no lock and holds nobody else up: it is written to and
+    /// taken away meanwhile as if it wasn't open, since whoever reads it may be long about it.</summary>
+    protected internal virtual Task<System.IO.Stream> Open(Place p) => Task.FromResult<System.IO.Stream>(
+        Opened(p, new() { Share = System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete }));
 
     /// <summary>Adds <paramref name="end"/> to the file, making it, and its folder, when there is none: at its end, or over
     /// what it holds from <paramref name="from"/> on, and that is then its end. One that breaks halfway (a full disk) leaves

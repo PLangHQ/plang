@@ -19,7 +19,27 @@ public partial class Static : IContext
     /// <summary>The server the route is added to. Left out, the one that called the goal.</summary>
     public partial data.@this<global::app.module.webserver.type.webserver.@this>? Webserver { get; init; }
 
-    public Task<data.@this> Start()
-        => Task.FromResult(Context.Error(
-            new global::app.error.ActionError("route.static isn't built yet", "NotBuiltYet", 501)));
+    public async Task<data.@this> Start()
+    {
+        // a time that can't be read stops the step: a browser would be told another than the one written
+        var cache = Cache == null ? null : await Cache.Value();
+        return await global::app.module.webserver.type.webserver.@this.Of(Context).Use(Webserver, Context,
+            webserver => Path.Use(async paths =>
+            {
+                var types = Context.App.type.list;
+                var route = new List<global::app.module.webserver.type.route.@static.@this>();
+                foreach (var path in paths.Items(Context))
+                {
+                    var added = await path.Use<type.address.@this>(async written => await (await written.Named(Context)).Use(address =>
+                    {
+                        route.Add(new(address.Segment(types), cache, types));
+                        return Task.FromResult(Context.Ok());
+                    }));
+                    if (!added.Success || added.Exits) return added;
+                }
+                // all of them, or none when one is no address
+                foreach (var each in route) webserver.Route.Add(each);
+                return Context.Ok();
+            }));
+    }
 }

@@ -119,6 +119,9 @@ public sealed class Kestrel : IWebserver
         protected override async System.Threading.Tasks.Task Send(System.ReadOnlyMemory<byte> bytes, System.Threading.CancellationToken ct)
             => await _body.Writer.WriteAsync(bytes, ct);
 
+        // asked while the request is answered only: the connection's next request has a sign of its own
+        protected override bool IsGone => _connection.RequestAborted.IsCancellationRequested;
+
         protected override System.Threading.Tasks.Task Close() => _body.CompleteAsync();
 
         protected override void Cut() => _connection.Abort();
