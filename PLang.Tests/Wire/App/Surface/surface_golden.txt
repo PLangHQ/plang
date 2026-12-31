@@ -3587,6 +3587,8 @@ type app.module.webserver.setting.request
 
 type app.module.webserver.setting.stop
 
+type app.module.webserver.type.request.part
+
 type app.module.window.type.window.list
 
 type app.parent
@@ -3952,11 +3954,26 @@ type warning
 type webserver
   .host : text
   .port : number
+  .request : webserver.request.pattern
   .setting : app.module.webserver.setting
+
+type webserver.ip
+  .ip4 : text
+  .ip6 : text
+  .proxy : text
 
 type webserver.path
   .text : text
   .url : text
+  .query : dict
+
+type webserver.request
+  .path : webserver.path
+  .method : text
+  .status : status
+  .duration : duration
+
+type webserver.request.pattern
 
 type window
   .id : number
@@ -4452,14 +4469,20 @@ action permission.give
 action permission.request
   Error : error required
 
+action response.cookie
+  Name : text required
+  Value : item required
+  Expires : duration
+  Site : choice<cookie.site>
+  Readable : bool
+  Http : bool
+
 action response.redirect
   Url : text required
 
 action response.set
   Status : status
   Header : dict
-  Cookie : dict
-  Expires : duration
 
 action route.add
   Path : route.address required

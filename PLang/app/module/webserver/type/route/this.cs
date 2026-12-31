@@ -9,14 +9,21 @@ internal abstract class @this
     private readonly global::app.module.route.type.address.segment.list.@this _segment;
 
     private protected @this(global::app.module.route.type.address.segment.list.@this segment,
-        global::app.type.item.choice.@this<HttpMethod> method, global::app.type.item.@bool.@this unsigned)
-        => (_segment, Method, Unsigned) = (segment, method, unsigned);
+        global::app.type.item.choice.@this<HttpMethod> method, global::app.type.item.@bool.@this unsigned,
+        global::app.type.item.size.@this? size, global::app.type.item.duration.@this? timeout)
+        => (_segment, Method, Unsigned, Size, Timeout) = (segment, method, unsigned, size, timeout);
 
     /// <summary>The method it is asked by.</summary>
     internal global::app.type.item.choice.@this<HttpMethod> Method { get; }
 
     /// <summary>Whether it takes a request nobody signed, whatever its method.</summary>
     internal global::app.type.item.@bool.@this Unsigned { get; }
+
+    /// <summary>The most a request to it may send; null when the server's setting says.</summary>
+    internal global::app.type.item.size.@this? Size { get; }
+
+    /// <summary>How long a request to it may take; null when the server's setting says.</summary>
+    internal global::app.type.item.duration.@this? Timeout { get; }
 
     /// <summary>Whether a request by <paramref name="method"/>, as its first line has it, is its own: a HEAD is a GET without
     /// its body.</summary>

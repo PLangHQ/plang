@@ -81,13 +81,14 @@ public class Fluid : ITemplate
 
         /// <summary>The page, once <paramref name="rendered"/>: a text, or a secret when it showed one, which holds what
         /// was written: shown it is the page, used it stops. (Should the page no longer hold the mask, as when a filter
-        /// took it from a capture, the mask alone is what it holds.)</summary>
-        public global::app.type.item.@this Answer(string rendered, global::app.type.list.@this types)
+        /// took it from a capture, the mask alone is what it holds.) Its kind is the <paramref name="kind"/> of its
+        /// template's file: html, md.</summary>
+        public global::app.type.item.@this Answer(string rendered, string? kind, global::app.type.list.@this types)
         {
-            if (!_secret) return new global::app.type.item.text.@this(rendered, types[typeof(global::app.type.item.text.@this)]);
+            if (!_secret) return new global::app.type.item.text.@this(rendered, types[typeof(global::app.type.item.text.@this)].Kinded(kind));
             const string mask = global::app.type.item.sensitive.@this.Mask;
             return new global::app.type.item.sensitive.@this(rendered.Contains(mask) ? rendered : mask, rendered,
-                types[typeof(global::app.type.item.sensitive.@this)]);
+                types[typeof(global::app.type.item.sensitive.@this)].Kinded(kind));
         }
     }
 
@@ -246,7 +247,7 @@ public class Fluid : ITemplate
                 ?? NullEncoder.Default;
             await fluidTemplate.RenderAsync(writer, encoder, fluidContext);
             var rendered = writer.ToString();
-            var page = options.Answer(rendered, action.Context.App.type.list);
+            var page = options.Answer(rendered, format is { Name: not "item", kind.IsEmpty: false } ? format.kind.Name : null, action.Context.App.type.list);
             // The rendered characters go through the declared format's OWN birth (kind.Decode — the same door a
             // url served that format decodes through, content.@this): a .json template is born an unread
             // {item, json}. A plain or inline template has no format and is born a text. Never a late
@@ -254,7 +255,7 @@ public class Fluid : ITemplate
             // The rendered characters ARE text. A format a program then navigates as a structure — json, the
             // item's kind — rests as that structure through its own birth, so a rendered .json is an
             // unread {item, json}. Any other format (html, md: a code/text format) is the rendered characters
-            // themselves, a plain text — never a late stamp, and never a non-text value that a text comparison
+            // themselves, a text of that kind — never a late stamp, and never a non-text value that a text comparison
             // then refuses.
             if (format is not { Name: "item" }) return action.Context.Ok(page);
             // a structure can't say it holds a secret, so a render into a format read as one stops

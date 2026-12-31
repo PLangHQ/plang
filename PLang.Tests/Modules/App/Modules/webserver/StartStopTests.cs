@@ -192,7 +192,7 @@ public class StartStopTests : ServerFixture
         var one = await Serve(Route("/page", "Page"), what switch
         {
             "route" => Route("/only", "Page"),
-            "event" => "on.event(Event=%!app.goal[\"Page\"].on.start%, When=before, Action=goal.call(Name=\"Mark\"))",
+            "event" => On("before", "Mark"),
             _ => "variable.set(Name=%!webserver.setting.stop.wait%, Value=\"5s\")",
         });
         var other = await Serve(Route("/page", "Page"));
@@ -346,5 +346,20 @@ public class StartStopTests : ServerFixture
         var process = System.Diagnostics.Process.Start(start)!;
         process.StandardInput.Close();
         return process;
+    }
+
+    // `on start call Configure in parallel`: the port would open before the goal has set anything up
+    [Test]
+    [Arguments("true", false)]
+    [Arguments("false", true)]
+    public async Task OnStartInParallel_IsRefused(string parallel, bool starts)
+    {
+        await Saved("Configure", "file.save(Path=\"ran.txt\", Value=\"ran\")");
+
+        var started = await Run($"webserver.start(Port=0, OnStart=goal.call(Name=\"Configure\", Parallel={parallel}))");
+
+        await Assert.That(started.Success).IsEqualTo(starts).Because(Why(started));
+        await Assert.That(started.Error?.Key).IsEqualTo(starts ? null : "OnStartParallel");
+        await Assert.That(IsThere("ran.txt")).IsEqualTo(starts);
     }
 }

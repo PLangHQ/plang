@@ -1,8 +1,8 @@
 namespace app.module.response;
 
 /// <summary>
-/// <c>set response status 201</c>, <c>set response header "X" to "y"</c>, <c>set cookie "theme" to "dark", expires in 30
-/// days</c> — what the web server's answer carries besides what is written out.
+/// <c>set response status 201</c>, <c>set response header "X" to "y"</c> — what the web server's answer goes with, said
+/// before anything is written out.
 /// </summary>
 [Action("set", Cacheable = false)]
 public partial class Set : IContext
@@ -13,13 +13,22 @@ public partial class Set : IContext
     /// <summary>The answer's headers, each its name and value.</summary>
     public partial data.@this<global::app.type.item.dict.@this>? Header { get; init; }
 
-    /// <summary>The cookies the browser is given, each its name and value.</summary>
-    public partial data.@this<global::app.type.item.dict.@this>? Cookie { get; init; }
-
-    /// <summary>How long the browser keeps the cookie. Left out, until it is closed.</summary>
-    public partial data.@this<global::app.type.item.duration.@this>? Expires { get; init; }
-
-    public Task<data.@this> Start()
-        => Task.FromResult(Context.Error(
-            new global::app.error.ActionError("response.set isn't built yet", "NotBuiltYet", 501)));
+    public async Task<data.@this> Start()
+    {
+        var status = Status == null ? null : await Status.Value();
+        var headers = new List<KeyValuePair<string, string>>();
+        if (Header != null && await Header.Given() is not null)
+        {
+            var (header, send) = await global::app.View.Send.Option(Header, Context);
+            if (header != null)
+            {
+                var dict = header.As<global::app.type.item.dict.@this>();
+                if (await dict.Value() is not { } named) return Context.Error(dict.Error!);
+                foreach (var entry in named.Entries(Context))
+                    headers.Add(new(entry.Name, await send.Text(entry, Context) ?? ""));
+            }
+        }
+        return await global::app.module.webserver.type.request.@this.Use(Context,
+            request => request.Head(status?.Code.ToInt32(), headers, Context));
+    }
 }

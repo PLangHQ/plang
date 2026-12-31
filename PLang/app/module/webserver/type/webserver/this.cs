@@ -29,9 +29,6 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private System.Threading.Tasks.Task? _ending;
     private global::app.task.@this? _task;
 
-    // told to stop before it ran, by a goal that sets it up
-    private bool _isStopped;
-
     /// <summary>The server <paramref name="actor"/> starts, not yet listening: at <paramref name="host"/>, this machine only
     /// when it is null; on <paramref name="port"/>, when null 443 with a <paramref name="certificate"/> and else 8080;
     /// <paramref name="code"/> listens for it.</summary>
@@ -44,6 +41,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         Host = host ?? new global::app.type.item.text.@this("localhost", actor.App.type.list[typeof(global::app.type.item.text.@this)]);
         App = new global::app.@this(actor.App.filesystem.root, new global::app.origin.server(actor, _life.Token));
         App.property.Add("webserver", new global::app.data.@this("webserver", this, context: App.actor.list.System.Context));
+        Request = new(this, "/**", App.type.list[typeof(request.pattern.@this)]);
         _listener = code.Listen(this, host?.ToString(), port ?? (certificate != null ? 443 : 8080));
     }
 
@@ -59,6 +57,13 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The port it listens on; with <c>port 0</c> the free one it was given.</summary>
     [global::app.LlmBuilder, Out] public global::app.type.item.number.@this Port => _listener.Port;
 
+    /// <summary>Each request it answers, for an event to run on (<c>%!webserver.request.on.start%</c>); in brackets, those to
+    /// the addresses a pattern covers (<c>%!webserver.request["/order/**"]%</c>).</summary>
+    [global::app.LlmBuilder] public request.pattern.@this Request { get; }
+
+    /// <summary>Whether it answers https.</summary>
+    internal bool IsSecure => _certificate != null;
+
     /// <summary>The app its <c>on start</c> goal runs in, whose events and settings are the server's.</summary>
     internal global::app.@this App { get; }
 
@@ -66,10 +71,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     internal route.list.@this Route { get; } = new();
 
     /// <summary>Whether it has stopped, or is stopping.</summary>
-    internal bool HasEnded { get { lock (_gate) return _isStopped || _ending != null; } }
+    internal bool HasEnded { get { lock (_gate) return _life.IsCancellationRequested || _ending != null; } }
 
     /// <summary>Where it answers, by its own name: <c>http://localhost:8080</c>. Never by a name a request gives.</summary>
-    internal string Address => new System.UriBuilder(_certificate != null ? "https" : "http", Host.ToString(), _listener.Port)
+    internal string Address => new System.UriBuilder(IsSecure ? "https" : "http", Host.ToString(), _listener.Port)
         .Uri.GetLeftPart(System.UriPartial.Authority);
 
     public override string ToString() => $"{Host}:{_listener.Port}";
@@ -124,12 +129,15 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             if (_certificate != null)
                 return _actor.Context.Error(new global::app.error.ActionError("https isn't built yet: start the web server without a certificate", "NotBuiltYet", 501));
             var ready = await setup(App.actor.list.User.Context);
-            if (!ready.Success || ready.Exits) return ready;
             // the task first, so whoever reaches the server through its open port can stop it
             lock (_gate)
-                if (!_isStopped) _task = _actor.Task.Start(goal, Run);
-            if (_task == null)
-                return _actor.Context.Error(new global::app.error.@this($"the web server {this} never started: its `on start` goal stopped it", "WebserverStopped", 409));
+            {
+                // a goal that stops it is cut with it, so how that goal ended says nothing
+                if (_life.IsCancellationRequested)
+                    return _actor.Context.Error(new global::app.error.@this($"the web server {this} never started: its `on start` goal stopped it", "WebserverStopped", 409));
+                if (!ready.Success || ready.Exits) return ready;
+                _task = _actor.Task.Start(goal, Run);
+            }
             var opened = await _listener.Open(_actor.Context);
             if (!opened.Success) return opened;
             _list.Hold(this);
@@ -155,8 +163,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// what is waited for. One that doesn't run yet, asked by the goal that sets it up, never does.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this> Stop(global::app.actor.context.@this asker)
     {
-        lock (_gate) _isStopped = true;
-        if (_task is not { } task) return asker.Ok();
+        lock (_gate)
+            if (_task == null) { _ = _life.CancelAsync(); return asker.Ok(); }
+        _ = End();
+        var task = _task;
         await task.Cancel();
         if (!ReferenceEquals(Here(asker), this)) await task.Done;
         return asker.Ok();
@@ -198,11 +208,11 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         return System.TimeSpan.FromMilliseconds(System.Math.Clamp(wait.TotalMilliseconds, 0, int.MaxValue));
     }
 
-    /// <summary>Answers a request that came: by <paramref name="method"/> for <paramref name="target"/>, both as its first
-    /// line has them, through <paramref name="answer"/>. Ends with the answer; nothing is thrown.</summary>
-    public System.Threading.Tasks.Task Answer(string method, string target, answer.@this answer)
+    /// <summary>Answers the request <paramref name="message"/> is, through <paramref name="answer"/>. Ends with the answer;
+    /// nothing is thrown.</summary>
+    public System.Threading.Tasks.Task Answer(message.@this message, answer.@this answer)
     {
-        var request = new request.@this(this, method, target, answer);
+        var request = new request.@this(this, message, answer);
         var run = _running[request] = request.Start();
         _ = run.ContinueWith(_ => _running.TryRemove(request, out var _), System.Threading.Tasks.TaskScheduler.Default);
         return request.Answered;

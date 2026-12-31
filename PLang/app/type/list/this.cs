@@ -383,9 +383,6 @@ public sealed partial class @this
     private string Face((string Name, string? Kind) named)
         => named.Kind == null ? named.Name : $"{named.Name}<{named.Kind}>";
 
-    /// <summary>A type's property <paramref name="name"/> of C# class <paramref name="clr"/> — its
-    /// type born from its name and class directly, since a type's facts are read while the set fills. A member a step
-    /// calls with <paramref name="arguments"/> carries them.</summary>
     // The members each class marks plang's ([LlmBuilder]) — what it declares and what it inherits, built on the first ask
     // and kept: the one source a value reads its members from and a type's offer is made of.
     private readonly System.Collections.Concurrent.ConcurrentDictionary<System.Type, property.list.@this> _member = new();
@@ -448,6 +445,9 @@ public sealed partial class @this
     });
     }
 
+    /// <summary>A type's property <paramref name="name"/> of C# class <paramref name="clr"/> — its
+    /// type born from its name and class directly, since a type's facts are read while the set fills. A member a step
+    /// calls with <paramref name="arguments"/> carries them.</summary>
     internal property.@this Property(string name, System.Type clr, System.Collections.Generic.IReadOnlyList<property.@this>? arguments = null,
         bool optional = false, string? owner = null, System.Reflection.MemberInfo? member = null)
     {

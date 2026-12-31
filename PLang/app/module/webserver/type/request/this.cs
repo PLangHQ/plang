@@ -1,28 +1,85 @@
+using app.Attributes;
+
 namespace app.module.webserver.type.request;
 
 /// <summary>
-/// One request to a web server, from what came in to its answer's end: its path is made, its route picked, and the route
-/// answers it. What no route takes is refused before anything of an app is made. A visitor is told an error's status and
-/// nothing else; the error, whole, goes to the app's <c>error</c> channel.
+/// One request to a web server, from what came in to its answer's end — what <c>before request</c> and <c>after request</c>
+/// run for (<c>%!event!item%</c>). Its path is made, its route picked, and the route answers it; what no route takes is
+/// refused before anything of an app is made. It may send so much and take so long, both the server's setting or the
+/// route's own. A visitor is told what a step threw for them, and of any other error a number, under which the app's
+/// <c>error</c> channel has it whole.
 /// </summary>
-internal sealed class @this
+[PlangType("webserver.request")]
+public sealed partial class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
 {
-    private readonly answer.@this _answer;
-    private readonly string _method;
-    private readonly string _target;
-    private readonly System.Threading.Tasks.TaskCompletionSource _answered = new(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
-    private path.@this? _path;
+    /// <summary>A web server makes one: no step names it as a type.</summary>
+    public static bool Internal => true;
 
-    /// <summary>The request by <paramref name="method"/> for <paramref name="target"/>, as its first line has them, made to
-    /// <paramref name="webserver"/> and answered through <paramref name="answer"/>.</summary>
-    internal @this(webserver.@this webserver, string method, string target, answer.@this answer)
-        => (Webserver, _method, _target, _answer) = (webserver, method, target, answer);
+    // how long what is cut gets to end by itself, before it is waited for no more
+    private static readonly System.TimeSpan Grace = System.TimeSpan.FromSeconds(5);
+
+    private readonly message.@this _message;
+    private readonly answer.@this _answer;
+    private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+    private readonly System.Threading.Tasks.TaskCompletionSource _answered = new(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+
+    // what it may send and how long it may take, once its route is known
+    private global::app.type.item.size.@this _size = null!;
+    private System.TimeSpan _timeout;
+
+    /// <summary>The request <paramref name="message"/> is, made to <paramref name="webserver"/> and answered through
+    /// <paramref name="answer"/>.</summary>
+    internal @this(webserver.@this webserver, message.@this message, answer.@this answer) : base(webserver.App.type.list[typeof(@this)])
+    {
+        (Webserver, _message, _answer) = (webserver, message, answer);
+        Method = message.Method;
+    }
+
+    /// <summary>A request is a structure, navigated by its members.</summary>
+    public override bool IsLeaf => false;
+
+    /// <summary>A request is live: a copy of it is it.</summary>
+    protected internal override global::app.type.item.@this Clone() => this;
 
     /// <summary>The server it came to.</summary>
     internal webserver.@this Webserver { get; }
 
+    /// <summary>The address it asked for; null for one that is no path, which nothing of the app's sees.</summary>
+    [global::app.LlmBuilder, Out] public path.@this? Path { get; private set; }
+
+    /// <summary>The method it asked by.</summary>
+    [global::app.LlmBuilder, Out] public string Method { get; }
+
+    /// <summary>The status its answer goes with, as it stands.</summary>
+    [global::app.LlmBuilder, Out] public global::app.type.item.status.@this Status => _answer.Status;
+
+    /// <summary>How long it took to answer; so far, while it is being answered.</summary>
+    [global::app.LlmBuilder, Out] public global::app.type.item.duration.@this Duration => _clock.Elapsed;
+
+    public override string ToString() => $"{Method} {Path}";
+
     /// <summary>The end of its answer. What its goal started on its own may run on.</summary>
     internal System.Threading.Tasks.Task Answered => _answered.Task;
+
+    /// <summary>A request passes through; none is made from another value: it is what came in.</summary>
+    public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
+    {
+        if (raw is @this request) return request;
+        data.Fail(new global::app.error.@this($"%{data.Name}% is no request a web server answers", "CreateItemDeclined", 400));
+        return null;
+    }
+
+    /// <summary>The request <paramref name="context"/> answers, handed to <paramref name="then"/>; refused when it answers
+    /// none.</summary>
+    internal static System.Threading.Tasks.Task<global::app.data.@this> Use(global::app.actor.context.@this context,
+        System.Func<@this, System.Threading.Tasks.Task<global::app.data.@this>> then)
+        => context.App.property["request"]?.Peek() is @this request ? then(request)
+            : System.Threading.Tasks.Task.FromResult(context.Error(new global::app.error.@this(
+                "no request is being answered here: a status, a header, a cookie and a redirect are said in a goal a route runs", "NoRequest", 400)));
+
+    /// <summary>Says its answer's status and headers, before anything is written out.</summary>
+    internal System.Threading.Tasks.Task<global::app.data.@this> Head(int? status, IReadOnlyList<KeyValuePair<string, string>> header,
+        global::app.actor.context.@this context) => _answer.Head(status, header, context);
 
     /// <summary>Answers it, and ends when all it started has. Whatever goes wrong is told here: nothing is thrown.</summary>
     internal async System.Threading.Tasks.Task Start()
@@ -31,63 +88,156 @@ internal sealed class @this
         catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.StackOverflowException))
         {
             var user = Webserver.App.actor.list.User;
-            await user.Channel.Report(user.Context.Error(global::app.error.@this.FromException(ex)));
-            await End(500);
+            var error = global::app.error.@this.FromException(ex);
+            await End(() => _answer.End(500, error.Id));
+            await user.Channel.Report(user.Context.Error(error));
         }
         finally { _answered.TrySetResult(); }
     }
 
     private async System.Threading.Tasks.Task Respond()
     {
-        var types = Webserver.App.type.list;
-        try { _path = new path.@this(_target, Webserver.Address, types[typeof(path.@this)]); }
-        catch (global::app.error.AppException) { await End(400); return; }
+        var server = Webserver.App.actor.list.User.Context;
+        try { Path = new path.@this(_message.Target, Webserver.Address, Webserver.App.type.list[typeof(path.@this)]); }
+        catch (global::app.error.AppException) { await Refuse(400); return; }
 
-        var routes = Webserver.Route.At(_path, Webserver.App.actor.list.User.Context);
-        if (routes.Count == 0) { await End(404); return; }
-        var (route, given) = routes.FirstOrDefault(each => each.Route.Takes(_method));
+        var routes = Webserver.Route.At(Path, server);
+        if (routes.Count == 0) { await Refuse(404); return; }
+        var (route, given) = routes.FirstOrDefault(each => each.Route.Takes(Method));
         if (route == null)
         {
-            await End(405, string.Join(", ", routes.Select(each => each.Route.Method.ToString())
+            await Refuse(405, string.Join(", ", routes.Select(each => each.Route.Method.ToString())
                 .SelectMany(method => method == "GET" ? new[] { "GET", "HEAD" } : [method]).Distinct()));
             return;
         }
         // what writes is signed, so it is known who asks: nobody's signature is taken yet
-        if (_method is not ("GET" or "HEAD") && !route.Unsigned.IsTruthy()) { await End(401); return; }
+        if (Method is not ("GET" or "HEAD") && !route.Unsigned.IsTruthy()) { await Refuse(401); return; }
+
+        var setting = (await server.Setting.Get<setting.@this>()).Request;
+        _size = route.Size ?? setting.Size;
+        _timeout = System.TimeSpan.FromMilliseconds(System.Math.Clamp((route.Timeout ?? setting.Timeout).Value.TotalMilliseconds, 0, int.MaxValue));
+        if (_message.Length > _size.Value) { await Refuse(413); return; }
         await route.Start(this, given);
     }
 
-    /// <summary>Runs <paramref name="work"/> as the caller, in an app made for this request, and ends its answer with it: a
-    /// failure's status when nothing was written. The app goes when all the work started has ended.</summary>
-    internal async System.Threading.Tasks.Task Run(
+    // The answer to what no goal of the app's is asked about: its status alone.
+    private System.Threading.Tasks.Task Refuse(int status, string? allow = null) => End(() => _answer.End(status, allow: allow));
+
+    /// <summary>Runs <paramref name="work"/> as the caller, in an app made for this request, its address's values
+    /// <paramref name="given"/> its variables, and answers with it. What runs before a request runs once those are set, so
+    /// what it sets stands; what runs after one runs when the answer has ended. It all has the request's time, what the work
+    /// started on its own too; the app goes when that has ended.</summary>
+    internal async System.Threading.Tasks.Task Run(IReadOnlyList<global::app.data.@this> given,
         System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>> work)
     {
         await using var app = Webserver.Make(_answer);
-        var user = app.actor.list.User;
-        user.property.Add("path", new global::app.data.@this("path", _path, context: user.Context));
+        var context = app.actor.list.User.Context;
+        app.property.Add("request", new global::app.data.@this("request", this, context: app.actor.list.System.Context));
+        Send(app.actor.list.User);
 
+        var life = context.CancellationToken;
+        using var time = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(life);
+        var up = new System.Threading.Tasks.TaskCompletionSource(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+        using var told = time.Token.Register(() => { Cut(app); up.TrySetResult(); });
+        time.CancelAfter(_timeout);
+        context.PushCancellation(time);
+
+        // on a thread of its own, so the time is held whatever the goal does with the one it is on
+        var running = System.Threading.Tasks.Task.Run(() => Answer(given, work, context));
         global::app.data.@this result;
-        try { result = await work(user.Context); }
-        catch (global::app.error.AppException ex) { result = user.Context.Error(ex.Error); }
-        // a question left waiting has nobody to answer it
-        if (result is { Success: true, Exits: true })
-            result = user.Context.Error(new global::app.error.@this("a request can't wait for an answer yet: `ask` on the web isn't built", "NotBuiltYet", 501));
+        if (await System.Threading.Tasks.Task.WhenAny(running, up.Task) == running || life.IsCancellationRequested)
+        {
+            result = await running;
+            await End(() => result.Success ? _answer.End() : _answer.End(Code(result.Error!), Told(result.Error!)));
+        }
+        else
+        {
+            result = context.Error(new global::app.error.@this(
+                $"{this} took longer than the {_timeout.TotalSeconds:0.###}s it may", "RequestTimeout", 503));
+            await End(() => _answer.Cut(503, result.Error!.Id));
+        }
+        if (!result.Success) await context.Actor!.Channel.Report(result);
+        // a goal that doesn't end when it is cut has its context still: nothing else runs in it
+        if (!await Ends(running)) return;
+        context.PopCancellation();
 
-        await End(result.Success ? 200 : Status(result.Error!));
-        if (!result.Success) await user.Channel.Report(result);
-        await app.Settle();
+        var on = await context.Actor!.@event.On(this, life);
+        if (on.after.Count == 0) { await Settle(app, time.Token); return; }
+        using var after = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(life);
+        after.CancelAfter(_timeout);
+        context.PushCancellation(after);
+        var saved = await Answer(() => on.after.Start(this, result, context).AsTask(), context);
+        if (!saved.Success && !ReferenceEquals(saved.Error, result.Error)) await context.Actor.Channel.Report(saved);
+        await Settle(app, after.Token);
     }
 
-    // The answer ends, whoever is at its other end or not.
-    private async System.Threading.Tasks.Task End(int status, string? allow = null)
+    // What the request's goal answers: its address's values set, what runs before it run, then the work, unless one of those
+    // stopped it.
+    private System.Threading.Tasks.Task<global::app.data.@this> Answer(IReadOnlyList<global::app.data.@this> given,
+        System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>> work, global::app.actor.context.@this context)
+        => Answer(async () =>
+        {
+            foreach (var value in given)
+                if (await context.Variable.Set(value.Name, value.Peek()) is { Success: false } refused) return refused;
+            var on = await context.Actor!.@event.On(this, context.CancellationToken);
+            return await on.before.Start(this, context) is { } stopped && (!stopped.Success || stopped.Handled) ? stopped : await work(context);
+        }, context);
+
+    // What `work` answers, whatever it throws its failure. A question left waiting has nobody to answer it.
+    private async System.Threading.Tasks.Task<global::app.data.@this> Answer(
+        System.Func<System.Threading.Tasks.Task<global::app.data.@this>> work, global::app.actor.context.@this context)
     {
-        try { await _answer.End(status, allow); }
+        try
+        {
+            return await work() is var result && result is { Success: true, Exits: true, Handled: false }
+                ? context.Error(new global::app.error.@this("a request can't wait for an answer yet: `ask` on the web isn't built", "NotBuiltYet", 501))
+                : result;
+        }
+        catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.StackOverflowException))
+        {
+            return context.Error(global::app.error.@this.FromException(ex));
+        }
+    }
+
+    // Whether what is `running` ends, now or soon after it was cut.
+    private async System.Threading.Tasks.Task<bool> Ends(System.Threading.Tasks.Task running)
+    {
+        try { await running.WaitAsync(Grace); return true; }
+        catch (System.TimeoutException) { return false; }
+    }
+
+    // Waits for all the work started on its own, until `time` is up: then it is cut.
+    private async System.Threading.Tasks.Task Settle(global::app.@this app, System.Threading.CancellationToken time)
+    {
+        var settling = app.Settle();
+        try { await settling.WaitAsync(time); }
+        catch (System.OperationCanceledException) { Cut(app); await Ends(settling); }
+    }
+
+    // Tells every task of `app` to stop.
+    private void Cut(global::app.@this app)
+    {
+        foreach (var actor in app.actor.list.Items())
+            foreach (var task in actor.Task.list) _ = task.Cancel();
+    }
+
+    // The answer ends, whoever is at its other end or not. From then on nothing more of what came in is read: the
+    // provider has it back.
+    private async System.Threading.Tasks.Task End(System.Func<System.Threading.Tasks.Task> end)
+    {
+        try { await end(); }
         catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.StackOverflowException)) { }
+        _clock.Stop();
+        await Close();
         _answered.TrySetResult();
     }
 
-    // The status an error answers with: its own when a step threw it, for the visitor, and it is an error's on the web. Any
-    // other is the app's own trouble, whatever its status is: a goal or a variable that isn't there is no address that isn't.
-    private static int Status(global::app.error.@this error)
-        => error.IsThrown && error.Status.Code.ToInt32() is >= 400 and <= 599 and var status ? status : 500;
+    // The status an error answers with: its own when a step threw it, for the visitor, and it is an error's on the web, or
+    // when it is of what the visitor sent. Any other is the app's own trouble, whatever its status is: a goal or a variable
+    // that isn't there is no address that isn't.
+    private int Code(global::app.error.@this error)
+        => (error.IsThrown || ReferenceEquals(error, _refused)) && error.Status.Code.ToInt32() is >= 400 and <= 599 and var status ? status : 500;
+
+    // What the visitor is told of an error: what a step threw is said to them; of any other, the number it is found by.
+    private string Told(global::app.error.@this error) => error.IsThrown ? error.Message : error.Id;
 }

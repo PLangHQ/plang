@@ -24,28 +24,25 @@ public class OutTests : ServerFixture
         await Assert.That((await answer.Content.ReadAsStringAsync()).Replace(" ", "").Replace("\n", "")).IsEqualTo(body);
     }
 
-    // a thrown error's status is the visitor's; any other is a 500, whatever its own is. Neither says anything else, and
-    // the error, whole, is on the app's error channel
+    // a thrown error's status and message are the visitor's; any other is a 500, whatever its own is, and a number. The
+    // error, whole, is on the app's error channel
     [Test]
     [Arguments("error.throw(Message=\"made-up-reason\", Status=409)", 409, "made-up-reason")]
     [Arguments("error.throw(Message=\"made-up-reason\")", 400, "made-up-reason")]
     [Arguments("goal.call(Name=\"ThereIsNoSuchGoal\")", 500, "ThereIsNoSuchGoal")]
     [Arguments("output.write(Data=%missing%)", 500, "missing")]
-    public async Task AnError_IsItsStatusAlone_AndWholeOnTheErrorChannel(string step, int status, string whole)
+    public async Task AnError_IsItsStatusAndWhatItSays_AndWholeOnTheErrorChannel(string step, int status, string whole)
     {
         await Saved("Page", step);
-        using var said = new System.IO.MemoryStream();
-        var user = App.actor.list.User;
-        user.Channel.Register(new global::app.channel.type.stream.@this(user.Channel, global::app.channel.list.@this.Error, said,
-            global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "text/plain" });
+        var reported = Reported();
         var server = await Serve(Route("/page", "Page"));
 
         var raw = await RawGet(server, "/page");
 
         await Assert.That(Status(raw)).IsEqualTo(status);
-        await Assert.That(raw).DoesNotContain(whole);
-        await Assert.That(raw).EndsWith("\r\n\r\n").Because("the answer is its status alone");
-        await Until(() => System.Text.Encoding.UTF8.GetString(said.ToArray()).Contains(whole), "the error on the channel");
+        await Assert.That(raw.Contains(whole)).IsEqualTo(step.StartsWith("error.throw")).Because(raw);
+        await Assert.That(raw).Contains("Content-Type: text/plain; charset=utf-8");
+        await Until(() => reported().Contains(whole), "the error on the channel");
     }
 
     // another method than the route's is refused, saying those the address takes; nothing of an app is made
@@ -69,7 +66,8 @@ public class OutTests : ServerFixture
         await Saved("Page", "goal.call(Name=\"ThereIsNoSuchGoal\"); on.error(Recovery=[error.throw(Data=%!error%)])");
         var server = await Serve(Route("/page", "Page"));
 
-        await Assert.That(await Get(server, "/page")).IsEqualTo((500, ""));
+        var (status, body) = await Get(server, "/page");
+        await Assert.That((status, IsNumber(body))).IsEqualTo((500, true)).Because(body);
     }
 
     // `start webserver` alone: it runs, and has no address yet

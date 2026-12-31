@@ -12,7 +12,17 @@ public class AddressTests : ServerFixture
     [Arguments("/order%2F5")]
     [Arguments("/x/../order/5")]
     [Arguments("/order/%35")]
-    public async Task AnAddressUnderAGuardedFolder_RunsTheEvent_OrIsA400(string written) => Assert.Fail("Not implemented");
+    public async Task AnAddressUnderAGuardedFolder_RunsTheEvent_OrIsA400(string written)
+    {
+        await Saved("Guard", "output.write(Data=\"guarded, \")");
+        await Saved("Page", "output.write(Data=\"page\")");
+        var server = await Serve(Route("/order/%id%", "Page"), On("before", "Guard", "/order/**"));
+
+        var raw = await RawGet(server, written);
+
+        if (Status(raw) == 400) await Assert.That(raw).DoesNotContain("page");
+        else await Assert.That((Status(raw), raw.Contains("guarded, "), raw.Contains("page"))).IsEqualTo((200, true, true)).Because(raw);
+    }
 
     // written to the socket as it stands: 400, and no request app is made
     [Test]
@@ -43,7 +53,14 @@ public class AddressTests : ServerFixture
     [Arguments("/order/", true)]
     [Arguments("/ORDER/x", true)]
     [Arguments("/orders", false)]
-    public async Task APatternCoversTheFolderItNames_WhateverTheCase(string address, bool runs) => Assert.Fail("Not implemented");
+    public async Task APatternCoversTheFolderItNames_WhateverTheCase(string address, bool runs)
+    {
+        await Saved("Guard", "output.write(Data=\"guarded, \")");
+        await Saved("Page", "output.write(Data=\"page\")");
+        var server = await Serve(Route("/order", "Page"), Route("/order/%id%", "Page"), Route("/orders", "Page"), On("before", "Guard", "/order/**"));
+
+        await Assert.That(await Get(server, address)).IsEqualTo((200, runs ? "guarded, page" : "page"));
+    }
 
     // /product/new, /product/%id%(number) and /product/%name%: /product/new is the first's, /product/5 the second's,
     // /product/abc the third's
@@ -204,5 +221,49 @@ public class AddressTests : ServerFixture
         for (var i = 0; i < answers.Length; i++)
             if (i % 2 == 0) await Assert.That(answers[i]).IsEqualTo((200, "steady"));
             else await Assert.That(answers[i] is (200, "winter") or (404, "")).IsTrue().Because($"{answers[i]}");
+    }
+
+    // the same folder however the pattern is written; one that covers no address is refused as the server is set up
+    [Test]
+    [Arguments("/order/**", true)]
+    [Arguments("/Order//**", true)]
+    [Arguments("/./order/**", true)]
+    [Arguments("order/**", false)]
+    [Arguments("/x/../order/**", false)]
+    public async Task APattern_IsSettledAsAnAddressIs(string pattern, bool covers)
+    {
+        await Saved("Guard", "output.write(Data=\"guarded, \")");
+        await Saved("Page", "output.write(Data=\"page\")");
+        await Saved("Configure", Route("/order/%id%", "Page"), On("before", "Guard", pattern));
+
+        var started = await Run("webserver.start(Port=0, OnStart=goal.call(Name=\"Configure\"))");
+
+        await Assert.That(started.Success).IsEqualTo(covers).Because(Why(started));
+        if (covers) await Assert.That(await Get((global::app.module.webserver.type.webserver.@this)(await started.Value())!, "/order/5")).IsEqualTo((200, "guarded, page"));
+        else await Assert.That(started.Error!.Key).IsEqualTo("PatternRefused");
+    }
+
+    // a %user% in the address is set first: what the event before the request sets stands, for the goal to trust
+    [Test]
+    public async Task AValueInTheAddress_NeverStandsOverWhatTheEventSets()
+    {
+        await Saved("LoadUser", "output.write(Data=\"was %user%, \")", "variable.set(Name=%user%, Value=\"loaded\")");
+        await Saved("Page", "output.write(Data=\"is %user%\")");
+        var server = await Serve(Route("/u/%user%", "Page"), On("before", "LoadUser"));
+
+        await Assert.That(await Get(server, "/u/admin")).IsEqualTo((200, "was admin, is loaded"));
+    }
+
+    // what stands after the ?: a name sent twice is a list, one not sent is empty, and none is a variable's name
+    [Test]
+    [Arguments("?from=5", "[5][]")]
+    [Arguments("", "[][]")]
+    [Arguments("?FROM=a%20b&to=%25MyIdentity%25", "[a b][%MyIdentity%]")]
+    public async Task TheQuery_IsReadByItsNames_AndOneNotSentIsEmpty(string query, string read)
+    {
+        await Saved("Page", "output.write(Data=\"[%!user.path.query.from%][%!user.path.query.to%]\")");
+        var server = await Serve(Route("/list", "Page"));
+
+        await Assert.That(await Get(server, "/list" + query)).IsEqualTo((200, read));
     }
 }

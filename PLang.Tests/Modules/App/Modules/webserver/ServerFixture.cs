@@ -82,7 +82,7 @@ public abstract class ServerFixture : variable.NeverSetFixture
     internal static async Task<Answer> Asked(Server server, string method, string target)
     {
         var answer = new Answer();
-        await new global::app.module.webserver.type.request.@this(server, method, target, answer).Start();
+        await new global::app.module.webserver.type.request.@this(server, new Message(method, target), answer).Start();
         return answer;
     }
 
@@ -99,7 +99,7 @@ public abstract class ServerFixture : variable.NeverSetFixture
             await app.DisposeAsync();
 
             before = System.GC.GetAllocatedBytesForCurrentThread();
-            var answered = new global::app.module.webserver.type.request.@this(server, method, target, new Answer()).Start();
+            var answered = new global::app.module.webserver.type.request.@this(server, new Message(method, target), new Answer()).Start();
             asked = System.Math.Min(asked, System.GC.GetAllocatedBytesForCurrentThread() - before);
             await answered;
         }
@@ -127,23 +127,68 @@ public abstract class ServerFixture : variable.NeverSetFixture
         catch (System.Exception ex) when (ex is SocketException or System.TimeoutException) { return false; }
     }
 
+    /// <summary>What the error channel of the test's app gets from here on, which a server's apps report to.</summary>
+    protected System.Func<string> Reported()
+    {
+        var said = new System.IO.MemoryStream();
+        var user = App.actor.list.User;
+        user.Channel.Register(new global::app.channel.type.stream.@this(user.Channel, global::app.channel.list.@this.Error, said,
+            global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "text/plain" });
+        return () => System.Text.Encoding.UTF8.GetString(said.ToArray());
+    }
+
+    /// <summary>What <paramref name="method"/> for <paramref name="path"/> answers, sent with <paramref name="body"/> and the
+    /// <paramref name="header"/> lines (<c>X: y</c>).</summary>
+    protected static async Task<(int Status, string Body)> Send(Server server, string method, string path, HttpContent? body = null, params string[] header)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(method), Url(server, path)) { Content = body };
+        foreach (var line in header)
+            request.Headers.TryAddWithoutValidation(line.Split(": ")[0], line.Split(": ")[1]);
+        using var answer = await Client.SendAsync(request);
+        return ((int)answer.StatusCode, await answer.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>The step that runs the goal <paramref name="goal"/> <paramref name="when"/> each request, or each to
+    /// <paramref name="pattern"/>.</summary>
+    protected static string On(string when, string goal, string? pattern = null)
+        => $"on.event(Event=%!webserver.request{(pattern == null ? "" : $"[\"{pattern}\"]")}.on.start%, When={when}, Action=goal.call(Name=\"{goal}\"))";
+
+    /// <summary>Whether <paramref name="body"/> is an error's number and nothing else.</summary>
+    protected static bool IsNumber(string body) => body.Length == 12 && body.All(char.IsAsciiHexDigitLower);
+
+    /// <summary>A request with no port between, and no body.</summary>
+    internal sealed class Message(string method, string target) : global::app.module.webserver.type.message.@this
+    {
+        public override string Method => method;
+        public override string Target => target;
+        public override IEnumerable<KeyValuePair<string, string>> Header => [];
+        public override long? Length => null;
+        public override IPAddress? Ip => IPAddress.Loopback;
+        public override System.IO.Stream Body => System.IO.Stream.Null;
+    }
+
     /// <summary>An answer that keeps what it is given.</summary>
     internal sealed class Answer : global::app.module.webserver.type.answer.@this
     {
         private readonly System.IO.MemoryStream _bytes = new();
-        public int Status { get; private set; }
-        public string? Content { get; private set; }
-        public string? Allow { get; private set; }
+        private IReadOnlyList<KeyValuePair<string, string>> _header = [];
+        public new int Status { get; private set; }
+        public string? Content => Of("Content-Type");
+        public string? Allow => Of("Allow");
         public string Text => System.Text.Encoding.UTF8.GetString(_bytes.ToArray());
 
-        protected override Task Open(int status, string? content, string? allow)
+        private string? Of(string name) => _header.Where(each => each.Key == name).Select(each => each.Value).FirstOrDefault();
+
+        protected override Task Open(int status, IReadOnlyList<KeyValuePair<string, string>> header)
         {
-            (Status, Content, Allow) = (status, content, allow);
+            (Status, _header) = (status, header.ToList());
             return Task.CompletedTask;
         }
 
         protected override async Task Send(System.ReadOnlyMemory<byte> bytes, System.Threading.CancellationToken ct) => await _bytes.WriteAsync(bytes, ct);
 
         protected override Task Close() => Task.CompletedTask;
+
+        protected override void Cut() { }
     }
 }

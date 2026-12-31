@@ -43,10 +43,50 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The whole address, with the server's own name and never one the request gave.</summary>
     [global::app.LlmBuilder, Out] public string Url => _address + "/" + string.Join('/', _segment.Select(System.Uri.EscapeDataString)) + _query;
 
+    /// <summary>What stands after the <c>?</c>, by its names (<c>%!user.path.query.from%</c>): a name sent several times
+    /// holds a list, one not sent is empty.</summary>
+    [global::app.LlmBuilder] public global::app.type.item.dict.@this Query
+    {
+        get
+        {
+            if (_field != null) return _field;
+            var fields = new request.field.list.@this(Type.Types!);
+            foreach (var pair in new Microsoft.AspNetCore.WebUtilities.QueryStringEnumerable(_query))
+                fields.Add(pair.DecodeName().ToString(), pair.DecodeValue().ToString());
+            return _field = fields.Dict();
+        }
+    }
+
+    // the query's names, read when they are first asked for
+    private global::app.type.item.dict.@this? _field;
+
     public override string ToString() => Text;
 
     /// <summary>A path writes its text.</summary>
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter w) { w.String(Text); return default; }
+
+    public override int Rank => 130;
+
+    /// <summary>Equality only: a path equals another, or a text that settles to it (<c>if %!user.path% is "/order/"</c>),
+    /// whatever case either is in, as a route takes it. A text that is no address equals none.</summary>
+    protected override System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(
+        global::app.type.item.@this other, global::app.actor.context.@this context)
+        => other is not global::app.type.item.text.@this text ? base.Order(other, context)
+            : new(Is(text.ToString()) ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
+
+    private bool Is(string text)
+    {
+        if (!text.StartsWith('/')) return false;
+        try { return Is(Settled(text.Normalize())); }
+        catch (global::app.error.AppException) { return false; }
+    }
+
+    // the one place two paths are compared
+    private bool Is(string[] segment) => _segment.SequenceEqual(segment, System.StringComparer.OrdinalIgnoreCase);
+
+    public override bool Equals(object? obj) => obj is @this other && Is(other._segment);
+
+    public override int GetHashCode() => System.StringComparer.OrdinalIgnoreCase.GetHashCode(Text);
 
     /// <summary>A path passes through; none is made from another value: it is what a request came to.</summary>
     public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data)

@@ -32,6 +32,9 @@ public sealed class Kestrel : IWebserver
         {
             // it says nothing of what answers
             var options = new KestrelServerOptions { AddServerHeader = false };
+            // how much a request may send, and how long it may take over it, is the server's to hold
+            options.Limits.MaxRequestBodySize = null;
+            options.Limits.MinRequestBodyDataRate = null;
             if (host == null || string.Equals(host, "localhost", System.StringComparison.OrdinalIgnoreCase))
             {
                 // a free port can't be asked for on both of this machine's own addresses at once
@@ -79,12 +82,24 @@ public sealed class Kestrel : IWebserver
         public IFeatureCollection CreateContext(IFeatureCollection features) => features;
 
         public System.Threading.Tasks.Task ProcessRequestAsync(IFeatureCollection features)
-        {
-            var request = features.Get<IHttpRequestFeature>()!;
-            return webserver.Answer(request.Method, request.RawTarget, new Answer(features));
-        }
+            => webserver.Answer(new Message(features), new Answer(features));
 
         public void DisposeContext(IFeatureCollection features, System.Exception? exception) { }
+    }
+
+    private sealed class Message(IFeatureCollection features) : type.message.@this
+    {
+        private readonly IHttpRequestFeature _request = features.Get<IHttpRequestFeature>()!;
+
+        public override string Method => _request.Method;
+        public override string Target => _request.RawTarget;
+
+        public override IEnumerable<KeyValuePair<string, string>> Header
+            => _request.Headers.SelectMany(header => header.Value, (header, value) => new KeyValuePair<string, string>(header.Key, value ?? ""));
+
+        public override long? Length => _request.Headers.ContentLength;
+        public override IPAddress? Ip => features.Get<IHttpConnectionFeature>()?.RemoteIpAddress;
+        public override System.IO.Stream Body => _request.Body;
     }
 
     private sealed class Answer(IFeatureCollection features) : type.answer.@this
@@ -92,12 +107,12 @@ public sealed class Kestrel : IWebserver
         // taken at once: Kestrel uses the collection again for the connection's next request
         private readonly IHttpResponseFeature _head = features.Get<IHttpResponseFeature>()!;
         private readonly IHttpResponseBodyFeature _body = features.Get<IHttpResponseBodyFeature>()!;
+        private readonly IHttpRequestLifetimeFeature _connection = features.Get<IHttpRequestLifetimeFeature>()!;
 
-        protected override System.Threading.Tasks.Task Open(int status, string? content, string? allow)
+        protected override System.Threading.Tasks.Task Open(int status, IReadOnlyList<KeyValuePair<string, string>> header)
         {
             _head.StatusCode = status;
-            if (content != null) _head.Headers.ContentType = content;
-            if (allow != null) _head.Headers.Allow = allow;
+            foreach (var (name, value) in header) _head.Headers.Append(name, value);
             return System.Threading.Tasks.Task.CompletedTask;
         }
 
@@ -105,5 +120,7 @@ public sealed class Kestrel : IWebserver
             => await _body.Writer.WriteAsync(bytes, ct);
 
         protected override System.Threading.Tasks.Task Close() => _body.CompleteAsync();
+
+        protected override void Cut() => _connection.Abort();
     }
 }

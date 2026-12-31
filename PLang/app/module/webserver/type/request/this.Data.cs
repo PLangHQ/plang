@@ -1,0 +1,156 @@
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Net.Http.Headers;
+
+namespace app.module.webserver.type.request;
+
+// What the visitor sent, as the caller's own members: %!user.path%, .ip, .header, .cookie, .data. It is data only: none of
+// it is a variable, a path or a type of plang's, whatever it says it is.
+public sealed partial class @this
+{
+    private readonly object _gate = new();
+
+    // cancelled when the answer ends: from then on the body is no longer this request's
+    private readonly System.Threading.CancellationTokenSource _open = new();
+    private System.Threading.Tasks.Task<global::app.data.@this>? _reading;
+
+    // why what was sent can't be read
+    private global::app.error.@this? _refused;
+
+    // Gives `user` what was sent. The headers are taken now, while they are this request's; the body is read when it is
+    // asked for.
+    private void Send(global::app.actor.@this user)
+    {
+        var context = user.Context;
+        var types = context.App.type.list;
+        var header = _message.Header.ToList();
+        var fields = types[typeof(global::app.type.item.dict.@this)].Kinded("text");
+
+        Add("path", Path!);
+        Add("ip", new ip.@this(_message.Ip, types[typeof(ip.@this)]));
+        Add("header", new part.@this(fields, () => Read(() => System.Threading.Tasks.Task.FromResult<global::app.type.item.@this>(Header(header, types)), context)));
+        Add("cookie", new part.@this(fields, () => Read(() => System.Threading.Tasks.Task.FromResult<global::app.type.item.@this>(Cookie(header, types)), context)));
+        Add("data", new part.@this(types[typeof(global::app.type.item.@this)], () =>
+        {
+            lock (_gate)
+                return _open.IsCancellationRequested
+                    ? System.Threading.Tasks.Task.FromResult(context.Error(Ended()))
+                    : _reading = System.Threading.Tasks.Task.Run(() => Read(() => Body(header, context), context));
+        }));
+
+        void Add(string name, global::app.type.item.@this value) => user.property.Add(name, new global::app.data.@this(name, value, context: context));
+    }
+
+    // Nothing more of the body is read, and what is reading it has let it go.
+    private async System.Threading.Tasks.Task Close()
+    {
+        System.Threading.Tasks.Task? reading;
+        lock (_gate)
+        {
+            _open.Cancel();
+            reading = _reading;
+        }
+        if (reading != null) await reading;
+    }
+
+    private global::app.error.@this Ended()
+        => new("the request has been answered: what it sent is read before that, or not at all", "RequestEnded", 409);
+
+    // What `read` reads, or why it can't be: whatever is wrong with what was sent is the visitor's, and is told so.
+    private async System.Threading.Tasks.Task<global::app.data.@this> Read(
+        System.Func<System.Threading.Tasks.Task<global::app.type.item.@this>> read, global::app.actor.context.@this context)
+    {
+        try { return context.Ok(await read()); }
+        catch (System.OperationCanceledException) { return context.Error(Ended()); }
+        catch (global::app.error.AppException ex) { return context.Error(_refused = ex.Error); }
+        catch (System.Exception ex) when (ex is IOException or InvalidDataException
+            or System.Text.Json.JsonException or System.InvalidOperationException)
+        {
+            return context.Error(_refused = Unreadable("what the request sends doesn't read as what it says it is", ex));
+        }
+    }
+
+    private global::app.error.@this Unreadable(string why, System.Exception? ex = null)
+        => new(why, "RequestUnreadable", 400) { Exception = ex };
+
+    // The headers by their names; one sent several times is one, its values after each other, as http has it.
+    private global::app.type.item.dict.@this Header(IReadOnlyList<KeyValuePair<string, string>> header, global::app.type.list.@this types)
+    {
+        var fields = new field.list.@this(types);
+        foreach (var named in header.GroupBy(each => each.Key, System.StringComparer.OrdinalIgnoreCase))
+            fields.Add(named.Key, string.Join(", ", named.Select(each => each.Value)));
+        return fields.Dict();
+    }
+
+    // The cookies by their names. The browser sends the one that fits the address best first: that one is it.
+    private global::app.type.item.dict.@this Cookie(IReadOnlyList<KeyValuePair<string, string>> header, global::app.type.list.@this types)
+    {
+        var fields = new field.list.@this(types);
+        foreach (var pair in Values(header, HeaderNames.Cookie).SelectMany(value => value.Split(';')))
+        {
+            var at = pair.IndexOf('=');
+            if (at <= 0 || pair[..at].Trim() is not { Length: > 0 } name || fields.Has(name)) continue;
+            fields.Add(name, System.Uri.UnescapeDataString(pair[(at + 1)..].Trim().Trim('"')));
+        }
+        return fields.Dict();
+    }
+
+    // The body, read whole within its size and read as what it says it is: a form's fields, what the json is, a text; any
+    // other is its bytes. With no body it is what stands after the ? of the address.
+    private async System.Threading.Tasks.Task<global::app.type.item.@this> Body(IReadOnlyList<KeyValuePair<string, string>> header,
+        global::app.actor.context.@this context)
+    {
+        var types = context.App.type.list;
+        using var bytes = new System.IO.MemoryStream();
+        await using (var body = new body.@this(_message.Body, _size).Unpacked(string.Join(", ", Values(header, HeaderNames.ContentEncoding))))
+            await body.CopyToAsync(bytes, _open.Token);
+        if (bytes.Length == 0) return Path!.Query;
+        bytes.Position = 0;
+
+        MediaTypeHeaderValue.TryParse(string.Join(", ", Values(header, HeaderNames.ContentType)), out var content);
+        if (content is null) return new global::app.type.item.binary.@this(bytes.ToArray(), types[typeof(global::app.type.item.binary.@this)]);
+        if (content.MediaType.Equals("application/x-www-form-urlencoded", System.StringComparison.OrdinalIgnoreCase)) return await Form(bytes, types);
+        if (content.MediaType.Equals("multipart/form-data", System.StringComparison.OrdinalIgnoreCase)) return await Parts(bytes, content, types);
+        if (types.Mime(content.MediaType.ToString()) is global::app.type.item.kind.json.@this)
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(bytes);
+            var value = context.Json.Parse(json.RootElement);
+            return value as global::app.type.item.@this ?? global::app.type.item.@this.Create(value, context);
+        }
+        if (content.Type.Equals("text", System.StringComparison.OrdinalIgnoreCase))
+            return new global::app.type.item.text.@this((content.Encoding ?? System.Text.Encoding.UTF8).GetString(bytes.GetBuffer(), 0, (int)bytes.Length),
+                types[typeof(global::app.type.item.text.@this)]);
+        return new global::app.type.item.binary.@this(bytes.ToArray(), types[typeof(global::app.type.item.binary.@this)]);
+    }
+
+    private async System.Threading.Tasks.Task<global::app.type.item.@this> Form(System.IO.Stream body, global::app.type.list.@this types)
+    {
+        var fields = new field.list.@this(types);
+        // the body's size is held already, so no field of it is held to less
+        using var form = new FormReader(body) { KeyLengthLimit = int.MaxValue, ValueLengthLimit = int.MaxValue };
+        while (await form.ReadNextPairAsync(_open.Token) is { } pair) fields.Add(pair.Key, pair.Value);
+        return fields.Dict();
+    }
+
+    // A form sent in parts: a part that names a file is that file's bytes, any other a text.
+    private async System.Threading.Tasks.Task<global::app.type.item.@this> Parts(System.IO.Stream body, MediaTypeHeaderValue content, global::app.type.list.@this types)
+    {
+        var boundary = HeaderUtilities.RemoveQuotes(content.Boundary).ToString();
+        if (boundary.Length is 0 or > 70) throw new global::app.error.AppException(Unreadable("the form doesn't say what stands between its parts"));
+        var fields = new field.list.@this(types);
+        var form = new MultipartReader(boundary, body);
+        while (await form.ReadNextSectionAsync(_open.Token) is { } section)
+        {
+            if (!ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var part)
+                || HeaderUtilities.RemoveQuotes(part.Name).ToString() is not { Length: > 0 } name)
+                throw new global::app.error.AppException(Unreadable("a part of the form has no name"));
+            using var bytes = new System.IO.MemoryStream();
+            await section.Body.CopyToAsync(bytes, _open.Token);
+            if (part.FileName.HasValue || part.FileNameStar.HasValue) fields.Add(name, bytes.ToArray());
+            else fields.Add(name, System.Text.Encoding.UTF8.GetString(bytes.GetBuffer(), 0, (int)bytes.Length));
+        }
+        return fields.Dict();
+    }
+
+    private IEnumerable<string> Values(IReadOnlyList<KeyValuePair<string, string>> header, string name)
+        => header.Where(each => string.Equals(each.Key, name, System.StringComparison.OrdinalIgnoreCase)).Select(each => each.Value);
+}

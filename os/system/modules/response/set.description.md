@@ -1,1 +1,1 @@
-Set the status, a header or a cookie of the answer the web server sends to the request
+Set the status or a header of the answer the web server sends to the request

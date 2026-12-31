@@ -2,15 +2,48 @@ namespace app.module.webserver.type.answer;
 
 /// <summary>
 /// What goes back to whoever made a request: its status, its headers, what is written, in that order, each sent as it is
-/// given. The first write starts it, with a 200 and the format it is written in, which holds to its end; one nothing is
-/// written to is its status alone. The code provider sends it.
+/// given. Until the first write its head (the status and the headers) may be said; the first write sends the head, with the
+/// format it is written in, which holds to its end. One nothing is written to is its head alone. The code provider sends it.
 /// </summary>
 public abstract class @this
 {
-    // one write leaves at a time, and none once it has ended
+    // one thing leaves at a time, and none once it has ended
     private readonly System.Threading.SemaphoreSlim _leaving = new(1, 1);
+    private readonly List<KeyValuePair<string, string>> _header = new();
+    private int _status = 200;
     private global::app.type.kind.@this? _kind;
     private bool _ended;
+
+    /// <summary>The status it goes with.</summary>
+    internal int Status => _status;
+
+    /// <summary>Says its status (null leaves it as it is) and more of its headers: one said again takes the place of the one
+    /// before, but for cookies, which stand beside each other. Refused once the first write has sent them, and nothing of a
+    /// head that can't be sent whole is kept.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Head(int? status, IReadOnlyList<KeyValuePair<string, string>> header,
+        global::app.actor.context.@this context)
+    {
+        await _leaving.WaitAsync(context.CancellationToken);
+        try
+        {
+            if (_ended || _kind != null)
+                return context.Error(new global::app.error.@this(
+                    "the answer's status, headers and cookies went with the first thing written out: say them before it", "AnswerStarted", 409));
+            if (status is < 200 or > 599)
+                return context.Error(new global::app.error.@this($"{status} is no status of an answer: one is from 200 to 599", "StatusRefused", 400));
+            foreach (var (name, value) in header)
+                if (Refused(name, value) is { } refused) return context.Error(refused);
+
+            _status = status ?? _status;
+            foreach (var each in header)
+            {
+                if (!IsNamed(each, "Set-Cookie")) _header.RemoveAll(said => IsNamed(said, each.Key));
+                _header.Add(each);
+            }
+            return context.Ok();
+        }
+        finally { _leaving.Release(); }
+    }
 
     /// <summary>Writes to it: <paramref name="encode"/> writes the bytes in the format handed to it,
     /// <paramref name="kind"/> when this is the first write, else the first one's. Bytes that can't be made start
@@ -24,13 +57,16 @@ public abstract class @this
         {
             if (_ended)
                 return context.Error(new global::app.error.@this("the answer has ended: nothing more can be written to it", "AnswerEnded", 409));
+            if (_status is 204 or 205 or 304)
+                return context.Error(new global::app.error.@this($"an answer with the status {_status} has nothing written in it", "AnswerHasNoBody", 409));
             using var bytes = new System.IO.MemoryStream();
             var written = await encode(_kind ?? kind, bytes);
             if (!written.Success) return written;
             if (_kind == null)
             {
                 _kind = kind;
-                await Open(200, $"{kind.Mime[0]}; charset=utf-8", allow: null);
+                if (!_header.Any(each => IsNamed(each, "Content-Type"))) _header.Add(new("Content-Type", Content(kind)));
+                await Open(_status, _header);
             }
             await Send(bytes.GetBuffer().AsMemory(0, (int)bytes.Length), ct);
             return written;
@@ -38,28 +74,91 @@ public abstract class @this
         finally { _leaving.Release(); }
     }
 
-    /// <summary>Ends it: with <paramref name="status"/> when nothing was written, <paramref name="allow"/> the methods the
-    /// address takes; one already written to ends where it is. Once ended it stays so.</summary>
-    internal async System.Threading.Tasks.Task End(int status, string? allow = null)
+    /// <summary>Ends it as it was said: where the writing is, or its head alone when nothing was written.</summary>
+    internal async System.Threading.Tasks.Task End()
+    {
+        await _leaving.WaitAsync();
+        try { await Ended(); }
+        finally { _leaving.Release(); }
+    }
+
+    /// <summary>Ends it with an error's <paramref name="status"/> in place of what was said, <paramref name="text"/> what the
+    /// visitor is told and <paramref name="allow"/> the methods the address takes; one already written to ends where it
+    /// is.</summary>
+    internal async System.Threading.Tasks.Task End(int status, string? text = null, string? allow = null)
     {
         await _leaving.WaitAsync();
         try
         {
             if (_ended) return;
-            _ended = true;
-            if (_kind == null) await Open(status, null, allow);
-            await Close();
+            if (_kind == null)
+            {
+                // a header or a cookie said for the page that failed is not the error's
+                _status = status;
+                _header.Clear();
+                if (allow != null) _header.Add(new("Allow", allow));
+                if (text != null) _header.Add(new("Content-Type", "text/plain; charset=utf-8"));
+            }
+            await Ended(_kind == null ? text : null);
         }
         finally { _leaving.Release(); }
     }
 
-    /// <summary>Sends the status, what the content is (null for none) and, for a method the address doesn't take, those it
-    /// does.</summary>
-    protected abstract System.Threading.Tasks.Task Open(int status, string? content, string? allow);
+    /// <summary>Ends it now, its time up: as <see cref="End(int, string?, string?)"/> ends one nothing was written to, and one
+    /// already written to is cut off, so the visitor sees it isn't whole.</summary>
+    internal async System.Threading.Tasks.Task Cut(int status, string text)
+    {
+        // a write that stands still holds what leaves: cutting it off lets it go
+        if (_kind != null) Cut();
+        await _leaving.WaitAsync();
+        try
+        {
+            if (_kind != null) { _ended = true; Cut(); return; }
+        }
+        finally { _leaving.Release(); }
+        await End(status, text);
+    }
+
+    // The end, held by one that ends it: the head first when nothing was written.
+    private async System.Threading.Tasks.Task Ended(string? text = null)
+    {
+        if (_ended) return;
+        _ended = true;
+        if (_kind == null) await Open(_status, _header);
+        if (text != null) await Send(System.Text.Encoding.UTF8.GetBytes(text), default);
+        await Close();
+    }
+
+    // What kind is, as a header says it: its mime, and utf-8 where it is text.
+    private string Content(global::app.type.kind.@this kind)
+        => kind.Mime is [var mime, ..] ? kind.IsText ? $"{mime}; charset=utf-8" : mime : "application/octet-stream";
+
+    private bool IsNamed(KeyValuePair<string, string> header, string name)
+        => string.Equals(header.Key, name, System.StringComparison.OrdinalIgnoreCase);
+
+    // Why no header is sent with this name and value, null when it is: a name or a value that ends its own line would be a
+    // header of whoever wrote it, and how the answer is sent is the server's to say. The value is never told: it may be a
+    // secret's.
+    private global::app.error.@this? Refused(string name, string value)
+    {
+        if (name.Length == 0 || !name.All(c => char.IsAsciiLetterOrDigit(c) || "!#$%&'*+-.^_`|~".Contains(c)))
+            return new("a header's name is letters, digits and dashes, with no space and no line break in it", "HeaderRefused", 400);
+        if (value.Any(c => c != '\t' && c is < ' ' or > '~'))
+            return new($"the header {name} holds a line break or a character no header can: letters, digits and signs of plain ascii are what one takes", "HeaderRefused", 400);
+        if (name.ToLowerInvariant() is "content-length" or "transfer-encoding" or "connection" or "keep-alive" or "upgrade" or "trailer")
+            return new($"the header {name} is the web server's own to say", "HeaderRefused", 400);
+        return null;
+    }
+
+    /// <summary>Sends the head: the status and the headers, in their order.</summary>
+    protected abstract System.Threading.Tasks.Task Open(int status, IReadOnlyList<KeyValuePair<string, string>> header);
 
     /// <summary>Sends <paramref name="bytes"/>, on their way when it returns.</summary>
     protected abstract System.Threading.Tasks.Task Send(System.ReadOnlyMemory<byte> bytes, System.Threading.CancellationToken ct);
 
     /// <summary>Nothing more comes.</summary>
     protected abstract System.Threading.Tasks.Task Close();
+
+    /// <summary>The connection is cut off, what was sent on it not whole.</summary>
+    protected abstract void Cut();
 }

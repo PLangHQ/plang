@@ -1,8 +1,8 @@
 namespace app.module.webserver.channel;
 
 /// <summary>
-/// The channel a web server's answer is written to, the <c>output</c> of who asked: each write is sent at once, a dict or a
-/// list as json and anything else as text. Their <c>input</c> is one too, which nobody is at. A question asked on it has no
+/// The channel a web server's answer is written to, the <c>output</c> of who asked: each write is sent at once, as
+/// what the value is: a page as html, a file in its own format, a dict or a list as json, any other as text. Their <c>input</c> is one too, which nobody is at. A question asked on it has no
 /// one to answer it yet, so it is refused, and nothing of the run's state leaves with it.
 /// </summary>
 internal sealed class @this : global::app.channel.type.message.@this
@@ -28,10 +28,23 @@ internal sealed class @this : global::app.channel.type.message.@this
             // read, it says what it is: one still as it was written is a text of it
             var value = await settled.Value();
             if (!settled.Success) return settled;
-            var kind = types.Mime(value is { IsLeaf: false } ? "application/json" : "text/plain");
-            return await _answer.Write(kind, (format, stream) => format.Encode(stream, settled, context, encoding: ResolveEncoding(), ct: ct), context, ct);
+            if (!ct.CanBeCanceled) ct = context.CancellationToken;
+            return await _answer.Write(Kind(value, types), (format, stream) => format.Encode(stream, settled, context, encoding: ResolveEncoding(), ct: ct), context, ct);
         }
         catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
+    }
+
+    // The format a value goes out in: its own (a pdf's, a picture's), the one a text is written in (a page's html), else
+    // json for one that holds others, its bytes for bytes, and text.
+    private global::app.type.kind.@this Kind(global::app.type.item.@this value, global::app.type.list.@this types)
+    {
+        if (value.Type.kind is { IsEmpty: false } kind)
+        {
+            if (kind.Mime.Count > 0) return kind;
+            if (value is global::app.type.item.text.@this or global::app.type.item.sensitive.@this
+                && types.Format(kind.Name) is { Mime.Count: > 0 } format) return format;
+        }
+        return types.Mime(!value.IsLeaf ? "application/json" : value.Plain != null ? "application/octet-stream" : "text/plain");
     }
 
     /// <summary>Refused: what a request sent is its user's, never read off a channel.</summary>

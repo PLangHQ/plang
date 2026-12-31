@@ -863,6 +863,20 @@
         "health": "two lows for run 2",
         "notes": "security/v2/result.md"
       }
+    },
+    {
+      "id": "012013f3-c75e-4b57-847e-1f94eee13865",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T00:48:02Z",
+      "timestamp_end": "",
+      "intent": "Webserver stage 2 run 2: what comes in and what goes out",
+      "before": {
+        "assumptions": "Run 1 stands as reviewed; nothing new is needed in the locked core",
+        "risk": "One visitor's data reaching another; a limit that isn't held"
+      },
+      "plan": ".bot/webserver/coder/v6/plan.md",
+      "actions": [],
+      "after": {}
     }
   ]
 }

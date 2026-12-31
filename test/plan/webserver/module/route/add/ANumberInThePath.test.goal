@@ -10,6 +10,7 @@ ANumberInThePath
 - get http://127.0.0.1:%server.port%/product/5, write to %answer%
 - assert %answer% equals "the next is 6"
 - stop webserver %server%
+- delete file 'number-ran.txt'
 
 ConfigureNumbered
 - add route "/product/%id%(number)", call ShowNext

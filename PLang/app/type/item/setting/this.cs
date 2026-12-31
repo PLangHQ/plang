@@ -366,7 +366,12 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
                         "TypeConversionFailed", 400));
             }
             else if (empty != null)
-                member.SetValue(node, empty.Invoke([context.App.type.list[member.PropertyType]]));
+            {
+                var born = empty.Invoke([context.App.type.list[member.PropertyType]]);
+                // a nested setting declares defaults of its own
+                if (born is @this && Apply(born, new Dictionary<string, object?>(), context) is { Success: false } failed) return failed;
+                member.SetValue(node, born);
+            }
         }
         return context.Ok();
     }
