@@ -8,8 +8,8 @@ The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` 
 |---|---|---|
 | 0 | security reads the design | passed, with five changes; its probes are run. Stage 2 as reshaped is passed too (`../security/v4/design.md`), its one change a pin |
 | first | a `variable` from outside is refused (12), `plan/brief-variable.md` | built (ab5c38ab5), passed by the codeanalyzer and security; merged into runtime2 alone (c37cb067b, 2026-12-31) |
-| 1 | the bytes, and first the two rules they must not land without | built (c7f88c1869), full run green but the expected reds; in review |
-| 2 | what plang keeps, in four commits | pending |
+| 1 | the bytes, and first the two rules they must not land without | built (c7f88c1869); codeanalyzer (d2f655e86e) and security (v5) pass, one small round with the coder |
+| 2 | what plang keeps, in four commits | started: its tests |
 | 3 | the signer's words | pending |
 | after | P-384, a branch of its own (8) | not planned |
 
