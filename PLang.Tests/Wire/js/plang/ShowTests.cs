@@ -45,18 +45,19 @@ public class ShowTests
         await Assert.That(string.Join(",", site.Requests.Select(r => r.Path))).IsEqualTo("/about,/,/about");
     }
 
-    // the call names its element and its way; a part leaves the address
+    // the element record names its element and its verb, replace when it says none; a part leaves the address
     [Test]
+    [Arguments(null, """<ul id="list"><li>new</li></ul>""")]
     [Arguments("replace", """<ul id="list"><li>new</li></ul>""")]
     [Arguments("append", """<ul id="list"><li>old</li><li>new</li></ul>""")]
     [Arguments("prepend", """<ul id="list"><li>new</li><li>old</li></ul>""")]
     [Arguments("before", """<li>new</li><ul id="list"><li>old</li></ul>""")]
     [Arguments("after", """<ul id="list"><li>old</li></ul><li>new</li>""")]
-    public async Task AWrite_LandsItsWay_AndTheAddressStays(string verb, string expected)
+    public async Task AWrite_LandsItsWay_AndTheAddressStays(string? verb, string expected)
     {
         await using var site = new Site().Page("/",
             """<a id="go" href="/add">go</a><div id="wrap"><ul id="list"><li>old</li></ul></div>""");
-        site.Answer("/add", await site.Call(verb, "#list", await site.Html("<li>new</li>")));
+        site.Answer("/add", await site.Element(verb, "#list", await site.Html("<li>new</li>")));
         await using var page = await Page.Open(site);
 
         await page.Click("#go");
@@ -70,7 +71,7 @@ public class ShowTests
     {
         await using var site = new Site().Page("/",
             """<a id="go" href="/add">go</a><ul id="list"><li id="a">1</li><li id="b">2</li></ul>""");
-        site.Answer("/add", await site.Call("append", "#list", await site.Html("""<li id="a">3</li>""")));
+        site.Answer("/add", await site.Element("append", "#list", await site.Html("""<li id="a">3</li>""")));
         await using var page = await Page.Open(site);
 
         await page.Click("#go");
@@ -84,8 +85,8 @@ public class ShowTests
     {
         var rest = new TaskCompletionSource();
         await using var site = new Site().Page("/", """<a id="go" href="/count">go</a><ul id="list"></ul>""");
-        var one = await site.Call("append", "#list", await site.Html("<li>one</li>"));
-        var two = await site.Call("append", "#list", await site.Html("<li>two</li>"));
+        var one = await site.Element("append", "#list", await site.Html("<li>one</li>"));
+        var two = await site.Element("append", "#list", await site.Html("<li>two</li>"));
         site.Answer("/count", _ => new Reply(one, two) { Rest = rest.Task });
         await using var page = await Page.Open(site);
         const string said = "return document.querySelector('#list').textContent";
@@ -148,7 +149,7 @@ public class ShowTests
         var rest = new TaskCompletionSource();
         await using var site = new Site().Page("/", """<a id="slow" href="/slow">slow</a><a id="fast" href="/fast">fast</a>""");
         // the first line shows nothing, so the page comes with the second
-        var nothing = await site.Call("append", "body", await site.Text(""));
+        var nothing = await site.Element("append", "body", await site.Text(""));
         var slow = await site.Text("the slow page");
         site.Answer("/slow", _ => new Reply(nothing, slow) { Rest = rest.Task });
         site.Answer("/fast", await site.Text("the fast page"));
@@ -210,7 +211,7 @@ public class ShowTests
         await using var site = new Site().Page("/", """<a id="about" href="/about">about</a>""");
         site.Answer("/about", await site.Text("about us"));
         // the first line shows nothing, so the page comes with the second
-        var nothing = await site.Call("append", "body", await site.Text(""));
+        var nothing = await site.Element("append", "body", await site.Text(""));
         var home = await site.Text("home");
         site.Answer("/", _ => new Reply(nothing, home) { Rest = rest.Task });
         await using var page = await Page.Open(site);
@@ -268,7 +269,7 @@ public class ShowTests
         await using var site = new Site().Page("/", """<a id="slow" href="/slow">slow</a>""");
         var first = failed ? await site.Error("slow one") : await site.Text("slow one");
         // a write that names its element lands on any page, and brings no error of its answer along
-        var second = failed ? await site.Call("append", "body", await site.Text("")) : await site.Text("slow two");
+        var second = failed ? await site.Element("append", "body", await site.Text("")) : await site.Text("slow two");
         site.Answer("/slow", _ => new Reply(first, second) { Rest = rest.Task });
         site.Answer("/fast", await site.Text("the fast page"));
         await using var page = await Page.Open(site);
@@ -294,8 +295,8 @@ public class ShowTests
             <a id="go" href="/add">go</a><form id="list">{names}</form><div id="rows"><form id="row1">{names}</form><p>last</p></div>
             """);
         site.Answer("/add",
-            await site.Call("append", "#rows", await site.Html($"""<form id="row1">{names}<b>new</b></form>""")),
-            await site.Call("append", "#list", await site.Html("<i>written</i>")));
+            await site.Element("append", "#rows", await site.Html($"""<form id="row1">{names}<b>new</b></form>""")),
+            await site.Element("append", "#list", await site.Html("<i>written</i>")));
         await using var page = await Page.Open(site);
 
         await page.Click("#go");

@@ -12,6 +12,8 @@ namespace PLang.Tests.Js;
 /// app.goal[address].call(data)                        data a plain object or a Data; awaited to the answer's end
 /// app.goal[address].on.call.before(run) / .after(run)
 /// app.screen.element[selector].on.submit.before(run)  run answering false sends nothing
+/// app.screen.element[selector].on.click.before(run) / .after(run)    any element's click, a link's and a button's
+/// app.type.error.on.show.before(run) / .after(run)    run is handed the error: run(error), error.message
 /// plang-target="selector"                             where a link's or a form's answer lands
 /// .plang-error                                        an error shown on the page
 /// </code>
@@ -67,27 +69,79 @@ public sealed class Site : IAsyncDisposable
     public Task<string> Error(string message, string key = "Refused", int status = 400)
         => Context.Error(new global::app.error.@this(message, key, status)).Sent();
 
-    /// <summary>A call asking <paramref name="verb"/> of <paramref name="element"/>, with <paramref name="line"/>, a
-    /// Data plang wrote. plang has no <c>call</c> type yet, so its record is made here; the values in it are plang's.
-    /// </summary>
-    public async Task<string> Call(string verb, string element, string line)
+    // plang has no C# type for element, call, event or navigate yet: their records are made here, the values in them
+    // are plang's writing
+
+    /// <summary>An <c>element</c>: <paramref name="verb"/> (null: none said) asked of <paramref name="element"/>, given
+    /// <paramref name="line"/>, a Data plang wrote, or nothing.</summary>
+    public async Task<string> Element(string? verb, string element, string? line = null)
     {
-        var said = new Data("", new Dictionary<string, object?> { ["element"] = element, ["verb"] = verb }, context: Context);
-        var call = JsonNode.Parse(await said.Written(global::app.View.Out))!.AsObject();
-        call["type"] = new JsonObject { ["name"] = "call" };
-        call["property"] = new JsonObject { ["value"] = JsonNode.Parse(line) };
-        return call.ToJsonString();
+        var value = new Dictionary<string, object?> { ["element"] = element };
+        if (verb != null) value["verb"] = verb;
+        var record = await Record("element", value);
+        if (line != null) record["property"] = new JsonObject { ["value"] = Entry(line) };
+        return record.ToJsonString();
     }
 
     /// <summary>A call of the goal at <paramref name="address"/> (null: it names none), with <paramref name="line"/> as its input
     /// <paramref name="name"/>, or with none.</summary>
     public async Task<string> Goal(string? address, string? name = null, string? line = null)
     {
-        var said = new Data("", new Dictionary<string, object?> { ["goal"] = address }, context: Context);
-        var call = JsonNode.Parse(await said.Written(global::app.View.Out))!.AsObject();
-        call["type"] = new JsonObject { ["name"] = "call" };
-        if (name != null) call["property"] = new JsonObject { [name] = JsonNode.Parse(line!) };
+        var call = await Record("call", new Dictionary<string, object?> { ["goal"] = address });
+        if (name != null) call["property"] = new JsonObject { [name] = Entry(line!) };
         return call.ToJsonString();
+    }
+
+    /// <summary>A <c>call</c> that names an element, which a call no longer does.</summary>
+    public async Task<string> CallOfAnElement(string verb, string element, string line)
+    {
+        var call = await Record("call", new Dictionary<string, object?> { ["element"] = element, ["verb"] = verb });
+        call["property"] = new JsonObject { ["value"] = Entry(line) };
+        return call.ToJsonString();
+    }
+
+    /// <summary>An <c>event</c>: on the moment <paramref name="on"/> of <paramref name="element"/>, run
+    /// <paramref name="action"/>, each a record the server could send on its own, in their order.</summary>
+    public async Task<string> Event(string element, string on, params string[] action)
+    {
+        var record = await Record("event",
+            new Dictionary<string, object?> { ["element"] = element, ["on"] = on, ["when"] = "before" });
+        record["value"]!["action"] = new JsonObject
+        {
+            ["type"] = new JsonObject { ["name"] = "list" },
+            ["value"] = new JsonArray(action.Select(Entry).ToArray()),
+        };
+        return record.ToJsonString();
+    }
+
+    /// <summary>A <c>navigate</c> to <paramref name="address"/> (in place of the entry it stands on when
+    /// <paramref name="replace"/>), or with no address, <paramref name="step"/> through the history.</summary>
+    public async Task<string> Navigate(string? address = null, bool replace = false, int? step = null)
+    {
+        var record = address == null ? new JsonObject { ["@schema"] = "data", ["value"] = null }
+            : JsonNode.Parse(await new Data("", address, context: Context).Written(global::app.View.Out))!.AsObject();
+        record["type"] = new JsonObject { ["name"] = "navigate" };
+        var property = new JsonObject();
+        if (replace) property["replace"] = Entry(await new Data("", true, context: Context).Written(global::app.View.Out));
+        if (step != null) property["step"] = Entry(await new Data("", step.Value, context: Context).Written(global::app.View.Out));
+        if (property.Count > 0) record["property"] = property;
+        return record.ToJsonString();
+    }
+
+    // a record of type <paramref name="type"/> whose value is what plang writes of the dict
+    private async Task<JsonObject> Record(string type, Dictionary<string, object?> value)
+    {
+        var record = JsonNode.Parse(await new Data("", value, context: Context).Written(global::app.View.Out))!.AsObject();
+        record["type"] = new JsonObject { ["name"] = type };
+        return record;
+    }
+
+    // a line as it stands inside another record: the layer's mark is the line's alone. A signed line stands whole.
+    private static JsonNode Entry(string line)
+    {
+        var node = JsonNode.Parse(line)!.AsObject();
+        if ((string?)node["@schema"] == "data") node.Remove("@schema");
+        return node;
     }
 
     // ---- what arrived -----------------------------------------------------------------------------

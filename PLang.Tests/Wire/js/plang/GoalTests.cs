@@ -8,7 +8,7 @@ public class GoalTests
     public async Task ACall_SendsItsData_AndRunsBeforeAndAfterIt()
     {
         await using var site = new Site().Page("/", """<div id="out"></div>""");
-        site.Answer("/product/list", await site.Call("replace", "#out", await site.Text("found")));
+        site.Answer("/product/list", await site.Element("replace", "#out", await site.Text("found")));
         await using var page = await Page.Open(site);
 
         var ran = await page.Text("""
@@ -112,6 +112,25 @@ public class GoalTests
         await Assert.That(await page.Until(shown, expected)).IsEqualTo(expected);
     }
 
+    // the limit's size is the code's to choose, below a hundred
+    [Test]
+    public async Task AGoalThatCallsItselfFromItsAnswer_StopsWithAnError()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/buy" plang-target="#out">buy</a><div id="out"></div>""");
+        var again = await site.Goal("/loop", "id", await site.Text("five"));
+        site.Answer("/buy", again);
+        site.Answer("/loop", again);
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        await Assert.That(await page.Until("return String(!!document.querySelector('.plang-error'))", "true")).IsEqualTo("true");
+        var asked = site.Requests.Count;
+        await Task.Delay(500);
+        await Assert.That(site.Requests.Count).IsEqualTo(asked);
+        await Assert.That(asked).IsBetween(2, 100);
+    }
+
     [Test]
     public async Task ACallThatNamesNoGoal_IsAnError_AndCallsNothing()
     {
@@ -149,7 +168,7 @@ public class GoalTests
     public async Task AnAddressThatIsNotThisSites_IsRefused_BeforeAnythingIsSigned(string address)
     {
         await using var site = new Site().Page("/", "");
-        var line = await site.Call("append", "body", await site.Html("<script>window.taken = 1</script>"));
+        var line = await site.Element("append", "body", await site.Html("<script>window.taken = 1</script>"));
         site.Answer("/taken", line);
         await using var page = await Page.Open(site);
 

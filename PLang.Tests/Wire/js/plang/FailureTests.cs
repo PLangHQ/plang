@@ -106,7 +106,7 @@ public class FailureTests
             ? Ask
             : """<p><a id="go" href="/buy" plang-target="#nowhere">buy</a></p><div id="out">shown</div>""");
         var said = await site.Text("lost");
-        site.Answer("/buy", named ? await site.Call("append", "#nowhere", said) : said);
+        site.Answer("/buy", named ? await site.Element("append", "#nowhere", said) : said);
         await using var page = await Page.Open(site);
 
         await page.Click("#go");
@@ -118,7 +118,7 @@ public class FailureTests
     public async Task AVerbNoElementHas_IsAnError_NamingIt()
     {
         await using var site = new Site().Page("/", Ask);
-        site.Answer("/buy", await site.Call("explode", "#out", await site.Text("boom")));
+        site.Answer("/buy", await site.Element("explode", "#out", await site.Text("boom")));
         await using var page = await Page.Open(site);
 
         await page.Click("#go");
@@ -164,7 +164,7 @@ public class FailureTests
     public async Task AnErrorWhoseAskerIsGone_IsShownOnThePage()
     {
         await using var site = new Site().Page("/", """<h1>Shop</h1><div id="wrap"><a id="go" href="/buy">buy</a></div>""");
-        site.Answer("/buy", await site.Call("replace", "#wrap", await site.Text("gone")), await site.Error("card declined"));
+        site.Answer("/buy", await site.Element("replace", "#wrap", await site.Text("gone")), await site.Error("card declined"));
         await using var page = await Page.Open(site);
 
         await page.Click("#go");
@@ -177,14 +177,14 @@ public class FailureTests
     [Test]
     [Arguments("before")]
     [Arguments("after")]
-    [Arguments("call")]
+    [Arguments("element")]
     public async Task AnErrorOfAnAnswerThatReplacesItsAsker_IsSeenOnce_UntilTheNextAsk(string way)
     {
         const string cart = """<a id="go" href="/add" plang-target="#cart">add</a>""";
         await using var site = new Site().Page("/", $"""<h1>Shop</h1><div id="cart">{cart}</div>""");
         var error = await site.Error("out of stock");
         var updated = await site.Html("<p>updated</p>" + cart);
-        if (way == "call") updated = await site.Call("replace", "#cart", updated);
+        if (way == "element") updated = await site.Element("replace", "#cart", updated);
         var asked = 0;
         site.Answer("/add", _ => asked++ > 0 ? new Reply(updated) : way == "after" ? new Reply(updated, error) : new Reply(error, updated));
         await using var page = await Page.Open(site);
@@ -280,7 +280,7 @@ public class FailureTests
     public async Task APartBetweenAnAskerAndItsError_DoesntPartThem()
     {
         await using var site = new Site().Page("/", Ask);
-        site.Answer("/buy", await site.Error("out of stock"), await site.Call("after", "#go", await site.Html("<span>part</span>")));
+        site.Answer("/buy", await site.Error("out of stock"), await site.Element("after", "#go", await site.Html("<span>part</span>")));
         await using var page = await Page.Open(site);
 
         for (var asked = 1; asked <= 3; asked++)
@@ -295,7 +295,7 @@ public class FailureTests
     public async Task ErrorsOnThePage_ReadInTheirOrder_WhateverIsPutBeforeThem()
     {
         await using var site = new Site().Page("/", "<h1>Shop</h1>");
-        site.Answer("/buy", await site.Error("first"), await site.Call("prepend", "body", await site.Html("<p>part</p>")), await site.Error("second"));
+        site.Answer("/buy", await site.Error("first"), await site.Element("prepend", "body", await site.Html("<p>part</p>")), await site.Error("second"));
         await using var page = await Page.Open(site);
 
         await page.Evaluate("await app.goal['/buy'].call()");
@@ -309,7 +309,7 @@ public class FailureTests
     {
         await using var site = new Site().Page("/", Ask + """<a id="other" href="/other">other</a>""");
         site.Answer("/buy", await site.Error("out of stock"));
-        site.Answer("/other", await site.Call("replace", "#out", await site.Text("other")));
+        site.Answer("/other", await site.Element("replace", "#out", await site.Text("other")));
         await using var page = await Page.Open(site);
 
         await page.Click("#go");
@@ -327,7 +327,7 @@ public class FailureTests
     {
         await using var site = new Site().Page("/", $"""<h1>Shop</h1><p id="out"></p><div id="cart">{Cart}</div>""");
         site.Answer("/add", await site.Error("out of stock"), await site.Html("<script>app.goal['/more'].call()</script>" + Cart));
-        site.Answer("/more", await site.Call("replace", "#out", await site.Text("more")));
+        site.Answer("/more", await site.Element("replace", "#out", await site.Text("more")));
         await using var page = await Page.Open(site);
 
         await page.Click("#go");

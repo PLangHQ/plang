@@ -1436,6 +1436,50 @@
         "health": "v8 findings fixed; 3 minor deferred",
         "notes": "full gate not rerun (coder's on b4d32e67c)"
       }
+    },
+    {
+      "id": "018304a9-c05e-4c65-850c-6bdc23ca17c9",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-31T11:00:00Z",
+      "timestamp_end": "2026-12-31T11:34:43Z",
+      "intent": "Tests for plang.js stage 3a (from the server, against the stand-in), red today.",
+      "before": {
+        "assumptions": "Stage 2a is built.",
+        "risk": "Names the plan didn't give have to be chosen."
+      },
+      "plan": ".bot/plang-js/test-designer/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang/ElementTests.cs",
+            "PLang.Tests/Wire/js/plang/EventTests.cs",
+            "PLang.Tests/Wire/js/plang/NavigateTests.cs",
+            "PLang.Tests/Wire/js/plang/BeforeAfterTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "proven against a throwaway 3a patch in bin, restored after"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang/Site.cs",
+            "PLang.Tests/Wire/js/plang/Page.cs",
+            "PLang.Tests/Wire/js/plang/ShowTests.cs",
+            "PLang.Tests/Wire/js/plang/FailureTests.cs",
+            "PLang.Tests/Wire/js/plang/GoalTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "element, event and navigate records; 2a's element asks moved from call to element"
+        }
+      ],
+      "after": {
+        "status": "tests written",
+        "health": "191 plang.js tests: 47 red, 142 pass, 2 skipped",
+        "notes": "timestamp_start is approximate"
+      }
     }
   ]
 }

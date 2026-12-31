@@ -173,7 +173,9 @@ public sealed class Page : IAsyncDisposable
         var said = "";
         for (var tries = 0; tries < 100; tries++)
         {
-            said = await Text(body);
+            // a page that is loading anew can't be asked just then
+            try { said = await Text(body); }
+            catch (Exception) when (tries < 99) { }
             if (said == expected) break;
             await Task.Delay(50);
         }
