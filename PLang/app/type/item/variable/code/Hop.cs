@@ -161,25 +161,40 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
         var written = await Landed(parent, value, context, binding, asked);
         // a write that landed in parent, at this step or deeper, changed what its signatures are over — whether a level
         // repointed or the rebuild stopped in place below (a structure, a domain object, a bag)
-        if (written.Success && !await IsAbout(parent, context)) parent.Changed();
+        if (!written.Success) return written;
+        if (parent.Signature != null) return await Changed(parent, written, context);
+        parent.Changed();
+        return written;
+    }
+
+    // What was `written` in parent, which is signed: its signatures go, unless the write is about a value they aren't over
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Changed(global::app.data.@this parent, global::app.data.@this written,
+        global::app.actor.context.@this context)
+    {
+        if (!await IsAbout(parent, context)) parent.Changed();
         return written;
     }
 
     // Whether a write from this step on is about a value (it goes through a `!` name) and under none of the signatures on
     // `parent`. One made for a row of plang's own store is over what is about its value too, and so is any when a value on
     // the way, or the one written on, is of a type written in a view of its own (a run).
-    private async System.Threading.Tasks.ValueTask<bool> IsAbout(global::app.data.@this parent, global::app.actor.context.@this context)
+    private System.Threading.Tasks.ValueTask<bool> IsAbout(global::app.data.@this parent, global::app.actor.context.@this context)
     {
+        // most values are signed by nobody, and a write to one costs no walk
         if (parent.Signature is not { } signature || ReferenceEquals(signature.First.View, global::app.View.Store)
-            || !Chain.Any(hop => hop is Property { IsBinding: true })) return false;
-        var data = parent;
-        foreach (var hop in Chain)
+            || !Chain.Any(hop => hop is Property { IsBinding: true })) return new(false);
+        return Walk(parent, context);
+
+        async System.Threading.Tasks.ValueTask<bool> Walk(global::app.data.@this data, global::app.actor.context.@this context)
         {
-            if (data.Type?.View != null) return false;
-            if (hop is Property { IsBinding: true }) break;
-            data = await hop.Slot(data, context);
+            foreach (var hop in Chain)
+            {
+                if (data.Type?.View != null) return false;
+                if (hop is Property { IsBinding: true }) break;
+                data = await hop.Slot(data, context);
+            }
+            return true;
         }
-        return true;
     }
 
     // The write at this step (the last) or through it to the next. A value never changes: the write further in makes a
@@ -204,8 +219,17 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
         if (!written.Success) return await Placed(written, context);
         // a write that left the slot's value as it was wrote it where it stands (a domain object's member, a program's
         // structure): it ran once, there, and the rebuild ends
-        var isSame = ReferenceEquals(found.Peek(), held);
-        if (isSame && Next is not Property { IsBinding: true }) return written;
+        if (ReferenceEquals(found.Peek(), held) && Next is not Property { IsBinding: true }) return written;
+        var rebuilt = await (ReferenceEquals(found.Peek(), held) || parent.Signature != null
+            ? About(parent, found, ReferenceEquals(found.Peek(), held), context, binding)
+            : Set(parent, found, context, binding, Asked.Nothing));
+        return rebuilt.Success ? written : rebuilt;
+    }
+
+    // The slot `found` put into parent when what is about its value changed (isSame: that alone), or parent is signed
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> About(global::app.data.@this parent, global::app.data.@this found,
+        bool isSame, global::app.actor.context.@this context, bool binding)
+    {
         // what is about a value in a slot is kept by what holds rows of its own, and by no other
         if (isSame && (this is Property { IsBinding: true } || (await parent.Value()).Rows(context) == null)) return Nowhere(parent, context);
         // the same content, with what is about it: made beside the parent, which takes it as it takes a read's answer, so
@@ -222,7 +246,7 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
         // one that keeps the value alone (a table's row, a program's structure)
         if (isSame && !(await Slot(into, context)).HasProperties) return Nowhere(parent, context);
         if (isAbout) parent.Carry(into);
-        return written;
+        return rebuilt;
     }
 
     // What is about the value in this step's slot on `parent` can't be kept there.
