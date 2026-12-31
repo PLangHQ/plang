@@ -3,6 +3,7 @@ import type Data from '../../data/this.js';
 import AppException from '../../error/exception.js';
 import Error from '../../error/this.js';
 import type On from '../../event/on/this.js';
+import Goal from '../../goal/this.js';
 import type App from '../../this.js';
 import ShownError from '../error/this.js';
 import ScreenWriter from '../writer.js';
@@ -38,7 +39,7 @@ export default class Element implements Target {
     constructor(protected readonly node: globalThis.Element, readonly app: App) { }
 
     /** The node nearest to `node`, itself or one around it, that `selector` names. */
-    protected static around(node: globalThis.Element, selector: string): globalThis.Element | null { return closest.call(node, selector); }
+    protected static closest(node: globalThis.Element, selector: string): globalThis.Element | null { return closest.call(node, selector); }
 
     /** Whether it is on the page. */
     get isConnected(): boolean { return Reflect.get(Node.prototype, 'isConnected', this.node) as boolean; }
@@ -109,7 +110,7 @@ export default class Element implements Target {
     /** Whether what this element asks for at `address`, to be shown in the frame `frame`, goes through plang: the site's own,
      *  shown on this page, unless it says `rel="external"`. */
     protected isPlangs(address: string, frame: string | null): boolean {
-        return URL.canParse(address, document.baseURI) && new URL(address, document.baseURI).origin === location.origin
+        return URL.canParse(address, document.baseURI) && new Goal(address, this.app).isThisSites
             && (frame === null || frame === '' || frame === '_self') && !this.matches('[rel~="external" i]');
     }
 

@@ -189,11 +189,11 @@ public class ReadTests : IAsyncDisposable
             const data = plang.read(a0);
             if (!data.success) return { said: data.error.message, written: '{}' };
             return {
-                said: [data.type.name, await plang.say(data), data.signature.under !== null, data.signature.under?.under === null].join('|'),
+                said: [data.type.name, await plang.say(data)].join('|'),
                 written: await plang.write(data),
             };
             """, wire);
-        await Assert.That(answer.GetProperty("said").GetString()).IsEqualTo("text|hello|true|true");
+        await Assert.That(answer.GetProperty("said").GetString()).IsEqualTo("text|hello");
         var written = answer.GetProperty("written").GetString()!;
         await Assert.That(Wire.Same(wire, written)).IsTrue().Because($"plang wrote {wire}, the page {written}");
     }

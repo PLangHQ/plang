@@ -33,9 +33,7 @@ export default class Signature extends Item {
     readonly #record: string;
     readonly #signature: string;
 
-    /** `under`: the signature this one lies over, or null. */
-    private constructor(claim: Claim, readonly identity: Identity, readonly data: Data, readonly under: Signature | null,
-        record: string, signature: string) {
+    private constructor(claim: Claim, readonly identity: Identity, readonly data: Data, record: string, signature: string) {
         super(new Type(Signature.type, Signature, new Type(claim.algorithm, null)));
         this.#claim = claim;
         this.#record = record;
@@ -60,7 +58,7 @@ export default class Signature extends Item {
             hash: { type: 'sha256', value: Signature.#base64(digest) },
         };
         const bytes = await key.sign(Signature.#signed(claim, key.publicKey));
-        return new Signature(claim, identity, data, null, record, Signature.#base64(bytes));
+        return new Signature(claim, identity, data, record, Signature.#base64(bytes));
     }
 
     /** The bytes the key signs: what the signature claims, in a fixed order, each character escaped as plang's json writer does. */
@@ -122,8 +120,7 @@ export default class Signature extends Item {
         if (algorithm === '' || identity === '' || signature === '' || record === '' || hash.type === '')
             throw new AppException(new Error('a signature says its type, identity, hash, signature and value', 'SignatureInvalid', 400));
         const data = new Schema().read(new JsonReader(record, reader.context), name);
-        return new Signature({ algorithm, nonce, created, expires, contract, hash }, Identity.create(identity), data, data.signature,
-            record, signature);
+        return new Signature({ algorithm, nonce, created, expires, contract, hash }, Identity.create(identity), data, record, signature);
     }
 
     async letters(context: Context): Promise<string> { return (await this.data.value()).letters(context); }

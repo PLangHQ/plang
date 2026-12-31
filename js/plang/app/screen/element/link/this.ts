@@ -7,7 +7,7 @@ import Element from '../this.js';
 export default class Link extends Element {
     /** The link that `target`, what was clicked, is or stands in; null when there is none. */
     static at(target: EventTarget | null, app: App): Link | null {
-        const node = target instanceof globalThis.Element ? Element.around(target, 'a[href], area[href]') : null;
+        const node = target instanceof globalThis.Element ? Element.closest(target, 'a[href], area[href]') : null;
         return node && new Link(node, app);
     }
 

@@ -124,18 +124,20 @@ public class SendTests
             <a id="section" href="#reviews">reviews</a>
             <a id="top" href="#">a script's button</a>
             <a id="elsewhere" href="http://example.invalid/x">elsewhere</a>
+            <a id="made">a file the page's own code made</a>
             """);
         site.Answer("/a");
         await using var page = await Page.Open(site);
 
         var taken = await page.Text("""
+            document.querySelector('#made').href = URL.createObjectURL(new Blob(['a report']));
             // after plang.js's own listeners: what it took is prevented already; nothing else is let go anywhere
             let taken;
             for (const type of ['click', 'auxclick'])
                 window.addEventListener(type, e => { taken = e.defaultPrevented; e.preventDefault(); });
             const tried = [
                 ['plain', '#plain'], ['external', '#external'], ['blank', '#blank'], ['download', '#download'],
-                ['section', '#section'], ['top', '#top'], ['elsewhere', '#elsewhere'],
+                ['section', '#section'], ['top', '#top'], ['elsewhere', '#elsewhere'], ['made', '#made'],
                 ['ctrl', '#plain', { ctrlKey: true }], ['meta', '#plain', { metaKey: true }],
                 ['shift', '#plain', { shiftKey: true }], ['middle', '#plain', { button: 1 }, 'auxclick'],
             ];

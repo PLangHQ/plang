@@ -18,6 +18,10 @@ export default class Goal implements Bindable {
     /** Whether the page's address is this goal's. */
     get isCurrent(): boolean { return this.url.pathname + this.url.search === location.pathname + location.search; }
 
+    /** Whether its address is this site's. A `data:` address has no site, and a `blob:`, which says this site's origin, is a file the
+     *  page made. */
+    get isThisSites(): boolean { return this.url.protocol === location.protocol && this.url.origin === location.origin; }
+
     /** Its moments: `call`, before what it is called with is sent, and after the last of the answer is shown. */
     get on(): { readonly call: On } { return { call: new On(this, 'call', this.app.actor.user.event) }; }
 
