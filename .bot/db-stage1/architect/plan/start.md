@@ -289,7 +289,8 @@ PhoneChanged
 - **An event is bound to a table or to a column in it:** updated, inserted, deleted, selected (Ingi, 2026-12-29). The module declares them, as `window` does its own (`[Events(…)]`), so no moment is added to the core.
 - **A column is updated when its value changes** (Ingi: "only when it's updated"). A form that saves the same phone again starts nothing. An `after` goes by the values and never by the columns the step names, so a computed column that is `stored`, and one a file's own trigger changes, start theirs too. A `before` can only go by what the step names, so one on a computed column is refused.
 - **The goal runs once for a step, with a table of the rows that changed,** whole rows (Ingi: "we should just send a list of all that is updated"). One row is a table of one, so `%user.name%` works as it is. When nothing changed, it doesn't run.
-- **`!old` is the row as it was** (Ingi), on the table and on each of its rows. After a delete the row is only there; after an insert it's empty.
+- **`!old` is the row as it was** (Ingi), on the table and on each of its rows. After an insert it's empty.
+- **After a delete `%!data%` is the rows that were deleted** (207; Ingi, 2026-12-31: "Yes"), so `%!data.name%` is the name it had, and `%!data!old.name%` the same. The goal gets the rows the step touched, whether they were inserted, updated or deleted.
 - **How the change is known, with no select first:** the provider's. SQLite calls plang for each row it is about to insert, change or delete, with the row's old and new values (`sqlite3_preupdate_hook`), and plang keeps the ones an event listens to (201). It's one step: nobody changes the row in between, and the rows aren't looked for twice. Nothing is made in the database, not even for the connection.
   - It's set around one statement, as `sqlite3_update_hook` is today (`connection/handle/this.cs`, `Start`), and only when an event listens to a table the statement writes in. With none, a statement costs what it does today.
   - SQLite tells of a row that is written with the value it had, so plang compares the column itself.
@@ -299,7 +300,7 @@ PhoneChanged
   - **`delete from users` with no `where`** tells of nothing when it was prepared with no hook set. So a statement that was, is prepared anew the first time an event listens to what it writes.
   - **A computed column that isn't `stored` isn't in the row** (205), since SQLite doesn't give it. A step that reads it from the event's row stops, and the error says that it's worked out when it's read, and to write `stored` in Setup. An event on such a column is refused, at build too: nobody could tell whether it changed.
   - **What is saved starts the event, also when the step then fails** (206). `insert or fail` keeps the rows before the one that failed: their event runs, and then the step's error goes up.
-- **A database that can't give the old values still starts the event, without them** (Ingi, 2026-12-29: "we would just send the event, without that information"). `!old` is then empty. It can't tell either whether the value changed, so the event on a column runs each time a step writes to it, and that's fine (Ingi: "Doesn't really matter"). No warning; the docs for that database say so.
+- **A database that can't give the old values still starts the event, without them** (Ingi, 2026-12-29: "we would just send the event, without that information"). `!old` is then empty, and after a delete so is `%!data%`. It can't tell either whether the value changed, so the event on a column runs each time a step writes to it, and that's fine (Ingi: "Doesn't really matter"). No warning; the docs for that database say so.
 - **Nothing of it can be reached by a program:** the rows are plang's own, in memory, and there is no table or trigger of plang's to name. A program's list refuses everything in `temp`, as today. A file somebody else made may have triggers and views of its own, as old databases do, and it isn't refused for that (security would refuse it). What they do is held to the same list, inside that file; the rows they change start events as any others; and the docs say they run.
 - **The pool:** which events listen is asked at each statement, so one bound later is heard on every connection, and nothing stays on a connection that goes back.
 - **What the kept rows may take:** a table keeps every row it's handed, so an update of a million rows with an event on it holds a million rows. The same room as for rows nobody has asked for (`Room`, 256 MB): past it the step stops, says so, and nothing of it is saved.
@@ -308,7 +309,7 @@ PhoneChanged
   - `insert or replace` deletes the row that is in its way, and SQLite doesn't name that beforehand. The hook is told of it (in SQLite's own source, `delete.c`). So when a row goes from a table whose `before delete` event hasn't run for this step, nothing of the step is saved: a commit hook says no, and in a transaction the step's own part is undone. The error says to write `insert or update`.
   - Another program that opens the same file starts no events, and isn't stopped by one. What has to hold there too is a constraint in Setup. The docs say so.
 - **What counts as selected** (204): a statement with a select in it that reads the table, whichever action runs it. So `insert into archive select … from salaries` starts the event, and an update that only looks at `amount` in its `where` doesn't. The database says which it is as the statement is prepared.
-- A selected column is matched with what the `.pr` says, and a step that reads every column matches them all. SQL that isn't in the `.pr` (stage 2) is matched with what the database says when it's prepared.
+- A selected column is matched with what the database says as the statement is prepared, never with the `.pr`, so SQL that isn't in one (stage 2) is matched the same way. A step that reads every column matches them all.
 - Rows that go with another (`on delete cascade`) are deleted as any others, and their event runs (the architect's).
 - An event doesn't run inside its own run, as today, so a goal that updates `phone` in `PhoneChanged` doesn't go round for ever.
 - An event says its data source as a step does. With none said it's for every data source that has the table (the architect's): it runs for the one the step changed, with that one's rows, and never for another. A sensitive column in the rows stays `****` when it's shown.
@@ -335,7 +336,7 @@ PhoneChanged
 | E1 | an event on `phone`; a form saved with the same phone; with a new one; with an empty one | nothing; the goal runs once; once |
 | E2 | the same, on an update that changes three rows and leaves two as they were | once, with a table of the three |
 | E3 | `%user.name%`, `%user.phone%` and `%user!old.phone%` in the goal; in a `foreach` over the rows | the row as it is, and as it was; each row's own |
-| E4 | an insert of three; a delete; a delete that takes other rows with it | `!old` is empty; only `!old` is there; the other table's event runs too |
+| E4 | an insert of three; a delete; a delete that takes other rows with it | `!old` is empty; the deleted row, by its columns and by `!old`; the other table's event runs too |
 | E5 | an event on a select from `salaries`; on the column `amount`, with `select *`, with `select name`, and with `amount` only in the `where` | runs; runs, doesn't, runs |
 | E6 | a transaction with an insert and then an error; the same that goes well | the goal never runs; runs after the save, and reads the row in the database |
 | E7 | two inserts and an update in one transaction, an event on each | three runs, in the order of the steps |
@@ -595,7 +596,7 @@ Each is red before the code. The builder measures row 2's kind, 20 of each in bo
 | Whoever names it finds it (4) | what `set data source` set lies on the goal's frame, or on a loop's item's, and a step looks outward from its own; the run that sets up a database is found the same way |
 | The value answers (8) | a value on its way to the database is judged once, by `View.Send`; an action passes it on whole |
 | The first asker loads it (11) | a select's rows, and the count of them; the build's databases in memory; a user's database at its first write; the kind of database at the data source's first use |
-| One question, one answer (12) | the columns the writer sees, `get columns` gives and the check uses are one list; whether a setup step has run is answered by the store it did its work in, and nowhere else |
+| One question, one answer (12) | the columns the writer sees, `get columns` gives and the check uses are one list; whether a setup step has run is answered by the store it did its work in, and nowhere else; which tables a statement touches is the database's answer as it prepares it, for the list, the `.pr` and the events alike |
 
 ## The locked core
 
@@ -605,7 +606,6 @@ Each is red before the code. The builder measures row 2's kind, 20 of each in bo
 
 ## Open
 
-1. What `%!data%` holds in an event after a delete: the rows that were deleted, or nothing but their `!old` (207). Being talked about with Ingi, before the events are built.
-2. What the tests of stage 3 showed: the five points marked the architect's there.
-3. The connection string, both when stage 4 comes: whether only the password in it is hidden (Ingi: "let's look at that when we come to it"), and how a server gets it when nobody is there to answer. For the llm's key that is an environment variable.
-4. The names of the actions Ingi hasn't named, none of them in stage 1. My suggestions: `db.describe` (the columns of a table, or the tables), `db.begin`, `db.end` and `db.rollback`.
+1. What the tests of stage 3 showed: the five points marked the architect's there.
+2. The connection string, both when stage 4 comes: whether only the password in it is hidden (Ingi: "let's look at that when we come to it"), and how a server gets it when nobody is there to answer. For the llm's key that is an environment variable.
+3. The names of the actions Ingi hasn't named, none of them in stage 1. My suggestions: `db.describe` (the columns of a table, or the tables), `db.begin`, `db.end` and `db.rollback`.
