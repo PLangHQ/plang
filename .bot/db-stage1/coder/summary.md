@@ -1,3 +1,23 @@
+# db-stage1, coder: v47 (a before update event can't be gone past)
+
+**What this is.** Security found that `insert or replace` rewrites a row past a `before update` event, and that `set rowid = 9` changes the id past one on
+the column `id`.
+
+**What was done.** The hook that SQLite tells of each row stops one that makes room for another, on a table with a `before update` on it or on a column.
+`rowid` is the column it stands for.
+
+```
+- before name in users is updated, call CheckName
+- execute "insert or replace into users(id, name) values (1, 'Bjorn')"   stopped: UpdateGuarded, write insert or update
+- execute "insert or replace into users(id, name) values (2, 'Carl')"    a new row: goes through
+```
+
+**Not done.** Security's 25 (a text of invalid UTF-8 changed to another): more than a few lines, the reason is in `v47/result.md`.
+
+**Next.** Codeanalyzer and security look at this, then the tester (point 10) and docs.
+
+**To know.** `v47/result.md`. The gate: `v47/gate-tests.md`.
+
 # db-stage1, coder: v46 (a variable the answer drops is refused again)
 
 **What this is.** v45 made the build count the variables written inside a path. It counted too much: a variable the step writes on its own and inside a

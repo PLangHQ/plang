@@ -6505,6 +6505,65 @@
         "health": "one high open",
         "notes": "coder next"
       }
+    },
+    {
+      "id": "d23ef2ae-ad53-40a5-9546-6ff1f719b3cf",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T16:03:57Z",
+      "intent": "Fix security's v19: a before update event can be gone past by insert or replace and by rowid",
+      "before": {
+        "assumptions": "the findings hold; they were run",
+        "risk": "a real delete is stopped, or a step with no event costs more"
+      },
+      "plan": ".bot/db-stage1/coder/v47/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/hook/this.cs",
+            "PLang/app/module/db/code/sqlite/hook/table/this.cs",
+            "PLang/app/module/db/event/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A row that makes room for another is told from a deleted one by how far in SQLite says it goes."
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/statement/this.cs",
+            "PLang/app/module/db/code/sqlite/schema/this.cs",
+            "PLang/app/module/db/schema/column/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "ROWID is the column the database says is that number, not one named id."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/EventTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "14 cases, ten seen red."
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/coder/v47/result.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Security's 25 is not fixed: the kept rows are strings, and the bytes would have to be compared and kept for each column."
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "see .bot/db-stage1/coder/v47/gate-tests.md",
+        "notes": "A file's trigger that both deletes and writes rows of a guarded table is stopped."
+      },
+      "timestamp_end": "2026-12-31T16:14:06Z"
     }
   ]
 }
