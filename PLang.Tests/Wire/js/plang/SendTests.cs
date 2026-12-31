@@ -122,6 +122,7 @@ public class SendTests
             <a id="blank" target="_blank" href="/a">blank</a>
             <a id="download" download href="/a">download</a>
             <a id="section" href="#reviews">reviews</a>
+            <a id="top" href="#">a script's button</a>
             <a id="elsewhere" href="http://example.invalid/x">elsewhere</a>
             """);
         site.Answer("/a");
@@ -134,7 +135,7 @@ public class SendTests
                 window.addEventListener(type, e => { taken = e.defaultPrevented; e.preventDefault(); });
             const tried = [
                 ['plain', '#plain'], ['external', '#external'], ['blank', '#blank'], ['download', '#download'],
-                ['section', '#section'], ['elsewhere', '#elsewhere'],
+                ['section', '#section'], ['top', '#top'], ['elsewhere', '#elsewhere'],
                 ['ctrl', '#plain', { ctrlKey: true }], ['meta', '#plain', { metaKey: true }],
                 ['shift', '#plain', { shiftKey: true }], ['middle', '#plain', { button: 1 }, 'auxclick'],
             ];
@@ -186,7 +187,7 @@ public class SendTests
               <input type="checkbox" name="size" value="s" checked><input type="checkbox" name="size" value="m">
               <input type="radio" name="color" value="red"><input type="radio" name="color" value="blue" checked>
               <select name="land"><option>is</option><option selected>no</option></select>
-              <input name="off" value="x" disabled>
+              <input name="off" value="x" disabled><input name="__proto__" value="kept">
               <button name="way" value="slow">a</button><button id="b" name="way" value="fast">b</button>
             </form>
             """ + Out);
@@ -201,7 +202,7 @@ public class SendTests
         foreach (var (name, expected) in new[]
                  {
                      ("action", "text|ship"), ("filled", "text|before"), ("id", "number|9007199254740993"), ("news", "bool|false"),
-                     ("color", "text|blue"), ("land", "text|no"), ("way", "text|fast"),
+                     ("color", "text|blue"), ("land", "text|no"), ("way", "text|fast"), ("__proto__", "text|kept"),
                  })
             await Assert.That(request.Entry(name)).IsEqualTo(expected);
         var held = request.Signed.GetProperty("value").GetProperty("value");
@@ -225,5 +226,60 @@ public class SendTests
         const string shown = "return String(document.querySelector('#a').nextElementSibling?.textContent.includes('not today'))";
         await Assert.That(await page.Until(shown, "true")).IsEqualTo("true");
         await Assert.That(site.Requests.Count).IsEqualTo(0);
+    }
+
+    // the plain one is taken (the control), and one whose button names a way of its own goes that way
+    [Test]
+    public async Task AFormThatIsTheBrowsers_StaysTheBrowsers()
+    {
+        await using var site = new Site().Page("/", """
+            <form id="plain" action="/a" method="post"></form>
+            <form id="elsewhere" action="http://example.invalid/x" method="post"></form>
+            <form id="external" rel="external" action="/a" method="post"></form>
+            <form id="blank" target="_blank" action="/a" method="post"></form>
+            <form id="dialog" method="dialog"></form>
+            <form id="file" action="/a" method="post"><input type="file" name="doc"></form>
+            <form id="tied" action="/a" method="post"></form><input type="file" name="doc" form="tied">
+            <form id="button" action="/wrong"><button id="b" formaction="/b" formmethod="post">b</button></form>
+            """);
+        site.Answer("/a");
+        site.Answer("/b");
+        await using var page = await Page.Open(site);
+
+        var taken = await page.Text("""
+            let taken;
+            window.addEventListener('submit', e => { taken = e.defaultPrevented; e.preventDefault(); });
+            const answers = [];
+            for (const form of document.querySelectorAll('form:not(#button)')) {
+                taken = false;
+                form.requestSubmit();
+                if (taken) answers.push(form.id);
+            }
+            return answers.join();
+            """);
+        await site.Request(1);
+        await page.Click("#b");
+        var button = await site.Request(2);
+
+        await Assert.That(taken).IsEqualTo("plain");
+        await Assert.That(button.Method + " " + button.Path).IsEqualTo("POST /b");
+    }
+
+    [Test]
+    public async Task ASelectorThatIsNone_IsRefusedWhereItIsWritten_AndStopsNoForm()
+    {
+        await using var site = new Site().Page("/", """<form id="b" action="/b" method="post"></form>""");
+        site.Answer("/b");
+        await using var page = await Page.Open(site);
+
+        var refused = await page.Text("""
+            try { app.screen.element['#a['].on.submit.before(() => false); return 'taken'; }
+            catch (thrown) { return thrown.error.key; }
+            """);
+        await page.Evaluate("document.querySelector('#b').requestSubmit()");
+        var request = await site.Request();
+
+        await Assert.That(refused).IsEqualTo("SelectorInvalid");
+        await Assert.That(request.Path).IsEqualTo("/b");
     }
 }

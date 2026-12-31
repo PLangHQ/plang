@@ -71,9 +71,9 @@ public sealed class Site : IAsyncDisposable
         return call.ToJsonString();
     }
 
-    /// <summary>A call of the goal at <paramref name="address"/>, with <paramref name="line"/> as its input
+    /// <summary>A call of the goal at <paramref name="address"/> (null: it names none), with <paramref name="line"/> as its input
     /// <paramref name="name"/>.</summary>
-    public async Task<string> Goal(string address, string name, string line)
+    public async Task<string> Goal(string? address, string name, string line)
     {
         var said = new Data("", new Dictionary<string, object?> { ["goal"] = address }, context: Context);
         var call = JsonNode.Parse(await said.Written(global::app.View.Out))!.AsObject();

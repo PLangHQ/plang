@@ -12,9 +12,12 @@ export default class Selector implements Bindable, Target {
     readonly #selector: string;
     readonly #app: App;
 
+    /** One that is no CSS selector is refused here, before anything is bound on it. */
     constructor(selector: string, app: App) {
         this.#selector = selector;
         this.#app = app;
+        try { document.createDocumentFragment().querySelector(selector); }
+        catch { throw this.#refusal('is no CSS selector', 'SelectorInvalid', 400); }
     }
 
     /** The moments of the elements it names, one that comes to the page later too: `submit`, a form's. */
@@ -25,17 +28,12 @@ export default class Selector implements Bindable, Target {
 
     /** Writes what `data` shows to each element it names, the way `verb` says. One that names none is refused. */
     async write(verb: string, data: Data): Promise<void> {
-        const nodes = this.#nodes();
+        const nodes = [...document.querySelectorAll(this.#selector)];
         if (nodes.length === 0) throw this.#refusal('names no element on the page', 'ElementNotFound', 404);
         for (const node of nodes) await new Element(node, this.#app).write(verb, data);
     }
 
     land(_message: Message, verb: string, data: Data): Promise<void> { return this.write(verb, data); }
-
-    #nodes(): readonly globalThis.Element[] {
-        try { return [...document.querySelectorAll(this.#selector)]; }
-        catch { throw this.#refusal('is no CSS selector', 'SelectorInvalid', 400); }
-    }
 
     #refusal(reason: string, key: string, status: number): AppException {
         return new AppException(new Error(`'${this.#selector}' ${reason}`, key, status));

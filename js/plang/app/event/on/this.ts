@@ -22,13 +22,18 @@ export default class On {
     /** The moment itself, `work`, on `data`. A before that answers false cancels it, and nothing is the result; one that throws
      *  stops it. What is after always runs, on the result as it stands. An event's own failure is thrown when all have run. */
     async start(data: Data, work: () => Promise<Data>): Promise<Data> {
-        let failure: Error | null = null;
-        let result: Data;
-        try { result = await this.#isCancelled(data) ? data.context.ok() : await work(); }
-        catch (thrown) { result = data.context.error(failure = Error.from(thrown)); }
+        let failure = null as Error | null;
+        let result = data.context.ok();
+        const attempt = async (step: () => Promise<void>): Promise<void> => {
+            try { await step(); }
+            catch (thrown) {
+                failure = Error.from(thrown);
+                result = data.context.error(failure);
+            }
+        };
+        await attempt(async () => { if (!await this.#isCancelled(data)) result = await work(); });
         for (const event of this.#event.of(this.#item, this.#name, 'after'))
-            try { await event.run(result); }
-            catch (thrown) { result = data.context.error(failure = Error.from(thrown)); }
+            await attempt(async () => { await event.run(result); });
         if (failure !== null) throw new AppException(failure);
         return result;
     }

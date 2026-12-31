@@ -178,4 +178,66 @@ public class ShowTests
 
         await Assert.That(site.Requests.Count).IsEqualTo(0);
     }
+
+    // as a direct load: one from elsewhere holds the next back, a module waits for them all, one that isn't run holds none
+    [Test]
+    public async Task ScriptsInHtml_RunInTheirOrder()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/part" plang-target="#out">go</a>""" + Out);
+        site.Answer("/part", await site.Html("""
+            <script type="module">window.ran.push('module')</script>
+            <script type="application/json" src="data:application/json,1"></script>
+            <script nomodule src="data:text/javascript,window.ran.push('old')"></script>
+            <script src="data:text/javascript,window.ran=['lib']"></script>
+            <script>window.ran.push('inline')</script>
+            <script src="data:text/javascript,window.ran.push('next')"></script>
+            <script>window.ran.push('last')</script>
+            """));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        const string expected = "lib,inline,next,last,module";
+        await Assert.That(await page.Until("return String(window.ran)", expected)).IsEqualTo(expected);
+    }
+
+    // back and forward move the address before anything is asked
+    [Test]
+    public async Task APageWhoseAddressWasLeft_IsNotShown()
+    {
+        var rest = new TaskCompletionSource();
+        await using var site = new Site().Page("/", """<a id="about" href="/about">about</a>""");
+        site.Answer("/about", await site.Text("about us"));
+        // the first line shows nothing, so the page comes with the second
+        var nothing = await site.Call("append", "body", await site.Text(""));
+        var home = await site.Text("home");
+        site.Answer("/", _ => new Reply(nothing, home) { Rest = rest.Task });
+        await using var page = await Page.Open(site);
+        const string shown = "return document.body.textContent.trim() + '|' + location.pathname";
+
+        await page.Click("#about");
+        await Assert.That(await page.Until(shown, "about us|/about")).IsEqualTo("about us|/about");
+        await page.Evaluate("history.back()");
+        await site.Request(2);
+        await page.Evaluate("history.forward()");
+        await Assert.That(await page.Until(shown, "about us|/about")).IsEqualTo("about us|/about");
+        rest.SetResult();
+        await Task.Delay(300);
+
+        await Assert.That(await page.Text(shown)).IsEqualTo("about us|/about");
+    }
+
+    [Test]
+    public async Task APageAskedForAtASection_IsShownThere_AndTheSectionIsNeverSent()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/about#100%">go</a>""");
+        site.Answer("/about", await site.Html("""<div style="height:5000px"></div><h2 id="100%">All</h2><script>window.ran = 1</script>"""));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        await Assert.That(await page.Until("return String(scrollY > 1000 && window.ran === 1)", "true")).IsEqualTo("true");
+        await Assert.That((await site.Request()).Contract).IsEqualTo($"plang request GET {page.At("/about")}");
+        await Assert.That(await page.Text("return String(document.querySelector('.plang-error'))")).IsEqualTo("null");
+    }
 }

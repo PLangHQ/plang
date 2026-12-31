@@ -7,7 +7,7 @@ export default class SignatureReader {
     readonly schema = 'signature';
 
     read(reader: Reader, name: string): Data {
-        const signature = Signature.read(reader, null, name);
+        const signature = Signature.layer(reader, name);
         signature.data.signature = signature;
         return signature.data;
     }

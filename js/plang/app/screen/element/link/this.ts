@@ -1,4 +1,5 @@
 import type Data from '../../../data/this.js';
+import Goal from '../../../goal/this.js';
 import Element from '../this.js';
 
 /** A link: followed, it calls the goal at its address. */
@@ -14,10 +15,8 @@ export default class Link extends Element {
             && !this.node.hasAttribute('download') && this.isPlangs(this.#address, this.node.getAttribute('target')) && !this.#isSection;
     }
 
-    follow(): Promise<Data> { return this.app.goal.get(this.#address).call(undefined, this); }
+    follow(): Promise<Data> { return new Goal(this.#address, this.app).call(undefined, this); }
 
-    get #isSection(): boolean {
-        const goal = this.app.goal.get(this.#address);
-        return goal.url.hash !== '' && goal.isCurrent;
-    }
+    // `#` alone too: it is the page's top, or a script's button
+    get #isSection(): boolean { return this.#address.includes('#') && new Goal(this.#address, this.app).isCurrent; }
 }

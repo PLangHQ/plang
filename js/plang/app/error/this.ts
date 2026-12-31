@@ -85,7 +85,7 @@ export default class Error extends Item {
     }
 
     /** It is shown beside what asked. */
-    override land(_data: Data, message: Message): Promise<void> { return message.asker.fail(this); }
+    override land(_data: Data, message: Message): Promise<void> { return message.fail(this); }
 
     /** An element of class `plang-error`, saying the message. */
     override async show(writer: ScreenWriter): Promise<void> {

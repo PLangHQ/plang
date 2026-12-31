@@ -18,9 +18,9 @@ export default class Element {
         ['replace', (node, part) => node.replaceChildren(part)],
         ['append', (node, part) => {
             // one whose id is there already takes that one's place
-            for (const element of [...part.children]) {
-                const there = element.id === '' ? null : node.querySelector(`#${CSS.escape(element.id)}`);
-                there?.replaceWith(element);
+            for (const child of [...part.children]) {
+                const element = child.id === '' ? null : node.querySelector(`#${CSS.escape(child.id)}`);
+                element?.replaceWith(child);
             }
             node.append(part);
         }],
@@ -37,29 +37,41 @@ export default class Element {
         return selector === null ? this.app.screen.page : this.app.screen.element.get(selector);
     }
 
-    /** The error that stands with this element, if any. */
-    protected get failure(): globalThis.Element | null { return this.node.nextElementSibling; }
+    /** The verb an error is written to this element by, to stand with it. */
+    protected get beside(): string { return 'after'; }
+
+    /** What stands where an error of this element would. */
+    protected get neighbor(): globalThis.Element | null { return this.node.nextElementSibling; }
 
     /** Writes what `data` shows to this element, the way `verb` says. */
-    async write(verb: string, data: Data): Promise<void> { this.place(verb, await this.draw(data)); }
+    async write(verb: string, data: Data): Promise<void> {
+        const writer = await this.draw(data);
+        this.place(verb, writer.fragment);
+        await writer.run();
+    }
 
     /** Shows `error` with this element, or on the page when this element is no longer on it. */
     async fail(error: Error): Promise<void> {
         if (!this.node.isConnected) return this.app.screen.page.fail(error);
-        const context = this.app.actor.user.context;
-        console.error(await error.letters(context));
-        this.placeFailure(await this.draw(context.error(error)));
+        console.error(await error.letters(this.app.actor.user.context));
+        await this.stand(error);
     }
 
     /** Takes away the errors that stand with this element: it asks again. */
     async clear(): Promise<void> {
-        while (this.failure?.classList.contains(Error.shown)) this.failure.remove();
+        while (this.neighbor?.classList.contains(Error.shown)) this.neighbor.remove();
     }
 
-    protected async draw(data: Data): Promise<DocumentFragment> {
+    /** Puts `error` with this element. */
+    protected async stand(error: Error): Promise<void> {
+        const writer = await this.draw(this.app.actor.user.context.error(error));
+        this.place(this.beside, writer.fragment);
+    }
+
+    protected async draw(data: Data): Promise<ScreenWriter> {
         const writer = new ScreenWriter(data.context);
         await data.show(writer);
-        return writer.fragment;
+        return writer;
     }
 
     protected place(verb: string, part: DocumentFragment): void {
@@ -68,8 +80,6 @@ export default class Element {
             throw new AppException(new Error(`an element has no '${verb}': it has ${[...Element.#write.keys()].join(', ')}`, 'VerbNotFound', 400));
         write(this.node, part);
     }
-
-    protected placeFailure(part: DocumentFragment): void { this.place('after', part); }
 
     /** Whether what this element asks for at `address`, to be shown in the frame `frame`, goes through plang: the site's own,
      *  shown on this page, unless it says `rel="external"`. */

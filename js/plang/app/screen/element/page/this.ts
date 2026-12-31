@@ -6,8 +6,8 @@ import Element, { type Target } from '../this.js';
 export default class Page extends Element implements Target {
     #address = this.#current;
 
-    // when what is shown was asked for
-    #asked = 0;
+    // whose answer is shown; null when the browser loaded it
+    #shown: Message | null = null;
 
     get #current(): string { return location.pathname + location.search; }
 
@@ -16,22 +16,28 @@ export default class Page extends Element implements Target {
 
     override get target(): Target { return this; }
 
-    protected override get failure(): globalThis.Element | null { return this.node.firstElementChild; }
-    protected override placeFailure(part: DocumentFragment): void { this.place('prepend', part); }
+    protected override get beside(): string { return 'prepend'; }
+    protected override get neighbor(): globalThis.Element | null { return this.node.firstElementChild; }
 
-    /** Shows `data` as the page, unless the person has gone on: a page asked for later is shown, or the address was left. */
+    /** Shows `data` as the page, unless the person has gone on: a page asked for later is shown, or the address was left. The
+     *  errors its answer said before it stay seen. What is appended goes behind its own answer's page, and no other. */
     async land(message: Message, verb: string, data: Data): Promise<void> {
-        const part = await this.draw(data);
-        if (message.started < this.#asked || message.isLeft) return;
-        if (verb === 'replace') this.#turn(message, part);
-        this.place(verb, part);
-        if (verb === 'replace' && message.goal.url.hash !== '')
-            document.getElementById(decodeURIComponent(message.goal.url.hash.slice(1)))?.scrollIntoView();
+        const { first, goal } = message;
+        const writer = await this.draw(data);
+        const isFirst = verb === 'replace';
+        if (isFirst ? first.isLeft || first.started < (this.#shown?.started ?? 0) : first !== this.#shown) return;
+        if (isFirst) this.#turn(message, writer.fragment);
+        this.place(verb, writer.fragment);
+        if (isFirst) {
+            for (const error of first.error) await this.stand(error);
+            if (goal.url.hash !== '') location.replace(goal.url);   // the page is at this address: the browser goes to its section
+        }
+        await writer.run();
     }
 
     // the address goes first: what the part runs reads its own
-    #turn({ started, goal }: Message, part: DocumentFragment): void {
-        this.#asked = started;
+    #turn({ first, goal }: Message, part: DocumentFragment): void {
+        this.#shown = first;
         if (!goal.isCurrent) {
             history.pushState(null, '', goal.url);
             scrollTo(0, 0);

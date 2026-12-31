@@ -1,9 +1,10 @@
 import type Context from '../../actor/context/this.js';
 import AppException from '../../error/exception.js';
 import Error from '../../error/this.js';
+import Html from '../code/kind/html/this.js';
 import Code from '../code/this.js';
 import Bool from '../item/bool/this.js';
-import Call from '../item/call/this.js';
+import CallReader from '../item/call/reader/this.js';
 import Dict from '../item/dict/this.js';
 import type Reader from '../item/kind/json/reader.js';
 import List from '../item/list/this.js';
@@ -15,8 +16,8 @@ import Item from '../item/this.js';
 import Plang from '../item/wire/kind/plang/this.js';
 import Type, { type ItemClass } from '../this.js';
 
-// a type's class, beside its folder
-const classes: readonly ItemClass[] = [Null, Text, Num, Bool, List, Dict, Signature, Code, Call, Error];
+// a type's class, beside its folder; a kind with a class of its own stands behind its type
+const classes: readonly ItemClass[] = [Null, Text, Num, Bool, List, Dict, Signature, Code, Html, CallReader, Error];
 
 /** The app's types, each made at its first ask. */
 export default class TypeList {
@@ -40,7 +41,9 @@ export default class TypeList {
     /** The type `reader` stands at: `{name, kind?, strict?}`. */
     read(reader: Reader): Type {
         const { name, kind, strict } = this.#identity(reader);
-        return this.get(name).kinded(kind, strict);
+        const type = this.get(name);
+        const item = kind && classes.find(item => item.type === type.name && item.kind === kind.name);
+        return item ? new Type(type.name, item, kind, strict) : type.kinded(kind, strict);
     }
 
     /** `raw` as a plang value: itself when it is one, else a value of the first type that takes it. */

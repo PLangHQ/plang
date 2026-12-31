@@ -1,4 +1,5 @@
 import type App from '../this.js';
+import Goal from '../goal/this.js';
 import Form from './element/form/this.js';
 import Link from './element/link/this.js';
 import ElementList from './element/list/this.js';
@@ -41,6 +42,6 @@ export default class Screen {
             void form.submit();
         });
         // a step to a section of the page that is shown comes here too, and asks for nothing
-        window.addEventListener('popstate', () => { if (!page.isShown) void this.#app.goal.get(location.href).call(); });
+        window.addEventListener('popstate', () => { if (!page.isShown) void new Goal(location.href, this.#app).call(); });
     }
 }

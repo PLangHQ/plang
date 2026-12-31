@@ -159,4 +159,17 @@ public class FailureTests
         await Assert.That(await page.Holds("return window.taken === undefined")).IsTrue();
         await Assert.That(site.Requests.Count).IsEqualTo(1);
     }
+
+    [Test]
+    public async Task AnErrorWhoseAskerIsGone_IsShownOnThePage()
+    {
+        await using var site = new Site().Page("/", """<h1>Shop</h1><div id="wrap"><a id="go" href="/buy">buy</a></div>""");
+        site.Answer("/buy", await site.Call("replace", "#wrap", await site.Text("gone")), await site.Error("card declined"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        const string top = "return String(document.body.firstElementChild.textContent)";
+        await Assert.That(await page.Until(top, "card declined")).IsEqualTo("card declined");
+    }
 }

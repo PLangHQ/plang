@@ -14,16 +14,22 @@ export default class Message {
     static readonly #format = 'application/plang';
     static readonly #newline = 10;
 
+    /** The one the person asked: this, or for a call that came in an answer, the one that answer is to. All they answer is one
+     *  answer. */
+    readonly first: Message;
+
     /** When it was asked, on the page's own clock. */
     readonly started = performance.now();
 
     /** Whether the page already was at the goal's address when it was asked: back and forward move it first. */
     readonly #wasCurrent: boolean;
     readonly #data: Data | null;
+    readonly #error: Error[] = [];
     #isLanded = false;
 
-    /** `data`: what is sent in the body; null when there is none. */
-    constructor(readonly goal: Goal, data: Data | null, readonly asker: Element) {
+    /** `data`: what is sent in the body; null when there is none. `outer`: the one in whose answer this was asked for. */
+    constructor(readonly goal: Goal, data: Data | null, readonly asker: Element, outer: Message | null = null) {
+        this.first = outer?.first ?? this;
         this.#data = data;
         this.#wasCurrent = goal.isCurrent;
     }
@@ -33,9 +39,12 @@ export default class Message {
     /** Whether the page has left the address this was asked for. */
     get isLeft(): boolean { return this.#wasCurrent && !this.goal.isCurrent; }
 
+    /** What has failed in its answer so far. */
+    get error(): readonly Error[] { return this.#error; }
+
     /** Sends it and lands what comes back; answers the last of that. */
     async start(): Promise<Data> {
-        await this.asker.clear();
+        if (this.first === this) await this.asker.clear();
         let answer: Data | null = null;
         try {
             const response = await this.#send();
@@ -51,8 +60,14 @@ export default class Message {
 
     /** Lands `data` where the asker's answers go: the first in place of what is there, the ones after it behind it. */
     async land(data: Data): Promise<void> {
-        await this.asker.target.land(this, this.#isLanded ? 'append' : 'replace', data);
-        this.#isLanded = true;
+        await this.asker.target.land(this, this.first.#isLanded ? 'append' : 'replace', data);
+        this.first.#isLanded = true;
+    }
+
+    /** `error` is part of the answer: it is shown with the asker. */
+    async fail(error: Error): Promise<void> {
+        this.first.#error.push(error);
+        await this.asker.fail(error);
     }
 
     // what arrives is the server's
@@ -66,7 +81,7 @@ export default class Message {
         }
         catch (thrown) {
             const error = Error.from(thrown);
-            await this.asker.fail(error);
+            await this.fail(error);
             return this.#context.error(error);
         }
     }

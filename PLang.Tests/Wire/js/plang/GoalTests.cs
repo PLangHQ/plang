@@ -65,4 +65,64 @@ public class GoalTests
         await Assert.That(request.Entry("id")).IsEqualTo("text|five");
         await Assert.That(await page.Until("return document.querySelector('#out').textContent", "the cart")).IsEqualTo("the cart");
     }
+
+    // only a developer's own words name a pattern; what a page asks for is an address
+    [Test]
+    public async Task AnAddressWithAStarInIt_IsCalled()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/files/a*b" plang-target="#out">go</a><div id="out"></div>""");
+        site.Answer("/files/a*b", await site.Text("the file"));
+        await using var page = await Page.Open(site);
+
+        await page.Evaluate("app.goal['/files/*'].on.call.before(() => { window.ran = 1; })");
+        await page.Click("#go");
+
+        const string shown = "return document.querySelector('#out').textContent + '|' + window.ran";
+        await Assert.That(await page.Until(shown, "the file|1")).IsEqualTo("the file|1");
+    }
+
+    [Test]
+    public async Task ACallOfAGoal_IsPartOfTheAnswerItCameIn()
+    {
+        await using var site = new Site().Page("/", """<p><a id="go" href="/buy" plang-target="#out">buy</a></p><div id="out">old</div>""");
+        site.Answer("/buy", await site.Error("card declined"), await site.Text("one "),
+            await site.Goal("/cart", "id", await site.Text("five")), await site.Text(" three"));
+        site.Answer("/cart", await site.Text("two"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        const string shown = "return document.querySelector('#out').textContent + '|' + document.querySelector('#go').nextElementSibling?.textContent";
+        await Assert.That(await page.Until(shown, "one two three|card declined")).IsEqualTo("one two three|card declined");
+    }
+
+    // the page that comes with it takes the asker away, and its error with it
+    [Test]
+    public async Task AnError_BeforeACallThatIsThePage_StaysSeen()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/buy">buy</a>""");
+        site.Answer("/buy", await site.Error("card declined"), await site.Goal("/cart", "id", await site.Text("five")), await site.Text(" and more"));
+        site.Answer("/cart", await site.Html("<p>the cart</p>"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        const string shown = "return document.body.innerText.replace(/\\s+/g, ' ').trim() + '|' + location.pathname";
+        const string expected = "card declined the cart and more|/cart";
+        await Assert.That(await page.Until(shown, expected)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task ACallThatNamesNoGoal_IsAnError_AndCallsNothing()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/buy">buy</a>""");
+        site.Answer("/buy", await site.Goal(null, "id", await site.Text("five")));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        const string shown = "return String(document.querySelector('.plang-error')?.textContent)";
+        await Assert.That(await page.Until(shown, "a call says no goal")).IsEqualTo("a call says no goal");
+        await Assert.That(site.Requests.Count).IsEqualTo(1);
+    }
 }

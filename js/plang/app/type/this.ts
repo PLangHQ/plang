@@ -11,6 +11,9 @@ export interface ItemClass {
     /** The type's name. */
     readonly type: string;
 
+    /** The kind of the type it is the class of; none when it is the type's own. */
+    readonly kind?: string;
+
     /** Whether a value of it is read as soon as it arrives. */
     readonly eager?: boolean;
 

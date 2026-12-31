@@ -72,8 +72,10 @@ export default class Signature extends Item {
 
     static create(): null { return null; }
 
-    /** `name`: what whoever reads it calls the Data under it. */
-    static read(reader: Reader, _type: Type | null = null, name = ''): Signature {
+    static read(reader: Reader): Signature { return Signature.layer(reader, ''); }
+
+    /** The signature layer `reader` stands at. `name`: what whoever reads it calls the Data under it. */
+    static layer(reader: Reader, name: string): Signature {
         let algorithm = '', nonce = '', created = '', identity = '', signature = '', record = '';
         let expires: string | null = null;
         let contracts: string[] | null = null;
