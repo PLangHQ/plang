@@ -72,5 +72,14 @@ var file = await Signed($"{RecordStart},\"value\":{bobs},\"inside\":[...]}}", An
   may conflict with decision 20. Asked of the architect.
 - The docs the plan lists are the docs bot's.
 
+## Rows turned while the coder built stage 2
+The removed members (`99466911ef`), the rows the app's record turns (`d13a338c09`), `kept/` recorded in the new form and
+two file rows asking `file.read` (`d14d0f680e`), a snapshot row (`c280590a57`). A rebuilt signature takes the signed
+bytes from `data.Recorded()`.
+
+State at `c280590a57`: the three plang tests pass; red in C# are three note-inside rows (a `!` set inside a signed value
+drops the signature; decision 29 is Ingi's yes to the fix) and the root-only one. A container with a `.data` made before
+this branch refuses its old identity rows: move `.data/setting` aside.
+
 `ATeachingFileThatCantBeRead_...` is red in this container only: tests run as root, which reads a file with no
 permissions.
