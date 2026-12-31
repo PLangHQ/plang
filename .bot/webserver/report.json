@@ -1108,24 +1108,108 @@
       "timestamp_start": "2026-12-31T03:15:00Z",
       "timestamp_end": "2026-12-31T04:00:00Z",
       "intent": "Review the whole of webserver stage 2 run 2 (918a8baab..bcad7ca0c)",
-      "before": { "assumptions": "the coder gate on b295ffe5f and the builder's 32 of 32 stand", "risk": "a way past the redirect's stop; the request's cost" },
+      "before": {
+        "assumptions": "the coder gate on b295ffe5f and the builder's 32 of 32 stand",
+        "risk": "a way past the redirect's stop; the request's cost"
+      },
       "plan": ".bot/webserver/codeanalyzer/v6/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/event/on/after.cs", "PLang/app/module/response/redirect.cs", "PLang/app/module/webserver"],
+          "paths": [
+            "PLang/app/event/on/after.cs",
+            "PLang/app/module/response/redirect.cs",
+            "PLang/app/module/webserver"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "probed with a throwaway C# test, deleted; after.cs edited once to try the fix, reverted"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "context": "bench row webserver r4: birth and request with the held-memory rest"
         }
       ],
-      "after": { "status": "FAIL, coder", "health": "4 findings", "notes": ".bot/webserver/codeanalyzer/v6/report.md" }
+      "after": {
+        "status": "FAIL, coder",
+        "health": "4 findings",
+        "notes": ".bot/webserver/codeanalyzer/v6/report.md"
+      }
+    },
+    {
+      "id": "4727d03d-f5e0-45e1-a01a-e7a2ab58f0ad",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T03:46:01Z",
+      "timestamp_end": "2026-12-31T04:18:11Z",
+      "intent": "Webserver stage 2 run 2: the codeanalyzer's four findings",
+      "before": {
+        "assumptions": "The after event drops a return; the path's query throws where nobody keeps why",
+        "risk": "Events and the type system are locked: behaviour only, no new member"
+      },
+      "plan": ".bot/webserver/coder/v8/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/event/on/after.cs",
+            "PLang.Tests/Modules/App/Modules/webserver/AnswerTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "An event after a step that returns out of its goal is heard; four after cases, red without it"
+        },
+        {
+          "paths": [
+            "PLang/app/type/property/this.cs",
+            "PLang/app/module/webserver/type/path/this.cs",
+            "PLang/app/module/webserver/type/request/this.cs",
+            "PLang.Tests/Modules/App/Modules/webserver/AddressTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A member's throw is read unwrapped, as it is written; the path keeps why its query can't be read, and the request answers 400 for it"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/request/pattern/this.cs",
+            "PLang/app/module/webserver/type/path/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The path settles a pattern's text too"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/module/webserver/setting/request/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Nested defaults cost every root 25 to 30 KB a request for one default; that setting makes its own size instead"
+        },
+        {
+          "paths": [
+            "PLang/app/module/response/type/cookie/this.cs",
+            "PLang/app/module/webserver/type/request/this.cs"
+          ],
+          "type": "rename",
+          "category": "code",
+          "confidence": "high",
+          "context": "The review's names"
+        }
+      ],
+      "after": {
+        "status": "done, for the codeanalyzer",
+        "health": "Gate on 3966e7fe2: C# 2 known reds, plang 0 red, 0 stale",
+        "notes": "The rest of the bytes, about 40 KB, is a root's birth: a row for the decisions is proposed in v8/result.md"
+      }
     }
   ]
 }
