@@ -1,0 +1,30 @@
+/ a guard before /admin/** redirects to "/login": the visitor is sent there, and the page's goal never ran
+FromAGuard
+- delete file 'admin-ran.txt', ignore if not found
+- start webserver, port 0, on start call ConfigureAdmin, write to %server%
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/admin/user, don't follow redirects, on error call Sent
+- assert %status% equals 302
+- get http://127.0.0.1:%server.port%/admin/user, write to %page%
+- assert %page% equals "the login page"
+- check if 'admin-ran.txt' exists, write to %ran%
+- assert %ran% is false
+- stop webserver %server%
+
+ConfigureAdmin
+- add route "/admin/user", call ShowUser
+- add route "/login", call Login
+- before request to /admin/**, call Guard
+
+Guard
+- redirect to "/login"
+
+ShowUser
+- save "ran" to 'admin-ran.txt'
+- write out "the user"
+
+Login
+- write out "the login page"
+
+Sent
+- set %status% = %!error.status.code%

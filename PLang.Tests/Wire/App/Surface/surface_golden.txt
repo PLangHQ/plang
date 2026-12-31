@@ -1051,8 +1051,13 @@ class app.type.code.this : app.type.item.this, app.type.item.IEncode<app.type.co
   Source : System.String { get; } [Out, Store]
   ctor(System.String source, System.String language, app.type.this type)
   override AsBooleanAsync(app.actor.context.this context) : System.Threading.Tasks.Task<System.Boolean>
+  override Contains(app.data.this needle) : System.Threading.Tasks.ValueTask<System.Boolean>
+  override Equals(System.Object obj) : System.Boolean
+  override GetHashCode() : System.Int32
   override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
+  override Rank : System.Int32 { get; }
   override ToString() : System.String
+  protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   static DetectLanguage(System.String source) : System.String
   static Encode(System.IO.Stream stream, app.data.this data, app.actor.context.this context, app.View view, System.Text.Encoding encoding, System.Threading.CancellationToken ct) : System.Threading.Tasks.Task<app.data.this>
@@ -3729,6 +3734,7 @@ type element
 type entity
 
 type error
+  .id : text
   .message : text
   .key : text
   .status : status

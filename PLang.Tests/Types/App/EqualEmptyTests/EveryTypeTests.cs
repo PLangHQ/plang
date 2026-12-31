@@ -287,7 +287,7 @@ public class EveryTypeTests : System.IAsyncDisposable
     private static readonly string[] OwnEquals =
     [
         "null", "text", "tag", "binary", "number", "bool", "date", "datetime", "time", "duration", "guid", "choice",
-        "path", "size", "status",
+        "path", "size", "status", "code",
     ];
 
     // A new type that says what equals it is asked here.
@@ -321,6 +321,7 @@ public class EveryTypeTests : System.IAsyncDisposable
     [Arguments("path")]
     [Arguments("size")]
     [Arguments("status")]
+    [Arguments("code")]
     public async Task TwoEqualOnes_AgreeEveryWay(string type)
     {
         var x = (await Value(type, filled: true)).Peek();
@@ -350,6 +351,7 @@ public class EveryTypeTests : System.IAsyncDisposable
     [Arguments("path")]
     [Arguments("size")]
     [Arguments("status")]
+    [Arguments("code")]
     public async Task TwoThatDiffer_AreEqualNowhere(string type)
     {
         var x = (await Value(type, filled: true)).Peek();
@@ -424,6 +426,45 @@ public class EveryTypeTests : System.IAsyncDisposable
         await Assert.That(await Held("5").Compare(Held(5L))).IsEqualTo(Comparison.Equal);
         await Assert.That(await Choice("==").Compare(Held("=="))).IsEqualTo(Comparison.Equal);
     }
+
+    // A received page is code, and is asked as the text it is: whatever the case, from either side, and by another page.
+    [Test]
+    [Arguments("contains", "made-up PAGE", true)]
+    [Arguments("contains", "", true)]
+    [Arguments("contains", "another", false)]
+    [Arguments("notcontains", "another", true)]
+    [Arguments("startswith", "<P>", true)]
+    [Arguments("startswith", "made", false)]
+    [Arguments("endswith", "</p>", true)]
+    [Arguments("endswith", "made", false)]
+    [Arguments("==", "<p>A made-up page</p>", true)]
+    [Arguments("==", "<p>", false)]
+    [Arguments("!=", "<p>", true)]
+    public async Task AReceivedPage_IsAskedAsItsText(string @operator, string asked, bool expected)
+    {
+        var page = await Url("<p>a made-up page</p>", "text/html");
+        await Assert.That((await page.Value())!.Type.Name).IsEqualTo("code");
+
+        var answer = await new Operator(@operator).Evaluate(page, Held(asked), Ctx);
+        await Assert.That(answer.Success).IsTrue().Because(answer.Error?.Message ?? "");
+        await Assert.That(answer.ToBoolean()).IsEqualTo(expected);
+
+        // the text it is asked with may be a page too
+        if (asked.Length == 0) return;
+        answer = await new Operator(@operator).Evaluate(page, await Url(asked, "text/html"), Ctx);
+        await Assert.That(answer.Success).IsTrue().Because(answer.Error?.Message ?? "");
+        await Assert.That(answer.ToBoolean()).IsEqualTo(expected);
+
+        if (@operator is not ("==" or "!=")) return;
+        answer = await new Operator(@operator).Evaluate(Held(asked), page, Ctx);
+        await Assert.That(answer.Success).IsTrue().Because(answer.Error?.Message ?? "");
+        await Assert.That(answer.ToBoolean()).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments("<p>a</p>", false)]
+    [Arguments("", true)]
+    public async Task AReceivedPage_IsEmptyWhenItHasNoCharacters(string page, bool expected) => await IsEmpty(await Url(page, "text/html"), expected);
 
     // A structure that says what equals it also says its hash. (Green today.)
     [Test]

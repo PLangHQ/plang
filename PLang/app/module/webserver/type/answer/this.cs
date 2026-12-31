@@ -12,7 +12,7 @@ public abstract class @this
     private readonly List<KeyValuePair<string, string>> _header = new();
     private int _status = 200;
     private global::app.type.kind.@this? _kind;
-    private bool _ended;
+    private volatile bool _ended;
 
     /// <summary>The status it goes with.</summary>
     internal int Status => _status;
@@ -24,25 +24,44 @@ public abstract class @this
         global::app.actor.context.@this context)
     {
         await _leaving.WaitAsync(context.CancellationToken);
+        try { return Said(status, header) is { } refused ? context.Error(refused) : context.Ok(); }
+        finally { _leaving.Release(); }
+    }
+
+    /// <summary>Ends it by sending the visitor to <paramref name="location"/>: its head alone, with what was said of it
+    /// before. Refused as <see cref="Head"/> is; nothing can be written to it from here on.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Redirect(string location, global::app.actor.context.@this context)
+    {
+        await _leaving.WaitAsync(context.CancellationToken);
         try
         {
-            if (_ended || _kind != null)
-                return context.Error(new global::app.error.@this(
-                    "the answer's status, headers and cookies went with the first thing written out: say them before it", "AnswerStarted", 409));
-            if (status is < 200 or > 599)
-                return context.Error(new global::app.error.@this($"{status} is no status of an answer: one is from 200 to 599", "StatusRefused", 400));
-            foreach (var (name, value) in header)
-                if (Refused(name, value) is { } refused) return context.Error(refused);
-
-            _status = status ?? _status;
-            foreach (var each in header)
-            {
-                if (!IsNamed(each, "Set-Cookie")) _header.RemoveAll(said => IsNamed(said, each.Key));
-                _header.Add(each);
-            }
+            if (Said(302, [new("Location", location)]) is { } refused) return context.Error(refused);
+            await Ended();
             return context.Ok();
         }
         finally { _leaving.Release(); }
+    }
+
+    /// <summary>Whether it has ended.</summary>
+    internal bool HasEnded => _ended;
+
+    // Takes more of the head, held by one that says it; why it can't, when it can't.
+    private global::app.error.@this? Said(int? status, IReadOnlyList<KeyValuePair<string, string>> header)
+    {
+        if (_ended || _kind != null)
+            return new("the answer's status, headers and cookies went with the first thing written out: say them before it", "AnswerStarted", 409);
+        if (status is < 200 or > 599)
+            return new($"{status} is no status of an answer: one is from 200 to 599", "StatusRefused", 400);
+        foreach (var (name, value) in header)
+            if (Refused(name, value) is { } refused) return refused;
+
+        _status = status ?? _status;
+        foreach (var each in header)
+        {
+            if (!IsNamed(each, "Set-Cookie")) _header.RemoveAll(said => IsNamed(said, each.Key));
+            _header.Add(each);
+        }
+        return null;
     }
 
     /// <summary>Writes to it: <paramref name="encode"/> writes the bytes in the format handed to it,
@@ -141,7 +160,7 @@ public abstract class @this
     // secret's.
     private global::app.error.@this? Refused(string name, string value)
     {
-        if (name.Length == 0 || !name.All(c => char.IsAsciiLetterOrDigit(c) || "!#$%&'*+-.^_`|~".Contains(c)))
+        if (!new name.@this(name).IsAllowed)
             return new("a header's name is letters, digits and dashes, with no space and no line break in it", "HeaderRefused", 400);
         if (value.Any(c => c != '\t' && c is < ' ' or > '~'))
             return new($"the header {name} holds a line break or a character no header can: letters, digits and signs of plain ascii are what one takes", "HeaderRefused", 400);

@@ -89,6 +89,12 @@ public partial class OnError : IContext, IClause, IAction
             {
                 recoveryResult = await Recover(recovery!, context);
                 if (!recoveryResult.Success) Chain(failed.Error!, recoveryResult.Error!);
+                // a return on its way out of the goal: there is nothing left to retry for
+                else if (recoveryResult.Returned)
+                {
+                    if (call != null) call.Handled = true;
+                    return recoveryResult;
+                }
             }
             var retryResult = await Retry(action, retries, over, context);
             if (retryResult?.Success == true)

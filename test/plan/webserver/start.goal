@@ -60,6 +60,8 @@ Answers
 - call /plan/webserver/module/response/set/StatusHeaderCookie
 / redirect to "/login" is a 302 to it
 - call /plan/webserver/module/response/redirect/ToLogin
+/ a guard before /admin/** redirects to "/login": the visitor is sent there, and the page's goal never ran
+- call /plan/webserver/module/response/redirect/FromAGuard
 / LoadUser runs before the page's goal, which reads %user%
 - call /plan/webserver/module/on/event/BeforeRequest
 / after request, call SaveRequest knows the address, the status and how long it took

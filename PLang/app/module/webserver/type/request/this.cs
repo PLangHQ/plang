@@ -81,6 +81,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     internal System.Threading.Tasks.Task<global::app.data.@this> Head(int? status, IReadOnlyList<KeyValuePair<string, string>> header,
         global::app.actor.context.@this context) => _answer.Head(status, header, context);
 
+    /// <summary>Answers it by sending the visitor to <paramref name="location"/>: from then on nothing can be written to it,
+    /// and no goal of it starts.</summary>
+    internal System.Threading.Tasks.Task<global::app.data.@this> Redirect(string location, global::app.actor.context.@this context)
+        => _answer.Redirect(location, context);
+
     /// <summary>Answers it, and ends when all it started has. Whatever goes wrong is told here: nothing is thrown.</summary>
     internal async System.Threading.Tasks.Task Start()
     {
@@ -172,7 +177,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     }
 
     // What the request's goal answers: its address's values set, what runs before it run, then the work, unless one of those
-    // stopped it.
+    // stopped it or answered the request itself. A redirect's return, out of every goal, ends here.
     private System.Threading.Tasks.Task<global::app.data.@this> Answer(IReadOnlyList<global::app.data.@this> given,
         System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>> work, global::app.actor.context.@this context)
         => Answer(async () =>
@@ -180,7 +185,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             foreach (var value in given)
                 if (await context.Variable.Set(value.Name, value.Peek()) is { Success: false } refused) return refused;
             var on = await context.Actor!.@event.On(this, context.CancellationToken);
-            return await on.before.Start(this, context) is { } stopped && (!stopped.Success || stopped.Handled) ? stopped : await work(context);
+            var result = await on.before.Start(this, context);
+            if (!_answer.HasEnded && result is null or { Success: true, Handled: false }) result = await work(context);
+            return result is { Success: false } || !_answer.HasEnded ? result! : context.Ok();
         }, context);
 
     // What `work` answers, whatever it throws its failure. A question left waiting has nobody to answer it.

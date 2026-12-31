@@ -55,6 +55,28 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>Code with no characters is empty.</summary>
     public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(Source.Length == 0);
 
+    /// <summary>Whether <paramref name="needle"/> is somewhere in the source, as a text has it: whatever the case, and one
+    /// that holds nothing is in no code.</summary>
+    public override async System.Threading.Tasks.ValueTask<bool> Contains(global::app.data.@this needle)
+        => await needle.Value() is { IsNull: false } value
+           && Source.Contains(await value.Letters(needle.Context), System.StringComparison.OrdinalIgnoreCase);
+
+    // just above text: a text it is compared with is asked as code's characters
+    public override int Rank => 105;
+
+    /// <summary>Equality only: code equals another, or a text, with the same characters.</summary>
+    protected override System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(
+        global::app.type.item.@this other, global::app.actor.context.@this context)
+        => other is not global::app.type.item.text.@this text ? base.Order(other, context)
+            : new(Is(text.ToString()) ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
+
+    // the one place its characters are compared: whatever the case, as a text's are
+    private bool Is(string source) => string.Equals(Source, source, System.StringComparison.OrdinalIgnoreCase);
+
+    public override bool Equals(object? obj) => obj is @this other && Is(other.Source);
+
+    public override int GetHashCode() => System.StringComparer.OrdinalIgnoreCase.GetHashCode(Source);
+
     public override string ToString() => Source;
 
     /// <summary>Code writes its own form — its source — in every view.</summary>

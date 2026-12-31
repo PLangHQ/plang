@@ -86,10 +86,11 @@ public partial class OnCache : IContext, IClause, global::app.goal.step.action.a
     }
 
     /// <summary>After an attempt: the success of the work it did is stored; a hit (the work skipped) stores
-    /// nothing.</summary>
+    /// nothing. An answer that stops more than the action (a return on its way out of further goals, a cancel) is what the
+    /// work did to this run, and is not kept: kept, it would stop another run, or no longer stop it.</summary>
     public async Task<global::app.data.@this> End(global::app.data.@this result, actor.context.@this context)
     {
-        if (_key == null || !result.Success) return result;
+        if (_key == null || !result.Success || result.Returned || result.Handled) return result;
         // A lazy reference result (file/url/image) caches with its CONTENT in memory — a hit must not re-read
         // the source; that is the point of the cache. .Value() is the materialize door (idempotent).
         await result.Value();

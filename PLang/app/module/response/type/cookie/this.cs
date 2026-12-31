@@ -23,7 +23,7 @@ internal sealed class @this
     /// whoever wrote it. The value is never told: it may be a secret's.</summary>
     internal global::app.error.@this? Refused()
     {
-        if (_name.Length == 0 || !_name.All(c => char.IsAsciiLetterOrDigit(c) || "!#$%&'*+-.^_`|~".Contains(c)))
+        if (!new global::app.module.webserver.type.answer.name.@this(_name).IsAllowed)
             return new("a cookie's name is letters, digits and dashes, with no space and no line break in it", "CookieRefused", 400);
         return _value.Any(char.IsControl)
             ? new($"the cookie {_name} holds a line break or another control character", "CookieRefused", 400) : null;

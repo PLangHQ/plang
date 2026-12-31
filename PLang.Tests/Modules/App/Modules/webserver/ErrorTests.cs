@@ -38,6 +38,20 @@ public class ErrorTests : ServerFixture
         finally { System.IO.File.Delete(outside); }
     }
 
+    // the one who gets the error reads the number the visitor was given, to save it and look it up
+    [Test]
+    public async Task TheErrorChannelsGoal_ReadsTheVisitorsNumber()
+    {
+        await Saved("Report", "variable.set(Name=%failure%, Value=%!data%)", "file.save(Path=\"number.txt\", Value=\"%failure.id%\")");
+        await Saved("Page", "goal.call(Name=\"NoSuchGoal\")");
+        var server = await Serve("channel.set(Name=\"error\", Goal=goal.call(Name=\"Report\"))", Route("/page", "Page"));
+
+        var (_, number) = await Get(server, "/page");
+
+        await Until(() => IsThere("number.txt") && new System.IO.FileInfo(System.IO.Path.Combine(Dir, "number.txt")).Length > 0, "the error channel's goal");
+        await Assert.That(await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Dir, "number.txt"))).IsEqualTo(number);
+    }
+
     // an error after the first write out: the answer ends there, and the channel has the error
     [Test]
     public async Task AnErrorAfterAWrite_EndsTheAnswer_AndIsOnTheChannel()

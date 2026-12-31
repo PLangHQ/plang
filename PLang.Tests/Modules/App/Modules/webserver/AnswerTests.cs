@@ -187,11 +187,78 @@ public class AnswerTests : ServerFixture
 
         raw = await RawGet(server, "/moved");
         await Assert.That(raw).StartsWith("HTTP/1.1 302 ").And.Contains("Location: /s%C3%AD%C3%B0a?a=b%20c\r\n");
-        // the goal goes on after it
-        await Assert.That(IsThere("after.txt")).IsTrue();
+        await Assert.That(IsThere("after.txt")).IsFalse();
 
         // a status that has no body takes no write
         await Assert.That((await Get(server, "/none")).Status).IsEqualTo(500);
+    }
+
+    // a redirect ends the request's goal, wherever it is said: no step after it runs, the page's goal never starts after a
+    // guard's, and the answer is the 302 alone, with the cookie said before it. What runs after the request reads the 302
+    [Test]
+    [Arguments("in the page's goal")]
+    [Arguments("in a goal it calls")]
+    [Arguments("in a loop")]
+    [Arguments("in a recovery")]
+    [Arguments("in a recovery with a retry after it")]
+    [Arguments("in an event on one of its steps")]
+    [Arguments("before the request")]
+    [Arguments("in a goal the guard calls")]
+    [Arguments("in an event on one of the guard's steps")]
+    [Arguments("in a goal the guard calls with a cache")]
+    public async Task ARedirect_EndsTheRequestsGoal(string where)
+    {
+        await Saved("Moves", "file.save(Path=\"made.txt\", Value=\"made\")", "response.cookie(Name=\"a\", Value=\"b\")", "response.redirect(Url=\"/login\")",
+            "file.save(Path=\"after.txt\", Value=\"x\")");
+        await Saved("Fine", "output.write(Data=\"fine\")");
+        const string moves = "goal.call(Name=\"Moves\")";
+        const string sleep = "timer.sleep(Duration=\"1ms\")";
+        await Saved("Page", where switch
+        {
+            "in the page's goal" => "response.redirect(Url=\"/login\")",
+            "in a goal it calls" => moves,
+            "in a loop" => "loop.foreach(Collection=[1, 2]); " + moves,
+            "in a recovery" => $"error.throw(Message=\"no\"); on.error(Recovery=[{moves}])",
+            "in a recovery with a retry after it" => $"file.read(Path=\"made.txt\"); on.error(RetryCount=1, Order=\"GoalFirst\", Recovery=[{moves}])",
+            "in an event on one of its steps" => sleep,
+            _ => "output.write(Data=\"page\")",
+        }, "file.save(Path=\"after.txt\", Value=\"x\")", "output.write(Data=\"page\")");
+        await Saved("Guard", where switch
+        {
+            "in a goal the guard calls" => moves,
+            "in an event on one of the guard's steps" => sleep,
+            "in a goal the guard calls with a cache" => moves + "; on.cache(Duration=\"10m\", Key=\"guard\")",
+            _ => "variable.set(Name=%guarded%, Value=true)",
+        }, "variable.set(Name=%passed%, Value=true)");
+        await Saved("Log", "file.save(Path=\"log.txt\", Value=\"%!event!item.status%\")");
+        var server = await Serve(Route("/page", "Page"), On("before", where == "before the request" ? "Moves" : "Guard"), On("after", "Log"),
+            where.Contains("event") ? $"on.event(Event=%!app.module.timer.sleep.on.start%, When=before, Action={moves})" : "variable.set(Name=%none%, Value=1)");
+
+        // asked twice: what a cache kept of the first answers the second
+        for (var i = 0; i < 2; i++)
+        {
+            using var answer = await Client.GetAsync(Url(server, "/page"));
+
+            await Assert.That(((int)answer.StatusCode, await answer.Content.ReadAsStringAsync())).IsEqualTo((302, ""));
+            await Assert.That(answer.Headers.Location?.ToString()).IsEqualTo("/login");
+            if (where != "in the page's goal") await Assert.That(answer.Headers.GetValues("Set-Cookie").Single()).StartsWith("a=b;");
+            await Until(() => IsThere("log.txt") && new System.IO.FileInfo(System.IO.Path.Combine(Dir, "log.txt")).Length == 3, "what runs after the request");
+            await Assert.That(await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Dir, "log.txt"))).IsEqualTo("302");
+            await Assert.That(IsThere("after.txt")).IsFalse();
+            foreach (var file in new[] { "log.txt", "made.txt" }) System.IO.File.Delete(System.IO.Path.Combine(Dir, file));
+        }
+    }
+
+    // a goal called before the request that cancels it: the page's goal never starts
+    [Test]
+    public async Task ACancelledRequest_NeverStartsItsGoal()
+    {
+        await Saved("Guard", "variable.set(Name=%x%, Value=1)", "on.cancel(Value=\"no\")");
+        await Saved("Page", "file.save(Path=\"after.txt\", Value=\"x\")", "output.write(Data=\"page\")");
+        var server = await Serve(Route("/page", "Page"), On("before", "Guard"));
+
+        await Assert.That(await Get(server, "/page")).IsEqualTo((200, ""));
+        await Assert.That(IsThere("after.txt")).IsFalse();
     }
 
     // outside a request there is no answer to say anything of; the server's own headers are not a step's to say

@@ -55,6 +55,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         return true;
     }
 
+    /// <summary>The number it is found by (<c>%!error.id%</c>): what a visitor is told of an error that isn't theirs to
+    /// read.</summary>
+    [global::app.LlmBuilder]
     public string Id { get; }
     [global::app.LlmBuilder]
     public string Message { get; }
