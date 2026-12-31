@@ -354,18 +354,67 @@
       "timestamp_start": "2026-12-31T16:06:26Z",
       "timestamp_end": "2026-12-31T16:16:00Z",
       "intent": "Review stage 2's round: the sender leak, the reader line, Replace taking the Data",
-      "before": { "assumptions": "only the round's commits", "risk": "the reader line widens where a signed layer is taken" },
+      "before": {
+        "assumptions": "only the round's commits",
+        "risk": "the reader line widens where a signed layer is taken"
+      },
       "plan": ".bot/signature-bytes/codeanalyzer/v4/report.md",
       "actions": [
         {
-          "paths": [".bot/signature-bytes/codeanalyzer/v4/report.md"],
+          "paths": [
+            ".bot/signature-bytes/codeanalyzer/v4/report.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "FAIL: a stranger's run brings an unchecked signed layer; probe and mutations reverted"
         }
       ],
-      "after": { "status": "FAIL, coder next", "health": "leak closed", "notes": "no bench, as asked" }
+      "after": {
+        "status": "FAIL, coder next",
+        "health": "leak closed",
+        "notes": "no bench, as asked"
+      }
+    },
+    {
+      "id": "c2a4d7b1-93f0-4e8e-8a57-51b0c6e2d9f4",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T16:20:00Z",
+      "timestamp_end": "2026-12-31T16:24:04Z",
+      "intent": "signature-bytes stage 2: a forged signature deeper in is refused (codeanalyzer v4, security v7)",
+      "before": {
+        "assumptions": "the last round took a layer by the view it is read in, and a view says nothing of who sent the bytes",
+        "risk": "a saved run that holds !sender must still read back"
+      },
+      "plan": ".bot/signature-bytes/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/data/reader/this.cs",
+            "PLang/app/data/schema/signature.cs",
+            "PLang/app/type/item/signature/serializer/Reader.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the signature readers say where a layer may be taken, through Arrival"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Sender.Forged.cs",
+            "PLang.Tests/Modules/App/Modules/snapshot/SignedSnapshotTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "the forgery in a run, a dict, the store and an own-key file; a saved run holding !sender"
+        }
+      ],
+      "after": {
+        "status": "round done",
+        "health": "the gate runs on the commit this is in; its counts are in the reply to the architect",
+        "notes": "start time is approximate"
+      }
     }
   ]
 }
