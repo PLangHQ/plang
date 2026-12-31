@@ -3,7 +3,7 @@
 Step text: `read file.txt, on error call HandleMissing`
 Formal: `file.read(Path="file.txt"); on.error(Recovery=[goal.call(Name="HandleMissing")])` — no filter, no retry, nothing to ignore. The read is the step's action; the call is in `Recovery`.
 
-Step text: `verify %data% with contracts ['C1'], on error call HandleContractError`
+Step text: `verify %data% with contract 'C1', on error call HandleContractError`
 Formal: `signing.verify(Data=%data%, Contract=["C1"]); on.error(Recovery=[goal.call(Name="HandleContractError")])`
 
 Step text: `write 'hi' to dbg, on error set %failed% = true`
