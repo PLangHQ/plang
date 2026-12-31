@@ -70,3 +70,6 @@ test/plan/db/app/type/table/row/*.csv
 test/plan/db/module/db/setup/astepaddedbetween/running/
 test/plan/db/module/db/setup/runsonceinanappslife/config.txt
 test/plan/db/app/type/table/orders.csv
+# signature-bytes' plang tests: deleted by the test, left behind when it fails
+test/plan/signature-bytes/module/file/save/*.plang
+test/plan/signature-bytes/module/crypto/encrypt/*.plang
