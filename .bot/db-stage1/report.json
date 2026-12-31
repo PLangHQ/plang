@@ -6329,6 +6329,33 @@
       "after": {
         "status": "pass"
       }
+    },
+    {
+      "id": "16a906e6-01fc-44e0-a029-2a00b08b1f67",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T15:14:52Z",
+      "timestamp_end": "2026-12-31T15:14:52Z",
+      "intent": "Review coder v45 and builder v22 on events on tables",
+      "before": {
+        "assumptions": "v40's finding in Cover is fixed",
+        "risk": "A check loosened too far"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v41/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v41/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Probed before and after v45; Cover now accepts dropped variables. Proposed fix tried, event tests 160/160."
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "notes": "coder next"
+      }
     }
   ]
 }

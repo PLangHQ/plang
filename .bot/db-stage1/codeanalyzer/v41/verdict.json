@@ -1,0 +1,1 @@
+{"status": "fail", "fix": "coder", "hash": "e5a29fb2b29cc4799b96f80ba7e32615e4732131", "summary": "v40's finding is fixed, but Cover now accepts answers it refused before: `set %seen[%i%]% = %i%` answered `Value=true` passes, since %i% inside the step's own path counts as the %i% the step writes on its own."}
