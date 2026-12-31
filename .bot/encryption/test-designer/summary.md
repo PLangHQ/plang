@@ -215,3 +215,8 @@ Older cases turned to decision 60 (after 3c569ad2c). Gone as said elsewhere: `Se
 `EncryptionTests.Lost.cs`: one message from Eve with an unknown field (`foo`, or `properties`) in an inner record. Added to a list: nothing lost (`list.add` reads her part). Set as dict members, saved with `Encryption={}`: the whole file reads back closed, `decrypt` answers `DecryptFailed` (2 red); a store row and an open file are fine; the no-field control passes.
 
 Nothing unknown needed: an escaped letter or a space between, signed as written, loses the file the same way (`DecryptFailed`). `5.0` for a number fails the save itself (`MaterializeFailed`). Her message alone with `foo` is saved without complaint today (red); as plang writes it, it reads back (control).
+
+## 2026-12-31, on `encryption` (723a30948)
+- `Types/EveryTypeSentTests`: every type's value from Bob, saved open and with the app's key, read and not, next run. 134 rows, 12 s, 27 red: numbers and image (DataHashMismatch / SignedFormNotKept), table (MaterializeFailed), prose and app.parent (CreateItemDeclined). `EveryTypeTests.Signs` lets it sign for real.
+- `EncryptionTests.TakenOut.cs`: what is taken out of an encrypted value is saved open. Green.
+- Open: whether prose and app.parent are left out (architect).
