@@ -1,3 +1,22 @@
+# db-stage1, coder: v39 (what SQLite's preupdate hook does; stage 1 is below)
+
+**What this is.** Events on tables are to be built on `sqlite3_preupdate_hook` (201). SQLite's pages don't say all it does, so a test shows it first
+(`../architect/plan/brief-events.md`, point 1). Nothing else of the events is built: that waits for Ingi's answer on 202.
+
+**What was done.** `PreupdateTests` and its connection `Told` in `PLang.Tests/Modules/App/Modules/db/` (c383938e9), 47 cases, green. Each row and the costs: `v39/result.md`.
+runtime2 is merged in (b85d8be8e). No full run was made, as the task said.
+
+**The verdict is `question`** (`v39/verdict.json`). Two rows don't hold: a `delete` with no `where` prepared before the hook tells of nothing, and the values
+(a computed column that isn't stored has none; a whole number in a `real` column is an integer in an insert, and as an added column's default).
+
+**Next.** The architect and Ingi decide on the computed column; then points 2 on.
+
+```csharp
+db.Run("update t set n=8");   // half real as (n/2.0) virtual
+// a select gives: 1 4.0 8 'a'
+// the hook tells: 1 <25> 7 'a' => 1 <25> 8 'a'
+```
+
 # db-stage1, coder: v38 (run 12 and its end: a transaction stops the build, and a data source's name stands by itself)
 
 Code: b0b0e4f66, 4c7b3531e, and ad015e068 for the run's end. The gate: `v38/gate-tests.md`. Stage 1 as a whole is below, for somebody new to it, and

@@ -5639,14 +5639,22 @@
       "plan": ".bot/db-stage1/codeanalyzer/v37/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/goal/step/this.Validate.cs", "PLang/app/module/db/code/sqlite/allow/act/this.cs", "os/system/modules/db/execute.examples.md", "os/system/modules/db/module.notes.md"],
+          "paths": [
+            "PLang/app/goal/step/this.Validate.cs",
+            "PLang/app/module/db/code/sqlite/allow/act/this.cs",
+            "os/system/modules/db/execute.examples.md",
+            "os/system/modules/db/module.notes.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "PASS; tests red under mutation (reverted); three throwaway rows probed what the name check lets through"
         },
         {
-          "paths": [".bot/db-stage1/codeanalyzer/v37/report.md", ".bot/db-stage1/codeanalyzer/v37/verdict.json"],
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v37/report.md",
+            ".bot/db-stage1/codeanalyzer/v37/verdict.json"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "high",
@@ -5654,7 +5662,51 @@
         }
       ],
       "timestamp_end": "2026-12-31T06:29:40+00:00",
-      "after": { "status": "pass", "health": "good", "notes": "PASS -> architect. Three non-blocking notes." }
+      "after": {
+        "status": "pass",
+        "health": "good",
+        "notes": "PASS -> architect. Three non-blocking notes."
+      }
+    },
+    {
+      "id": "e21165c0-4e1d-45f0-a3c7-642c5bbdb832",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T06:39:00Z",
+      "timestamp_end": "2026-12-31T06:46:28Z",
+      "intent": "Show by a test what SQLite's preupdate hook does, row by row (brief-events.md, point 1)",
+      "before": {
+        "assumptions": "a kept delete with no where tells of nothing; a computed column that is not stored may have no value",
+        "risk": "none for the runtime: a test only"
+      },
+      "plan": ".bot/db-stage1/coder/v39/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/PreupdateTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/Told.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "The .NET wrapper lacks the functions, so DllImport of e_sqlite3. What does not hold is pinned as SQLite behaves"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/coder/v39/result.md",
+            ".bot/db-stage1/coder/v39/verdict.json",
+            ".bot/db-stage1/coder/summary.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "What each row showed, the costs, the question"
+        }
+      ],
+      "after": {
+        "status": "question: two rows do not hold",
+        "health": "47 of 47 of the new cases green; no full run, as asked",
+        "notes": "The computed column that is not stored needs a decision"
+      }
     }
   ]
 }

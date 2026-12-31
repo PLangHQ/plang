@@ -1,0 +1,6 @@
+{
+  "status": "question",
+  "hash": "c383938e914d138bcefe3d23fc9568498e230b91",
+  "summary": "Point 1 of brief-events.md: 47 test cases show what the preupdate hook does. Five of the seven rows hold. Two do not: (2) delete with no where, prepared before the hook, tells of nothing (prepared again with the hook it tells of each row); (3) the values: a computed column that is not stored has no value at all, and a whole number in a real column comes as an integer in an insert, and as an added column's default in old. No production code, no full run.",
+  "question": "May the hook stay, although it cannot give a computed column that is not stored (SQLite's usual kind)? The rest has a way: deletes with no where are prepared again once the hook is set, and an integer in a real column is made a decimal by the column's type. For the computed column I propose that the event's row does not have it and a step that reads it is stopped with a message naming the column. The others: refuse the event when it is bound on such a table, or go back to the temporary trigger (not tested)."
+}
