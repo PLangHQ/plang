@@ -95,14 +95,22 @@ If a step builds wrong, read the whole prompt first. Fix what is wrong or said t
 
 ## Tester
 
-**How you work is new in this run (184).** Run 9's first look took 85 minutes, since 74 breaks were built and run one at a time.
+**How you work is new in this run (187).** Run 9's first look took 85 minutes for 74 breaks, and Ingi asks whether that is over-testing. Code is broken only where a failure would be silent and would really hurt: rows lost, wrong rows given, another user's database, a build that says all is well when it isn't. What fails loudly anyway is read, not broken.
 
-- Make the breaks in groups of about five: one build and one run of the db tests for each group. Those in a group lie in different parts of the code. Before the run, write down which test each should turn red.
-- A break is caught when the test written down for it is red. One that stays green, or where it isn't clear whose red it is, is done again alone: `./dev.sh test <Class>` for the class that guards it, and all the db tests only when that class stays green.
-- Only tests that hang on the clock are repeated, and only those this run wrote or changed.
-- Say in your report how long the look took, and how many builds it made. Past 30 minutes, stop and say which points are left.
+Break these, in one build and one run of the db tests:
 
-What to break: 1 (a saved step that no longer holds is not opened, asked from C# and from plang), each refusal of 2 in the build while the run's stays, 3's words, and 4's part that is loaded late. For the plang tests: does each go red when its SQL is another, so `contains` for `starts with`, and `not (…)` for `is not true`.
+- 1: a saved step that no longer holds isn't opened, so the program goes on with the old SQL and nobody is told.
+- 4: only if something many runs share is now loaded by the first who asks: two who ask first at once.
+
+One that no test turns red is done again alone, to be sure. Add a break of your own only where you can say in a line what would be lost without a word.
+
+By reading alone:
+
+- 2, 3 and 6. The run refuses what 2 is about in any case, and loudly.
+- The new plang tests: would each go red with another SQL, `contains` for `starts with`, or `not (…)` for `is not true`? No `.pr` is edited for it.
+- The coder's full run and the builder's `plang --test`: their counts and reds by name. Neither is run again on the same commit.
+
+Repeat a test only when it hangs on the clock and this run wrote or changed it. Your report says how long the look took and how many builds it made. If it goes well past ten minutes, say why.
 
 ## Questions
 

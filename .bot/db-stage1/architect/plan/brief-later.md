@@ -6,12 +6,12 @@ Notes for the briefs, not a brief. What was here for run 10 is in `brief-run-10.
 
 - For the docs page: a key the step names has no user in it by itself, so `cache 5 minutes by "orders"` on a user's database is one answer for all of them. And 170, until it's settled.
 
-**About the tester's time,** in every brief from run 10 on (184). Run 9's first look took 85 minutes: 74 breaks one at a time, each with a build (14 s) and all 926 db tests (47 s, on a busy machine; 29 s on a quieter one).
+**About the tester's time,** in every brief from run 10 on (187):
 
-- The breaks are made in groups of about five, one build and one run of the db tests for each group. Those in a group lie in different parts of the code, and before the run the tester writes down which test each should turn red.
-- A break counts as caught when the test written down for it is red. One that stays green, or where it isn't clear whose red it is, is done again alone, with `./dev.sh test <Class>` for the class that guards it, and with all the db tests only when that class stays green.
-- Only tests that hang on the clock are repeated, and only those the run wrote or changed.
-- The report says how long the look took and how many builds it made. Past 30 minutes the tester stops, and says which points are left.
+- Code is broken only where a failure would be silent and would really hurt: rows lost, wrong rows given, another user's database, a build that says all is well when it isn't. The brief names those places, and they are few. What fails loudly anyway is read, not broken.
+- All of them go in one build and one run of the tests, and one that no test turns red is done again alone.
+- Only a test that hangs on the clock is repeated, and only when the run wrote or changed it. Nobody runs the coder's full run again on the same commit.
+- The report says how long the look took. If it goes well past ten minutes, it says why.
 
 **About the rounds,** in every brief from run 8 on: a finding that changes no production code and hides no fault goes in the report with a pass.
 
