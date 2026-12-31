@@ -7,7 +7,7 @@ The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` 
 | Stage | What | Status |
 |---|---|---|
 | 0 | security reads the design | passed, with five changes; its probes are run |
-| first | a `variable` from outside is refused (12), `plan/brief-variable.md` | built (ab5c38ab5), passed by the codeanalyzer and security; `architect` merges it into runtime2 alone, after one more full run |
+| first | a `variable` from outside is refused (12), `plan/brief-variable.md` | built (ab5c38ab5), passed by the codeanalyzer and security; merged into runtime2 alone (c37cb067b, 2026-12-31) |
 | 1 | the bytes, and first the two rules they must not land without | pending |
 | 2 | what plang keeps | pending, needs 3 |
 | 3 | the signer's words | pending |
