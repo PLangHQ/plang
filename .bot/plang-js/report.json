@@ -2196,12 +2196,66 @@
       "timestamp_start": "2026-12-31T16:41:00Z",
       "timestamp_end": "2026-12-31T16:52:26Z",
       "intent": "Review coder v17's fixes on plang.js stage 3a",
-      "before": { "assumptions": "js and its tests only", "risk": "the new click target and the any-@schema entry reach more than the findings" },
+      "before": {
+        "assumptions": "js and its tests only",
+        "risk": "the new click target and the any-@schema entry reach more than the findings"
+      },
       "plan": ".bot/plang-js/codeanalyzer/v17/plan.md",
       "actions": [
-        { "paths": ["js/plang/app/screen/click/this.ts", "js/plang/app/type/item/serializer/json.ts", "js/plang/app/screen/element/form/this.ts"], "type": "review", "category": "code", "confidence": "high", "context": "probe and selector mutation, reverted; report written at the end of the session" }
+        {
+          "paths": [
+            "js/plang/app/screen/click/this.ts",
+            "js/plang/app/type/item/serializer/json.ts",
+            "js/plang/app/screen/element/form/this.ts"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probe and selector mutation, reverted; report written at the end of the session"
+        }
       ],
-      "after": { "status": "fail", "notes": "next: coder. A button disabled by a before is sent without its name=value" }
+      "after": {
+        "status": "fail",
+        "notes": "next: coder. A button disabled by a before is sent without its name=value"
+      }
+    },
+    {
+      "id": "7892e899-9ff6-4f9e-9816-8baabd19a03a",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T16:53:12Z",
+      "timestamp_end": "2026-12-31T17:08:54Z",
+      "intent": "Fix codeanalyzer's findings (v17) on plang.js stage 3a",
+      "before": {
+        "assumptions": "js and its tests only; no C# production change",
+        "risk": "sending a disabled input that is not the button pressed"
+      },
+      "plan": ".bot/plang-js/coder/v18/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/screen/click/this.ts",
+            "js/plang/app/screen/element/form/this.ts"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the button that submits is sent though disabled; a click in a label's control is the control's"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang/HeldClickTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "nine parts taken away one at a time, each turned one test red"
+        }
+      ],
+      "after": {
+        "status": "done, 0c1d1daa95",
+        "health": "gate: one red, known (root)",
+        "notes": "the entry was written at the end of the session, not at its start"
+      }
     }
   ]
 }
