@@ -6193,6 +6193,33 @@
         "notes": "An event on a goal that is not there at all is a warning again, as on runtime2."
       },
       "timestamp_end": "2026-12-31T14:25:31Z"
+    },
+    {
+      "id": "f1cc728d-0a3f-46b0-8f8e-8d026fea8cde",
+      "bot": "builder",
+      "timestamp_start": "2026-12-31T14:08:10Z",
+      "timestamp_end": "2026-12-31T14:33:10Z",
+      "intent": "What is the builder's in codeanalyzer v39",
+      "before": {
+        "assumptions": "The review fails the work for the coder",
+        "risk": "A per-user data source path holds a % and was not measured"
+      },
+      "plan": ".bot/db-stage1/builder/v21/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/db-stage1/builder/v21/result.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Per-user data source event refused 15/15 by Cover; the writer is right"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "notes": "To the coder: variable Names does not read hop.Inside"
+      }
     }
   ]
 }

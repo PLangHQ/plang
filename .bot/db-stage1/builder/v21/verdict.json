@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "41695f9612c9c40624b4d7be63c31461913d7379",
+  "summary": "An event on a per-user data source can't be built from words: 'after insert into orders in data source users/%user.id%' is refused 15/15, though the writer's answer is right. Variable Names/Cover doesn't see %user.id% inside the quoted key of %!db.source[\"users/%user.id%\"]. Also (read, not run): v44 skips that hop, so a misspelled table behind it would only warn at build. Missed by me in v19. No teaching change can fix it."
+}
