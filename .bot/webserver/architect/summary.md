@@ -143,6 +143,9 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 100 | A visitor who leaves doesn't stop the goal; its time does | | the architect (security, F8) |
 | 101 | The number of connections gets a limit, a setting of the server's, in stage 6, before anything is on the internet | | the architect (security, F14) |
 | 102 | An error nobody threw is a 500, whatever its own status is; one a step threw keeps its own. An error a step only throws on (`throw %!error%`) is a 500 | | the architect (the coder's) |
+| 103 | A redirect ends the request's goal: no step after it runs, not in the goal that called it either, and in a `before request` the page's goal never starts. The answer is the 302 alone. `after request` runs as after any other | | the architect, told to Ingi 2026-12-31 (v0.1 does the same: its `Redirect` ends every goal up to the top one) |
+| 104 | A received page contains the text in it: `code` answers `contains` itself, as `text` does | | the architect (the builder's question) |
+| 105 | `%error.id%` can be read in plang: it is the number the visitor was given (94), so the one who gets the error has to be able to save it and look it up | | the architect (the builder's question), told to Ingi 2026-12-31. `error` isn't on the locked list |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 
@@ -353,6 +356,35 @@ A server starts, answers a GET by running a goal, and stops. Three rounds of the
 | coder | a machine needs ASP.NET's runtime beside .NET's | yes, the server is built on Kestrel; on the release's checklist in the backlog |
 | coder | `os/.data` and `test/.data` don't verify in a container, so nothing builds there | the backlog; building in a throwaway app at the same path works |
 | the architect | the flag `_isStopped` on the server | run 2 |
+
+### Stage 2, run 2: the builder's question, and the coder's own choices (2026-12-31, 757e383f5)
+
+The coder's and the builder's parts are through, and no review has run. The coder's gate on d27b8e6e2: C# 3 red in Modules (one waits for stage 4, one was red before, one was red once and green when run again), plang 598 with none red. The plan's own tests, by the builder: 29 of 31, and the two red ones are the question. What is left goes by `plan/brief-stage-2-run-2b.md`: a small coder run, the builder, then both reviews over the whole of run 2. I read the request, the answer, the cookie and the core's diff, and ran nothing myself.
+
+| From | What | Ruled |
+|---|---|---|
+| builder, 1 | `%failure.id%` isn't readable | 105 |
+| builder, 2 | `contains` on a received html page is false | 104 |
+| builder | two test goals reworded (`equals 200`; a field that isn't there) | yes, both check the same thing as before |
+| builder | `write out file` and a timeout in words, taught | yes |
+| coder, 1 | the request item has `path`, `method`, `status` and `duration`; what was sent is read from `%!user%` | yes, one place; the plan says so now |
+| coder, 2 | `after request` gets the request's time once more, and runs after a 503 too | yes |
+| coder, 3 | an error carries no header or cookie the goal had set | yes. The three safety headers (46) are the server's own, and go with an error too |
+| coder, 4 | what is refused before an app is made has no body and no number | yes; stage 5 gives it its page |
+| coder, 5 | a body read after the answer has ended is refused | yes |
+| coder, 6 | what is read as what; 1024 fields; one packing | yes |
+| coder, 7 | the first cookie of a name wins; a header sent several times is one | yes |
+| coder, 8 | the first write says the format, to the end | yes |
+| coder, 9 | the goal goes on after a redirect | no: 103 |
+| the architect | what a header's and a cookie's name may be is one rule written in two places | one place, in this run |
+
+**Why 103** (by reading, not run): the answer takes a body with a 302. With `before request to /admin/**, call Guard` and a `Guard` that says `redirect to "/login"`, the page's goal runs and its page goes out as the body of the 302. A browser doesn't show it, anything else does, and what the goal does (a delete, an order) is done.
+
+### What encryption gives (merged into runtime2 at d5846d1e7)
+
+- Its decision 60 closes security's F1.
+- Its decision 63: a contract whose name begins with `plang ` is the runtime's own, never an app's. It is built here in stage 3, where a step names one. `contracts` is `contract` there.
+- **The size of an `ask`'s callback** (54, 55, 57): a small order closed with the app's own key and saved is about 1.6 kB, about 550 bytes of it the outer signature; the limit is 2 kB. Closing the whole callback once, with no signature of its own outside, saves those 550. It changes 52's words, so it is Ingi's, before stage 7. A closed value has no end of its own and can come twice, so the callback says both itself. It is opened by asking, never by itself.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 

@@ -103,9 +103,9 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 | asked for in plang's own format | a signed Data (27) |
 | `write out file "terms.pdf"` | the file, with its own type (28) |
 | `set response status 201`, `set response header "X" to "y"`, `set cookie "theme" to "dark", expires in 30 days` | (44); after the first `write out` they are refused, since the answer has left |
-| `redirect to "/login"` | a 302 |
+| `redirect to "/login"` | a 302, and the request's goal ends there: no step after it runs, and in a `before request` the page's goal never starts (103) |
 | `throw "The basket is empty", status 400` | the visitor sees that message (29) |
-| any other error | the visitor sees a nice page with a number, and the whole error is on the `error` channel under the same number, which is the error's own `id` (94) |
+| any other error | the visitor sees a nice page with a number, and the whole error is on the `error` channel under the same number, which is the error's own `id`, `%error.id%` in plang (94, 105) |
 | `after request, call SaveRequest` | the goal reads `%!event!item.path%`, `.status` and `.duration%`, as an event's item is read today (94) |
 | the same for a developer | the whole error, on the page |
 
@@ -175,7 +175,7 @@ the app that starts it                 lives as long as the server
 |---|---|
 | `type/webserver` | the server: `route`, `metric`, `setting`; opens, stops, reloads |
 | `type/route`, `route/goal`, `route/static`, `route/list` | an address and what answers it. The two kinds answer for themselves; the list only picks one, and adds and removes |
-| `type/request`, `request/pattern` | what came in and what goes out: `path`, `method`, `ip`, `cookie`, `header`, `data`, `route`, `status`, `duration`. `before request` is its `start` moment (`%!webserver.request.on.start%`), and `before request to /order/**` is the start of a pattern of them (`%!webserver.request["/order/**"].on.start%`), as `before each goal in /api/*` is of a pattern of goals (`goal/pattern/this.cs`). A pattern covers the folder it names too: `/order/**` is `/order` and all under it, whatever the case (85) |
+| `type/request`, `request/pattern` | what came in and what goes out: `path`, `method`, `status`, `duration`. What was sent is read from `%!user%`, in an event too. `before request` is its `start` moment (`%!webserver.request.on.start%`), and `before request to /order/**` is the start of a pattern of them (`%!webserver.request["/order/**"].on.start%`), as `before each goal in /api/*` is of a pattern of goals (`goal/pattern/this.cs`). A pattern covers the folder it names too: `/order/**` is `/order` and all under it, whatever the case (85) |
 | `type/path` | `%!user.path%`, made once from what came in |
 | `type/ip` | `%!user.ip%` |
 | `type/metric` | counts in slots; answers its percentages |
