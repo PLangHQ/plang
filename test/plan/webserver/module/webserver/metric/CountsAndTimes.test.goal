@@ -1,0 +1,42 @@
+/ count, error, p95 and the rest, for the server and for one route, files apart
+CountsAndTimes
+- start webserver, port 0, on start call ConfigureCounted, write to %server%
+- get http://127.0.0.1:%server.port%/ok, write to %first%
+- get http://127.0.0.1:%server.port%/ok, write to %second%
+- get http://127.0.0.1:%server.port%/broken, on error call Failed
+- get http://127.0.0.1:%server.port%/plan/webserver/module/webserver/metric/notes.txt, write to %file%
+/ a request is counted once its answer has left
+- wait 1 second
+- set %count% = %server.metric.hour.count%
+- assert %count% equals 3
+- set %error% = %server.metric.hour.error%
+- assert %error% equals 1
+- set %today% = %server.metric.day.count%
+- assert %today% equals 3
+- set %p50% = %server.metric.hour.p50%
+- assert %p50% is not empty
+- set %p95% = %server.metric.hour.p95%
+- assert %p95% is not empty
+- set %max% = %server.metric.hour.max%
+- assert %max% is not empty
+- set %one% = %server.route["/ok"].metric.hour.count%
+- assert %one% equals 2
+- set %oneError% = %server.route["/ok"].metric.hour.error%
+- assert %oneError% equals 0
+- set %files% = %server.route["/plan/webserver/module/webserver/metric/notes.txt"].metric.hour.count%
+- assert %files% equals 1
+- stop webserver %server%
+
+ConfigureCounted
+- add route "/ok", call Fine
+- add route "/broken", call Broken
+- add static route "/plan/webserver/module/webserver/metric/notes.txt"
+
+Fine
+- write out "fine"
+
+Broken
+- throw "made to fail"
+
+Failed
+- set %status% = %!error.status.code%

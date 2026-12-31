@@ -120,9 +120,11 @@ Internet
 LongRunning
 / count, error, p95 and the rest, for the server and for one route, files apart
 - call /plan/webserver/module/webserver/metric/CountsAndTimes
-/ a page's step with cache for 10 min runs once for two requests
+/ a page's step with cache for 10 min runs once for two requests (no test yet: what a shared answer is kept under waits for Ingi)
 - call /plan/webserver/module/on/cache/TwoRequestsOneRun
 / a page uses a setting made in the on start goal
 - call /plan/webserver/module/webserver/setting/APageSeesIt
+/ with one at a time and no waiting, a second request that comes while the first runs is a 503
+- call /plan/webserver/module/webserver/setting/Concurrent
 / a changed goal, and a changed on start goal, are taken while the server runs — C# test, the goal is built between
 / two requests; a certificate that changes — C# test

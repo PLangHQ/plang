@@ -46,3 +46,17 @@ plang: the six tests under `Files` in `test/plan/webserver/start.goal`, and `mod
 | 107, 108 | `W ConnectionTests.cs` |
 
 plang: the four tests under `Internet` in `test/plan/webserver/start.goal`.
+
+# webserver stage 7: where each row is tested
+
+`W` = `PLang.Tests/Modules/App/Modules/webserver/`. All are stubs.
+
+| Rows | File |
+|---|---|
+| 109 to 119 | `W SetupAgainTests.cs` |
+| 120 to 128 | `W MetricTests.cs` |
+| 129 to 134 | `W ConcurrentTests.cs` |
+| 135 to 138 | `W InternetRulingTests.cs` |
+
+plang: `metric/CountsAndTimes`, `setting/APageSeesIt`, `setting/Concurrent` under `test/plan/webserver/module/webserver/`.
+`on/cache/TwoRequestsOneRun` has no test: it waits for Ingi.

@@ -1,0 +1,40 @@
+/ with one at a time and no waiting to speak of, a second request that comes while the first runs is a 503
+Concurrent
+- delete file 'second.txt', ignore if not found
+- start webserver, port 0, on start call ConfigureOneAtATime, write to %server%
+/ the first part has come, so the first request runs: the second is asked then
+- get http://127.0.0.1:%server.port%/slow, stream as bytes, on stream call PartArrived
+- read 'second.txt', write to %second%
+- assert %second% equals "503"
+- wait 1 second
+/ the first is done, so its turn is free again
+- get http://127.0.0.1:%server.port%/quick, write to %after%
+- assert %after% equals "quick"
+- delete file 'second.txt'
+- stop webserver %server%
+
+ConfigureOneAtATime
+- set %!webserver.setting.request.concurrent% = 1
+- set %!webserver.setting.request.wait% = 100 ms
+- add route "/slow", call Slow
+- add route "/quick", call Quick
+
+Slow
+- write out "first"
+- sleep for 3 seconds
+- write out "last"
+
+Quick
+- write out "quick"
+
+PartArrived
+- check if 'second.txt' exists, write to %asked%
+- if %asked% is false, call AskAgain
+
+AskAgain
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/quick, on error call Refused
+- save "%status%" to 'second.txt'
+
+Refused
+- set %status% = %!error.status.code%

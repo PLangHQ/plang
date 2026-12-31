@@ -2418,14 +2418,20 @@
       "plan": ".bot/webserver/codeanalyzer/v15/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/webserver"],
+          "paths": [
+            "PLang/app/module/webserver"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "v14's findings closed; seven announced mutations, all red, reverted; bench within the band"
         },
         {
-          "paths": [".bot/webserver/codeanalyzer/v15/report.md", ".bot/webserver/codeanalyzer/v15/verdict.json", "Tools/Bench/record.md"],
+          "paths": [
+            ".bot/webserver/codeanalyzer/v15/report.md",
+            ".bot/webserver/codeanalyzer/v15/verdict.json",
+            "Tools/Bench/record.md"
+          ],
           "type": "create",
           "category": "doc",
           "context": "session entry written at the end; timestamp_start is approximate"
@@ -2449,14 +2455,21 @@
       "plan": ".bot/webserver/security/v6/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/webserver"],
+          "paths": [
+            "PLang/app/module/webserver"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "read the stage's files; probed a live server with a throwaway test, removed"
         },
         {
-          "paths": [".bot/webserver/security-report.json", ".bot/webserver/security/v6/result.md", ".bot/webserver/security/v6/verdict.json", ".bot/webserver/security/summary.md"],
+          "paths": [
+            ".bot/webserver/security-report.json",
+            ".bot/webserver/security/v6/result.md",
+            ".bot/webserver/security/v6/verdict.json",
+            ".bot/webserver/security/summary.md"
+          ],
           "type": "create",
           "category": "doc",
           "context": "session entry written at the end; timestamp_start is approximate"
@@ -2466,6 +2479,43 @@
         "status": "PASS, next auditor",
         "health": "no critical or high",
         "notes": "F22 medium, F23 and F24 low"
+      }
+    },
+    {
+      "id": "d4e8b2f9-63c5-4a1b-8d7e-9b2c3f8a5e61",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-31T09:58:31Z",
+      "timestamp_end": "2026-12-31T10:18:31Z",
+      "intent": "Tests for webserver stage 7, long running (brief-tests-7.md)",
+      "before": {
+        "assumptions": "Code as of 730944de08",
+        "risk": "A change of setup taken between a route and its guard"
+      },
+      "plan": ".bot/webserver/test-designer/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/webserver"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "3 plang tests, unbuilt"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "rows 109-138 as stubs, all red"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "clean",
+        "notes": "gaps sent to the architect"
       }
     }
   ]

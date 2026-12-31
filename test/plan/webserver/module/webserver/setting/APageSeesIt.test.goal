@@ -1,0 +1,13 @@
+/ a page uses a setting made in the on start goal
+APageSeesIt
+- start webserver, port 0, on start call ConfigureModel, write to %server%
+- get http://127.0.0.1:%server.port%/model, write to %answer%
+- assert %answer% equals "made-up-model"
+- stop webserver %server%
+
+ConfigureModel
+- set %!llm.setting.model% = "made-up-model"
+- add route "/model", call SayModel
+
+SayModel
+- write out "%!llm.setting.model%"

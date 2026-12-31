@@ -1,24 +1,24 @@
 # test-designer: webserver
 
-**Version:** v3, the tests for stage 6 (on the internet). v1 was stage 2, v2 stage 4.
+**Version:** v4, the tests for stage 7 (long running). v1 was stage 2, v2 stage 4, v3 stage 6.
 
 ## What this is
-A start step with a certificate answers `NotBuiltYet`. These tests say what stage 6 has to do (`brief-tests-6.md`): https, the plain port and `www.`, server names, `proxy`, `origin`, safety headers, a connection limit.
+A server that stays up: its `on start` goal is taken again when it changes, it counts what it answers, and only so many requests run at once (`brief-tests-7.md`).
 
 ## What was done
-- Four plang tests: `start/OneAddress`, `start/SafetyHeaders`, `setting/Proxy`, `setting/Origin` (new in the index). No `.pr`: they are the builder's.
-- `start/test-only-certificate.pem` and `test-only-key.pem`: made up for `plang.test`, `www.plang.test`, `localhost`, good until 2126. The only key in the tests.
-- Rows 76 to 108 as stubs (`test-plan.md` says where). The seven new classes were built and run: all 112 cases fail. No full sweep; the plang tests weren't run.
+- Three plang tests: `metric/CountsAndTimes`, `setting/APageSeesIt`, `setting/Concurrent` (new in the index). No `.pr`: they are the builder's. `TwoRequestsOneRun` is left out, said so in the index.
+- Rows 109 to 138 as stubs (`test-plan.md` says where). The four new classes were built and run: all 71 cases fail. No full sweep; the plang tests weren't run.
 
 ## To know
-- **`OneAddress` proves the 308, not where it points.** A goal reads a refused answer's status (`%!error.status.code%`), not its headers: tried `%!data!headers`, `%!error!headers`, `%!error.headers%`. The address is rows 82 and 88.
-- Row 108 and row 93's cases are stubs; the coder writes the bodies.
+- `CountsAndTimes` waits 1 s before reading: a request is counted after its answer has left, and a plang goal has nothing to wait on for that.
+- `Concurrent` asks its second request from the stream handler of the first, so the first is known to be running.
 
 ## Code example
 ```plang
-- get http://127.0.0.1:%server.http.port%/a/b?x=1, headers Host: "www.plang.test", don't follow redirects, on error call Sent
-- assert %status% equals 308
+- get http://127.0.0.1:%server.port%/slow, stream as bytes, on stream call PartArrived
+- read 'second.txt', write to %second%
+- assert %second% equals "503"
 ```
 
 ## Next
-Coder for stage 6; then the builder builds the `.pr` files.
+Coder for stage 7; then the builder builds the `.pr` files.
