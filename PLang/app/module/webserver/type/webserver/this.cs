@@ -41,7 +41,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         Host = host ?? new global::app.type.item.text.@this("localhost", actor.App.type.list[typeof(global::app.type.item.text.@this)]);
         App = new global::app.@this(actor.App.filesystem.root, new global::app.origin.server(actor, _life.Token));
         App.property.Add("webserver", new global::app.data.@this("webserver", this, context: App.actor.list.System.Context));
-        Request = new(this, "/**", App.type.list[typeof(request.pattern.@this)]);
+        Request = new(this, App.type.list[typeof(request.pattern.@this)]);
         _listener = code.Listen(this, host?.ToString(), port ?? (certificate != null ? 443 : 8080));
     }
 

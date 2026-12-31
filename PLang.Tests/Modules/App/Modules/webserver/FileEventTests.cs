@@ -34,14 +34,55 @@ public class FileEventTests : ServerFixture
     [Arguments("/product/%id%", "/product/abc")]
     [Arguments("/product/%id%(number)", "/product/5")]
     [Arguments("/product/%id%(number)", "/product/abc")]
-    public async Task APatternWithAValue_CoversWhatItsRouteWould(string pattern, string asked) => Assert.Fail("Not implemented");
+    public async Task APatternWithAValue_CoversWhatItsRouteWould(string pattern, string asked)
+    {
+        await Saved("Guard", "output.write(Data=\"guarded, \")");
+        await Saved("Page", "output.write(Data=\"page\")");
+        var server = await Serve(Route("/product/%name%", "Page"), Route("/product", "Page"), Route("/product/%name%/more", "Page"), On("before", "Guard", pattern));
+
+        await Assert.That(await Get(server, asked)).IsEqualTo((200, "guarded, page"));
+        // it covers one name, as its route does
+        await Assert.That(await Get(server, "/product")).IsEqualTo((200, "page"));
+        await Assert.That(await Get(server, asked + "/more")).IsEqualTo((200, "page"));
+    }
 
     // {id}, a % alone, a ?: refused, the error naming what is wrong
     [Test]
     [Arguments("/product/{id}", "{")]
     [Arguments("/product/%", "%")]
     [Arguments("/product/?", "?")]
-    public async Task APatternThatCouldCoverNothing_IsRefused_NamingIt(string pattern, string named) => Assert.Fail("Not implemented");
+    public async Task APatternThatCouldCoverNothing_IsRefused_NamingIt(string pattern, string named)
+    {
+        await Saved("Guard", "output.write(Data=\"guarded, \")");
+        await Saved("Configure", On("before", "Guard", pattern));
+
+        var started = await Run("webserver.start(Port=0, OnStart=goal.call(Name=\"Configure\"))");
+
+        await Assert.That(started.Success).IsFalse();
+        await Assert.That(started.Error!.Key).IsEqualTo("PatternRefused").Because(started.Error.Message);
+        // the name that is wrong, and the sign in it
+        await Assert.That(started.Error.Message).Contains($"'{pattern["/product/".Length..]}'").And.Contains(named);
+    }
+
+    // which addresses a pattern with stars covers, the folder it names among them
+    [Test]
+    [Arguments("/a/*", "/a", true)]
+    [Arguments("/a/*", "/a/b", true)]
+    [Arguments("/a/*", "/a/b/c", false)]
+    [Arguments("/a/**/c", "/a/c", true)]
+    [Arguments("/a/**/c", "/a/b/c/b/c", true)]
+    [Arguments("/a/**/c", "/a/b", false)]
+    [Arguments("/a/b*", "/a/BC", true)]
+    [Arguments("/a/b*", "/a/c", false)]
+    public async Task APatternWithAStar_CoversWhatItNames(string pattern, string asked, bool runs)
+    {
+        await Saved("Guard", "output.write(Data=\"guarded, \")");
+        await Saved("Page", "output.write(Data=\"page\")");
+        var server = await Serve(Route("/%a%", "Page"), Route("/%a%/%b%", "Page"), Route("/%a%/%b%/%c%", "Page"),
+            Route("/%a%/%b%/%c%/%d%/%e%", "Page"), On("before", "Guard", pattern));
+
+        await Assert.That(await Get(server, asked)).IsEqualTo((200, runs ? "guarded, page" : "page"));
+    }
 
     // `set response header` in the guard is on the file's answer
     [Test]

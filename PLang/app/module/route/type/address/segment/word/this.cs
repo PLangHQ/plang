@@ -7,8 +7,9 @@ internal sealed class @this(string text) : segment.@this
 
     internal override int Rank => 0;
 
-    internal override bool Takes(string name, List<global::app.data.@this> given, global::app.actor.context.@this context)
-        => string.Equals(_text, name, System.StringComparison.OrdinalIgnoreCase);
+    internal override bool Takes(string name, List<global::app.data.@this> given, global::app.actor.context.@this context) => Covers(name);
+
+    internal override bool Covers(string name) => string.Equals(_text, name, System.StringComparison.OrdinalIgnoreCase);
 
     internal override bool IsSame(segment.@this other)
         => other is @this word && string.Equals(_text, word._text, System.StringComparison.OrdinalIgnoreCase);

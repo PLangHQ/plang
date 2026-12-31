@@ -24,6 +24,9 @@ internal class @this(string name, global::app.type.@this type) : segment.@this
         return true;
     }
 
+    // an event on /product/%id%(number) runs for /product/abc too: whatever answers there is under it
+    internal override bool Covers(string text) => text.Length > 0;
+
     /// <summary>Whether it takes <paramref name="value"/>, what its type read the name as: any its type makes.</summary>
     protected virtual bool Takes(global::app.type.item.@this value) => true;
 

@@ -1558,6 +1558,20 @@
         "health": "clean",
         "notes": "case of a file name on disk is not ruled"
       }
+    },
+    {
+      "id": "590e62a4-8957-493d-8c46-791ad502ce91",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T06:27:14Z",
+      "timestamp_end": null,
+      "intent": "webserver stage 4: files, and what stage 2 left",
+      "before": {
+        "assumptions": "path.file has Stat and Open, so no locked member is needed",
+        "risk": "a guard passed by another way of asking for a file; what is judged isn't what is opened"
+      },
+      "plan": ".bot/webserver/coder/v11/plan.md",
+      "actions": [],
+      "after": {}
     }
   ]
 }
