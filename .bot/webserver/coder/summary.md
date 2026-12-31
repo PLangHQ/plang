@@ -1,6 +1,6 @@
 # webserver, coder
 
-**Version:** v9, the answer to the codeanalyzer's second review of stage 2, run 2. The whole run is v6 to v9.
+**Version:** v10, the answer to the codeanalyzer's third review of stage 2, run 2. The whole run is v6 to v10.
 
 **What this is.** Plang answers on the web. Run 1 opened the port and let a goal answer an address. Run 2 adds what a visitor sends, how much and for how long, the answer's status, headers, cookies and redirect, what a visitor is told of an error, and goals that run before and after a request.
 
@@ -15,16 +15,17 @@ Guard
 
 `ShowUser` never starts, and the visitor gets a 302 with nothing in it.
 
-**What the reviewer flagged, and what changed.** The details are in `v9/result.md`; the first review's are in `v8/result.md`.
+**What the reviewer flagged, and what changed.** The details are in `v10/result.md`; the earlier reviews' are in `v8/result.md` and `v9/result.md`.
 
-- **A failed step's error was lost when an event after it redirected or returned out.** It goes to the `error` channel first (`PLang/app/event/on/after.cs`).
-- **With two parts of a request that can't be read, the first one's error answered 500.** Every refusal of what a visitor sent is now born as one, `type/request/Refusal.cs`, and answers with its own status.
+- **A body in utf-7 made a request skip what runs after it, and nobody was told.** Reading a body now always answers: what doesn't read is the visitor's 400, and anything else that goes wrong is a 500 with its number, on the `error` channel (`type/request/this.Data.cs`).
+- **One arm of that catch had no test.** Each arm has a case that goes red without it.
 
 ```csharp
-// before: is it one of the refusals somebody kept?
-ReferenceEquals(error, _refused) || ReferenceEquals(error, Path?.Refused)
-// after
-error is Refusal
+// after the catches of what a visitor can get wrong
+catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.StackOverflowException))
+{
+    return context.Error(global::app.error.@this.FromException(ex));
+}
 ```
 
 **How it is built.**
@@ -37,11 +38,11 @@ error is Refusal
 - `code/Kestrel.cs` is still the only file that knows ASP.NET.
 - `PLang/app/module/ui/code/Fluid.cs`: a rendered page is a text of its template's kind, so it goes out as html.
 
-**The gate:** `./dev.sh full` on `e5ff727ea` (what follows it is only reports).
+**The gate:** `./dev.sh full` on `9f97602dd` (what follows it is only reports).
 
 | Suite | Total | Red |
 |---|---|---|
-| Modules | 7449 | 2: `AListOfAddresses_TakesOneFromAVariable` (waits for stage 4), `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
+| Modules | 7460 | 2: `AListOfAddresses_TakesOneFromAVariable` (waits for stage 4), `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
 | Types, Wire, Data, Generator, Runtime | 1326, 714, 990, 207, 1681 | 0 |
 | plang --test | 599 | 0 (598 pass, 1 skipped) |
 

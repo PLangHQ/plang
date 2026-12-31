@@ -1388,6 +1388,44 @@
         "health": "one blocking: utf-7 charset skips after request and is not reported",
         "notes": "session start time approximate"
       }
+    },
+    {
+      "id": "324b8451-2122-42f5-b846-6469170f54aa",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T05:18:17Z",
+      "timestamp_end": "2026-12-31T05:37:55Z",
+      "intent": "Webserver stage 2 run 2: the codeanalyzer's findings in v8",
+      "before": {
+        "assumptions": "The kept read of a body faults on an exception nobody listed",
+        "risk": "A visitor can leave an after request goal unrun"
+      },
+      "plan": ".bot/webserver/coder/v10/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/request/this.Data.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The read always answers, so what waits for it never throws"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver/IncomingTests.cs",
+            "PLang.Tests/Modules/App/Modules/webserver/ServerFixture.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Ten odd bodies and a stream that breaks, with after request bound; each arm of the catch mutated and seen red"
+        }
+      ],
+      "after": {
+        "status": "done, for the codeanalyzer",
+        "health": "Gate on 9f97602dd: C# 2 known reds, plang 0 red, 0 stale",
+        "notes": "The decisions row on run 2's bytes is still the architect's to write"
+      }
     }
   ]
 }
