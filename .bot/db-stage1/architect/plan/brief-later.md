@@ -43,3 +43,5 @@ Only what a test has shown goes on the page: row 9e in `start.md` is this exampl
 **Without a run yet:** `--debug` asks a changed variable's list for its count, which reads a whole table (`call/Diff.cs`). The list should say its own summary. `list` is locked, so it goes to Ingi as a proposal first.
 
 **The web server and `set data source`** (ph-architect-webserver, 2026-12-31): `before request, call LoadUser` ends before the page's goal starts, so a data source set in `LoadUser` is gone by then (61). That architect takes it to Ingi. If the answer is that the server's own step says it (`start web server, each request in data source users/%user.id%`), the db module needs a door by which another module's step puts a data source on a frame; today only `db.set` does.
+
+**Settled since** (ph-architect-webserver, 2026-12-31): Ingi settled that each page's goal sets its own data source, so decision 61 stands and db and the web server need nothing new.

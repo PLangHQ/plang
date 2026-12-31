@@ -77,3 +77,14 @@ The events are built (v41, c9a4a33c1) and its choices stand. What is left of the
 **For security, besides point 9:** v41 reads from the code, and didn't run, that `insert or replace` in the goal of a `before delete` event on the same table is stopped. Run it.
 
 **For docs, besides point 11:** two changes to one row in one step are two rows in the event, and `after select` on a step that copies rows is handed the step's own answer.
+
+## The third run, after security v19
+
+The line stopped after five rounds. Codeanalyzer v42 passed; `.bot/db-stage1/security/v19/result.md` is open. Coder:
+
+- **23 (high), decision 211:** a row SQLite takes away to make room, on a table with a `before update` on it or on a column, stops the step as for `before delete`, and the error says `insert or update`. A real `delete` isn't stopped, nor `insert or replace` of a new row. Test the shape security names: a table whose key to itself cascades.
+- **24:** `set rowid =` is the column `id` to an event.
+- **25:** fix it only if it's a few lines (the text's bytes compared); else say so in the report.
+- Take `origin/runtime2` in, and `./dev.sh full` on the last commit.
+
+The builder isn't in this run. **Tester:** point 10 as written; you haven't run on the events yet. **Docs:** also that `insert or replace` starts no `after update`; the row is told of as inserted.
