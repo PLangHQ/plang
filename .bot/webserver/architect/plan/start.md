@@ -2,7 +2,7 @@
 
 A web server is a module in plang 2. An app starts one with a step, says which addresses it answers and which goal each one runs, and changes that while it runs.
 
-**Status, 2026-12-30:** stage 1 is through (aaddcabcd), and stage 2 is next. The decisions, with Ingi's words, are in `.bot/webserver/architect/summary.md`; a number in parentheses here is one of them. The briefs are in `.bot/webserver/architect/plan/`. This plan is kept there too; `test/plan/webserver/start.md` is a copy the coder makes at the start of each run.
+**Status, 2026-12-31:** stage 1 is through (aaddcabcd), and so is the first of stage 2's two runs (73fd3294f): a server starts, answers a GET by running a goal, and stops. Run 2 is next: what comes in and what goes out. The decisions, with Ingi's words, are in `.bot/webserver/architect/summary.md`; a number in parentheses here is one of them. The briefs are in `.bot/webserver/architect/plan/`. This plan is kept there too; `test/plan/webserver/start.md` is a copy the coder makes at the start of each run.
 
 ## Why
 
@@ -16,7 +16,7 @@ What it opens for: plang.js, the open connection and `ask` on the web stand on t
 
 | Branch | What | Decisions |
 |---|---|---|
-| **webserver** (this one) | the server, addresses, who is asking, files, pages, https, limits, numbers | 1 to 13, 17 to 25, 27 to 47, 58 to 61, 63 to 65, 67, 75 to 92 |
+| **webserver** (this one) | the server, addresses, who is asking, files, pages, https, limits, numbers | 1 to 13, 17 to 25, 27 to 47, 58 to 61, 63 to 65, 67, 75 to 102 |
 | **signatures over the bytes as sent** | small, from runtime2 after `encryption`; stage 3 here stands on it | 71 |
 | **plang.js** | the browser's side, reworked whole; other signing algorithms; `navigate to`; a write to one element; the small page that signs and asks again; the server serves the script and puts its line in each full page | 26 (its `redirect` is here), 62, 66, 72, 73 |
 | **the open connection** | write to one identity, to everyone, to everyone on a page; `subscribe to website` | 48 to 51, 74 |
@@ -58,7 +58,8 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 | | What happens |
 |---|---|
 | `start webserver, port 8080, on start call ConfigureWebserver` | the goal runs first, then the port opens (5, 6). The app stays up until the server stops |
-| the `on start` goal fails | the server doesn't start, and the step gives that error |
+| the `on start` goal fails, or stops the server | the server doesn't start, and the step gives that error |
+| `on start call ConfigureWebserver in parallel` | refused: the goal is done before the port opens (98) |
 | no `port` | 443 with a certificate, else 8080 |
 | `port 0` | a port that is free, and `%plang.port%` says which (93) |
 | the port is taken | the step gives the error, naming the port |
@@ -145,7 +146,7 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 | Setting, `%!webserver.setting.…%` | From the start | Over it |
 |---|---|---|
 | `request.size` | 16 kb | 413, cut off as soon as it's over |
-| `request.timeout` | 30 s | the goal is stopped, 503 |
+| `request.timeout` | 30 s | the goal is stopped, 503. A visitor who leaves doesn't stop it (100) |
 | `request.concurrent` | the load test says | waits |
 | `request.wait` | 2 s | 503 |
 | `stop.wait` | 30 s | the rest is stopped |
@@ -263,7 +264,7 @@ Each ends with its tests green and a review, security's too, before the next one
 | 3 | **Who is asking.** What a signed request is, both ways; `%!user.identity%`, `require signature`, `developer`. After `encryption` and the signature branch (71) | an API that knows its callers |
 | 4 | **Files.** Static routes, types, 304, parts, `cache`, compressing, an event on a file | css, images, film |
 | 5 | **Pages.** The layout, `before page load` (75), the error pages (Ingi sees the design first) | a website |
-| 6 | **On the internet.** The certificate, port 80, `www.`, the safety headers, `proxy`, `origin` | https |
+| 6 | **On the internet.** The certificate, port 80, `www.`, the safety headers, `proxy`, `origin`, a limit on connections (101) | https |
 | 7 | **Long running.** Reload, stopping, the numbers, the shared cache, the load test, which sets `request.concurrent` | a server that stays up |
 
 Stages 4 and 5 stand on 2 alone, so they go first if 3 has to wait.

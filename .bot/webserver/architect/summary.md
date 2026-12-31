@@ -137,6 +137,12 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 94 | `after request` reads `%!event!item.path%`, `.status`, `.duration`; the visitor's number is the error's `id` | | the architect (the test designer's assumptions; both are how it is read today) |
 | 95 | `stop` waits for what runs after an answer too, within `stop.wait` | | the architect |
 | 96 | Stage 2 is built in two runs, each reviewed: the server, its addresses and a request's app; then what comes in and goes out | | the architect |
+| 97 | What run 1 cost a root app: 10 KB at birth (2,040 to 2,050) and 29 KB in the bench's root request (3,126 to 3,155), on planghost. Four new item types a root reads once, about 5 KB each (`webserver.path` and the server's three settings classes), are most of it, and they stay: they are what a goal reads and sets. About 6 KB has no single cause found. A sub app's birth is as it was (35 KB), and a sub app's request is lighter (194 to 180) | | the architect (measured by the coder and the codeanalyzer) |
+| 98 | `on start call X in parallel` is refused: the step promises that the goal is done before the port opens | | the architect (the codeanalyzer's finding) |
+| 99 | A page that starts a server is held to its request's time, and the server ends with it. Nothing is built for it | | the architect |
+| 100 | A visitor who leaves doesn't stop the goal; its time does | | the architect (security, F8) |
+| 101 | The number of connections gets a limit, a setting of the server's, in stage 6, before anything is on the internet | | the architect (security, F14) |
+| 102 | An error nobody threw is a 500, whatever its own status is; one a step threw keeps its own. An error a step only throws on (`throw %!error%`) is a 500 | | the architect (the coder's) |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 
@@ -323,6 +329,30 @@ The coder's proposal for CLAUDE.md (a module's type leaves common words to the p
 ### The tests of stage 2 (2026-12-30, 3ce24280c)
 
 48 of 48 C# rows and 30 of 30 plang tests. Read whole; four things sent back: `statusCode` in 13 tests, `TwoServers` read a variable never set, `is null`, and a row that depends on the machine being quick.
+
+### Stage 2, run 1 is through (2026-12-31, 73fd3294f)
+
+A server starts, answers a GET by running a goal, and stops. Three rounds of the coder; the codeanalyzer and security passed it. This run's 14 plang tests pass. The last full run, the coder's on c8c116565: plang 581 pass, 1 skipped, 16 not built (run 2's); C# 70 red, of which 68 are run 2's stubs, one waits for files (stage 4) and one was red before the branch. I read the module's code and the core's diff, and ran nothing myself.
+
+| From | Point | Ruled |
+|---|---|---|
+| codeanalyzer v3, 1 | a fourth thing an app is made from (`origin/server.cs`), and `app.Settle` from private to internal | **with Ingi:** both are beyond 68. The architect's suggestion: yes. The first is 91 as built, the second is 86's work `in parallel`. Neither can be seen from plang, and the golden didn't move for them. Nothing is merged before the answer |
+| codeanalyzer v3, 2 | a route's own parameters are read at each request, so `add route %page.url%, call Show id=%page.id%` in a loop is a 500 for every visitor | **with Ingi:** what a developer sees. The architect's suggestion: what the address names (`%id%`) and `%!user…%` are read at the request, anything else when the step runs, so one that isn't there is the step's error. Left as it is until then |
+| codeanalyzer v3, 3 | `%!user.path.query%` | run 2 |
+| codeanalyzer v3, 4 | a page that starts a server | 99 |
+| codeanalyzer v3, 5 | `app.WireConsoleChannels` | the backlog |
+| codeanalyzer v4, 1 | `on start … in parallel` | 98 |
+| codeanalyzer v4, 2 | `action.Start(goal, caller, context)` and `error.IsThrown`, both internal | yes. Neither type is on the locked list; the first takes the place of three copies |
+| codeanalyzer v4, 4 | a `before` event on `goal.call` sees the whole goal | the backlog |
+| codeanalyzer v5 | the bytes of a root's request | 97 |
+| codeanalyzer v5 | a misplaced summary; three members of `type.list` with a context they don't use | run 2; the backlog |
+| security | F13, `request.size` has no default | run 2, before the limit |
+| security | F14, connections | 101 |
+| security | a path's `%user%` against what `before request` writes | run 2: 80 has it already |
+| coder | an error nobody threw is a 500 | 102 |
+| coder | a machine needs ASP.NET's runtime beside .NET's | yes, the server is built on Kestrel; on the release's checklist in the backlog |
+| coder | `os/.data` and `test/.data` don't verify in a container, so nothing builds there | the backlog; building in a throwaway app at the same path works |
+| the architect | the flag `_isStopped` on the server | run 2 |
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
