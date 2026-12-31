@@ -1480,6 +1480,58 @@
         "health": "191 plang.js tests: 47 red, 142 pass, 2 skipped",
         "notes": "timestamp_start is approximate"
       }
+    },
+    {
+      "id": "16fb8b5b-4f6e-47cb-b33c-9f2763b41201",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T11:35:32Z",
+      "timestamp_end": "2026-12-31T11:53:57Z",
+      "intent": "Stage 3a of plang.js: element, call, event, navigate, before and after",
+      "before": {
+        "assumptions": "the 47 red tests are the contract",
+        "risk": "2a's errors and askers are changed by the way"
+      },
+      "plan": ".bot/plang-js/coder/v11/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/type/item/element",
+            "js/plang/app/type/item/event",
+            "js/plang/app/type/item/navigate",
+            "js/plang/app/type/item/call"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "a type each; commit 86bb49ba7f"
+        },
+        {
+          "paths": [
+            "js/plang/app/channel/answer/this.ts",
+            "js/plang/app/event",
+            "js/plang/app/error/type.ts",
+            "js/plang/app/screen"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Answer taken out of Message; moments about a Data or an error; one map of verbs"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "7 tests for edges decided here; 6 rules taken away in a throwaway copy, each red"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate on 86bb49ba7f: one red, known (ATeachingFileThatCantBeRead...)",
+        "notes": "the entry was written at the end of the session, not at its start"
+      }
     }
   ]
 }
