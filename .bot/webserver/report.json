@@ -1640,6 +1640,49 @@
         "health": "gate on a9db37463: one C# red, in the baseline too; 7 plang tests stale, for the builder",
         "notes": "seven plang tests wait for the builder"
       }
+    },
+    {
+      "id": "fd86ea8d-0e0d-42b1-836c-32f9cb77c4a6",
+      "bot": "builder",
+      "timestamp_start": "2026-12-31T07:10:03.764Z",
+      "timestamp_end": "2026-12-31T07:16:25Z",
+      "intent": "Build stage 4 plang tests and measure the new words",
+      "before": {
+        "assumptions": "coder gate a9db37463 stands; 7 tests have no .pr",
+        "risk": "cache 1 year"
+      },
+      "plan": ".bot/webserver/builder/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/webserver/module"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "6 .pr written by the builder in a throwaway app, copied unedited"
+        },
+        {
+          "paths": [
+            "os/system/builder/llm/decider.json",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "config",
+          "context": "a route browser time is no on.cache"
+        },
+        {
+          "paths": [
+            ".bot/webserver/builder/v5/verdict.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "context": "question: cache 1 year; NeverAGoal writes .data"
+        }
+      ],
+      "after": {
+        "status": "question",
+        "health": "plan tests 37/39"
+      }
     }
   ]
 }

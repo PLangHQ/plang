@@ -1,0 +1,6 @@
+{
+  "status": "question",
+  "hash": "44b1ceddb0b95210f7fb22789b82a7e3b2946a63",
+  "summary": "Stage 4: six of seven tests built; write out file, several addresses and cache 30 days measured 3 of 3; cache 1 year 0 of 3. The plan's tests are 37 of 39.",
+  "question": "Two tests ask for what can't be done. (1) Cache: `cache 1 year` can't build. A duration parses no year, and `365d` is refused by the step check ('1 is in the step but not in your answer'). Choices: (a) the test says `cache 365 days` (tried: builds and passes); (b) a duration reads a year as 365 days, on a locked core type, so Ingi's; (c) the step check learns what a year is, though it reads no human language. I'd take (a). (2) NeverAGoal: its first step saves into site/.data, and the gate lets nobody write an app's stores. Choices: (a) commit site/.data/kept.txt as a fixture with `git add -f` (.data/ is ignored) and drop the save step (tried: passes); it puts a folder named .data in git, against the letter of the rule on .data, though it is no store; (b) drop the .data case from the plang test, NeverSentTests has `/.data/note.txt`. I'd take (a)."
+}
