@@ -1532,6 +1532,35 @@
         "health": "gate on 86bb49ba7f: one red, known (ATeachingFileThatCantBeRead...)",
         "notes": "the entry was written at the end of the session, not at its start"
       }
+    },
+    {
+      "id": "571eb598-c0a9-47d1-a197-26f8bcb9d4ec",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T11:54:50.072089Z",
+      "intent": "Review plang.js stage 3a (112f044382..86bb49ba7f)",
+      "before": {
+        "assumptions": "TypeScript and its C# tests only; no C# production change",
+        "risk": "behaviour through events and answers that loses errors or runs what it should stop"
+      },
+      "plan": ".bot/plang-js/codeanalyzer/v10/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app",
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 3a read; findings confirmed with a throwaway browser test, removed"
+        }
+      ],
+      "timestamp_end": "2026-12-31T11:59:40.042877Z",
+      "after": {
+        "status": "FAIL, next coder",
+        "health": "two silent failures (errors cleared by event runs; late navigate)",
+        "notes": "v10/report.md"
+      }
     }
   ]
 }
