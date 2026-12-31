@@ -1632,6 +1632,43 @@
         "health": "two lasting/lost error cases",
         "notes": "v11/report.md"
       }
+    },
+    {
+      "id": "05c02ccd-f106-4dc8-be3b-3ef8b9e63e1b",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T12:28:54Z",
+      "timestamp_end": "2026-12-31T12:38:05Z",
+      "intent": "Fix codeanalyzer's findings (v11) on plang.js stage 3a",
+      "before": {
+        "assumptions": "js and its tests only; no C# production change",
+        "risk": "keeping an old error past the next submit"
+      },
+      "plan": ".bot/plang-js/coder/v13/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/screen"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a click and its submit are one ask (Click); an error of what is not in the page stands on the page (isInPage)"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "real mouse and key input; five cases seen red first, the other pins checked by mutation"
+        }
+      ],
+      "after": {
+        "status": "done, cfec287e11",
+        "health": "gate: one red, known (root)",
+        "notes": "the entry was written at the end of the session, not at its start"
+      }
     }
   ]
 }
