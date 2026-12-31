@@ -861,7 +861,12 @@ public class CacheWrapTests
             return (System.GC.GetAllocatedBytesForCurrentThread() - start, here);
         }
 
-        var one = Taken(async () => await held.Digest(global::app.View.Store, sha256, Ctx));
+        var one = Taken(async () =>
+        {
+            var digest = sha256.Digest();
+            await digest.Add(held, global::app.View.Store, Ctx);
+            _ = digest.Hash;
+        });
         var key = Taken(async () => await Key(action));
 
         await Assert.That(one.Here && key.Here).IsTrue();

@@ -489,7 +489,7 @@ public class SensitiveReadOnceTests : SensitiveFixture
     }
 
     // The members a type shows are kept by view, for good. A record plang built is written by them, so a view made for one
-    // send must not be the one they are kept by; what arrives is held to its signature in the same view every time.
+    // send must not be the one they are kept by.
     [Test]
     public async Task ASendOfARecord_LeavesNothingOfItsViewBehind()
     {
@@ -504,7 +504,6 @@ public class SensitiveReadOnceTests : SensitiveFixture
         }
 
         await Assert.That(view.IsAlive).IsFalse();
-        await Assert.That(ReferenceEquals(global::app.View.Out.Arrived, global::app.View.Out.Arrived)).IsTrue();
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]

@@ -17,9 +17,16 @@ public class PropertyDigestOrderTests : System.IAsyncDisposable
         foreach (var name in Enumerable.Reverse(names)) backward.Property.Add(name, new global::app.data.@this(name, name, context: ctx));
 
         var kind = (await ctx.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value;
-        var one = await forward.Digest(global::app.View.Out, kind, ctx);
-        var two = await backward.Digest(global::app.View.Out, kind, ctx);
+        var one = await Digest(forward);
+        var two = await Digest(backward);
 
         await Assert.That(one.DigestEquals(two)).IsTrue();
+
+        async Task<global::app.module.crypto.type.hash.@this> Digest(global::app.data.@this data)
+        {
+            var digest = kind.Digest();
+            await digest.Add(data, global::app.View.Out, ctx);
+            return digest.Hash;
+        }
     }
 }
