@@ -52,7 +52,7 @@ No new word and no new step. Steps that fail today work:
 - write out '%order!note%, %order.lines[0]!note%, %order!signature.identity%'
 ```
 
-- It keeps every `!`, also what plang itself put there: of an http answer its headers, a cookie among them; of an llm answer the whole conversation; of a program that ran, where it lies on the disk. Whoever is given the file can read them. Another app skips them, and what the app itself sends never has them.
+- It keeps every `!`, also what plang itself put there: of an http answer its headers, a cookie among them; of an llm answer the whole conversation; of a program that ran, where it lies on the disk. Whoever is given the file can read them. Another app skips them. No message has them, neither from this app nor from one that was given the file.
 - An llm answer read from a normal `.plang` file can be continued.
 - The stores and `.plang` files made since `encryption` stop opening, once more (7). The docs say how to start fresh, as they do for `encryption`.
 
@@ -95,7 +95,11 @@ A program's own structure changes where it stands, so no such member sees it: ea
    "inside":[{"path":[{"property":"lines"},{"index":{"number":0}}],"properties":{"note":"sold out"}}]}}
 ```
 
-When nobody signed the value, `value` is the value itself with its `type`, as today, and a note inside it lies in its place, on its own row.
+When nobody signed the value:
+
+- **In a row,** and in what the app's own key closed, `value` is the value itself with its `type`, as today, and a note inside it lies in its place. Neither ever leaves the app.
+- **In a normal file with a `!`,** the app signs the value first, as it signs one it sends, and that layer is the `value` (22). So the form is always the one above, and what is about the value is in no bytes that go further: a friend who is given the file sends on the value's own layer.
+- **Those two signatures are one act:** the same nonce and the same time (23). So a later send from this app takes the value as one nobody signed, and signs it anew, as it does today with what it reads from its own file. Without that the file's signature would go along in each message, with a nonce nobody has seen, and could be taken out and sent once more. A layer a `sign` step made has a nonce of its own, and goes along as today.
 
 - **Which signatures lie in `value`:** those a send goes over today (`identity.Send`), over each other. So all of them but the app's own that the value came in under. The app's own `sign` is among them.
 - **A record that has nothing to say isn't written** (17), as for a closed value today. So a normal file of what Bob signed, with no `!` on it, is the layers over each other, as it is now. A row has a name, so it has the record.
@@ -105,7 +109,7 @@ When nobody signed the value, `value` is the value itself with its `type`, as to
 - **The app's signature covers the app's whole record,** the name and `encryption` too. Today those two are under none.
 - **The read asks both:** the app's own (its bytes, time, math and nonce, as now), and those in the value (their bytes, times and math). Today the outermost is asked through the one under it; here it is over the record. The Data's `Sender` is the row's own and those in the value are the chain, which is how `signature.list` holds them already. `Secret.Opens` and `snapshot.Refusal` ask `Sender`, and hear the same.
 - **A signature made for the row itself is the row's own,** whoever made it, and is written as it is, with no layer in the value: a setting's, and a permission's, which is its giver's. Signed anew by the app, the app would be the giver. That holds for a row read back and saved again unchanged too (`AResavedPermission_KeepsItsGiversSignature`), and it keeps the name it was signed with. Every other row is signed anew at each save. A closed value that arrived is still signed with no word (`encryption` 61), and its test stays.
-- **A signature over a record the app keeps never leaves the app** (6), a normal file's too: what is sent of it is signed anew, in `Out`. That holds also when the app signs as another identity now than when it saved.
+- **A signature over a record the app keeps is never sent on** (6), a normal file's too: what is sent of it is signed anew, in `Out`. That holds also when the app signs as another identity now than when it saved.
 - What the app's own key closed is opened by the record's own signature: it must be the app's, and name the key (`key.IsFor`), as `Secret.Open` asks today. Opened, the value says who signed it by the layer in it, and by the app when nobody else did.
 - Up to 256 signatures may lie in the value, each a level down. `Wire.Over` counts them only at the root, so the reader's depth must take them one record further down too.
 
@@ -123,7 +127,7 @@ When nobody signed the value, `value` is the value itself with its `type`, as to
 - **A secret on a `!` stops the save and is named,** as `ASecretAboutARun_StopsTheSave_AndIsNamed` has it: the view judges as a send does, and what is beside a value is nothing the step named.
 - **`View.Keeps` is asked two questions today,** and a file answers them differently. Whether what is about a value is written here: yes. Whether what a step wrote stays as written, with its variables (`identity.Signed`): no. The second goes to `View.Settle`, which answers it already for each view.
 - **Read** in `Out` and checked, as today. Then, when the file wasn't sent (`Arrival.Sent`) and the signature on top is the app's own (`setting.IsOwn`), its record is read from the bytes that were just checked, in the file's view, with its `!`. Proved first, believed after. Any other file stays as it was read, and `properties` and `inside` are skipped.
-- **In somebody else's app,** when nobody signed the value itself, what the app signed is the file's record, notes and all. Sent on from there, the notes go along in those bytes, and nobody reads them, as with a name (10).
+- **In somebody else's app** the file's own signature is the `Sender`, and the value's layer says who signed it. A send there goes over the second and leaves the first, as today, so the record and its `!` stay in the file.
 - What the llm module keeps of a conversation is tagged for the store alone (`message` and `tool.call`), so in a file each message would be an empty object. Its members get `[Out]`. Their text holds no secret already.
 
 **What is not kept** (21). In a value the app signed with `sign`, what is read back is what was signed, as from a message:
@@ -193,7 +197,7 @@ One rule, at the one place a record is read: **a field is read only in a view th
 | **arrive** (`data/schema/signature.cs`) | reads the inner value, then writes it again to hash it | takes the record's bytes where they stand in the message, hashes them, and reads the value from the same bytes, when somebody asks |
 | **save a row** (`plang.Encode`, Store) | layers over the store's form | the app's record around the layer Bob signed, signed by the app |
 | **read a row** | each signature asked in its own view | the row's own over its bytes; those in its value over theirs; then the notes inside, and the signature last |
-| **save a normal `.plang` file** | as a message: no `!` | the same record, in the file's view. With nothing about the value, as a message |
+| **save a normal `.plang` file** | as a message: no `!` | with a `!`, the app's record around the value's layer, Bob's or one the app makes now. With none, as a message |
 | **read a normal `.plang` file** | as a message | as a message, and then, under the app's own signature, its record with the `!` |
 | **encrypt for a friend, or with a password** | signed as it crosses, refused when the form isn't kept | the layers as a send writes them, closed. Never refused for its form |
 | **encrypt for the app itself** | the store's form, signed as it crosses | the same record a row is, closed |
@@ -255,7 +259,7 @@ Then: a signature is born with its record's bytes, by signing or by a read; the 
 | What | Where |
 |---|---|
 | a record whose `value` is the layer somebody signed, and `inside` beside it | the shape of the store, and of a `.plang` file with a `!` on what somebody signed. Never in a message |
-| `View.File`, and `View.Saved` that a file's channel asks for it, beside `Sent` | the views. Both internal, so no program sees them |
+| `View.File`, the view of that record in a file, and `View.Saved` that a file's channel asks for it, beside `Sent` | the views. Both internal, so no program sees them |
 | `Raw` that takes bytes, beside the one that takes text | the json writer and plang's writer. Through text the bytes would be held three times, and ones that aren't valid utf-8 would change |
 
 What goes from it: `Data.Digest`, `Data.As<T>(answer)`, `View.Arrived` and `View.Signed`. All four are internal, so no program sees a difference.
@@ -264,7 +268,7 @@ Everything else is inside: `Write(plang.Writer)` is a door every value has alrea
 
 ## Security's reading
 
-**It has not read stage 2 as it stands now** (14 to 21), and does before its tests are written. What to look at: a record from a stranger that holds a layer, `inside` and `!` believed only under the app's own signature, and what now lies readable in a normal file.
+**It has not read stage 2 as it stands now** (14 to 23), and does before its tests are written. What to look at: a record from a stranger that holds a layer, `inside` and `!` believed only under the app's own signature, and what now lies readable in a normal file.
 
 It passed the design before that, with five changes (`.bot/signature-bytes/security/v1/design.md`), and has run what was in doubt on runtime2 (`v2/design.md`). Each is above. It says yes to one member that replaces a value and drops the signature (11), in place of its own pair of bytes and item, and asks for a test at each place that sets `_item`.
 
@@ -283,7 +287,8 @@ C# for all of it: a developer sees no new step. Three plang tests, in words, for
 - **A stranger's run,** at the top, in a list and in a dict, with `inside`, `name`, `variable` and `encryption` in it and in a record inside its body: only the notes and what an inner value came encrypted with are taken, no variable in it reads ours, and it doesn't go on.
 - **Dropped:** every kind of change sends the changed value, never the old bytes, and a row of it doesn't say that Bob signed it. Walked for each write: a member, a row, `append`, `remove`, a property with `.`, a write inside a nested value; and for each place that makes a value into another type (`data<T>.Settle`). A `!` keeps the signature, on the value and on something inside it, and is saved.
 - **The store:** a changed row is refused, its name and `encryption` too. A setting, a permission and an identity read back as they do today. A saved run goes on, and a permission inside it counts for nothing.
-- **A normal file:** its `!` are back in the next run, under the app's own signature. Read by another app, or fetched from a url, none is, whoever signed it. A `!` changed on disk is refused. Read and sent on, opened or not, the message holds no `!`, also after the app signs as another identity. A secret on a `!` stops the save and is named. A `.json` file holds none.
+- **A normal file:** its `!` are back in the next run, under the app's own signature. Read by another app, or fetched from a url, none is, whoever signed it. A `!` changed on disk is refused. Read and sent on, opened or not, the message holds no `!`: from this app, also after it signs as another identity, and from a friend's that was given the file. A secret on a `!` stops the save and is named. A `.json` file holds none.
+- **One act** (23): a value nobody signed, saved with a `!`, read and sent, goes out under one signature. The value's layer, taken out of the file and handed to one who has read the file, is a replay. A layer a `sign` step made goes along, with its contract and its end.
 - **What was signed, whatever is about it:** Bob's layer in the row and in the file is byte for byte the one that came.
 - **Not kept** (21): one test for each row of that table, so it is known and not found.
 - **At the limit:** a value as deep as plang writes, under 256 signatures, is saved in the store, closed with the app's own key, and read back from both; one more signature is refused where it is made (`SignatureTooDeep`).
