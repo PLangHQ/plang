@@ -34,6 +34,7 @@ public class DatabaseMovedTests
     // a database in the file at `path`, made past plang by `sql`
     private static void File(string path, params string[] sql)
     {
+        SQLitePCL.Batteries_V2.Init();
         raw.sqlite3_open(path, out var handle);
         foreach (var each in sql)
             if (raw.sqlite3_exec(handle, each) != raw.SQLITE_OK) throw new InvalidOperationException(raw.sqlite3_errmsg(handle).utf8_to_string());
@@ -45,8 +46,20 @@ public class DatabaseMovedTests
     // the file of `source` goes: with its folder, or alone, and what SQLite has beside it stays
     private static void Delete(Program program, string source, bool isAlone = false)
     {
-        if (isAlone) System.IO.File.Delete(At(program, source));
-        else System.IO.Directory.Delete(System.IO.Path.GetDirectoryName(At(program, source))!, true);
+        if (isAlone)
+        {
+            System.IO.File.Delete(At(program, source));
+            return;
+        }
+        var folder = System.IO.Path.GetDirectoryName(At(program, source))!;
+        for (var tries = 0; ; tries++)
+            try
+            {
+                System.IO.Directory.Delete(folder, true);
+                return;
+            }
+            // one who writes made a new file in it while it went
+            catch (System.IO.IOException) when (tries < 100 && System.IO.Directory.Exists(folder)) { }
     }
 
     // another file is put in the place of the one of `source`, with the row `backup`
