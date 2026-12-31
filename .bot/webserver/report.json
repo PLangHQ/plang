@@ -775,7 +775,11 @@
       "plan": ".bot/webserver/builder/v2/plan.md",
       "actions": [
         {
-          "paths": [".bot/webserver/codeanalyzer/v4/report.md", ".bot/webserver/coder/v5/result.md", ".bot/webserver/builder/summary.md"],
+          "paths": [
+            ".bot/webserver/codeanalyzer/v4/report.md",
+            ".bot/webserver/coder/v5/result.md",
+            ".bot/webserver/builder/summary.md"
+          ],
           "type": "review",
           "category": "doc",
           "confidence": "high",
@@ -800,14 +804,22 @@
       "plan": ".bot/webserver/codeanalyzer/v5/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/goal/call.cs", "PLang/app/type/list/Code.cs", "PLang/app/type/list/this.cs"],
+          "paths": [
+            "PLang/app/module/goal/call.cs",
+            "PLang/app/type/list/Code.cs",
+            "PLang/app/type/list/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "Both fixes hold; probed with a throwaway test, deleted. One older misplaced doc comment in type/list/this.cs"
         },
         {
-          "paths": ["Tools/Bench/record.md", ".bot/webserver/codeanalyzer/v5/report.md", ".bot/webserver/codeanalyzer/v5/verdict.json"],
+          "paths": [
+            "Tools/Bench/record.md",
+            ".bot/webserver/codeanalyzer/v5/report.md",
+            ".bot/webserver/codeanalyzer/v5/verdict.json"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "high",
@@ -818,6 +830,38 @@
         "status": "pass",
         "health": "gate not run again; the coder's on c8c116565 stands",
         "notes": "Next: tester per the line"
+      }
+    },
+    {
+      "id": "76063f20-5573-4b93-a463-8ddcc5d24af0",
+      "bot": "security",
+      "timestamp_start": "2026-12-31T00:35:00Z",
+      "timestamp_end": "2026-12-31T00:44:23Z",
+      "intent": "Security review of webserver stage 2 run 1",
+      "before": {
+        "assumptions": "Stage 1 findings F2, F3, F6, F7 are built in this run",
+        "risk": "A goal reached from outside that no route shows; a visitor becoming somebody"
+      },
+      "plan": ".bot/webserver/security/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/webserver",
+            "PLang/app/module/route",
+            "PLang/app/origin",
+            "PLang/app/goal/list/this.cs",
+            "PLang/app/actor/setting/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Read and probed with a throwaway C# test, removed. Start time is approximate; the entry and plan were written afterwards"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "two lows for run 2",
+        "notes": "security/v2/result.md"
       }
     }
   ]
