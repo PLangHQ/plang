@@ -224,8 +224,8 @@ public class SignedSnapshotTests
         await context.Variable.Set("y", await (await context.Action("file.read(Path=\"x.plang\")")).Start(context));
         await Assert.That(await context.Variable.GetValue("y")).IsEqualTo("box");
 
-        // what is about the value stayed in the app; what is on it was written
-        await Assert.That(await context.Variable.GetValue("y!colour")).IsNull();
+        // the app's own file keeps what is about the value, and what is on it
+        await Assert.That((await context.Variable.GetValue("y!colour"))?.ToString()).IsEqualTo("red");
         await Assert.That(await context.Variable.GetValue("y.lang")).IsEqualTo("is");
     }
 
