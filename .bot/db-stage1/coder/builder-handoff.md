@@ -44,7 +44,7 @@ Stale until they are built, beside the 8 that were. Each has its line in `test/p
 |---|---|
 | `select/StartsAndEnds` | `instr(…) = 1`, and `substr(…) = lower(@part)`. `50%` is in the variable `%name%`, and stays one |
 | `select/NotInWords` | `(…) is not true`. With `not (…)` the row with no name is left out, and the counts are wrong |
-| `select/LikeIsSqls` | `like '\%apple\%'`: both `\` are there in the SQL (each is `\\` in the `.pr`'s json), and `like 'apple%'` |
+| `select/LikeIsSqls` | `like '%apple%'`: the `\` of the step's `\%` is plang's, and is gone in the SQL. And `like 'apple%'` |
 | `select/CapitalsOfAnyLanguage` | `%name.ToLower()%` and `%word.ToLower()%` go as values, in `Value`. `lower(…)` in the SQL alone finds none of them |
 | `remove/ItAsksFirst` | `db.remove`, and no `ask` before it. `set input channel as Yes` is `channel.set(Name="input", …)`: the goals `Yes` and `No` answer the question. After `on error`, the `set` is in `Recovery` |
 

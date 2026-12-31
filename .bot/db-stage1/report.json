@@ -4984,6 +4984,57 @@
         "health": "plan/db/module/db/setup: 5 pass, 1 red at HEAD",
         "notes": "v34/report.md"
       }
+    },
+    {
+      "id": "92253eea-dd91-4cc8-8aca-82eb915bdc37",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T01:33:45Z",
+      "timestamp_end": "2026-12-31T01:43:33Z",
+      "intent": "Fix the codeanalyzer's four findings on run 10 (v34)",
+      "before": {
+        "assumptions": "A request app shares its maker's data sources, so readiness kept per data source costs it nothing",
+        "risk": "A db step reading the marks each time, or the database holding apps alive"
+      },
+      "plan": ".bot/db-stage1/coder/v35/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/Sqlite.cs",
+            "PLang/app/module/db/code/sqlite/this.cs",
+            "PLang/app/module/db/source/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Whether a setup is done is kept per data source of an app, weakly, on the shared database"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/source/list/build/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "TextNotSaid reads \\% as %"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/DataSourceSetupTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/BuildStepTests.cs",
+            "PLang.Tests/Modules/App/Modules/builder/BuiltGoalWalkTests.cs",
+            "PLang.Tests/Wire/App/Decider/PickListTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "A test for each finding; the walk leaves a run's copies out"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "3 known reds in C#, plang 586 of 587 pass, 1 skipped",
+        "notes": "See coder/v35/gate-tests.md"
+      }
     }
   ]
 }
