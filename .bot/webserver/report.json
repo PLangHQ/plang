@@ -1753,15 +1753,67 @@
       "id": "276507bd-0295-4559-a93a-1f5cee6db93c",
       "bot": "coder",
       "timestamp_start": "2026-12-31T07:43:11Z",
-      "timestamp_end": null,
+      "timestamp_end": "2026-12-31T07:50:04Z",
       "intent": "webserver stage 4, round 2: the codeanalyzer's findings on files (v12)",
       "before": {
         "assumptions": "The four findings hold as written; none needs a member on the locked core.",
         "risk": "The request's time and the split of file into two kinds touch every request that sends a file."
       },
       "plan": ".bot/webserver/coder/v12/plan.md",
-      "actions": [],
-      "after": {}
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver/NeverSentTests.cs",
+            "PLang.Tests/Modules/App/Modules/webserver/FileEventTests.cs",
+            "PLang.Tests/Modules/App/Modules/webserver/ServerFixture.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Five cases seen red before the fix: a goal or a .pr with a colon in its name, and what is left of the time after a send that throws or is slow."
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/route/static/file/this.cs",
+            "PLang/app/module/webserver/type/file/this.cs",
+            "PLang/app/module/webserver/type/file/part/this.cs",
+            "PLang/app/module/webserver/type/route/static/this.cs",
+            "PLang/app/module/webserver/channel/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A static route's file is a kind of its own; a file asks the gate and the disk itself, once; every part of a name between colons is judged."
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/request/time/this.cs",
+            "PLang/app/module/webserver/type/request/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The request's time is a type that stands still while held and goes on with what was left."
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/header/list/this.cs",
+            "PLang/app/module/webserver/type/answer/this.cs",
+            "PLang/app/module/webserver/type/message/this.cs",
+            "PLang/app/module/webserver/type/request/this.Data.cs",
+            "PLang/app/module/webserver/code/Kestrel.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Headers are one list asked by name, in place of three lookups."
+        }
+      ],
+      "after": {
+        "status": "done: all findings fixed in fa6d3453f",
+        "health": "gate: one red, which the baseline has too; plang tests 639 pass, 1 skipped",
+        "notes": "Nothing on the locked core. Next: codeanalyzer."
+      }
     }
   ]
 }

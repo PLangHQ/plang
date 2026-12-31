@@ -1,6 +1,6 @@
 # webserver, coder
 
-**Version:** v11, stage 4: files. The details are in `v11/result.md`; stage 2 is v3 to v10.
+**Version:** v12, stage 4: files, after the codeanalyzer's review of v11. The details are in `v11/result.md` and `v12/result.md`; stage 2 is v3 to v10.
 
 **What this is.** Plang answers on the web. Until now only a goal could answer an address. Now the app's own files can, and a goal can guard them:
 
@@ -18,13 +18,29 @@ A picture is sent with no app made for it. A film runs `Guard` first, each time,
 
 **How it is built** (`PLang/app/module/webserver/type/`):
 
-- `route/static/this.cs`: a route the app's files answer. It finds the file, asks the gate, and judges what is never sent on the file it lands on, in one method (`IsSent`).
-- `file/this.cs` says what goes back: all of it, a part, a 304, packed or not. `file/part/this.cs` is the bytes, 64 KB at a time.
-- `answer/this.cs` is still the one place a head and bytes go through. A static route and `write out file` both use its `Send`.
-- `request/this.cs`: `IsNamed` says whether an event names the address, and only then is an app made. The time stands still while a file is sent.
+- `route/static/this.cs`: a route the app's files answer.
+- `file/this.cs`: a file as it is sent, and the one a goal writes out. `Found` asks the gate and the disk once; `Part` says what goes back: all of it, a part, packed or not. `file/part/this.cs` is the bytes, 64 KB at a time.
+- `route/static/file/this.cs`: the static route's kind of it. It judges what is never sent on the file it lands on, in one method (`IsSent`), and has the tag, the 304 and what a browser is told of keeping it.
+- `answer/this.cs` is still the one place a head and bytes go through. A static route and `write out file` both send through `request.Send`.
+- `request/this.cs`: `IsNamed` says whether an event names the address, and only then is an app made.
+- `request/time/this.cs`: a request's time. It stands still while a static file is sent, and goes on with what was left.
+- `header/list/this.cs`: the headers of a message or an answer, asked by name.
 - `module/route/type/address/segment/`: `*` (`glob`) and `**` (`folder`) are segments. A route's address and an event's pattern have one reader.
 
 **What stage 2 left, done first:** a pattern with `%id%` in it covers what its route does (F16); values are escaped in every xml template (F17); a rendered svg is its characters, sent or saved (F18); `action.IsParallel` answers for `webserver.start` and `event/call`.
+
+**What the review of v11 found, and what changed:** `/a:b.goal` was served, and is a 404 now. The request's time was lost when a send threw and started over when it didn't; it is a type of its own. The file was two kinds told apart by a null; it is two types. A file was made ready in two places; it is one.
+
+```csharp
+// before: a throw skips the last line, and the whole time is given again
+if (!isTimed) _time?.CancelAfter(Timeout.InfiniteTimeSpan);
+var sent = await _answer.Send(make(_message), context, context.CancellationToken);
+if (!isTimed) _time?.CancelAfter(_timeout);
+
+// after: what was left goes on, however the send ends
+using var still = file.IsTimed ? null : _time?.Stand();
+return await _answer.Send(file, context, context.CancellationToken);
+```
 
 **What to know before going on:**
 
@@ -33,18 +49,18 @@ A picture is sent with no app made for it. A film runs `Guard` first, each time,
 - `.ico`, `.mjs`, `.wasm` and `.vtt` go as `application/octet-stream`: formats are locked (backlog).
 - A pipe or a device can't be told from a file; one is never opened, and goes out as empty.
 
-**The gate:** `./dev.sh full` on `a9db37463` (what follows it is only reports).
+**The gate:** `./dev.sh full` on `fa6d3453f` (what follows it is only reports).
 
 | Suite | Total | Red |
 |---|---|---|
-| Modules | 8314 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
+| Modules | 8319 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
 | Types, Wire, Data, Generator, Runtime | 1452, 721, 987, 207, 1691 | 0 |
-| plang --test | 640 | 0 (632 pass, 1 skipped, 7 stale: stage 4's, not built yet) |
+| plang --test | 640 | 0 (639 pass, 1 skipped, 0 stale) |
 
 `AListOfAddresses_TakesOneFromAVariable` is green.
 
 **What's left:**
 
-- The builder builds the seven plang tests of stage 4 (`builder-handoff.md`).
+- The codeanalyzer reads v12, then security. The builder has nothing to do.
 - Nothing is run on Windows or on a disk that ignores case.
 - F14 waits for stage 6, F15 for Ingi. This isn't merged into runtime2.
