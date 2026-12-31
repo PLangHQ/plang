@@ -34,7 +34,7 @@ public class FormalWriterTests : System.IAsyncDisposable
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
         var pr = new global::app.type.item.source(bytes, context.App.type.list["goal"], built: true);
-        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Out, context, pr);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Store, context, pr);
         return (global::app.goal.step.@this)new global::app.goal.step.serializer.Reader(goal, goal.Step)
             .Read(ref reader, null);
     }
