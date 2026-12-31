@@ -78,7 +78,7 @@ A value that can't be opened where it is read stays encrypted, and that is no er
 
 A signed value is encrypted only when it can be opened again. A message whose signer wrote it otherwise than plang writes it stops the step with `SignedFormNotKept`, and nothing is written; `on error` is where a goal answers that. A plang sender can meet it too, by the fault below.
 
-**A known fault: json sent on unread loses the file it is saved in.** Bob gets json from an api and sends it on without reading it. Anna reads it and saves it to a `.plang` file, and her next run can't read that file (`DataHashMismatch`). With `use encryption` her save stops with `SignedFormNotKept` and nothing is written. Until it is fixed, Bob uses the value before he sends it, or signs it with a `sign` step, which reads it, and sends what that step gives.
+**A known fault: json sent on unread loses the file it is saved in.** Bob gets json from an api and sends it on without reading it. Anna saves it to a `.plang` file, and her next run can't read that file (`DataHashMismatch`). With `use encryption` her save stops with `SignedFormNotKept` and nothing is written. Until it is fixed, Bob uses the value before he sends it, or signs it with a `sign` step, which reads it, and sends what that step gives.
 
 ## The app's keys
 
