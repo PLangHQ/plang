@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "07f65271fd8898ddd4ee68774958f5f19bf7dd2e",
+  "summary": "Stage 4: a goal or .pr with ':' in its name is served (probed); a file send that throws leaves the request with no time, and one that succeeds starts it over; _cache/isTimed is two kinds in one type; a file is made ready to send in two places. Builder's part is fine."
+}

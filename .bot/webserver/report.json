@@ -1710,6 +1710,44 @@
         "status": "done",
         "health": "plan tests 39/39"
       }
+    },
+    {
+      "id": "5407589e-01d8-44f9-9df6-7ea6934eae0f",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T07:23:00Z",
+      "intent": "Review webserver stage 4 (files)",
+      "before": {
+        "assumptions": "coder's gate on a9db37463 stands; builder added .pr files and one decider sentence",
+        "risk": "a file sent that should not be"
+      },
+      "plan": ".bot/webserver/codeanalyzer/v10/plan.md",
+      "timestamp_end": "2026-12-31T08:05:00Z",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/webserver",
+            "PLang/app/module/route"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "FAIL, next coder: the ':' leak (probed), the request's time, two kinds in type/file, a file readied twice"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "two rows: the stage's tip and the merge commit"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "goal files with ':' in the name are served on Linux",
+        "notes": "next: coder; builder's part is fine"
+      }
     }
   ]
 }

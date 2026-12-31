@@ -1,22 +1,24 @@
 # webserver, codeanalyzer
 
-**Version:** v9, stage 2 run 2, the fix after v8 (to f7459d58c). **Verdict: PASS.** Next: security.
-Details in `v9/report.md`; v6 to v8 cover the rest of the run from 918a8baab.
+**Version:** v10, stage 4: files (0b8ccae2e..07f65271f). **Verdict: FAIL. Next: coder** (builder's part is fine).
+Details in `v10/report.md`.
 
-**What this is.** Plang answers on the web: what a visitor sends, the answer's status, headers, cookies and redirect,
-what a visitor is told of an error, and goals before and after a request.
+**What this is.** Plang serves the app's files (`add static route`), a goal can guard them, and `write out file` sends
+one through the same place.
 
-**What was done.** Checked that v8's two findings are closed, mutated the visitor's catch (reverted), ran the
-webserver tests, benched birth and request (unchanged).
+**What was done.** Read the stage's files, probed the never-sent rule (probe removed), benched birth, request and held
+memory with rests, and the merge commit apart from the stage.
 
-**Open (architect).** The decisions row on run 2's bytes.
+**Open for the coder.** (1) `a:b.goal` / `x:y.pr` are served. (2) The request's time needs its own type with a
+disposable hold. (3) Two kinds of file in place of `_cache == null` / `isTimed`. (4) One birth for "a file ready to
+send".
+
+**Open for the architect.** Root birth and request are about 110 KB up from the runtime2 merge; the stage adds 14 KB to
+a root request. The channel's `is file` and the two "is it xml" answers need the locked core.
 
 **Example**
 
 ```csharp
-// after the catches of what a visitor can get wrong: a read never faults, so End can wait for it
-catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.StackOverflowException))
-{
-    return context.Error(global::app.error.@this.FromException(ex));
-}
+// route/static IsSent: ':' is a character of a name on Linux, so judging only what stands before it misses a:b.goal
+var plain = name.Split(':')[0].TrimEnd('.', ' ');
 ```
