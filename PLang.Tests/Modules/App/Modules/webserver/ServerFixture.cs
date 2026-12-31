@@ -51,18 +51,92 @@ public abstract class ServerFixture : variable.NeverSetFixture
         return ((int)answer.StatusCode, await answer.Content.ReadAsStringAsync());
     }
 
+    /// <summary>The server a step starts on a free port at <paramref name="host"/>, that answers https with
+    /// <paramref name="certificate"/>, a made up one when null, from <c>certificate.pem</c> and <c>key.pem</c>.</summary>
+    internal async Task<Server> ServeSecure(string[] configure, MadeCertificate? certificate = null, string host = "plang.test")
+    {
+        certificate ??= new();
+        Put("certificate.pem", certificate.Text);
+        Put("key.pem", certificate.Key);
+        var started = await StartSecure(configure, host: host);
+        await Assert.That(started.Success).IsTrue().Because(Why(started));
+        return (Server)(await started.Value())!;
+    }
+
+    /// <summary>What the step that starts an https server answers.</summary>
+    protected async Task<global::app.data.@this> StartSecure(string[] configure, string file = "certificate.pem", string? key = "key.pem",
+        string host = "plang.test", int port = 0)
+    {
+        var name = "Configure" + System.Guid.NewGuid().ToString("N")[..6];
+        await Saved(name, configure);
+        return await Run($"webserver.start(Host=\"{host}\", Port={port}, Certificate=\"{file}\"{(key == null ? "" : $", Key=\"{key}\"")}, OnStart=goal.call(Name=\"{name}\"))");
+    }
+
+    /// <summary>The step that sets the server's setting at <paramref name="path"/>, <paramref name="value"/> as formal has
+    /// it.</summary>
+    protected static string Setting(string path, string value) => $"variable.set(Name=%!webserver.setting.{path}%, Value={value})";
+
+    /// <summary>A port nobody listens on.</summary>
+    protected static int Free()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    /// <summary>A connection to the server's https, and what it showed: its certificate's print, and those of the ones sent
+    /// beside it.</summary>
+    protected static async Task<(System.Net.Security.SslStream Stream, string Print, string[] Beside)> Secure(int port)
+    {
+        var socket = new TcpClient();
+        await socket.ConnectAsync(IPAddress.Loopback, port);
+        var (print, beside) = ("", System.Array.Empty<string>());
+        var stream = new System.Net.Security.SslStream(socket.GetStream(), false, (_, certificate, chain, _) =>
+        {
+            print = certificate!.GetCertHashString();
+            beside = chain!.ChainPolicy.ExtraStore.Select(each => each.Thumbprint).Where(each => each != print).ToArray();
+            return true;
+        });
+        using var limit = new System.Threading.CancellationTokenSource(System.TimeSpan.FromSeconds(30));
+        await stream.AuthenticateAsClientAsync(new System.Net.Security.SslClientAuthenticationOptions { TargetHost = "plang.test" }, limit.Token);
+        return (stream, print, beside);
+    }
+
+    /// <summary>All that comes back over https for <paramref name="head"/>, up to the connection's end.</summary>
+    protected static async Task<string> RawSecure(Server server, params string[] head)
+    {
+        var (stream, _, _) = await Secure(server.Port.ToInt32());
+        await using (stream) return await Raw(stream, head, wholly: true);
+    }
+
+    /// <summary>The first head that comes back from the port <paramref name="port"/>, with nothing more sent.</summary>
+    protected static Task<string> RawHead(int port, params string[] head) => Raw(port, head, wholly: false);
+
+    /// <summary>The value of the header <paramref name="name"/> in a raw answer; null when it isn't there, each when it is
+    /// there more than once.</summary>
+    protected static string? Header(string raw, string name)
+    {
+        var said = raw.ReplaceLineEndings("\n").Split("\n\n")[0].Split('\n').Skip(1).Where(line => line.StartsWith(name + ":", System.StringComparison.OrdinalIgnoreCase))
+            .Select(line => line[(name.Length + 1)..].Trim()).ToList();
+        return said.Count == 0 ? null : string.Join(" & ", said);
+    }
+
     /// <summary>All that comes back for <paramref name="head"/>, the lines of a request as they stand, up to the
     /// connection's end.</summary>
-    protected static Task<string> Raw(Server server, params string[] head) => Raw(server, head, wholly: true);
+    protected static Task<string> Raw(Server server, params string[] head) => Raw(server.Port.ToInt32(), head, wholly: true);
 
     /// <summary>The first head that comes back for <paramref name="head"/>, with nothing more sent.</summary>
-    protected static Task<string> RawHead(Server server, params string[] head) => Raw(server, head, wholly: false);
+    protected static Task<string> RawHead(Server server, params string[] head) => Raw(server.Port.ToInt32(), head, wholly: false);
 
-    private static async Task<string> Raw(Server server, string[] head, bool wholly)
+    private static async Task<string> Raw(int port, string[] head, bool wholly)
     {
         using var socket = new TcpClient();
-        await socket.ConnectAsync(IPAddress.Loopback, server.Port.ToInt32());
-        var stream = socket.GetStream();
+        await socket.ConnectAsync(IPAddress.Loopback, port);
+        return await Raw(socket.GetStream(), head, wholly);
+    }
+
+    private static async Task<string> Raw(System.IO.Stream stream, string[] head, bool wholly)
+    {
         await stream.WriteAsync(System.Text.Encoding.Latin1.GetBytes(string.Join("\r\n", head) + "\r\n\r\n"));
         using var limit = new System.Threading.CancellationTokenSource(System.TimeSpan.FromSeconds(30));
         using var reader = new System.IO.StreamReader(stream);
@@ -74,23 +148,23 @@ public abstract class ServerFixture : variable.NeverSetFixture
 
     /// <summary>What a raw GET for <paramref name="target"/> answers, the target as it stands.</summary>
     protected static Task<string> RawGet(Server server, string target)
-        => Raw(server, $"GET {target} HTTP/1.1", "Host: x", "Connection: close");
+        => Raw(server, $"GET {target} HTTP/1.1", "Host: localhost", "Connection: close");
 
     protected static int Status(string raw) => int.Parse(raw.Split(' ')[1]);
 
     /// <summary>A request answered with no port between: its status and what was written. <paramref name="sending"/> runs
     /// before anything of it is sent.</summary>
     internal static async Task<Answer> Asked(Server server, string method, string target, System.IO.Stream? body = null,
-        System.Func<Task>? sending = null)
+        System.Func<Task>? sending = null, string[]? header = null, IPAddress? ip = null)
     {
         var answer = new Answer(sending);
-        await new global::app.module.webserver.type.request.@this(server, new Message(method, target, body), answer).Start();
+        await new global::app.module.webserver.type.request.@this(server, new Message(method, target, body, header, ip), answer).Start();
         return answer;
     }
 
     /// <summary>Whether a request makes an app: it takes more than half the bytes an app's birth does, each at its least of
     /// twenty.</summary>
-    internal static async Task<bool> MakesAnApp(Server server, string method, string target)
+    internal static async Task<bool> MakesAnApp(Server server, string method, string target, params string[] header)
     {
         long born = long.MaxValue, asked = long.MaxValue;
         for (var i = 0; i < 20; i++)
@@ -101,7 +175,7 @@ public abstract class ServerFixture : variable.NeverSetFixture
             await app.DisposeAsync();
 
             before = System.GC.GetAllocatedBytesForCurrentThread();
-            var answered = new global::app.module.webserver.type.request.@this(server, new Message(method, target), new Answer()).Start();
+            var answered = new global::app.module.webserver.type.request.@this(server, new Message(method, target, header: header.Length == 0 ? null : header), new Answer()).Start();
             asked = System.Math.Min(asked, System.GC.GetAllocatedBytesForCurrentThread() - before);
             await answered;
         }
@@ -209,14 +283,18 @@ public abstract class ServerFixture : variable.NeverSetFixture
     /// <summary>Whether <paramref name="body"/> is an error's number and nothing else.</summary>
     protected static bool IsNumber(string body) => body.Length == 12 && body.All(char.IsAsciiHexDigitLower);
 
-    /// <summary>A request with no port between, and no body unless it is given one.</summary>
-    internal sealed class Message(string method, string target, System.IO.Stream? body = null) : global::app.module.webserver.type.message.@this
+    /// <summary>A request with no port between, over http, from this machine and for it unless told otherwise, and no body
+    /// unless it is given one.</summary>
+    internal sealed class Message(string method, string target, System.IO.Stream? body = null, string[]? header = null, IPAddress? ip = null)
+        : global::app.module.webserver.type.message.@this
     {
         public override string Method => method;
         public override string Target => target;
-        public override global::app.module.webserver.type.header.list.@this Header { get; } = new([]);
+        public override global::app.module.webserver.type.header.list.@this Header { get; } = new((header ?? ["Host: localhost"])
+            .Select(line => new KeyValuePair<string, string>(line.Split(": ", 2)[0], line.Split(": ", 2)[1])));
         public override long? Length => null;
-        public override IPAddress? Ip => IPAddress.Loopback;
+        public override IPAddress? Ip => ip ?? IPAddress.Loopback;
+        public override bool IsSecure => false;
         public override System.IO.Stream Body => body ?? System.IO.Stream.Null;
     }
 
@@ -231,7 +309,7 @@ public abstract class ServerFixture : variable.NeverSetFixture
         public string? Allow => Of("Allow");
         public string Text => System.Text.Encoding.UTF8.GetString(_bytes.ToArray());
 
-        private string? Of(string name) => _header.Where(each => each.Key == name).Select(each => each.Value).FirstOrDefault();
+        public string? Of(string name) => _header.Where(each => each.Key == name).Select(each => each.Value).FirstOrDefault();
 
         protected override Task Open(int status, IReadOnlyList<KeyValuePair<string, string>> header)
         {

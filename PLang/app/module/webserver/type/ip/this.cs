@@ -3,8 +3,9 @@ using app.Attributes;
 namespace app.module.webserver.type.ip;
 
 /// <summary>
-/// The address a request came from — <c>%!user.ip%</c>: the one that connected, never one a header says. An address of
-/// version 4 that came in as one of version 6 is the version 4 one it is.
+/// The address a request came from — <c>%!user.ip%</c>: the one that connected, or, when that is a proxy the app named
+/// (<c>%!webserver.setting.proxy%</c>), the one the proxy says asked it. An address of version 4 that came in as one of
+/// version 6 is the version 4 one it is.
 /// </summary>
 [PlangType("webserver.ip")]
 public sealed class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
@@ -15,8 +16,28 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private readonly System.Net.IPAddress? _address;
 
     /// <summary>The address <paramref name="address"/>, held as <paramref name="type"/>; none when null.</summary>
-    internal @this(System.Net.IPAddress? address, global::app.type.@this type) : base(type)
-        => _address = address is { IsIPv4MappedToIPv6: true } ? address.MapToIPv4() : address;
+    internal @this(System.Net.IPAddress? address, global::app.type.@this type) : base(type) => _address = Plain(address);
+
+    /// <summary>The address <paramref name="message"/> came from, held as <paramref name="type"/>: who connected, unless that
+    /// is a <paramref name="proxy"/> the app named. Each proxy writes who asked it last in <c>X-Forwarded-For</c>, so from the end
+    /// of it the first that is no proxy is who asked, and what stands before is only what they said themselves. Where one
+    /// doesn't read, it is the proxy.</summary>
+    internal @this(message.@this message, proxy.@this proxy, global::app.type.@this type) : this(message.Ip, type)
+    {
+        if (_address == null || !proxy.Has(_address)) return;
+        Proxy = _address.ToString();
+        foreach (var each in message.Header["X-Forwarded-For"].SelectMany(each => each.Split(',')).Select(each => each.Trim()).Reverse())
+        {
+            if (each.Length == 0) continue;
+            // .NET reads `10` as an address too, 0.0.0.10
+            if (each.Count(c => c == '.') != 3 && !each.Contains(':') || !System.Net.IPEndPoint.TryParse(each, out var at)) return;
+            if (proxy.Has(Plain(at.Address)!)) continue;
+            _address = Plain(at.Address);
+            return;
+        }
+    }
+
+    private System.Net.IPAddress? Plain(System.Net.IPAddress? address) => address is { IsIPv4MappedToIPv6: true } ? address.MapToIPv4() : address;
 
     /// <summary>An address is one text.</summary>
     public override bool IsLeaf => true;
@@ -27,8 +48,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The address, when it is of version 6; else null.</summary>
     [global::app.LlmBuilder, Out] public string? Ip6 => Of(System.Net.Sockets.AddressFamily.InterNetworkV6);
 
-    /// <summary>The proxy the request came through. No proxy is trusted yet, so it is null.</summary>
-    [global::app.LlmBuilder, Out] public string? Proxy => null;
+    /// <summary>The proxy that connected, when the app named it; else null.</summary>
+    [global::app.LlmBuilder, Out] public string? Proxy { get; }
 
     private string? Of(System.Net.Sockets.AddressFamily family) => _address?.AddressFamily == family ? _address.ToString() : null;
 

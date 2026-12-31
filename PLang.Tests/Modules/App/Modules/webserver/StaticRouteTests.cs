@@ -65,7 +65,7 @@ public class StaticRouteTests : ServerFixture
         var server = await Serve(Static("/logo.png"));
         using var got = await Ask(server, "/logo.png");
 
-        var raw = await Raw(server, "HEAD /logo.png HTTP/1.1", "Host: x", "Connection: close");
+        var raw = await Raw(server, "HEAD /logo.png HTTP/1.1", "Host: localhost", "Connection: close");
 
         await Assert.That(Status(raw)).IsEqualTo(200);
         foreach (var name in new[] { "Content-Length", "Content-Type", "ETag", "Last-Modified", "Cache-Control", "Accept-Ranges" })

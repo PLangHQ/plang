@@ -30,7 +30,8 @@ public class StartStopTests : ServerFixture
     {
         var listens = new Listens();
         await using var server = new global::app.module.webserver.type.webserver.@this(null, null,
-            certificate ? global::app.type.item.path.@this.Resolve("made-up.pem", Ctx) : null, App.actor.list.User, listens);
+            certificate ? global::app.type.item.path.@this.Resolve("made-up.pem", Ctx) : null,
+            certificate ? global::app.type.item.path.@this.Resolve("made-up-key.pem", Ctx) : null, App.actor.list.User, listens);
 
         await Assert.That(listens.Port).IsEqualTo(port);
     }
@@ -44,10 +45,11 @@ public class StartStopTests : ServerFixture
         public string? Source { get; set; }
         public int Port { get; private set; }
 
-        public global::app.module.webserver.type.listener.@this Listen(global::app.module.webserver.type.webserver.@this webserver, string? host, int port)
+        public global::app.module.webserver.type.listener.@this Listen(global::app.module.webserver.type.webserver.@this webserver, string? host, int port,
+            global::app.module.webserver.type.certificate.@this? certificate)
         {
             Port = port;
-            return _kestrel.Listen(webserver, host, port);
+            return _kestrel.Listen(webserver, host, port, certificate);
         }
     }
 
@@ -82,9 +84,9 @@ public class StartStopTests : ServerFixture
         await Saved("Page", "output.write(Data=\"[%!user.path.url%]\")");
         var server = await Serve(Route("/page", "Page"));
 
-        var raw = await Raw(server, "GET /page?a=1 HTTP/1.1", "Host: evil.example", "Connection: close");
+        var raw = await Raw(server, "GET /page?a=1 HTTP/1.1", "Host: 127.0.0.1:1", "Connection: close");
 
-        await Assert.That(raw).Contains($"[http://localhost:{server.Port}/page?a=1]").And.DoesNotContain("evil");
+        await Assert.That(raw).Contains($"[http://localhost:{server.Port}/page?a=1]").And.DoesNotContain("127.0.0.1");
     }
 
     // on a real port: a request of one second is running; it is answered whole, and a new one isn't taken
@@ -320,14 +322,6 @@ public class StartStopTests : ServerFixture
         var server = await Serve([.. configure, Route("/slow", "Slow")]);
         await Ctx.Variable.Set("server", server);
         return server;
-    }
-
-    // a port nobody listens on
-    private static int Free()
-    {
-        using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
     // plang itself, run in the test's folder with a data folder of the test's own

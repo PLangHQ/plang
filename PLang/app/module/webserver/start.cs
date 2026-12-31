@@ -14,7 +14,8 @@ public partial class start : IContext
     /// <summary>The port it listens on.</summary>
     public partial data.@this<global::app.type.item.number.@this>? Port { get; init; }
 
-    /// <summary>The file of its https certificate. Left out, it answers http.</summary>
+    /// <summary>The file of its https certificate, and of those between it and the one a browser trusts. Read again when it
+    /// changes. Left out, it answers http.</summary>
     public partial data.@this<global::app.type.item.path.@this>? Certificate { get; init; }
 
     /// <summary>The file of the certificate's private key.</summary>
@@ -34,21 +35,23 @@ public partial class start : IContext
             return Context.Error<type.webserver.@this>(new global::app.error.@this(
                 $"'{host}' is no host: it is a name (plang.is) or an address of this machine, with no http:// and no port", "HostRefused", 400));
         var port = Port == null ? null : await Port.Value();
-        if (port != null && !(port.ToDouble() is >= 0 and <= 65535 and var number && number == System.Math.Truncate(number)))
-            return Context.Error<type.webserver.@this>(new global::app.error.@this(
-                $"{port} is no port: one is a whole number from 0 (any that is free) to 65535", "PortRefused", 400));
+        if (port != null && new type.port.@this(port).Refused is { } refused) return Context.Error<type.webserver.@this>(refused);
         var certificate = Certificate == null ? null : await Certificate.Value();
-        if (certificate == null && Key != null && await Key.Value() is not null)
+        var key = Key == null ? null : await Key.Value();
+        if (certificate == null && key != null)
             return Context.Error<type.webserver.@this>(new global::app.error.@this(
                 "the key belongs to a certificate, and the step names none", "CertificateMissing", 400));
+        if (certificate != null && key == null)
+            return Context.Error<type.webserver.@this>(new global::app.error.@this(
+                $"the certificate {certificate} answers https with its private key, and the step names none", "KeyMissing", 400));
 
         // the port opens once the goal has set the server up: one that runs on its own is waited for by nobody
         if (OnStart != null && await OnStart.Value() is { } setup && await setup.IsParallel(Context))
             return Context.Error<type.webserver.@this>(new global::app.error.@this(
                 "the `on start` goal sets the server up before its port opens, so it can't run in parallel", "OnStartParallel", 400));
 
-        var webserver = new type.webserver.@this(host, port?.ToInt32(), certificate, Context.Actor!, Webserver);
-        var started = await webserver.Start(__action!.Step!.Goal!, Configure);
+        var webserver = new type.webserver.@this(host, port?.ToInt32(), certificate, key, Context.Actor!, Webserver);
+        var started = await webserver.Start(__action!.Step!.Goal!, Configure, Context);
         return started is { Success: true, Exits: false } ? Context.Ok(webserver) : data.@this<type.webserver.@this>.From(started);
     }
 

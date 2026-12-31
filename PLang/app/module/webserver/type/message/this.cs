@@ -21,6 +21,28 @@ public abstract class @this
     /// <summary>The address it came from; null when the provider has none.</summary>
     public abstract System.Net.IPAddress? Ip { get; }
 
+    /// <summary>Whether the connection it came on is https.</summary>
+    public abstract bool IsSecure { get; }
+
     /// <summary>Its body, read as it comes.</summary>
     public abstract System.IO.Stream Body { get; }
+
+    /// <summary>The name it asks for the server by: its <c>Host</c>'s, or the one its first line has, which stands before
+    /// that. Null when it asks by none: it says no <c>Host</c>, or two, or one that is no name with a port after it or
+    /// not.</summary>
+    internal host.@this? Host
+    {
+        get
+        {
+            var said = Target.IndexOf("://", System.StringComparison.Ordinal) is var at and > 0 && !Target.StartsWith('/')
+                ? [Target[(at + 3)..].Split('/', '?', '#')[0]] : Header["Host"].ToList();
+            if (said is not [var name]) return null;
+            // a : inside the [ ] of an address of version 6 is the address's
+            var port = name.LastIndexOf(':') is var colon and >= 0 && name.IndexOf(']', colon) < 0 ? name[colon..] : "";
+            if (!port.Skip(1).All(char.IsAsciiDigit)) return null;
+            name = name[..^port.Length];
+            var kind = System.Uri.CheckHostName(name.StartsWith('[') && name.EndsWith(']') ? name = name[1..^1] : name);
+            return kind == System.UriHostNameType.Unknown || !name.All(char.IsAscii) ? null : new(name);
+        }
+    }
 }

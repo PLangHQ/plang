@@ -8,24 +8,28 @@ namespace app.module.webserver.type.route.@static.file;
 
 /// <summary>
 /// A file a static route sends: all of its answer, told with how long a browser may keep it, and not sent again to one that
-/// has it. The visitor names it, so it is judged by where it lies too: a file out of the app, a goal, a .pr, one with a
-/// name that begins with a dot, and one asked for by another spelling than its name's are not there for who asks.
+/// has it. The visitor names it, so it is judged by where it lies too: a file out of the app, a goal, a .pr, a key, one with
+/// a name that begins with a dot, and one asked for by another spelling than its name's are not there for who asks.
 /// </summary>
 internal sealed class @this : type.file.@this
 {
     /// <summary>The folder whose files are for whoever asks, though its name begins with a dot.</summary>
     internal const string WellKnown = ".well-known";
 
+    // what is sent of no app: its goals, and the keys of its certificates
+    private readonly string[] _kept = [".goal", ".pr", ".pem", ".key", ".pfx", ".p12"];
+
+    private readonly webserver.@this _webserver;
     private readonly type.path.@this _address;
     private readonly string _cache;
     private readonly bool _isWellKnown;
 
-    /// <summary>The file at <paramref name="address"/> under the app's folder, for who sent <paramref name="message"/>.
-    /// <paramref name="cache"/> is what a browser is told of keeping it; <paramref name="isWellKnown"/>, that the route says
-    /// <c>/.well-known</c> itself.</summary>
-    internal @this(type.path.@this address, message.@this message, global::app.actor.context.@this context, string cache, bool isWellKnown)
-        : base((Disk)context.Filesystem.root.Combine(address.Text), message, context)
-        => (_address, _cache, _isWellKnown) = (address, cache, isWellKnown);
+    /// <summary>The file at <paramref name="address"/> under the app's folder, for who sent <paramref name="message"/> to
+    /// <paramref name="webserver"/>. <paramref name="cache"/> is what a browser is told of keeping it;
+    /// <paramref name="isWellKnown"/>, that the route says <c>/.well-known</c> itself.</summary>
+    internal @this(webserver.@this webserver, type.path.@this address, message.@this message, global::app.actor.context.@this context,
+        string cache, bool isWellKnown) : base((Disk)context.Filesystem.root.Combine(address.Text), message, context)
+        => (_webserver, _address, _cache, _isWellKnown) = (webserver, address, cache, isWellKnown);
 
     // it takes as long as the visitor takes to get it
     internal override bool IsTimed => false;
@@ -93,26 +97,26 @@ internal sealed class @this : type.file.@this
         => path.Location(Context.Filesystem) is { } at && at.IsUnder(Context.Filesystem.root).Value;
 
     // Whether the file at `place`, where the disk opens it, is one that is sent: in the app's folder, no goal and no .pr of
-    // one, and nothing on the way to it, nor itself, with a name that begins with a dot, but for /.well-known when the route
-    // says it.
+    // one, no key, the server's own whatever it is called, and nothing on the way to it, nor itself, with a name that begins
+    // with a dot, but for /.well-known when the route says it.
     private bool IsSent(Place place)
     {
         var root = Context.Filesystem.root;
-        if (!place.IsUnder(root).Value) return false;
+        if (!place.IsUnder(root).Value || _webserver.IsKey(place)) return false;
         for (global::app.type.item.path.@this at = place; !root.IsUnder(at).Value; at = at.Parent)
         {
             var name = at.Name.ToString();
-            if (IsGoal(name)) return false;
+            if (IsKept(name)) return false;
             if (name.StartsWith('.') && !(_isWellKnown && root.IsUnder(at.Parent).Value
                 && string.Equals(name, WellKnown, System.StringComparison.OrdinalIgnoreCase))) return false;
         }
         return true;
     }
 
-    // Whether a disk may open a goal or a .pr by `name`: in any case, with dots and spaces after it, and on either side of a
-    // `:`, which one disk has before a stream of the file and the next takes as any other letter.
-    private bool IsGoal(string name) => name.Split(':').Select(part => part.TrimEnd('.', ' ')).Any(part
-        => part.EndsWith(".goal", System.StringComparison.OrdinalIgnoreCase) || part.EndsWith(".pr", System.StringComparison.OrdinalIgnoreCase));
+    // Whether a disk may open a goal, a .pr or a key by `name`: in any case, with dots and spaces after it, and on either
+    // side of a `:`, which one disk has before a stream of the file and the next takes as any other letter.
+    private bool IsKept(string name) => name.Split(':').Select(part => part.TrimEnd('.', ' '))
+        .Any(part => _kept.Any(end => part.EndsWith(end, System.StringComparison.OrdinalIgnoreCase)));
 
     protected override void Head(header.list.@this header, string? encoding, bool isAsked)
     {

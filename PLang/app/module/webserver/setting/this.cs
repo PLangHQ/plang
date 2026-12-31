@@ -15,4 +15,19 @@ public sealed class @this : global::app.type.item.setting.module.@this
 
     /// <summary>How a server stops — <c>%!webserver.setting.stop.wait%</c>.</summary>
     [Out, Store] public stop.@this Stop { get; set; } = null!;
+
+    /// <summary>What a server holds of connections — <c>%!webserver.setting.connection.concurrent%</c>.</summary>
+    [Out, Store] public connection.@this Connection { get; set; } = null!;
+
+    /// <summary>How an https server answers plain http — <c>%!webserver.setting.http.port%</c>.</summary>
+    [Out, Store] public http.@this Http { get; set; } = null!;
+
+    /// <summary>The proxies whose word is taken for who asks, and for whether they asked over https —
+    /// <c>%!webserver.setting.proxy%</c>: an address (<c>10.0.0.1</c>), a network (<c>10.0.0.0/8</c>), or a list of them.
+    /// None.</summary>
+    [Out, Store] public type.proxy.@this Proxy { get; set; } = null!;
+
+    /// <summary>The other websites whose pages may post here and read what is answered —
+    /// <c>%!webserver.setting.origin%</c>: each by its whole address (<c>https://app.plang.is</c>). None.</summary>
+    [Out, Store] public type.origin.@this Origin { get; set; } = null!;
 }

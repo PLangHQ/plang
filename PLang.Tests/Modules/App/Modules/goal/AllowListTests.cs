@@ -403,6 +403,7 @@ public class AllowListTests : variable.NeverSetFixture
             "app.module.db.setting", "app.module.db.setting.open", "app.goal.list.setting", "app.event.setting", "app.channel.setting", "app.call.setting",
             "app.call.setting.frame", "app.call.setting.diff", "app.module.llm.decider.setting", "app.setting",
             "app.module.webserver.setting", "app.module.webserver.setting.stop", "app.module.webserver.setting.request",
+            "app.module.webserver.setting.http", "app.module.webserver.setting.connection",
         ]),
         ("a part of the running program (its calls, events, tests, tasks, stores): plang makes it as it runs",
         [
@@ -419,7 +420,7 @@ public class AllowListTests : variable.NeverSetFixture
             "app.module.screen.type.element.list", "app.module.browser.type.cdp", "app.module.browser.type.cdp.session",
             "browser", "cursor", "permission", "ask", "tool.call", "limit", "exchange", "query", "identity", "encryption", "encryption.key", "redirect",
             "progress", "entity", "held", "webserver", "webserver.path", "webserver.request",
-            "webserver.request.pattern", "webserver.ip", "app.module.webserver.type.request.part", "input", "modifier", "app.type.item.input.modifier.list", "signature",
+            "webserver.request.pattern", "webserver.ip", "webserver.proxy", "webserver.origin", "app.module.webserver.type.request.part", "input", "modifier", "app.type.item.input.modifier.list", "signature",
             "app.type.item.signature.list", "app.type.item.signature.contract",
         ]),
         ("a goal is what may name one: see AGoalInsteadOfAName_HasToBeOneOnTheListItself", ["goal", "app.goal.pattern"]),

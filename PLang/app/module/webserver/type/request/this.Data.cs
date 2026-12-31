@@ -23,7 +23,7 @@ public sealed partial class @this
         var fields = types[typeof(global::app.type.item.dict.@this)].Kinded("text");
 
         Add("path", Path!);
-        Add("ip", new ip.@this(Message.Ip, types[typeof(ip.@this)]));
+        Add("ip", _ip);
         Add("header", new part.@this(fields, () => Read(() => System.Threading.Tasks.Task.FromResult<global::app.type.item.@this>(Header(header, types)), context)));
         Add("cookie", new part.@this(fields, () => Read(() => System.Threading.Tasks.Task.FromResult<global::app.type.item.@this>(Cookie(header, types)), context)));
         Add("data", new part.@this(types[typeof(global::app.type.item.@this)], () =>

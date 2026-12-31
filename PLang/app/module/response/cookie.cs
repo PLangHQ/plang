@@ -39,6 +39,6 @@ public partial class Cookie : IContext
                 await global::app.View.Send.Text(Value, Context) ?? "", expires?.Value, site.Value, readable.IsTruthy(), http.IsTruthy());
             if (cookie.Refused() is { } refused) return Context.Error(refused);
             return await global::app.module.webserver.type.request.@this.Use(Context,
-                request => request.Head(null, [new("Set-Cookie", cookie.Header(request.Webserver.IsSecure))], Context));
+                request => request.Head(null, [new("Set-Cookie", cookie.Header(request.IsSecure))], Context));
         })));
 }

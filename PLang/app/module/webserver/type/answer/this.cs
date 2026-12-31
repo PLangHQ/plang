@@ -17,6 +17,11 @@ public abstract class @this
     /// <summary>The status it goes with.</summary>
     internal int Status => _status;
 
+    /// <summary>What its head says whatever it answers, an error's too, unless the program said that header itself: to begin
+    /// with, what keeps a browser careful. It takes no file for another type than it is sent as, and shows no page inside
+    /// another website's.</summary>
+    internal header.list.@this Header { get; } = new([new("X-Content-Type-Options", "nosniff"), new("X-Frame-Options", "SAMEORIGIN")]);
+
     /// <summary>Says its status (null leaves it as it is) and more of its headers: one said again takes the place of the one
     /// before, but for cookies, which stand beside each other. Refused once the first write has sent them, and nothing of a
     /// head that can't be sent whole is kept.</summary>
@@ -28,14 +33,14 @@ public abstract class @this
         finally { _leaving.Release(); }
     }
 
-    /// <summary>Ends it by sending the visitor to <paramref name="location"/>: its head alone, with what was said of it
-    /// before. Refused as <see cref="Head"/> is; nothing can be written to it from here on.</summary>
-    internal async System.Threading.Tasks.Task<global::app.data.@this> Redirect(string location, global::app.actor.context.@this context)
+    /// <summary>Ends it by sending the visitor to <paramref name="location"/>, with <paramref name="status"/>: its head alone,
+    /// with what was said of it before. Refused as <see cref="Head"/> is; nothing can be written to it from here on.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Redirect(int status, string location, global::app.actor.context.@this context)
     {
         await _leaving.WaitAsync(context.CancellationToken);
         try
         {
-            if (Said(302, [new("Location", location)]) is { } refused) return context.Error(refused);
+            if (Said(status, [new("Location", location)]) is { } refused) return context.Error(refused);
             await Ended();
             return context.Ok();
         }
@@ -82,7 +87,7 @@ public abstract class @this
             {
                 _kind = kind;
                 Add("Content-Type", new content.@this(kind).ToString());
-                await Open(_status, _header);
+                await Open();
             }
             await Send(bytes.GetBuffer().AsMemory(0, (int)bytes.Length), ct);
             return written;
@@ -108,7 +113,7 @@ public abstract class @this
                 (_kind, _status) = (file.Kind ?? context.App.type.list["binary"].kind, part.Status);
                 foreach (var (name, value) in part.Header) Add(name, value);
                 if (_status is not (304 or 416)) Add("Content-Type", new content.@this(file.Kind).ToString());
-                await Open(_status, _header);
+                await Open();
             }
             try
             {
@@ -137,6 +142,13 @@ public abstract class @this
         => _ended ? new("the answer has ended: nothing more can be written to it", "AnswerEnded", 409)
             : _status is 204 or 205 or 304 ? new($"an answer with the status {_status} has nothing written in it", "AnswerHasNoBody", 409)
             : null;
+
+    // Sends the head, the one place any is sent.
+    private System.Threading.Tasks.Task Open()
+    {
+        foreach (var (name, value) in Header) Add(name, value);
+        return Open(_status, _header);
+    }
 
     // Says a header nobody has said, for what is sent. What an answer varies by is said beside what was said of it.
     private void Add(string name, string value)
@@ -198,7 +210,7 @@ public abstract class @this
     {
         if (_ended) return;
         _ended = true;
-        if (_kind == null) await Open(_status, _header);
+        if (_kind == null) await Open();
         if (text != null) await Send(System.Text.Encoding.UTF8.GetBytes(text), default);
         await Close();
     }

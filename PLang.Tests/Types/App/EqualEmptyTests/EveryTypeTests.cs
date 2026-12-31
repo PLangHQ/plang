@@ -38,7 +38,7 @@ public class EveryTypeTests : System.IAsyncDisposable
         "null", "text", "tag", "app.type.item.prose", "sensitive", "list", "dict", "binary", "base64", "directory",
         "file", "url", "number", "bool", "date", "datetime", "time", "duration", "guid", "choice", "path",
         "size", "culture", "status", "image", "table", "row", "code", "archive", "snapshot", "app.parent",
-        "app.type.item.property.list",
+        "app.type.item.property.list", "webserver.proxy", "webserver.origin",
     ];
 
     private static readonly string[] Structures =
@@ -67,7 +67,8 @@ public class EveryTypeTests : System.IAsyncDisposable
         "app.module.llm.decider.setting", "webserver", "route.address",
         "webserver.path", "webserver.request", "webserver.request.pattern", "webserver.ip",
         "app.module.webserver.type.request.part", "app.module.webserver.setting","app.module.webserver.setting.stop",
-        "app.module.webserver.setting.request", "app.module.webserver.type.webserver.list",
+        "app.module.webserver.setting.request", "app.module.webserver.setting.http", "app.module.webserver.setting.connection",
+        "app.module.webserver.type.webserver.list",
     ];
 
     [Test]
@@ -178,6 +179,8 @@ public class EveryTypeTests : System.IAsyncDisposable
         "app.parent" => Held(new global::app.parent.@this(App.type.list["app.parent"])
             { Link = filled ? _ => Task.CompletedTask : null }),
         "app.type.item.property.list" => Property(filled),
+        "webserver.proxy" => await Born(type, filled ? "10.0.0.0/8" : (await Value("list", filled: false)).Peek()!),
+        "webserver.origin" => await Born(type, filled ? "https://app.plang.test" : (await Value("list", filled: false)).Peek()!),
         "size" => Held(item.size.@this.Create(filled ? 5 : 0, Ctx)),
         "culture" => await Born("culture", filled ? "is-IS" : "en-US"),
         "status" => await Born("status", filled ? 404 : 200),
@@ -212,6 +215,8 @@ public class EveryTypeTests : System.IAsyncDisposable
     [Arguments("snapshot")]
     [Arguments("app.parent")]
     [Arguments("app.type.item.property.list")]
+    [Arguments("webserver.proxy")]
+    [Arguments("webserver.origin")]
     public async Task NothingInIt_IsEmpty(string type) => await IsEmpty(await Value(type, filled: false), true);
 
     [Test]
@@ -234,6 +239,8 @@ public class EveryTypeTests : System.IAsyncDisposable
     [Arguments("snapshot")]
     [Arguments("app.parent")]
     [Arguments("app.type.item.property.list")]
+    [Arguments("webserver.proxy")]
+    [Arguments("webserver.origin")]
     public async Task SomethingInIt_IsNotEmpty(string type) => await IsEmpty(await Value(type, filled: true), false);
 
     // Everything else is never empty: its zero, and another of it.

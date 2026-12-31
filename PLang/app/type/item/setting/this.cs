@@ -346,7 +346,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
                         $"setting '{kvp.Key}' cannot bind to {prop.PropertyType.Name}: {ex.Message}",
                         "TypeConversionFailed", 400) { Exception = ex });
                 }
-                prop.SetValue(node, val);
+                // a value of the right type the option itself can't take (a port past the last) is refused by its setter
+                try { prop.SetValue(node, val, System.Reflection.BindingFlags.DoNotWrapExceptions, null, null, null); }
+                catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
             }
         }
         return Fill(node, context);

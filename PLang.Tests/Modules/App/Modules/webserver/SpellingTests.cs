@@ -44,9 +44,15 @@ public class SpellingTests : ServerFixture
                 .Select(each => new global::app.type.item.path.file.@this(System.IO.Path.Combine(folder.Absolute, System.IO.Path.GetFileName(each)), folder.Type)).ToList();
     }
 
-    private async Task<bool> IsSent(global::app.actor.context.@this context, string address)
-        => (await new File(new(address, App.type.list[typeof(global::app.module.webserver.type.path.@this)]), new Message("GET", address), context, "no-cache", false)
-            .Found()).Success;
+    private async Task<global::app.data.@this> Found(global::app.actor.context.@this context, string address)
+    {
+        await using var server = new global::app.module.webserver.type.webserver.@this(null, 0, null, null, App.actor.list.User,
+            new global::app.module.webserver.code.Kestrel());
+        return await new File(server, new(address, App.type.list[typeof(global::app.module.webserver.type.path.@this)]), new Message("GET", address),
+            context, "no-cache", false).Found();
+    }
+
+    private async Task<bool> IsSent(global::app.actor.context.@this context, string address) => (await Found(context, address)).Success;
 
     [Test]
     // as it is written, in any case, and an é that the disk has as two characters
@@ -121,9 +127,8 @@ public class SpellingTests : ServerFixture
     {
         Put("closed/5", "x");
         using var context = new global::app.actor.context.@this(App, App.actor.list.User, parent: Ctx, filesystem: new Closed(App.filesystem));
-        var file = new File(new("/closed/5", App.type.list[typeof(global::app.module.webserver.type.path.@this)]), new Message("GET", "/"), context, "no-cache", false);
 
-        var found = await file.Found();
+        var found = await Found(context, "/closed/5");
 
         await Assert.That(found.Success).IsFalse();
         await Assert.That(found.Error!.Key).IsNotEqualTo("NotFound");

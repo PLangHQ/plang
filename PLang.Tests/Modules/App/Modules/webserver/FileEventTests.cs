@@ -89,7 +89,7 @@ public class FileEventTests : ServerFixture
 
         for (var ask = 1; ask <= 2; ask++)
         {
-            raw = await Raw(server, [$"{(asked == "a HEAD" ? "HEAD" : "GET")} {(isLet ? "/video/film.mp4" : asked)} HTTP/1.1", "Host: x", "Connection: close",
+            raw = await Raw(server, [$"{(asked == "a HEAD" ? "HEAD" : "GET")} {(isLet ? "/video/film.mp4" : asked)} HTTP/1.1", "Host: localhost", "Connection: close",
                 .. asked == "a 304" ? new[] { "If-None-Match: *" } : asked == "a part" ? ["Range: bytes=4-7"] : []]);
 
             await Assert.That(IsThere("ran.txt")).IsTrue().Because(raw);

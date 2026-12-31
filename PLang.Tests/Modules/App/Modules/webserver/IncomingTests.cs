@@ -18,7 +18,7 @@ public class IncomingTests : ServerFixture
         await Saved("Page", "file.save(Path=\"app.txt\", Value=\"made\")", "variable.set(Name=%sent%, Value=%!user.data%)", "output.write(Data=\"%sent%\")");
         var server = await Serve(Route("/page", "Page", ", Method=POST, Unsigned=true"));
         var most = (int)(await server.App.actor.list.User.Context.Setting.Get<global::app.module.webserver.setting.@this>()).Request.Size.Value;
-        string[] head = ["POST /page HTTP/1.1", "Host: x", "Connection: close", "Content-Type: text/plain"];
+        string[] head = ["POST /page HTTP/1.1", "Host: localhost", "Connection: close", "Content-Type: text/plain"];
 
         switch (body)
         {
@@ -81,7 +81,7 @@ public class IncomingTests : ServerFixture
         var server = await Serve("variable.set(Name=%!webserver.setting.request.timeout%, Value=\"1s\")", Route("/page", "Page", ", Method=POST, Unsigned=true"));
 
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        var raw = await RawAll(server, "POST /page HTTP/1.1", "Host: x", "Connection: close", "Content-Type: text/plain",
+        var raw = await RawAll(server, "POST /page HTTP/1.1", "Host: localhost", "Connection: close", "Content-Type: text/plain",
             slow == "slow body" ? "Content-Length: 10" : "Content-Length: 0");
         // told when the time was up, not when the work would have ended
         if (slow != "slow body") await Assert.That(clock.Elapsed).IsLessThan(System.TimeSpan.FromSeconds(3.5));
@@ -196,7 +196,7 @@ public class IncomingTests : ServerFixture
         var server = await Serve($"route.add(Path=\"/save\", Goal=goal.call(Name=\"Page\"), Method={method})");
 
         // a sender that waits to be asked for its body, and a body that never comes: the answer is there all the same
-        string[] head = [$"{method} /save HTTP/1.1", "Host: x", "Connection: close", "Content-Length: 100", "Expect: 100-continue"];
+        string[] head = [$"{method} /save HTTP/1.1", "Host: localhost", "Connection: close", "Content-Length: 100", "Expect: 100-continue"];
         var raw = await RawHead(server, signature == null ? head : [.. head, $"X-Signature: {signature}"]);
 
         // the first line that comes back is the 401: the body was never asked for
@@ -217,7 +217,7 @@ public class IncomingTests : ServerFixture
         await Saved("Page", "response.set(Header={\"X-Shop\": \"open\"})", "output.write(Data=\"page\")");
         var server = await Serve(Route("/page", "Page"));
 
-        var raw = await Raw(server, "HEAD /page HTTP/1.1", "Host: x", "Connection: close");
+        var raw = await Raw(server, "HEAD /page HTTP/1.1", "Host: localhost", "Connection: close");
 
         await Assert.That(Status(raw)).IsEqualTo(200);
         await Assert.That(raw).Contains("X-Shop: open").And.Contains("Content-Type: text/plain; charset=utf-8").And.EndsWith("\r\n\r\n").And.DoesNotContain("page");
@@ -230,7 +230,7 @@ public class IncomingTests : ServerFixture
         await Saved("Page", "output.write(Data=\"page\")");
         var server = await Serve(Route("/page", "Page"), Route("/page", "Page", ", Method=POST, Unsigned=true"));
 
-        var raw = await Raw(server, "OPTIONS /page HTTP/1.1", "Host: x", "Connection: close");
+        var raw = await Raw(server, "OPTIONS /page HTTP/1.1", "Host: localhost", "Connection: close");
 
         await Assert.That(Status(raw)).IsEqualTo(405);
         await Assert.That(raw.Contains("Allow: GET, HEAD, POST") || raw.Contains("Allow: POST, GET, HEAD")).IsTrue().Because(raw);
@@ -323,7 +323,7 @@ public class IncomingTests : ServerFixture
         using (var socket = new TcpClient())
         {
             await socket.ConnectAsync(IPAddress.Loopback, server.Port.ToInt32());
-            await socket.GetStream().WriteAsync(System.Text.Encoding.ASCII.GetBytes("GET /page HTTP/1.1\r\nHost: x\r\n\r\n"));
+            await socket.GetStream().WriteAsync(System.Text.Encoding.ASCII.GetBytes("GET /page HTTP/1.1\r\nHost: localhost\r\n\r\n"));
             await Until(() => IsThere("in.txt"), "the goal");
         }
 

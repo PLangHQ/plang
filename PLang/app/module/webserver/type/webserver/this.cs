@@ -15,8 +15,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 {
     private readonly global::app.actor.@this _actor;
     private readonly list.@this _list;
+    private readonly code.IWebserver _code;
     private readonly listener.@this _listener;
-    private readonly global::app.type.item.path.@this? _certificate;
+    private readonly certificate.@this? _certificate;
 
     // cancelled, whatever the server and its requests still run is cut. Never disposed: a request that doesn't end when it
     // is cut still reads it, and it holds no timer
@@ -30,20 +31,24 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private global::app.task.@this? _task;
 
     /// <summary>The server <paramref name="actor"/> starts, not yet listening: at <paramref name="host"/>, this machine only
-    /// when it is null; on <paramref name="port"/>, when null 443 with a <paramref name="certificate"/> and else 8080;
-    /// <paramref name="code"/> listens for it.</summary>
+    /// when it is null; on <paramref name="port"/>, when null 443 with a <paramref name="certificate"/>, whose
+    /// <paramref name="key"/> stands beside it, and else 8080; <paramref name="code"/> listens for it.</summary>
     internal @this(global::app.type.item.text.@this? host, int? port, global::app.type.item.path.@this? certificate,
-        global::app.actor.@this actor, code.IWebserver code) : base(actor.App.type.list[typeof(@this)])
+        global::app.type.item.path.@this? key, global::app.actor.@this actor, code.IWebserver code) : base(actor.App.type.list[typeof(@this)])
     {
         _actor = actor;
+        _code = code;
         _list = Of(actor.Context);
-        _certificate = certificate;
+        _certificate = certificate != null && key != null ? new(this, certificate, key, actor) : null;
         Host = host ?? new global::app.type.item.text.@this("localhost", actor.App.type.list[typeof(global::app.type.item.text.@this)]);
+        Name = new(Host.ToString());
         App = new global::app.@this(actor.App.filesystem.root, new global::app.origin.server(actor, _life.Token));
         App.property.Add("webserver", new global::app.data.@this("webserver", this, context: App.actor.list.System.Context));
         Request = new(this, App.type.list[typeof(request.pattern.@this)]);
-        _listener = code.Listen(this, host?.ToString(), port ?? (certificate != null ? 443 : 8080));
+        _listener = Listen(port ?? (certificate != null ? 443 : 8080), _certificate);
     }
+
+    private listener.@this Listen(int port, certificate.@this? certificate) => _code.Listen(this, Host.ToString(), port, certificate);
 
     /// <summary>A server is a structure, navigated by its members.</summary>
     public override bool IsLeaf => false;
@@ -57,12 +62,25 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The port it listens on; with <c>port 0</c> the free one it was given.</summary>
     [global::app.LlmBuilder, Out] public global::app.type.item.number.@this Port => _listener.Port;
 
+    /// <summary>Where it answers plain http, only to send whoever asks to its https address (<c>%server.http.port%</c>);
+    /// null when it doesn't.</summary>
+    [global::app.LlmBuilder, Out] public listener.@this? Http { get; private set; }
+
+    /// <summary>The connections it has open, to both its ports.</summary>
+    public connection.@this Connection { get; private set; } = new(int.MaxValue);
+
     /// <summary>Each request it answers, for an event to run on (<c>%!webserver.request.on.start%</c>); in brackets, those to
     /// the addresses a pattern covers (<c>%!webserver.request["/order/**"]%</c>).</summary>
     [global::app.LlmBuilder] public request.pattern.@this Request { get; }
 
-    /// <summary>Whether it answers https.</summary>
+    /// <summary>The name it answers for, which says of one it is asked by whether it is that.</summary>
+    internal host.@this Name { get; }
+
+    /// <summary>Whether it answers https. Whether a request came over it is the request's to say.</summary>
     internal bool IsSecure => _certificate != null;
+
+    /// <summary>Whether the file at <paramref name="place"/> is the key of its certificate.</summary>
+    internal bool IsKey(global::app.type.item.path.file.place.@this place) => _certificate?.IsKey(place, App.filesystem) == true;
 
     /// <summary>The app its <c>on start</c> goal runs in, whose events and settings are the server's.</summary>
     internal global::app.@this App { get; }
@@ -74,7 +92,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     internal bool HasEnded { get { lock (_gate) return _life.IsCancellationRequested || _ending != null; } }
 
     /// <summary>Where it answers, by its own name: <c>http://localhost:8080</c>. Never by a name a request gives.</summary>
-    internal string Address => new System.UriBuilder(IsSecure ? "https" : "http", Host.ToString(), _listener.Port)
+    internal string Address => new System.UriBuilder(IsSecure ? "https" : "http", Name.Text, _listener.Port)
         .Uri.GetLeftPart(System.UriPartial.Authority);
 
     public override string ToString() => $"{Host}:{_listener.Port}";
@@ -117,18 +135,20 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         return null;
     }
 
-    /// <summary>Runs <paramref name="setup"/>, which sets the server up, as the user of its app, then opens the port: from
-    /// then on it runs as a task of the actor that started it, for <paramref name="goal"/>. What fails is the answer, a
-    /// setup that stops the server too, and nothing of the server is left.</summary>
+    /// <summary>Reads its certificate, in <paramref name="context"/>, runs <paramref name="setup"/>, which sets the server up,
+    /// as the user of its app, then opens the port: from then on it runs as a task of the actor that started it, for
+    /// <paramref name="goal"/>. What fails is the answer, a setup that stops the server too, and nothing of the server is
+    /// left. A plain port that can't be opened is told on the <c>error</c> channel, and the server runs without.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this> Start(global::app.goal.@this goal,
-        System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>> setup)
+        System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>> setup, global::app.actor.context.@this context)
     {
         var started = false;
         try
         {
-            if (_certificate != null)
-                return _actor.Context.Error(new global::app.error.ActionError("https isn't built yet: start the web server without a certificate", "NotBuiltYet", 501));
+            if (_certificate != null && await _certificate.Read(context) is { Success: false } unread) return unread;
             var ready = await setup(App.actor.list.User.Context);
+            var setting = await App.actor.list.User.Context.Setting.Get<setting.@this>();
+            Connection = new(setting.Connection.Concurrent.ToInt32());
             // the task first, so whoever reaches the server through its open port can stop it
             lock (_gate)
             {
@@ -140,12 +160,38 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             }
             var opened = await _listener.Open(_actor.Context);
             if (!opened.Success) return opened;
+            await Open(setting.Http);
             _list.Hold(this);
             started = true;
+            // stopped while a port opened, it closed what was open by then
+            if (HasEnded) await Close(new(canceled: true));
+            if (_certificate != null) await _certificate.Report();
             return opened;
         }
         finally { if (!started) await DisposeAsync(); }
     }
+
+    // Opens the plain port: the one `setting` says, else 80 beside 443. One that can't be opened stops nothing.
+    private async System.Threading.Tasks.Task Open(setting.http.@this setting)
+    {
+        if (!IsSecure || (setting.Port?.ToInt32() ?? (_listener.Port == 443 ? 80 : null)) is not { } port) return;
+        var user = App.actor.list.User;
+        // whoever came there would be sent to the name they asked by, and that is never theirs to say
+        if (Name.IsAny)
+        {
+            if (setting.Port != null)
+                await user.Channel.Report(user.Context.Error(new global::app.error.@this(
+                    $"the plain port {port} isn't opened: {this} has no name to send anybody to. Start the web server with its name as `host`", "NoName", 400)));
+            return;
+        }
+        var http = Listen(port, null);
+        var opened = await http.Open(user.Context);
+        if (opened.Success) Http = http;
+        else await user.Channel.Report(opened);
+    }
+
+    private System.Threading.Tasks.Task Close(System.Threading.CancellationToken cut)
+        => System.Threading.Tasks.Task.WhenAll(_listener.Close(cut), Http?.Close(cut) ?? System.Threading.Tasks.Task.CompletedTask);
 
     // The server's run: until it is told to stop, then as long as what runs gets to finish.
     private async System.Threading.Tasks.Task<global::app.data.@this> Run(System.Threading.CancellationToken stop)
@@ -189,7 +235,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         _list.Release(this);
         using var cut = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(_life.Token);
         if (!cut.IsCancellationRequested) cut.CancelAfter(await Wait());
-        await _listener.Close(cut.Token);
+        await Close(cut.Token);
         try { await Running().WaitAsync(cut.Token); }
         catch (System.OperationCanceledException) { }
         await _life.CancelAsync();
