@@ -24,7 +24,7 @@ The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` 
 | 4 | bind the bytes to the item | another way (11): one member replaces the value and drops the signature. Waits for security's word |
 | 5 | a stranger's run: one test | as it says |
 
-Of its answers: `verify` and `Order` ask the bytes, `Reuse` keeps no signature a value came in under, the signature holds a copy of its own record's bytes, and `p384` is refused by its name.
+Of its answers: `verify` and `Order` ask the bytes, `Reuse` keeps no signature a value arrived in from somebody else (one made for the row, a setting's or a permission's, stays as it is), the signature holds a copy of its own record's bytes, and `p384` is refused by its name.
 
 **Found while reading its first point: the type `variable`** (12). A message that says its value is a `variable` gives a live one, that reads ours. By reading, not run: at the top and in a dict it arrives today, so it is older than this branch, and `from-outside`'s plan has it (part 2, which waits for Ingi). In a program's own property only the hash refuses it, and that this branch would open. I had told Ingi that a text from outside gets none of our variables. That is so for a text, and not the whole answer.
 
@@ -43,7 +43,7 @@ Of its answers: `verify` and `Order` ask the bytes, `Reuse` keeps no signature a
 | 9 | Whoever puts another value in a Data drops its signature: `Declare` when it makes another value; `As<T>(answer)` is called only by tests, and goes | `architect`'s finding |
 | 10 | A name inside what somebody signed goes on in the bytes that are sent on. Nobody reads it, here or further on | **asked of Ingi**: "no name from outside" is Ingi's rule |
 | 11 | After its birth a Data's value is replaced through one private member, which drops the signature. `Keep` is the exception, and a copy takes the value first and the signature after | `architect`'s, in place of security's pair of bytes and item; waits for security's word |
-| 12 | `variable`'s own reader refuses one from outside, wherever it stands. No mark on types, and nothing new in the core. `file` and `goal` stay with `from-outside`, where Ingi hasn't decided | mine; waits for security's probe |
+| 12 | `variable`'s own reader refuses one that came in, told by whose bytes it reads (`reader.Source`), never by the view. No mark on types, and nothing new in the core. `file` and `goal` stay with `from-outside`, where Ingi hasn't decided | mine, and how it is told is `architect`'s; waits for security's probe |
 
 ## Weighed and left
 
