@@ -1,0 +1,5 @@
+/ %text.grep("x").count% is how many lines match
+GrepCountsTheMatchingLines
+- set %text% = "ax\nb\nxc"
+- set %found% = %text.grep("x").count%
+- assert %found% equals 2

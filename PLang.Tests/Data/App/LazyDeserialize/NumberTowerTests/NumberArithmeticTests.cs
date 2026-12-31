@@ -61,7 +61,7 @@ public class NumberArithmeticTests
         BigInteger huge = (BigInteger)Int128.MaxValue + 1; // beyond Int128 → BigInteger
         var r = NumberOps.Add(((number)(huge)), ((number)(1)), Lenient);
         await Assert.That(r.Kind.Name).IsEqualTo("biginteger");
-        await Assert.That(r.ToBigInteger()).IsEqualTo(huge + 1);
+        await Assert.That(r.Clr<BigInteger>()).IsEqualTo(huge + 1);
     }
 
     // Independent #10 — narrow only when the value overflows; decimal stays decimal.
@@ -79,7 +79,7 @@ public class NumberArithmeticTests
                               ((number)(2000000000u)), Lenient);
         var a_bc = NumberOps.Add(((number)(2000000000u)),
                               NumberOps.Add(((number)(2000000000u)), ((number)(2000000000u)), Lenient), Lenient);
-        await Assert.That(ab_c.ToBigInteger()).IsEqualTo(a_bc.ToBigInteger());
-        await Assert.That(ab_c.ToBigInteger()).IsEqualTo((BigInteger)6000000000);
+        await Assert.That(ab_c.Clr<long>()).IsEqualTo(a_bc.Clr<long>());
+        await Assert.That(ab_c.Clr<long>()).IsEqualTo(6000000000);
     }
 }

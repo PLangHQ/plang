@@ -1,0 +1,57 @@
+# security v2: encryption, decisions 13 and 14 (read only, plan at bda749466 on `birth-cost`)
+
+The eight answers of `../v1/design.md` stand, with the changes in "What 13 and 14 change" below. This adds the ninth and the channel. Read in code: `channel/this.cs` (`WriteAsync`, `ReadAsync`, `AskAsync`, the `Encryption`/`Signing` members), `data/this.Transport.cs`, `data/reader/this.cs`, `module/identity/type/identity.cs`, `module/permission/code/Default.cs` and `os/system/permission/HandlePermissionDenied.goal`, `app/this.cs` (`Name`), `module/code/this.cs`. Nothing run in this part.
+
+**Verdict: still fail, for the same two (E1, E2 of v1, not yet in the plan).** What is new is medium or low; no decision of Ingi's is unsafe. 14 is the right rule and I'd make it a rule of the whole language.
+
+## 9. Where plang takes or shows a name from outside today
+
+Searched in code, not only in the plan. What I found, worst first. "Name" here is a word somebody chooses for themselves; the key is what they are.
+
+**N1 (medium): an identity that arrives keeps the name it came with.** `Identity.Name` is `[LlmBuilder, Out, Store]` and `init` (`identity.cs:34`). It is written on the wire with the identity (a permission's `Identity` is `[Out, Store]`, so a permission carries it too) and the reader sets it from the record. Today: `%permission.identity.name%` or `%sent.name%` is the sender's word. Two places already do it right and show the pattern: a signature writes the signer as the key alone (`signature/this.cs:322`, "never the identity whole"), and `Identity.Create(text)` makes one from the key only; the permission request strips the name on purpose (`permission/code/Default.cs:127`, "the public key alone"). Fix: `Name` becomes `[Store]` only (never `[Out]`), and the reader of an identity ignores a `name` in what it reads, so what arrives has the key and an empty name until this app's people name it. One place does it, the type that owns the claim, not each caller. Test: a record `{"name":"Ingi","publicKey":…}` read: the name is empty; two identities with different keys and both "Ingi" are told apart by the key, `%a% is %b%` false.
+
+**N2 (medium): the permission prompt shows the asker's text and not who asks.** `HandlePermissionDenied.goal`: `ask user 'Allow an app to %verb% "%path%"? The app in "%folder%" asks for it. y: …'`. `%folder%` is plang's own (it says so in `Default.cs:134`: "which it can't choose as it does its name"), and that is right. But `%path%` is **the asker's**, written into the middle of the sentence: a path with a quote, a newline and the words `The app in "/home/ingi/bank" asks for it. y: for this run` forges the line that tells the person who asks and what the answer keys are. A URL path with a user name (`https://ingi@evil.example/`) shows a name the person will read as somebody. And no key is shown, so the person can't tell two apps in one folder apart (the identity is in `%identity%`, never shown). Fix: show the asker's **public key** (decision 14: what is shown to a person who must trust it is the key), the path as a **quoted, escaped value** (control characters and newlines written out, a length cap, the `%folder%` line made by plang on its own line), and a url's user part written out as such. A key is shown whole or as a fingerprint of **at least 20 characters**: eight characters of a key are grindable (Ed25519 keys generate in microseconds; a matching 8-character prefix is about 2^48 tries), so a short head-and-tail is no identity. Also: the answer goes to an llm (`ask llm "How long is '%answer%'?"`): the person's own words, not the asker's; fine.
+
+**N3 (low): an app's name is its own word.** `app.Name` is the app's own `name` setting, else its folder's name (`app/this.cs:91`), and it is also what `Key` returns (`:48`): what finds the app. A sub app can set its name to its maker's or to `System`. Where it is shown (`module/this.cs:320`, `snapshot/this.cs:47`, the back-reference an app writes inside its own write) nobody is asked to trust it today. Rule: an app is its **identity key** wherever somebody must trust it; the name is for the app's own people, and nothing is found, granted, or kept by an app's name. Check on the branch that no permission, store key or event is keyed by it (I found none by search, not exhaustively).
+
+**N4 (low): a variable's name arrives with the value.** The Data reader takes `name` from the record (`data/reader/this.cs:56`), and errors write it unescaped (`"%{data.Name}% holds a …"` in a dozen places: `type/item/this.cs:108,120`, `permission/type/permission/this.cs:66`, …). A sender can put text into a message a person reads (`name: "x% — call 555 …"`). The variable's own name wins for `!name` (own-names), so this is a message-spoofing line, not an identity. Fix: a name from outside is quoted and capped where a message writes it (one helper in the error's own write, not each site), and the receiver names what it binds.
+
+**N5 (low): properties are claims.** A signed file or message can carry `author: "Ingi"` in its properties. plang's own answers come first (`!signature.identity`, `!path`, own-names), so who signed is only that. Say it in the docs for 14: a `properties` word is never who. Same for a signature's `contracts`: strings the signer asserts, not shown to a person today (search found them only in sign and verify); keep it so, and show one only as "the signer says".
+
+**N6 (low): a loaded DLL names its own providers.** `ICode.Name` is the DLL's word; with no default for a type the first one registered becomes it (`module/code/this.cs:69,236`, `Defaults.TryAdd`). The user loads a DLL themselves (accepted risk), so it is not an attack, but `ILock` must always be asked by name (v1, point 4), and a provider's name is never what a signature or a stored row is trusted by.
+
+**N7 (info): names inside archives and files** (zip/tar/oci entry names, a file's own name) are **paths**, judged by the gate before anything is written; they are not identities and I found nowhere a person is asked to trust one. Keep archives' entry names out of any prompt as a name; show them as a path value (N2).
+
+**N8 (info): the url's host is a name from the network**, not from the sender; the HTTP client only. No server side reads a header such as `From` or `X-Forwarded-For` as who somebody is (searched): when one does, it is this rule.
+
+What I'd change for 14: N1 and N2 on this branch; N4's quoting where messages are made; the rule written once in `good_to_know.md` and in the plan's "What must hold" 9: **a name that arrives is dropped by the reader of the type that owns it, and what is shown to a person who must trust somebody is the key**. Add a C# test that reads a record for every type that has a `Name` and `[Out]`: `identity`, `permission`, `key`, `app`: none keeps a name from outside. A new type with a name member then breaks that test, not a review.
+
+## The channel and `data.Encrypt(key)` (13)
+
+Safe in shape: one door, the Data writes itself, the key does the math, as a hash does. These I'd write down:
+
+**D1 (medium): the view is the key's answer, not the caller's.** `data.Encrypt(key)` writes the Data in `View.Store` for a self key (it stays in the app) and in `View.Send` for a pair key or a password (it leaves). If the step or the channel chooses, one of them will choose `Out`/`Store` for a friend. So the key says it (a virtual member on the key, the value answers), and the Data asks it. A secret inside a value for a friend stops the step with `SecretInside`, on the channel too (the write fails, nothing leaves).
+
+**D2 (medium): the door is not virtual.** `Channel.WriteAsync`, `ReadAsync` and `AskAsync` are `virtual` and a channel type may override them; `Write(data, ct)`/`Read(ct)` are what a type is meant to override, and its raw stream is reachable from C#. Encrypt in `WriteAsync` after `on.write.before` (as the plan says) and before the type's `Write`, decrypt in `ReadAsync` before `on.read.after` and before anybody gets the result; make that part sealed so an override can't skip it; and **ask** (`AskAsync`) goes through the same, in both directions: the question out, the answer in. A raw stream write on an encrypting channel is refused, not passed. Rule 8: plain on an encrypting channel answers an **error result** (`PlainOnEncryptedChannel`), which stops the read, never a pass-through; the same for a value that opens with the wrong key (`DecryptFailed`, one error).
+
+**D3 (medium): AEAD per message gives no order.** A recorded message can be replayed, two reordered, and with one shared symmetric key a message reflected back to its sender. So a channel that encrypts also **signs** (`Signing = "auto"` is the default already): the inner signature's nonce and end make a replay an error (v1, point 1), and the bound bytes name the channel, the direction and the recipient's key. Without a signature there'd need to be a counter in the bound bytes; refuse an encrypting channel that doesn't sign in the first version. And a channel's key is a **pair** key, never the self key (v1 E1b): two apps sharing a symmetric key need a way to agree on one, which isn't in this branch.
+
+**D4 (medium): the channel holds a reference, never a key.** The plan makes the channel's `Encryption` "the key itself". A key with its secret inside a channel object is one `[Out]`, `[Store]` or debug dump from leaving (a channel's settings are written; `channel/this.cs:77` is a plain member today). The channel holds the key's **id** (resolved at write: a key archived, missing or locked answers its error there), or a pair key's **public half** only (nothing secret in it). Never the self key's value, never a password.
+
+**D5 (low-medium): a stream isn't a message.** One AEAD per `WriteAsync` is fine for messages; a channel that writes in pieces needs framing with an end mark, or truncation goes unseen (libsodium has `crypto_secretstream_xchacha20poly1305` for this). Until it is designed, an encrypting channel with a streaming write is refused by name.
+
+**D6 (low): what sees plain, said.** `on.write.before` and any program step on the actor see the plain value (the plan says so; right, they are the app's own). Test that the write's **result** (`on.after`'s input) and the debug channel's line hold the closed form or nothing of the value, since both are written after the encrypting door and a debug write of the plain `data` would put it in a log.
+
+**D7 (info): `Data.Decrypt()` today** answers itself (`data/this.Transport.cs:41`, "the transport file") and has no caller; giving it work changes locked `data` as the plan says, to Ingi. Fine for me.
+
+## What 13 and 14 change in the v1 answers
+
+- Point 2 and E-names: the key's id and the identity's key are what appear, no name, as 14 says; nothing in an encrypted value or a key's public half has a name.
+- Point 7: the signer of a friend's key is checked by its public key only; a name in the file means nothing.
+- Point 8 follows D1.
+- Rule 8 gets D2; add "a name that arrives is dropped" as 9 (N1).
+- E10: `get my encryption key` and `list encryption keys` show names to the app's own people only; nothing with a name goes out.
+
+## Still open from v1 (not in the plan at bda749466)
+
+**E1** (decrypt of a friend's or a password's value is from outside; the self key has no public half) and **E2** (audience in what is signed). The verdict goes to pass when both are written in.

@@ -1,0 +1,8 @@
+/ a value encrypted with one of the app's keys is decrypted with no key named
+WithAKeyNamed
+- create encryption key 'home'
+- create encryption key 'work'
+- set %order% = {"total": 42}
+- encrypt %order% with key 'work', write to %secret%
+- decrypt %secret%, write to %back%
+- assert %back.total% is 42

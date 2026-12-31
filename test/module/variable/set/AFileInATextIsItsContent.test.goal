@@ -1,0 +1,8 @@
+/ a file just read, put into a text, is its content. Nothing uses the file before the text does: a step that had would
+/ hide what this proves
+AFileInATextIsItsContent
+- save 'content.txt' with content 'hello from the file'
+- read 'content.txt', write to %content%
+- set %text% = "got: %content%"
+- assert %text% equals "got: hello from the file"
+- delete file 'content.txt'

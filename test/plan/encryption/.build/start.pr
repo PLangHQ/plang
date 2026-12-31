@@ -1,0 +1,977 @@
+{
+  "name": "Start",
+  "comment": "encryption: a value only the right one can open. This goal is the plan's index and its proof: each comment a\nbehaviour, the step under it runs its test. The plan is .bot/encryption/architect/plan/start.md.\nThe plan is done, so its tests live in the concept tree.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call Stage1",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call Stage2a",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage2a"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call Stage2b",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage2b"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "call Stage3",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "call Stage4",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage4"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Stage1",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /module/key/create/AKeyIsCreatedUnderItsName",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "comment": "a created key is listed under its name",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/key/create/AKeyIsCreatedUnderItsName"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /module/key/setDefault/TheKeySetIsTheDefault",
+          "line": {
+            "number": 15,
+            "indent": 0
+          },
+          "comment": "the key set as default is handed out when no name is said",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/key/setDefault/TheKeySetIsTheDefault"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /module/key/rename/ARenamedKeyIsTheSameKey",
+          "line": {
+            "number": 17,
+            "indent": 0
+          },
+          "comment": "a renamed key is the same key under its new name",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/key/rename/ARenamedKeyIsTheSameKey"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "call /module/key/list/TheAppsKeysAreListed",
+          "line": {
+            "number": 19,
+            "indent": 0
+          },
+          "comment": "the app's keys are listed",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/key/list/TheAppsKeysAreListed"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "call /module/key/archive/AnArchivedKeyIsNotListed",
+          "line": {
+            "number": 21,
+            "indent": 0
+          },
+          "comment": "an archived key is not listed",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/key/archive/AnArchivedKeyIsNotListed"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "text": "call /module/key/unarchive/AnUnarchivedKeyIsListedAgain",
+          "line": {
+            "number": 23,
+            "indent": 0
+          },
+          "comment": "an unarchived key is in use again",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/key/unarchive/AnUnarchivedKeyIsListedAgain"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "text": "call /module/key/get/MyKeySavedForAFriend",
+          "line": {
+            "number": 25,
+            "indent": 0
+          },
+          "comment": "my key saved for a friend is its public half alone",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/key/get/MyKeySavedForAFriend"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "bf7324b4ea0c8e8234a8c7dae968ad11f6a5ec0e6352244e924fc9c46e138ff3"
+    },
+    {
+      "name": "Stage2a",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /module/crypto/encrypt/AnOrderComesBack",
+          "line": {
+            "number": 29,
+            "indent": 0
+          },
+          "comment": "an order is encrypted and decrypted to the same order",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/encrypt/AnOrderComesBack"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /module/crypto/encrypt/ADecimalComesBack",
+          "line": {
+            "number": 31,
+            "indent": 0
+          },
+          "comment": "a decimal comes back a decimal",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/encrypt/ADecimalComesBack"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /module/crypto/encrypt/WithAKeyNamed",
+          "line": {
+            "number": 33,
+            "indent": 0
+          },
+          "comment": "with one of the app's keys named",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/encrypt/WithAKeyNamed"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "call /module/crypto/encrypt/AnotherAlgorithmOnTheStep",
+          "line": {
+            "number": 35,
+            "indent": 0
+          },
+          "comment": "another algorithm for one step",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/encrypt/AnotherAlgorithmOnTheStep"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "call /module/crypto/encrypt/AnotherAlgorithmBySetting",
+          "line": {
+            "number": 37,
+            "indent": 0
+          },
+          "comment": "another algorithm for the run",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/encrypt/AnotherAlgorithmBySetting"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "text": "call /module/crypto/decrypt/SavedAndReadBackOpen",
+          "line": {
+            "number": 39,
+            "indent": 0
+          },
+          "comment": "saved encrypted and read back open",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/decrypt/SavedAndReadBackOpen"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "text": "call /module/crypto/decrypt/AReadValueSaysItWasEncrypted",
+          "line": {
+            "number": 41,
+            "indent": 0
+          },
+          "comment": "a read value says it came encrypted",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/decrypt/AReadValueSaysItWasEncrypted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "text": "call /module/crypto/decrypt/AnAnswerFromAGoalSaysSo",
+          "line": {
+            "number": 43,
+            "indent": 0
+          },
+          "comment": "an answer from a goal says it too",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/decrypt/AnAnswerFromAGoalSaysSo"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "text": "call /module/crypto/decrypt/SavedToJsonItIsPlain",
+          "line": {
+            "number": 45,
+            "indent": 0
+          },
+          "comment": "saved to json it is plain",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/decrypt/SavedToJsonItIsPlain"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "b2620b4ee56cee2b2401b106b1dd590158ba19f5c254a1da47fd7fdb0f3db0eb"
+    },
+    {
+      "name": "Stage2b",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /module/file/save/AChangedOrderStaysEncrypted",
+          "line": {
+            "number": 49,
+            "indent": 0
+          },
+          "comment": "a changed order that came encrypted is encrypted again when saved",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/file/save/AChangedOrderStaysEncrypted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /module/file/save/AReportHoldingAnEncryptedOrderIsOpen",
+          "line": {
+            "number": 51,
+            "indent": 0
+          },
+          "comment": "a report that an encrypted order is put in is saved open",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/file/save/AReportHoldingAnEncryptedOrderIsOpen"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /module/file/save/UseEncryption",
+          "line": {
+            "number": 53,
+            "indent": 0
+          },
+          "comment": "a save encrypts when the step says so",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/file/save/UseEncryption"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "call /module/file/save/UseEncryptionWithAKey",
+          "line": {
+            "number": 55,
+            "indent": 0
+          },
+          "comment": "with one of the app's keys",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/file/save/UseEncryptionWithAKey"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "call /module/file/save/UseEncryptionWithAPassword",
+          "line": {
+            "number": 57,
+            "indent": 0
+          },
+          "comment": "with a password",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/file/save/UseEncryptionWithAPassword"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "text": "call /module/file/save/EncryptionAskedOfAJsonStops",
+          "line": {
+            "number": 59,
+            "indent": 0
+          },
+          "comment": "asked of a .json file, the step stops and there is no file",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/file/save/EncryptionAskedOfAJsonStops"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "text": "call /module/crypto/decrypt/AReadOrderSaysWhoSignedIt",
+          "line": {
+            "number": 61,
+            "indent": 0
+          },
+          "comment": "a read value says who signed the file it opened from",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/decrypt/AReadOrderSaysWhoSignedIt"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "text": "call /module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError",
+          "line": {
+            "number": 63,
+            "indent": 0
+          },
+          "comment": "a message seen before is an error, and on error decrypts it and goes on with it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "text": "call /module/crypto/decrypt/ALateMessageIsDecryptedOnError",
+          "line": {
+            "number": 65,
+            "indent": 0
+          },
+          "comment": "a late message is an error, and on error decrypts it and goes on with it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/decrypt/ALateMessageIsDecryptedOnError"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "text": "call /module/signing/sign/ThreePeopleSignOnePaper",
+          "line": {
+            "number": 67,
+            "indent": 0
+          },
+          "comment": "all who signed a paper stand in one list on it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/signing/sign/ThreePeopleSignOnePaper"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "text": "call /module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt",
+          "line": {
+            "number": 69,
+            "indent": 0
+          },
+          "comment": "a message sent on says who wrote it and who sent it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "text": "call /module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt",
+          "line": {
+            "number": 71,
+            "indent": 0
+          },
+          "comment": "a changed message sent on says only who sent it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "text": "call /module/signing/sign/ASignStepsContractAndEndArrive",
+          "line": {
+            "number": 73,
+            "indent": 0
+          },
+          "comment": "what a sign step said arrives with what is sent",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/signing/sign/ASignStepsContractAndEndArrive"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 13,
+          "text": "call /module/signing/sign/AnOrderReadPastItsEndIsExpired",
+          "line": {
+            "number": 75,
+            "indent": 0
+          },
+          "comment": "an order read past the end its signer named is expired",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/signing/sign/AnOrderReadPastItsEndIsExpired"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "deff17404b7bd9693fd78d5ab19f2d47fce326f217b75be1a879e5f2fc5d4dba"
+    },
+    {
+      "name": "Stage3",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /module/crypto/encrypt/ForAKey",
+          "line": {
+            "number": 79,
+            "indent": 0
+          },
+          "comment": "encrypted for a key, and decrypted by who holds its other half",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/encrypt/ForAKey"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "3855191d462525f2756b4886bef56f47a98a50170c02b7af048d5392a59c47f2"
+    },
+    {
+      "name": "Stage4",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /module/crypto/encrypt/WithAPassword",
+          "line": {
+            "number": 83,
+            "indent": 0
+          },
+          "comment": "encrypted with a password, and decrypted with it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/encrypt/WithAPassword"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /module/crypto/decrypt/AWrongPassword",
+          "line": {
+            "number": 85,
+            "indent": 0
+          },
+          "comment": "a wrong password opens nothing",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/decrypt/AWrongPassword"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /module/crypto/decrypt/AfterTheSettingChanged",
+          "line": {
+            "number": 87,
+            "indent": 0
+          },
+          "comment": "it opens after the app's setting has changed",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/module/crypto/decrypt/AfterTheSettingChanged"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "237838c4a7d1437a8c244b0c80107ee8717057b021fe566b7c35e79dd0b724e9"
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "b180eaab545837293d5ff2dc04873e56026b102c91753f6dad42828418d78db4"
+}

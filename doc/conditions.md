@@ -52,7 +52,7 @@ Indent steps under the `if`. They run only when it holds:
 
 `equals` compares what a value is: two paths are equal when they name the same place, two images when they have the same bytes, two texts whatever their capitals. `contains` on a path or an id asks its letters.
 
-A variable that was never set, or a field the value does not have, is not empty: the step stops with `VariableNotFound`. To ask whether it is there, write `if variable %x% exists`. See [variables](variables.md#a-field-that-is-not-there) and `test/module/condition/if/MissingIsEmpty.test.goal`.
+A variable that was never set, or a field the value does not have, is not empty: the step stops with `VariableNotFound`. To ask whether it is there, write `if %x% is set`. `if %x% exists` asks whether the thing is there: for a path, a file, a folder or a url, on the disk or the server. See [variables](variables.md#a-field-that-is-not-there) and `test/module/condition/if/MissingIsEmpty.test.goal`.
 
 ## Return from an if
 

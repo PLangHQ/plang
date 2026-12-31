@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "The app's own encrypted file, closed again for it by another, opens by itself and a save makes it the app's own, with no sign step; v9's other findings are closed." }

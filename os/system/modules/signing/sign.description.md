@@ -1,1 +1,1 @@
-Sign a data payload and return a signed envelope via the configured signing provider
+Sign data as the app's identity; others' signatures on it stay, and so does a saved run's first signature

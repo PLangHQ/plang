@@ -43,7 +43,6 @@ public class Data
 
 **Key subtypes**:
 - `Data<T>` — generic typed wrapper, `Value` returns `T`
-- `DynamicData` — computed on each access via `Func<object?>` (lazy variables like `%!goal%`)
 - `DataList<T>` — typed list that extends Data, carries error state
 
 **Relay, don't repackage**: Intermediate layers pass Data as-is. Never extract `.Value` and rewrap it — that loses Type, Properties, and metadata. Use `Merge()` to combine results.
@@ -109,11 +108,11 @@ Context
   .Trace                per-execution diagnostic identity (see trace.md)
 ```
 
-`Trace` — created in the Context constructor and carried for the lifetime of the execution. Sub-goal calls share the parent's Trace; forking a new Context creates a new one. Used by builder pipeline + LLM debug to correlate diagnostic files. See [trace.md](trace.md).
+`Trace` — made at its first ask, saying when its Context was made, and carried for the lifetime of the Context. Sub-goal calls share the parent's Trace; a new Context has its own. Used by builder pipeline + LLM debug to correlate diagnostic files. See [trace.md](trace.md).
 
 ### Context variables (lazy)
 
-All prefixed with `!`. Two live in the context's memory, resolved on access via `DynamicData`: `%!app%` and
+All prefixed with `!`. Two are system variables, a new Data at each read (`type/item/variable/list/system/`): `%!app%` and
 `%!context%`. The place in play is the system's shortcuts (`/system/shortcut/*.goal`, each a goal returning its
 asker's place): `%!goal%`, `%!step%`, `%!error%`, `%!test%`, `%!channel%`. Any other `%!x%` is the app's member
 (`%!call%`, `%!event%`, `%!trace%`, …).
@@ -139,44 +138,21 @@ app.Start()
 
 After bootstrap, PLang code drives everything. The C# runtime is just the dispatcher.
 
-### The execution loop
+### Running a program
 
-```
-RunSteps(steps, context)
-  for each step:
-    for each action in step.Actions:
-      Run(action, context)
-        -> Modules.GetCodeGenerated(action)
-        -> handler.ExecuteAsync(action, context)
-        -> result stored as %!data% on context.Variables
-    
-    sub-step control:
-      condition.if sets step.Disabled on indented children
-        -> disabled steps are skipped by the runner
-```
+How a goal's steps and actions run is in [execution-flow.md](execution-flow.md).
 
-### Dispatch kernel
+### Finding a called goal
 
-```csharp
-Run(action, context)
-  var executor = Modules.GetCodeGenerated(action.Module, action.ActionName, context);
-  var result = await executor.ExecuteAsync(action, this, context);
-  
-  // Result stored as %!data% — available to the next action or variable.set
-  result.Name = "!data";
-  context.Variables.Put(result);
-  
-  return result;
-```
+`app.goal.list.Find` (`goal/list/this.cs`) answers the goal a call names, as seen from the goal it is called from. A name without a leading `/` is the calling goal's folder's: the caller's own chain first (the caller and its children, then each ancestor and its children), then a goal of that name in the folder, held or on disk. A leading `/` is the app root's. A name with `..` is refused (`GoalNameClimbs`), and a name with a wildcard is a pattern of goals. A name no goal answers is `GoalNotFound`, naming the folder it looked in.
 
-### Goal resolution (GoalCall)
+### Loading a goal
 
-1. If `PrPath` is set -> file.read directly
-2. Walk up the step's goal chain (sub-goals)
-3. Check `app.Goals` (in-memory cache)
-4. Derive PrPath: `.build/{name}.pr`
-5. Try relative to calling goal's folder
-6. Try root-relative
+`app.goal.list.Load` (`goal/list/this.cs`) takes a `.goal` file and answers the goal in its `.pr`. A goal the app holds is answered while its `.pr` has the same size and time as when it was read; else a sub app is answered by its origin's goal where it shares the origin's goals; else the `.pr` is read, one read at a time for each file.
+
+The `.pr` is asked about once: one `Stat` through the permission gate says whether it is there, and its size and time are the goal's stamp. The stamp is from before the bytes, so a file that changes while it is read is read again at the next use. No `.pr` is `GoalNotBuilt`; a refused `Stat` is the load's answer with its own error; one whose question still waits is `PermissionDenied` for the `.pr`, so a caller never takes a success to hold a goal when it holds none.
+
+What is bound before a goal loads runs after the `Stat` and before the read, handed the `.pr`: a failure or a handled answer is the load's answer and nothing is read. A goal that isn't built runs none of it. What is bound after runs on the goal's own `load`, handed the goal. A setup goal is refused here (`SetupGoal`): it runs only through setup.
 
 ---
 
@@ -218,22 +194,21 @@ Collections own their loops (OBP rule 5). A goal's step list runs its steps, a s
 
 Flat `module.action` registry. No hierarchy, no inheritance.
 
-The catalog rendered for the LLM builder is derived from these registered handlers via `app.Module.Describe()` plus `app.module.builder.Types.@this.Build()`. Describe() reads class shape from C# attributes (`[Action]`, `[Default]`, `[Code]`) and per-action prose (Description / Notes / Examples) from markdown files at `os/system/modules/<module>/{module,<action>}.{description,notes,examples}.md` via `MarkdownTeaching.Load(...)`. Per-action Notes/Examples render in the **user message** of the writer's `llm.query` (the Properties stage) only for the actions the decider listed for a step — the cross-cutting system prompt (`Properties.llm`) carries only the kernel (formal grammar + rules). See [catalog.md](../../os/system/modules/catalog.md) for the full attribute + markdown contract. Variable-name slots are typed via `Data<app.variable.Variable>` (no attribute) and render as a variable name based on the wrapped type.
+The registry holds each module and its actions. A module's action (`module[name]`, what the builder's catalog reads) holds its class and answers its options, what it returns, its marks and its prose. The options are the class's own: the source generator writes them into it (`ICodeGenerated.Property`: each option's name, type, `?`, default and marks), so nothing reflects the class for them. The action asks its class at the first need and keeps one list, however many apps ask at once; a step's action holds only what the step wrote. The prose (Description / Notes / Examples) is markdown at `os/system/modules/<module>/{module,<action>}.{description,notes,examples}.md`, read when first asked for. Per-action Notes/Examples render in the **user message** of the writer's `llm.query` (the Properties stage) only for the actions the decider listed for a step — the cross-cutting system prompt (`Properties.llm`) carries only the kernel (formal grammar + rules). See [catalog.md](../../os/system/modules/catalog.md) for the full attribute + markdown contract. An option that names a variable is typed `Data<app.type.item.variable.@this>` (no attribute).
 
 ### Discovery
 
-Scans assemblies for types with `[Action]` attribute implementing `ICodeGenerated`. Extracts module from namespace: `app.module.{module}.{actionName}`.
+Scans an assembly for classes with `[Action]` that implement `ICodeGenerated`. The module is the namespace segment after `app.module`; the action's name is the one `[Action("name")]` gives, else the class's name in lowercase.
 
 ### Handler pattern
 
 ```
-Record (parameters):  lowercase action name     -> set, save, read
-Handler (execution):  PascalCase + Handler      -> SetHandler, SaveHandler
-Namespace:            app.module.{module}       -> module.variable
-Registry key:         {module}.{record}         -> variable.set
+Class (one per action):  PascalCase, tagged [Action("set")]  -> Set, Save, Read
+Namespace:               app.module.{module}                 -> app.module.variable
+Named:                   {module}.{action}                   -> variable.set
 ```
 
-The source generator emits a partial-class extension on the action handler itself. `Resolve(action, context)` works each parameter out once as a `Data<T>` (a `%var%` inside it is read at `Value()`) and makes the handler through one private constructor that takes every parameter; the catalog keeps one `Resolver` handler per class (`goal/step/action/this.cs:405`) to call `Resolve` on. It wires capability interfaces (`IContext`, `IChannel`, `IStep`), eagerly resolves `[Code]`s, and emits `__SnapshotParams` for error reporting. No separate `*__Generated` records — the action record IS the partial class.
+The source generator emits a partial-class extension on the action class itself. `Resolve(action, context)` works each parameter out once as a `Data<T>` (a `%var%` inside it is read at `Value()`) and makes the handler through one private constructor that takes every parameter; the module's action keeps one `Resolver` handler per class (`goal/step/action/this.cs`) to call `Resolve` on. It wires capability interfaces (`IContext`, `IChannel`, `IStep`), resolves `[Code]`s, writes the class's options, and emits `SnapshotParams` for error reporting. No separate `*__Generated` records — the action class IS the partial class.
 
 A parameter the step does not give falls to the settings, then to the frozen default, then to `[Default]` (`PLang.Generators/Emission/Property/Data/this.cs:171-182`). The settings answer through `actor.setting.Get(action, option)` (`actor/setting/this.cs:109`): this run's value at the action's address, then the module's, the closest scope first; else the saved rows, the action's before the module's. The scope that answers keeps the answer by (module, action, option) at the store's version, so the same ask is one dictionary read while nothing is set, saved or removed anywhere in the chain (`:111-122`). A scope with no value or rows of its own (a goal call's) reads through to its parent's kept answer (`:144`).
 
@@ -245,10 +220,10 @@ A parameter the step does not give falls to the settings, then to the frozen def
 PLang.Generators/this.cs                — IIncrementalGenerator entry point
   ├ Discovery/this.cs                   — Roslyn predicate + GetActionClassInfo + property factory
   └ Emission/
-      ├ Action/this.cs                  — per-handler emitter (partial-class shell, ExecuteAsync, __SnapshotParams)
+      ├ Action/this.cs                  — per-handler emitter (partial-class shell, options, Resolve, Start, SnapshotParams)
       └ Property/
           ├ this.cs                     — abstract base (EmitProperty, EmitSnapshotEntry)
-          ├ Data/this.cs                — Data<T> / plain Data emission (incl. Data<Variable> name-slots)
+          ├ Data/this.cs                — Data<T> / plain Data emission and each option's row (incl. variable name slots)
           └ Code/this.cs                — [Code]-attributed emission
 ```
 
@@ -260,27 +235,30 @@ Action property positions are constrained at build time. `Discovery.IsValidActio
 
 | Shape | Resolution | Used for |
 |-------|------------|----------|
-| `Data<T>` | `Action.GetParameter(name).As<T>(Context)` lazily on read | Standard handler param |
-| `Data` (plain) | Same as `Data<object>` | Untyped passthrough |
-| `[Code] T` | Eager `app.Code.Get<T>()` in `ExecuteAsync` | Pluggable infrastructure (HTTP, signing, LLM) |
+| `Data<T>` | Worked out once by `Resolve`; a `%var%` inside is read at `Value()` | Standard handler param |
+| `Data` (plain) | The step's Data as it is, else the frozen default | Untyped passthrough |
+| `[Code] T` | Eager `app.Code.Get<T>()` | Pluggable infrastructure (HTTP, signing, LLM) |
 
-Any other shape (raw `partial string`, `partial int`, untagged primitives, attributed strings) reports the **PLNG001** error: *Property '{0}' on action '{1}' must be Data<T> or [Code]. Raw scalars are not permitted.* The diagnostic carries the full identifier span so IDE squiggles underline the property name.
+Any other shape (raw `partial string`, `partial int`, untagged primitives, attributed strings) reports the **PLNG001** error: *Property '{0}' on action '{1}' must be Data<T> or [Code] T. Raw scalars are not permitted.* The diagnostic carries the full identifier span so IDE squiggles underline the property name.
 
-For parameters that name a variable rather than carry its value — write targets and read-by-name lookups (`variable.set`, every `list.*`, `loop.foreach` ItemName/KeyName) — use `Data<app.variable.Variable>`. `Variable` implements `IRawNameResolvable`, a marker that tells `Data.AsT_Impl` to skip the `%var%` substitution branch and dispatch to `Variable.Resolve(raw, ctx)` directly. Both `value="%x%"` and bare `value="x"` collapse to `Variable { Name = "x" }`, so the name-slot semantic survives whichever shape the LLM emits — including the case where `x` doesn't yet exist (`set %x% = 5` creating x for the first time). Use sites read `Foo.Value`; Variable's implicit `string` operator and `ToString() => Name` cover the read paths. Discovery detects `T : IRawNameResolvable` on non-nullable `Data<T>` slots and the Action emitter emits a pre-`Run()` guard mirroring `[IsNotNull]` — a missing slot surfaces as `MissingRequiredProperty` ServiceError before the implicit conversion can NRE. See [`data-generic-design.md`](data-generic-design.md) and [`good_to_know.md`](good_to_know.md) for the resolution and gotcha details.
+For parameters that name a variable rather than carry its value — write targets and read-by-name lookups (`variable.set`, every `list.*`, `loop.foreach` ItemName/KeyName) — use `Data<app.type.item.variable.@this>`. The handler reads it with `await Name.Value()` and gets the variable, which writes through `Set(value, context)`; it doesn't have to exist yet (`set %x% = 5` makes it). A required one that the step, the settings and the build all leave out stops the step. See [`good_to_know.md`](good_to_know.md) for the gotchas.
 
 ### Key interface
 
 ```csharp
 public interface ICodeGenerated
 {
-    Task<Data> ExecuteAsync(Action action, Context context);
-    List<ParamSnapshot> SnapshotParams() => new();    // default-impl; generator overrides per handler
+    Task<(ICodeGenerated? Handler, Error? Error)> Resolve(Action action, Context context);  // this run's handler, its parameters bound
+    Task<Error?> Attach(Action? action, Context context);                                    // sets Context, Action, Step, [Code]
+    Task<Data> Start();                                                                      // finds what exists only at run, then starts
+    property.list Property => new();                                                         // the class's options
+    List<ParamSnapshot> SnapshotParams() => new();                                           // what each parameter arrived as
 }
 ```
 
-All handlers register through this. The generator adds it automatically — handlers never write `: ICodeGenerated` themselves.
+All handlers register through this. The generator adds it and writes every member — handlers never write `: ICodeGenerated` themselves. The bodies the interface gives are for test handlers written by hand, which have no options.
 
-`SnapshotParams()` is stamped onto `Error.Params` by `App.Run` on failure (see *App.Run dispatch* in [`good_to_know.md`](good_to_know.md)) so the resulting error carries "param X arrived as Y" without re-running.
+When an action fails, `SnapshotParams()` is put on `Error.Params`, so the error carries "param X arrived as Y" without re-running.
 
 ---
 
@@ -292,13 +270,15 @@ A handler is a clause by implementing `IClause` (`module/IClause.cs`): it answer
 
 | Clause | Runs on | Does |
 |---|---|---|
-| `on.timeout` | before and after each attempt | gives the attempt a deadline; past it the attempt fails with `Timeout` (408) |
-| `on.cache` | before and after each attempt | a hit answers in the action's place; a success of the work is stored |
+| `on.timeout` | each attempt: begun before the work, ended after it | gives the attempt a deadline; past it the attempt fails with `Timeout` (408) |
+| `on.cache` | each attempt: begun before the work, ended after it | a hit answers in the action's place; a success of the work is stored |
 | `on.error` | the failure, after the attempt | retries, recovers or ignores |
 
 One frame spans the action's whole run (`goal/step/action/this.cs`, `Start`): the attempt, then on a failure the action's own `on.error` clauses, then the actor's error events. A retry is another attempt in the same frame, with a fresh deadline and a fresh cache lookup. Several `on.error` clauses are asked in the order written, and the first whose filters match takes the failure.
 
-An `on.event` step can hold a clause and run it on a moment it names; a clause that doesn't answer that moment is refused (`ClauseNoEvent`).
+A cache and a timeout belong to one attempt (`goal/step/action/attempt/this.cs`, internal). Their events only hand them to it (`action.Take`): the actor's before events come first, then the action's own clauses. The attempt then begins them in that order, the first outermost, the action is dispatched, and the attempt ends each one that began, the last one first, whatever happened between. So a check bound before the action runs also when the cache holds the answer, and a held timeout and the action's own both hold. A clause that fails as it begins, or answers in the action's place, is the answer, and those after it never begin. What a clause knows between its begin and its end is on the handler made for that attempt (`attempt.IClause`, `Begin` and `End`). The order written decides about a success that comes too late: `timeout …, cache …` keeps it, `cache …, timeout …` doesn't, and the step answers `Timeout` both ways. An action with no clause makes no attempt object.
+
+An `on.event` step can hold a clause and bind it on actions' moments. A cache or a timeout held this way is one event, before the start: `on.unbind` takes it whole, a sub app takes it in whole, and `%!app.event.list%` shows one row. `When` isn't asked of a clause, since its kind knows which side it runs on. A moment the kind has no side of (`on.error` held on a start) is refused with `ClauseNoEvent`, and so is what no action stands under (a step, a goal).
 
 ---
 
@@ -306,7 +286,7 @@ An `on.event` step can hold a clause and run it on a moment it names; a clause t
 
 `on.cache` (`module/on/cache.cs`) keeps a success under `step:key:<name>` when the step names a key, else under `step:goal:<fingerprint>`, so a named key never reads another step's own entry. A named key is the whole key, shared by every actor and step that names it.
 
-The fingerprint (`goal/step/action/this.Fingerprint.cs`) is the actor's name, the goal's address, the step, the action's place in it, its module and name, and a sha256 of what it runs with. For each option every source that may answer it goes in (what C# gave, what the step wrote, the settings, what the build froze), so whichever wins is covered. The values are never in the key, only the digest, written as it goes (`crypto/type/hash/digest/this.cs`).
+The fingerprint (`goal/step/action/this.Fingerprint.cs`) is the actor's name, the goal's address, the step, the action's place in it, its module and name, and a sha256 of what it runs with. These are those of the action that runs, also when an `on.event` step holds the cache, so two steps that read the same file each have an entry of their own. For each option every source that may answer it goes in (what C# gave, what the step wrote, the settings, what the build froze), so whichever wins is covered. The values are never in the key, only the digest, written as it goes (`crypto/type/hash/digest/this.cs`).
 
 The rule for what goes in: **what a step can read of what it is handed can change its answer, so it is in the key.** A value is added whole (type, content, properties, who signed it and the contracts it was signed for, what it came from); a file is what it holds, its bytes and where it is; text with variables is the text as written plus what each variable holds, with nothing rendered; an option naming a variable adds what the variable holds, when the action is cacheable; a held action adds what it would run with. A url counts as a file does, by what it holds, so it is fetched once for each reference, also on a hit: by its address alone a changed page would answer as before. A value with no written form is `CacheKeyNeeded`.
 
@@ -373,7 +353,7 @@ Routes MIME type to serializer (each `ISerializer` declares `Type` and `Extensio
 - `application/json` (`Json`) — JSON view of `data.Value`, laid out as `%!app.type.kind.json.setting.layout%` says (`formatted`, the default, or `compact`), every character as itself
 - `application/x-ndjson` (the `jsonl` kind) — one compact json record per line, a list one line per element
 - `text/plain` (`Text`) — `data.Value.ToString()`
-- `application/plang` (the single PLang wire serializer) — full Data shape `{name, type, value, properties, signature}`, composed over `Json` with `Wire` + `Transport.ForOutbound` + `Sensitive.Strip` modifiers (`Wire` was named `WireJsonConverter` before `data-normalize`)
+- `application/plang` (the single PLang wire serializer) — full Data shape `{name, type, value, property}` inside its signature layers ([wire-serialization.md](wire-serialization.md#layers-signature-and-encryption))
 
 `Channels.ReadAsync<T>(path)` reads a file, determines MIME from extension, deserializes via the matching serializer. The registry's lookup APIs are `GetByType(mime)` / `GetByMimeType(mime)` (throws when unregistered) and `GetByExtension(ext)`.
 
@@ -483,7 +463,7 @@ The public verb is `- start %callback%` (`callback.start`, `module/callback/star
 
 A pending ask resumes by pre-binding the answer under the sentinel `%!ask.answer%` and re-running the goal, so the second call to `output.ask` answers with it. An error's callback goes on from where the error happened, in a sub app.
 
-The wire serializer is `application/plang` — a single, merged serializer composed over `Json` with `Wire` + `Transport.ForOutbound` + `Sensitive.Strip` modifiers (the historical `application/plang+data` variant was merged on `data-serialize-cleanup`; the `Wire` class itself was named `WireJsonConverter` before `data-normalize`). Signing is **converter-driven**: `Wire.Write` fires `data.EnsureSigned()` sign-if-missing on every Data it walks, so any Data egressing through any channel auto-seals. Forwarding preserves provenance — Alice's inner signature rides intact under Bob's outer signature.
+The wire serializer is `application/plang` (`type/item/wire/kind/plang/this.cs`). Its encode signs at every send and `.plang` save, over the signatures the Data holds, so any Data leaving through any channel is signed, and what a writer signed rides intact under the sender's. Encryption is a layer beside the signature ([wire-serialization.md](wire-serialization.md#layers-signature-and-encryption)).
 
 See `callbacks.md` for the full design.
 
@@ -505,9 +485,9 @@ app/
     this.cs                   universal Data type
     this.Result.cs            error/success concern
     this.Navigation.cs        dot-path traversal
-    this.Transport.cs         compress/wrap/encrypt (the transport pipeline)
-    Properties.cs             IDictionary<string,object?> sidecar metadata
-    Wire.cs                   five-field wire shape + sign-if-missing (renamed from WireJsonConverter on data-normalize)
+    this.Transport.cs         encrypt and decrypt
+    Properties.cs             what is about a value (%x!note%), kept in the app
+    Wire.cs                   reads the wire shape
     this.Normalize.cs         walks Value into uniform primitive | byte[] | Data | List<>
     this.Reconstruct.cs       reverse walker — Reconstruct<T> + FromNormalized hooks
     Navigators/               per-type navigation

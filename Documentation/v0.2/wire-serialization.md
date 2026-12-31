@@ -25,6 +25,8 @@ A `file` or a `url` refers to content. In plang's own format (a `.plang` file, a
 - Content that can't be read stops the write: the read's error, or `PermissionDenied` where the read would have to ask.
 - Opening parses, so a big json file is parsed to be saved, and json nested deeper than plang's format takes is an error.
 - Debug output (`View.Debug`) and a paused program (`View.Snapshot`) keep what refers to the content and never read it.
+
+A `directory` is no content: it is written as its path in every view, listed or not, and is read back from that text.
 - Saved in the format it already has (`order.json` to `orders2.json`), a file's bytes are written as they are: that is the format's writer, not plang's.
 
 ## Domain types ride the wire as property bags, not bespoke JSON converters
@@ -244,7 +246,7 @@ Signing re-serializes deterministically through `Signature.ToSigningBytes` (`Sig
 
 The hash round-trip is byte-identical for a relayed `RawUntouched` Data because:
 
-1. `Wire.Write` emits keys in fixed order: `name` (suppressed in outer-hash via `MarkOuterForHash`), `type`, `value`, `properties`, `signature` (also suppressed in outer-hash).
+1. plang's writer emits a record's keys in a fixed order (`type/item/wire/kind/plang/writer.cs`): `name`, `type`, `value`, `properties`, `property`, `encryption`. The hashed record leaves out `name` and `encryption`, and signatures lie around the record, not in it.
 2. The `type` entity converter (`app/type/this.json.cs`) writes a fixed key order: `name`, then `kind?`, then `strict?`.
 3. `Properties` iterates a `Dictionary<string, object?>` whose .NET enumeration is insertion order — deterministic per-sender.
 4. `EmitRawVerbatim` preserves bytes exactly for `object/json` and number literals; round-trips through STJ canonical string-encoding for other shapes (symmetric under canonical sender/receiver).
@@ -253,6 +255,16 @@ The hash round-trip is byte-identical for a relayed `RawUntouched` Data because:
 A sender that produces non-canonical bytes (third-party, non-STJ writer, permuted keys) fails verify on the receiver — conservative-correct. A wire-attached `type.kind` cannot redirect bytes to a different parser without invalidating the signature: the `type` slot is in the signed scope.
 
 **A read checks the signature it brings.** A signed value is a `@schema:"signature"` layer around its data, read by `app/data/schema/signature.cs`. The signature is set on the Data the layer wraps and checked before the read answers: its end, the data hash in the view it is read in, the signer's math and, for a value that arrived, its nonce, once. A read whose signature fails gives nothing: the step fails and no variable is set. The same bytes arriving again answer `NonceReplay` ([callbacks.md](callbacks.md), "A signed value that arrives"). What plang reads from its own store is not an arrival: it has no window and no nonce count.
+
+## Layers: signature and encryption
+
+A record is wrapped in layers, each saying which it is in `@schema`, with what it wraps in `value`.
+
+**Signatures** lie over each other: a `signature` layer's `value` is the data or another signature (`data/schema/signature.cs`, read in a loop). The one next to the data is who signed it, `%x!signature%`; those over it, outwards, are `%x!signature.list%`, at most 256; the outermost of a message or file is the sender's, `%x!sender%`. Every send and every save to a `.plang` file puts one of the app's on top and changes none of those on the data. One signature over another signs that one's signing bytes and signature, not the data again. A read checks how many there are, their times, the hashes from the data outwards, the outermost's math, its nonce, then the math of the rest; only the outermost's nonce counts.
+
+**Encryption** is a layer beside it (`data/schema/encryption.cs`): `type` is the algorithm, `part` says what closed it, and `value` the closed bytes, which are themselves plang's format, signed. A channel knows nothing of it. Everything outside the closed bytes is bound into them, and the layer is read strictly. What opens by itself is the whole of what is read, never a layer somewhere inside it. See [encryption.md](encryption.md).
+
+**What is about a value** (`properties`, `%x!note%`) is written and read only in what plang keeps for itself: its store, a saved run, and inside a value closed with the app's own key. Anywhere else a `properties` field is skipped. **What is on a value** (`property`, `%x.note%`) is signed and sent.
 
 ## Templates — only what is marked renders (Ingi, 2026-09-26)
 
@@ -267,6 +279,8 @@ is the programmer's text. Nothing else adds it: not the reader (`type.Read` make
 row's declared type — its string and container guesses are gone), not a store read-back, the LLM cache,
 http, a file's content or the settings. A text from outside holding `%x%` stays text — the
 template-injection path and the cached-answer crash are closed by the rule, not by each reader.
+
+**A value of the type `variable` is read only from the program's own.** It names a variable of whoever reads it, so `{"type":{"name":"variable"},"value":"%password%"}` from a stranger would name the reader's `%password%`. The type's reader (`type/item/variable/serializer/Reader.cs`) asks whose bytes it reads (`reader.Source`), never the view: a step's row, and a value the program makes itself, resolve. Anything else, plang's own store and a saved run included, stays unread where it stands, so what holds it still reads; the step that uses it stops with `CreateItemDeclined`. A write that looks through the value for secrets reads it too, so it can't be sent on, saved or stored.
 
 **"Does this hold a variable?" is asked of the marker** (`data.HasVariableReference`, the row's
 `Type.Template`), never of the content (`Contains('%')`). That includes build checks (`file.read`,

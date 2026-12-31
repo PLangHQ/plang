@@ -1,6 +1,6 @@
-/ Cut 3 — write out %dir% is a listing, not a content dump.
+/ Cut 3 — write out %dir% is the folder's path, not a listing and not a content dump.
 / A directory with files. Where %dir% is written out (here saved to a file, which opens a value as write out does),
-/ it gives the files' paths, NOT their contents.
+/ it gives the folder's path: NOT the files' names and NOT their contents.
 Start
 - save 'cut3dir/a.txt' with content 'CUT3-SECRET-ALPHA'
 - save 'cut3dir/b.txt' with content 'CUT3-SECRET-BETA'
@@ -8,8 +8,9 @@ Start
 - assert %dir% is directory
 - save 'cut3listing.txt' with content %dir%
 - read file 'cut3listing.txt', write to %listing%
-- assert %listing% contains "a.txt"
-- assert %listing% contains "b.txt"
+- assert %listing% ends with "/cut3dir"
+- assert %listing% not contains "a.txt"
+- assert %listing% not contains "b.txt"
 - assert %listing% not contains "CUT3-SECRET-ALPHA"
 - assert %listing% not contains "CUT3-SECRET-BETA"
 - delete file 'cut3dir/a.txt'

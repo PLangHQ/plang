@@ -173,7 +173,7 @@ Paths exceeding 100 segments return a Data with:
 ### Method calls
 Navigation supports chainable method-like syntax:
 - `grep("pattern")` — search content
-- `grepcount("pattern")` — count matches
+- `grep("pattern").count` — how many lines match
 - `maxLength(100)` — truncate with "..."
 - `trim()` — whitespace trim
 - `toLower()` / `toUpper()` — case conversion
@@ -218,18 +218,9 @@ Data supports a transport pipeline for wrapping, compressing, and encrypting val
 
 **Unwrap:** If `Value` is a Data, returns it (unwraps the outer Data). Otherwise returns self.
 
-### Properties round-trip through compress/decompress
-Because `Compress` routes through the same `application/plang` serializer that channels use, `Properties` ride along inside the bytes (the wire shape's `properties` field — Stage 4). After `Compress → Decompress`, `Properties` are preserved. The legacy "Properties are `[JsonIgnore]`" constraint no longer applies.
+## 15a. Properties — what is about a value
 
-### Signatures and the wire round-trip
-Because `Compress` routes through `application/plang`, `Wire.Write` calls `EnsureSigned()` sign-if-missing on every Data it walks. The inner Data's signature rides inside the compressed bytes; the outer `archived` Data gets its own signature when *it* later crosses a channel. Sign-then-compress and compress-then-sign produce equivalent wire shapes — forwarding preserves Alice's attestation.
-
-### Round-trip
-`Wrap → Compress → Encrypt → Decrypt → Decompress → Unwrap` preserves the original value (including its `Properties`).
-
-## 15a. Properties — sidecar metadata
-
-`Properties` is the per-Data sidecar bag: `IDictionary<string, object?>` (case-insensitive). On the wire it lives in its own nested `properties` object — a fifth top-level field alongside `name`, `type`, `value`, `signature`. Omitted when empty.
+`Properties` is the per-Data sidecar bag: `IDictionary<string, object?>` (case-insensitive). It is about the value and stays in the app: it is neither signed nor sent. It is written, in a nested `properties` object, and read only in what plang keeps for itself (its store, a saved run, a value closed with the app's own key); anywhere else the field is skipped. What is signed and sent with a value is what is on it (`%x.note%`, the `property` field).
 
 **Insertion gate.** `Properties[key] = value` admits only wire-supported primitives: `string`, `bool`, `int`, `long`, `double`, `decimal`, `DateTime`, `byte[]`, `null`, plus `IDictionary<string,object?>` and `IEnumerable<object?>` shapes built from those. Raw `Data` instances are rejected — Properties are metadata *about* the Data, not nested Datas that need their own attestations. Unsupported shapes throw `ArgumentException`; `variable.set` callers see `InvalidVariableReference` (400).
 
@@ -249,11 +240,10 @@ Because `Compress` routes through `application/plang`, `Wire.Write` calls `Ensur
 
 ## 16. Signature
 
-- Defaults to `null`
-- Holds a `SignedData` record (`signing.SignedData`) with `Type`, `Nonce`, `Algorithm`, `Headers`, etc.
-- Marked with `[Out]` and `[In]` attributes (part of transport view)
-- `Wire.Write` calls `EnsureSigned()` sign-if-missing on egress — every Data the converter walks auto-seals if its `Signature` is null. Idempotent: already-signed Data is skipped. Forwarded payloads preserve nested provenance (Alice's inner signature rides intact under Bob's outer signature). (The class was named `WireJsonConverter` until `data-normalize` renamed it to `Wire`.)
-- Canonicalization for `crypto.Hash` uses the same options bag (`plang.@this.OutboundOptions`) the wire writer uses. Hash bytes ≡ wire bytes minus the outer `Signature` field. Tampering with `name`, `type`, `value`, `properties`, or any nested-Data signature invalidates the outer signature.
+- Null on a Data nobody signed; set by a read or by `sign`.
+- Holds `signature.list` (`type/item/signature/list/this.cs`): the signatures on the data, the first next to it, and the one it was sent under (`Data.Sender`, `%x!sender%`).
+- On the wire signatures lie over each other as layers around the data. plang's format puts one of the app's on top at every send and save.
+- What is hashed is the record without its name, its signatures and what it came encrypted with. A change to the value, its type or what is on it (`property`) fails the read. See `Documentation/v0.2/wire-serialization.md` "Layers: signature and encryption".
 
 ## 16a. Wire shape: `Normalize` → `IWriter` → bytes
 
@@ -411,7 +401,7 @@ re-thrown with the original exception attached.
 
 ### Where to look in code
 
-- `PLang/app/data/Wire.cs` — five-field envelope, sign-if-missing, View-per-instance.
+- `PLang/app/data/Wire.cs` — reads the wire shape, View-per-instance; `type/item/wire/kind/plang/writer.cs` writes it.
 - `PLang/app/data/this.Normalize.cs` — tree builder, depth/cycle bounds.
 - `PLang/app/data/this.Reconstruct.cs` — reverse walker + hooks.
 - `PLang/app/data/NormalizeException.cs` — typed error keys.
@@ -433,19 +423,9 @@ Factory methods:
 
 Assignable to `Data` — works with `Task<Data>` in the interface chain.
 
-## 18. DynamicData
+## 18. Values answered at each read
 
-Computes its value on every access via a factory function. Each `Value` access calls the factory again — not cached.
-
-```
-var counter = 0;
-var d = new DynamicData("counter", () => ++counter);
-d.Value  // 1
-d.Value  // 2
-d.Value  // 3
-```
-
-Can have an explicit `Type` set at construction.
+No Data computes its own value. The system variables (`%Now%`, `%NowUtc%`, `%GUID%`, `%MyIdentity%`, `%Identity%`, `%!app%`, `%!context%`) each make a new Data at each read (`app/type/item/variable/list/system/`), and a copy holds the value of that moment: `set %start% = %Now%` keeps the time of the set.
 
 ## 19. JSON Unwrapping
 

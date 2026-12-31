@@ -1,0 +1,10 @@
+/ a file saved to "%dir%/b.txt" lands in the folder, also after a step has looked inside it
+IntoAFolderInAVariable
+- save 'into-folder/a.txt' with content 'x'
+- read folder 'into-folder', write to %dir%
+- assert %dir% contains "a.txt"
+- save 'hi' to "%dir%/b.txt"
+- read 'into-folder/b.txt', write to %written%
+- assert %written% equals "hi"
+- delete file 'into-folder/a.txt'
+- delete file 'into-folder/b.txt'

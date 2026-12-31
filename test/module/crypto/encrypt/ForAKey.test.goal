@@ -1,0 +1,11 @@
+/ a value encrypted for a key is for whoever holds its other half: here the app's own, got and saved as a friend's
+ForAKey
+- get my encryption key, write to %mine%
+- save %mine% to 'friend.plang'
+- read 'friend.plang', write to %key%
+- set %message% = {"text": "hello"}
+- encrypt %message% for %key%, write to %secret%
+- assert %secret!type.name% is 'encryption'
+- decrypt %secret%, write to %back%
+- assert %back.text% is 'hello'
+- delete file 'friend.plang'

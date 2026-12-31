@@ -1,0 +1,221 @@
+{
+  "name": "Start",
+  "comment": "cleanup: a cache and a timeout bound on every action run whole, and counting builds. This goal is the plan's index\nand its proof: each comment a behaviour, the step under it runs its test. The plan is\n.bot/cleanup/architect/plan/start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call Part1",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Part1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call Part2",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Part2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call Part3",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Part3"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Part1",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/cleanup/module/on/cache/EveryReadIsCached",
+          "line": {
+            "number": 11,
+            "indent": 0
+          },
+          "comment": "a cache bound on every read: the second read is the first's answer though the file changed",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/cleanup/module/on/cache/EveryReadIsCached"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/cleanup/module/on/unbind/AnUnboundCacheReadsTheDisk",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "comment": "unbound, the next read is the disk's",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/cleanup/module/on/unbind/AnUnboundCacheReadsTheDisk"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/cleanup/module/on/timeout/EverySleepHasItsOwnDeadline",
+          "line": {
+            "number": 15,
+            "indent": 0
+          },
+          "comment": "a timeout bound on every sleep: a long one fails with \"Timeout\", and the next step runs",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/cleanup/module/on/timeout/EverySleepHasItsOwnDeadline"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "c4a6a3d286256569585452b16a33938634218c542e1019f890a749aa1dd68a99"
+    },
+    {
+      "name": "Part2",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/cleanup/module/condition/if/CountingAsTheBodyOfAnIf",
+          "line": {
+            "number": 19,
+            "indent": 0
+          },
+          "comment": "counting as the body of an \"if\": true counts, false doesn't",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/cleanup/module/condition/if/CountingAsTheBodyOfAnIf"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "0d85c807d9f2256071536db67a2cdc4c59c69a4984359a87155e912ba4dd12d4"
+    },
+    {
+      "name": "Part3",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/cleanup/app/type/text/GrepCountsTheMatchingLines",
+          "line": {
+            "number": 23,
+            "indent": 0
+          },
+          "comment": "%text.grep(\"x\").count% is how many lines match",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/cleanup/app/type/text/GrepCountsTheMatchingLines"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "0eaa19c8687173da00d11149f1783df54bfdd2a95d3477351e371972ff146093"
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "ea38d2f6bcaa683ded4b0ddc8274b6f22e39bfdbe598f71706b538f8e5ae651b"
+}

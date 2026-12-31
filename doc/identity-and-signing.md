@@ -22,7 +22,9 @@ An identity is a name and an Ed25519 key pair. Each app has its own, kept in the
 - verify %signed%, write to %isValid%
 ```
 
-The signature covers a hash of the value, a nonce, a time, the signer and the contracts. A signed value that arrives from elsewhere is checked by the read that brings it, so a changed one fails the read. `%signed!signature.identity%` says who signed, also right after a `read file`; for a value read from an address, asking fetches it. It is empty for a value nobody signed. A change to the value drops the signature. How long a signature is good is in [signing](../docs/modules/signing.md#expiry).
+The signature covers a hash of the value, a nonce, a time, the signer and what was asserted (`contract`). A signed value that arrives from elsewhere is checked by the read that brings it, so a changed one fails the read. `%signed!signature.identity%` says who signed, also right after a `read file`; for a value read from an address, asking fetches it. It is empty for a value nobody signed. A change to the value drops the signature. How long a signature is good is in [signing](../docs/modules/signing.md#expiry).
+
+`%x!signature%` is who signed the value first and `%x!sender%` who sent it. A value can also be encrypted, for the app itself, for a friend or with a password; that is a third thing beside signed and sent. See [encryption](../Documentation/v0.2/encryption.md).
 
 ## The private key does not leave
 

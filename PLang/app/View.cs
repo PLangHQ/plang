@@ -44,6 +44,9 @@ public abstract class View
     // what arrived, as it came
     private static readonly View Whole = new whole();
 
+    // what arrived, each part of it read
+    private static readonly View Opened = new opened();
+
     private View() { }
 
     /// <summary>The view whose members this one shows: by default itself. What a type shows is kept by it, so a view made
@@ -86,6 +89,10 @@ public abstract class View
     /// that came, stopping at none. By default this one.</summary>
     internal virtual View Arrived => this;
 
+    /// <summary>The view what is encrypted, written in this one, is signed in: the form it is hashed in when it is decrypted
+    /// and read. By default as it crosses, bytes nobody has read as they came.</summary>
+    internal virtual View Signed => Whole;
+
     /// <summary>Whether what is written in this view holds a secret's characters because the step named it: a send's view
     /// answers for its own send.</summary>
     internal virtual bool HoldsSecret => false;
@@ -96,7 +103,7 @@ public abstract class View
         => value.Output(new look(this, context));
 
     // What a look writes into: nothing is kept of what it is given. A value goes through it as through plang's own
-    // format, with each record's properties, and a secret in it is the view's to take or stop.
+    // format, with what the view shows beside each record's value, and a secret in it is the view's to take or stop.
     private sealed class look(View view, global::app.actor.context.@this context) : global::app.type.format.IWriter
     {
         public global::app.type.kind.@this Kind { get; } = context.App.type.list.Plang;
@@ -172,7 +179,7 @@ public abstract class View
 
         public async System.Threading.Tasks.ValueTask EndRecord(global::app.data.@this record)
         {
-            foreach (var property in record.HasProperties ? record.Properties : [])
+            foreach (var property in view.Properties(record) ?? [])
             {
                 try { await new global::app.data.@this("", global::app.type.item.@this.Create(property.Value, context), context: context).Output(this); }
                 catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"!{property.Key}"); }
@@ -212,8 +219,6 @@ public abstract class View
         public void Guid(System.Guid value) { }
         public void Enum(System.Enum value) { }
         public void Bytes(byte[] value, global::app.type.kind.@this kind) { }
-        // a C# object says nothing of the secrets in it: it isn't taken for one that has none
-        public void Value(object? normalized) => throw new System.InvalidOperationException("a look takes plang values, never a C# object");
     }
 
     /// <summary>An option of a step, read once, as this view takes it: the Data to use and the view to write it in. Null
@@ -303,6 +308,16 @@ public abstract class View
     /// (a server's binding label is not API surface).</summary>
     internal virtual string? Name(global::app.data.@this data) => null;
 
+    /// <summary>Whether plang keeps for itself what is written in this view (its store, a run at rest): only there is it said
+    /// what is about a value, and what it came encrypted with.</summary>
+    internal virtual bool Keeps => false;
+
+    /// <summary>What is about <paramref name="data"/>'s value and not in it (<c>%x!note%</c>), as this view shows it, or
+    /// none: it stays in the app, so only a view plang keeps shows it. A value whose type is written in a view of its own (a
+    /// run) shows it as that view does.</summary>
+    internal global::app.data.Properties? Properties(global::app.data.@this data)
+        => data.HasProperties && (data.Type?.View ?? this).Keeps ? data.Properties : null;
+
     /// <summary>Whether <paramref name="type"/> declares what it shows in this view: any wire tag, or (in a dump) a
     /// <c>[Debug]</c> member.</summary>
     internal virtual bool Declares(System.Type type) => Tagged(type);
@@ -338,7 +353,7 @@ public abstract class View
     /// null, since a record with no type would read back as a dict of its own.</summary>
     internal virtual System.Threading.Tasks.ValueTask Entry(global::app.data.@this data, global::app.type.format.IWriter writer)
     {
-        if (data.Error != null || data.HasProperties || data.HasProperty || !data.Peek().IsNull || data.Type is { IsNull: false })
+        if (data.Error != null || Properties(data) != null || data.HasProperty || !data.Peek().IsNull || data.Type is { IsNull: false })
             return Write(data, writer, layer: false);
         writer.Null();
         return default;
@@ -464,7 +479,12 @@ public abstract class View
         internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
             => writer.String(secret.Characters);
 
+        // bytes written for others are read to be written here, so what is signed is what they were read as
+        internal override View Signed => Opened;
+
         internal override string? Name(global::app.data.@this data) => data.Name;
+
+        internal override bool Keeps => true;
 
         private protected override System.Threading.Tasks.ValueTask Template(global::app.type.item.@this value, global::app.type.format.IWriter writer)
             => value.Output(writer);   // the value as written: a template's text, a reference's name, as the step gave them
@@ -501,11 +521,11 @@ public abstract class View
         }
 
         // a row whose token already says its type is that token alone, read back as the same value; one that says more than its token (a kind, a template,
-        // properties, a signature, an error, a typed null) and the signed layer keep their record
+        // properties, a signature, what it came encrypted with, an error, a typed null) and the signed layer keep their record
         // — whatever holds it (the value itself, or the value as it was written, unread). A dict that has a row's names
         // keeps its own around it: bare, it would read back as the value it seems to be.
         private protected override System.Threading.Tasks.ValueTask Record(global::app.data.@this data, global::app.type.format.IWriter writer, bool layer)
-            => !layer && data.Error == null && data.Signature == null && !data.HasProperty && !data.HasProperties
+            => !layer && data.Error == null && data.Signature == null && data.Encryption == null && !data.HasProperty && Properties(data) == null
                && data.Type is { Template: null, IsToken: true, Schema: null } type && type.kind.IsEmpty
                && data.Peek() is { IsNull: false } value && value.Type.Name == type.Name && value.Type.kind.IsEmpty
                && !writer.Context.Json.IsRow(value)
@@ -869,7 +889,7 @@ public abstract class View
 
     // what Out writes, with each secret as its characters are, a hidden one's too, and nothing stopping the write: a
     // message is hashed in it where it arrives, as it came
-    private sealed class whole : @out
+    private class whole : @out
     {
         internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
             => writer.String(secret.Characters);
@@ -879,6 +899,17 @@ public abstract class View
             => new(ReferenceEquals(slice.Type.View ?? Out, slice.View));
 
         public override string ToString() => "whole";
+    }
+
+    // what whole writes, but bytes written for others are read and their value writes itself, as plang writes it: a field no
+    // reader reads isn't in it, nor a space between. Those of a type written in a view of its own (a snapshot) are that
+    // view's, and stand
+    private sealed class opened : whole
+    {
+        internal override System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
+            => new(ReferenceEquals(slice.Type.View, slice.View));
+
+        public override string ToString() => "opened";
     }
 
     private sealed class debug : View
@@ -900,6 +931,12 @@ public abstract class View
         // a dump never throws: what declares nothing is written by its name, never walked
         internal override void Undeclared(object value, global::app.type.format.IWriter writer)
             => writer.String(value.ToString() ?? value.GetType().Name);
+
+        // a value that came encrypted shows how, and nothing of what is in it: a dump would leave on the disk what its
+        // file keeps closed
+        private protected override System.Threading.Tasks.ValueTask Record(global::app.data.@this data, global::app.type.format.IWriter writer, bool layer)
+            => base.Record(data is { Error: null, Encryption: { } encryption } && !ReferenceEquals(encryption, data.Peek())
+                ? new global::app.data.@this(data.Name, encryption, context: writer.Context) : data, writer, layer);
 
         // a member that fails to read shows its error: a dump never ends on one
         internal override async System.Threading.Tasks.ValueTask Unread(global::app.type.item.kind.reflection.Tagged.Entry member,
@@ -989,13 +1026,6 @@ public sealed class DefaultAttribute : Attribute { }
 /// </summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class OutAttribute : Attribute { }
-
-/// <summary>
-/// Marks properties that should be deserialized when Data arrives from the wire (transport inbound).
-/// Used for transport metadata like Signature that needs to round-trip.
-/// </summary>
-[AttributeUsage(AttributeTargets.Property)]
-public sealed class InAttribute : Attribute { }
 
 /// <summary>
 /// Marks properties that contain sensitive data (e.g., private keys).

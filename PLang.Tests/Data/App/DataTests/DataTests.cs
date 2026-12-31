@@ -444,23 +444,6 @@ public class DataTests : System.IAsyncDisposable
         await Assert.That(str).IsEqualTo("null");
     }
 
-    [Test]
-    public async Task Parent_WhenSet_IsAccessible()
-    {
-        var parent = _app.Data("parent", "value");
-        var child = new Data("child", "value", parent: parent, context: _app.actor.list.User.Context);
-
-        await Assert.That(child.Parent).IsEqualTo(parent);
-    }
-
-    [Test]
-    public async Task Parent_WhenNotSet_IsNull()
-    {
-        var ov = _app.Data("test", null);
-
-        await Assert.That(ov.Parent).IsNull();
-    }
-
     // --- Phase 2: Context + Lazy Type derivation ---
 
     [Test]
@@ -603,15 +586,14 @@ public class DataTests : System.IAsyncDisposable
 
 
     [Test]
-    public async Task Properties_HasOutAttribute()
+    public async Task Properties_IsStored_NeverOut()
     {
-        // data-normalize Stage 1: [Out] is the wire whitelist. Properties already
-        // ships via Wire's custom Write — the tag aligns the attribute
-        // with reality so Stage 2's filter sees it correctly.
+        // [Out] is the wire whitelist, and what is about a value never crosses; plang keeps it ([Store]).
         var prop = typeof(Data).GetProperty(nameof(Data.Properties));
 
         await Assert.That(prop).IsNotNull();
-        await Assert.That(prop!.GetCustomAttribute<OutAttribute>()).IsNotNull();
+        await Assert.That(prop!.GetCustomAttribute<OutAttribute>()).IsNull();
+        await Assert.That(prop.GetCustomAttribute<global::app.StoreAttribute>()).IsNotNull();
     }
 
 
@@ -621,39 +603,6 @@ public class DataTests : System.IAsyncDisposable
         var outValue = View.Out;
 
         await Assert.That(outValue.ToString()).IsEqualTo("Out");
-    }
-
-    [Test]
-    public async Task Encrypt_ReturnsSelf_NoCryptoYet()
-    {
-        var data = _app.Data("", "secret", _app.actor.list.User.Context.App.type.list["text"]);
-
-        var result = data.Encrypt();
-
-        await Assert.That(result).IsEqualTo(data);
-    }
-
-    [Test]
-    public async Task Decrypt_NonEncrypted_ReturnsSelf()
-    {
-        var data = _app.Data("", "Hello", _app.actor.list.User.Context.App.type.list["text"]);
-
-        var result = data.Decrypt();
-
-        await Assert.That(result).IsEqualTo(data);
-    }
-
-    [Test]
-    public async Task Decrypt_EncryptedType_ReturnsSelf_NoCryptoYet()
-    {
-        // A Data declared as "encrypted" — Decrypt is a no-op until a crypto
-        // service exists, returning self.
-        var encrypted = _app.Data("", new byte[] { 1, 2 }, new global::app.type.@this("encrypted"));
-
-        var result = encrypted.Decrypt();
-
-        // No crypto service — returns self
-        await Assert.That(result).IsEqualTo(encrypted);
     }
 
     // --- v5: Depth limit tests ---
@@ -712,52 +661,10 @@ public class DataTests : System.IAsyncDisposable
     // native list type if/when needed (see todos: merge onto list.@this).
 }
 
-public class DynamicDataTests : System.IAsyncDisposable
+public class DataVariableTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/DynamicDataTests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/DataVariableTests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
-
-    [Test]
-    public async Task Constructor_CreatesWithFactory()
-    {
-        var counter = 0;
-        var dov = new DynamicData("counter", asker => asker.Ok(++counter), _app.actor.list.User.Context);
-
-        await Assert.That(dov.Name).IsEqualTo("counter");
-    }
-
-    [Test]
-    public async Task Value_CallsFactoryEachTime()
-    {
-        var counter = 0;
-        var dov = new DynamicData("counter", asker => asker.Ok(++counter), _app.actor.list.User.Context);
-
-        var value1 = await dov.Value();
-        var value2 = await dov.Value();
-        var value3 = await dov.Value();
-
-        await Assert.That(value1?.ToString()).IsEqualTo("1");
-        await Assert.That(value2?.ToString()).IsEqualTo("2");
-        await Assert.That(value3?.ToString()).IsEqualTo("3");
-    }
-
-    [Test]
-    public async Task Value_WithType_SetsType()
-    {
-        var dov = new DynamicData("now", asker => asker.Ok(DateTime.Now), _app.actor.list.User.Context, _app.type.list["datetime"]);
-
-        await Assert.That(dov.Type).IsNotNull();
-        await Assert.That(dov.Type!.Name).IsEqualTo("datetime");
-    }
-
-    [Test]
-    public async Task Value_ReturnsCurrentValue()
-    {
-        var now = DateTime.UtcNow;
-        var dov = new DynamicData("now", asker => asker.Ok(now), _app.actor.list.User.Context);
-
-        await Assert.That(Lower<System.DateTimeOffset>(await dov.Value())).IsEqualTo(now);
-    }
 
     // --- IsVariable tests ---
 

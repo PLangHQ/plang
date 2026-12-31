@@ -1,0 +1,18 @@
+/ a value that is there exists, also 0, an empty text, an empty list and no value
+AValueThatIsThereExists
+- set %zero% = 0
+- set %text% = ""
+- set %list% = []
+- set %nothing% = null
+- set %zeroThere% = "no"
+- set %textThere% = "no"
+- set %listThere% = "no"
+- set %nothingThere% = "no"
+- if %zero% exists, set %zeroThere% = "yes"
+- if %text% exists, set %textThere% = "yes"
+- if %list% exists, set %listThere% = "yes"
+- if %nothing% exists, set %nothingThere% = "yes"
+- assert %zeroThere% equals "yes"
+- assert %textThere% equals "yes"
+- assert %listThere% equals "yes"
+- assert %nothingThere% equals "yes"

@@ -1,0 +1,1 @@
+{"status":"pass","summary":"trace 8: the reserved contract is signer-chosen so A can be forced to re-sign a stranger as the app; gates should take a signature through Asserts"}

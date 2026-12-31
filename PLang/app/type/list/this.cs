@@ -175,9 +175,12 @@ public sealed partial class @this
     internal app.type.@this Extension(string extension)
     {
         if (string.IsNullOrEmpty(extension)) return app.type.@this.Null;
-        return Find(extension.StartsWith('.') ? extension : "." + extension) is { } kind
-            ? Entry(new app.type.@this(kind.Owner?.Name ?? "binary", kind.IsEmpty ? null : kind.Name))
-            : Entry(new app.type.@this("binary", extension.TrimStart('.')));
+        var kind = Find(extension.StartsWith('.') ? extension : "." + extension);
+        var name = kind?.Owner?.Name ?? "binary";
+        var entry = Named(name);
+        // an extension no format has is the name of the bytes' kind; a dot alone names none
+        var word = kind == null ? extension.TrimStart('.') : kind.IsEmpty ? "" : kind.Name;
+        return (entry?.Types ?? this).Made(entry, name, word.Length == 0 ? null : word);
     }
 
     /// <summary>The type content of <paramref name="kind"/> is born as: its owner, with the kind unless it is the

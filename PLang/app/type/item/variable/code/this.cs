@@ -111,8 +111,8 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
         if (!written.Success || written.Handled || !written.IsInitialized) return (written, false);
         if (ReferenceEquals(next.Peek(), item))
         {
-            // the write ran once, where it stands: what the binding covers changed
-            held.Changed();
+            // the write ran once, where it stands: the signatures the write's own Data kept are still over what `held` holds
+            if (next.Signature == null) held.Changed();
             return (written, false);
         }
         var after = await context.Variable.Replace(Root.Name, held, next.Peek());

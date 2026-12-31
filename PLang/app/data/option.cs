@@ -10,10 +10,11 @@ namespace app.data;
 public sealed class option<T> : @this<T>
     where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
 {
-    /// <summary>The option <paramref name="name"/> over <paramref name="given"/>: its value, unread, what it carries and
-    /// its result, all shared.</summary>
-    internal option(@this given, string name) : base(name, default, null, given.Parent, given.Context)
+    /// <summary>The option <paramref name="name"/> over <paramref name="given"/>, where it sits: its value, unread, what it
+    /// carries and its result, all shared.</summary>
+    internal option(@this given, string name) : base(name, default, context: given.Context)
     {
+        Path = given.Path;
         Attachment = given.Attachment;
         IsInitialized = given.IsInitialized;
         Take(given);

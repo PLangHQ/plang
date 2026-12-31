@@ -89,18 +89,14 @@ public class ContextVariableTests
     }
 
     [Test]
-    public async Task DynamicData_ValueResolvesViaBaseReference()
+    public async Task TheSystemsVariables_AnswerTheirValue()
     {
-        // Proves the virtual/override fix: accessing .Value through a Data reference
-        // correctly calls DynamicData.Value (not base Data.Value which returns null)
         var vars = _app.actor.list.User.Context.Variable;
 
-        // Now is a DynamicData registered by Variables constructor
         var nowValue = await vars.GetValue("Now");
         await Assert.That(nowValue).IsNotNull();
         await Assert.That(nowValue).IsTypeOf<DateTimeOffset>();
 
-        // !context is a DynamicData registered by RegisterContextVariables
         await Assert.That(await vars.GetValue("!context")).IsSameReferenceAs(_app.actor.list.User.Context);
     }
 

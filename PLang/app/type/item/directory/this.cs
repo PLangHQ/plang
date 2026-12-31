@@ -3,9 +3,9 @@ namespace app.type.item.directory;
 /// <summary>
 /// PLang <c>directory</c> value — a location plus its lazy listing. TERMINAL:
 /// its content type is known up-front (<c>list&lt;path&gt;</c>), so it never
-/// narrows. The listing holds the children's LOCATIONS, not content-bearing
-/// files — <c>read</c> a child to get content, and a write-out of a directory
-/// is a flat listing, never a content dump.
+/// narrows. It is written as its location, never as what is in it. The listing holds
+/// the children's LOCATIONS, not content-bearing files — <c>read</c> a child to get
+/// content.
 /// </summary>
 [global::app.Attributes.PlangType("directory")]
 public sealed class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
@@ -32,11 +32,14 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         history.Add(path);
     }
 
-    /// <summary>A directory is made from its path, born holding the app's type; anything else declines.</summary>
+    /// <summary>A directory is made from its path, or from the text it writes, read as a path is; born holding the app's
+    /// type. Anything else declines.</summary>
     public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data) => raw switch
     {
         @this self => self,
         global::app.type.item.path.@this path => new @this(path, data.Context!.App.type.list[typeof(@this)]),
+        global::app.type.item.text.@this text when global::app.type.item.path.@this.Create(text, null, data) is { } path
+            => new @this(path, data.Context!.App.type.list[typeof(@this)]),
         // what finds it, as a snapshot keeps it: unlisted again
         global::app.type.item.dict.@this found when found.Get<global::app.type.item.text.@this>("path", data.Context) is { } at
             => new @this(global::app.type.item.path.@this.Resolve(at.ToString(), data.Context), data.Context.App.type.list[typeof(@this)]),
@@ -54,26 +57,6 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         var listed = await Path.List(context);
         if (listed.Success) _list = (await listed.Value())!;
         return listed;
-    }
-
-    /// <summary>The already-materialised listing, or null when nothing listed yet —
-    /// the sync view the renderer reads below the serializer's converter wall.</summary>
-    public global::app.type.item.list.@this<global::app.type.item.path.@this>? Listed => _list;
-
-
-    /// <summary>
-    /// Materialize door — pull the listing into memory so the sync leaf write emits
-    /// the flat listing of child locations. An unlisted directory falls back to its
-    /// location (the reference face). Parallel to file/url/image's <c>Value</c>:
-    /// <c>.Value()</c> is the uniform materialization for every reference fundamental,
-    /// so the serializer needs no separate load pass.
-    /// </summary>
-    public override async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(global::app.data.@this data)
-    {
-        var listed = await List(data.Context!);
-        if (listed.Success) return this;
-        data.Fail(listed.Error!);
-        return data.Empty;
     }
 
     /// <summary>The item membership hook — routes to the listing rule below. The needle is read through its value door;
@@ -99,6 +82,11 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public override System.Threading.Tasks.Task<bool> AsBooleanAsync(global::app.actor.context.@this context)
         => Path.AsBooleanAsync(context);
 
+    /// <summary>Whether the folder is there, never listed to know.</summary>
+    public override System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.@bool.@this>> Exists(
+        global::app.actor.context.@this context)
+        => Path.Exists(context);
+
     /// <summary>A directory with nothing in it is empty. One that can't be listed says why, as a thrown program
     /// error.</summary>
     public override async System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context)
@@ -110,28 +98,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     public override string ToString() => Path.ToString();
 
-    /// <summary>A directory writes itself, in every view, as a flat listing of its children's locations — never their
-    /// contents; an unlisted directory writes its location. It never lists while it writes.</summary>
-    protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
-    {
-        var listed = Listed;
-        if (listed == null) { writer.String(ToString()); return; }
-        writer.BeginArray(listed.CountRaw);
-        foreach (var slot in listed.Slots())
-        {
-            var entry = slot is global::app.data.@this d ? d.Peek() : slot;
-            if (entry is global::app.type.item.path.@this p) await p.Output(writer);
-            else writer.String(entry?.ToString() ?? "");
-        }
-        writer.EndArray();
-    }
-
-    /// <summary>Opened to be written out: the directory lists its children (as the writer, past the path's auth
-    /// gate).</summary>
-    public override async System.Threading.Tasks.ValueTask<global::app.error.@this?> Open(global::app.actor.context.@this context)
-    {
-        var listed = await List(context);
-        return listed.Success ? null : listed.Error;
-    }
-
+    /// <summary>A directory writes its path, in every view, listed or not: never what is in it, so nothing is asked of
+    /// the disk.</summary>
+    protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
+        => Path.Output(writer);
 }

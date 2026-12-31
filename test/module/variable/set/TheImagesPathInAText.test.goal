@@ -1,0 +1,11 @@
+/ %photo!path% is the image's path, before and after the image is used. In a text the image itself is its size in
+/ bytes, not its path. photo.png is beside this goal
+TheImagesPathInAText
+- read 'photo.png', write to %photo%
+- set %before% = "%photo!path%"
+- set %text% = "src: %photo%"
+- set %after% = "%photo!path%"
+- assert %text% starts with "src: ["
+- assert %text% ends with "bytes]"
+- assert %before% ends with "/photo.png"
+- assert %after% equals %before%

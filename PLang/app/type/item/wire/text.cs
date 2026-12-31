@@ -7,7 +7,8 @@ namespace app.type.item.wire;
 /// </summary>
 public sealed class text : @this
 {
-    // made only by its type's one wire birth (type.Make), which knows the slice is a string token
+    // made by who knows the slice is a string token: a type's read of a slot (type.Read), the reader of a variable for a
+    // name it leaves unread, and a text declared anew
     internal text(string slice, global::app.type.@this type, kind.plang.@this reader, global::app.View view, bool built = false)
         : base(slice, type, reader, view, built: built) { }
 

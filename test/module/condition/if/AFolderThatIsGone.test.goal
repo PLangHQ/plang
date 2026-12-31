@@ -1,0 +1,8 @@
+/ "if %dir%" is a no when the folder is gone, and asking is no error
+AFolderThatIsGone
+- save 'vanishing-folder/a.txt' with content 'x'
+- read folder 'vanishing-folder', write to %dir%
+- delete folder 'vanishing-folder' and everything in it
+- set %there% = "no"
+- if %dir%, set %there% = "yes"
+- assert %there% equals "no"

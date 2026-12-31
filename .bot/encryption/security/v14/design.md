@@ -1,0 +1,32 @@
+# Encryption stage 4, the password's layer (decision 37), security v14
+
+Design only, nothing run. Read decision 37, rules 21 to 28, the friend's layer as built (`XWing.cs`, `Decrypt`). Pattern: a value that arrives is named by its receiver; one door; the value answers.
+
+Verdict: **pass**. Nothing critical or high. Conditions below; P1 and P2 can't be changed once a file is saved, so they are the ones to decide now.
+
+## The fields `memory, passes, salt, check, nonce, value`
+Right as they are. None missing: the part word `argon2id` must be said in the plan to **fix** version 1.3, one lane, a 32-byte output (a later variant is another part word, never a new field). None too many: `nonce` is not needed (one key per salt) but keeps the shape. Read as `v` is read: `NumberStyles.None`, no sign, no fraction, no leading zeros, whole in 4 bytes; `salt` exactly 16, `check` exactly 32, `nonce` the algorithm's, each base64url of that length, and the order of the checks the friend's: every length and range **before** any Argon2 or any decode of `value`.
+- **P1 (writer's floor, before saving):** the reader's floor is what Argon2id takes, so a program that sets `%!crypto.setting.password%` to `memory=8, passes=1` closes a value any laptop breaks in seconds, and says nothing. `encrypt` refuses new values below a floor (suggest 19,456 KiB and 2 passes, the OWASP minimum) with its own error; the reader keeps the lower floor so other files open.
+
+## Password to bytes: NFC, UTF-8, nothing else
+Right in kind (no trim, no case, no compatibility form: `ﬁ` and `fi` stay two passwords). What opens what it shouldn't: nothing but canonically equal spellings of one password, which is the aim. What may never open again:
+- **P2:** `string.Normalize` is the platform's (ICU on Linux/macOS, NLS or ICU on Windows) and its Unicode version differs. A password with a character assigned after one platform's tables (new scripts, emoji with composition) may normalize differently on the next machine, and the file is lost. Pin it: test vectors for `ð`, `á`, Hangul, a combining sequence and one recent character, in the suite; and **on a wrong password, try the typed bytes as they are once more when they differ from the NFC bytes** (one more run, the same one error): that opens a file made by any other implementation or tables, at the price of one extra Argon2 for the wrong ones. If you won't, say in the docs that a password with a character from the last two Unicode versions may not open elsewhere.
+- **P3:** encode with a **strict** UTF-8 (`throwOnInvalid`): the default replaces a lone surrogate with U+FFFD, so two different broken passwords become one. Refuse with its own error (the writer's problem, nothing secret in it).
+- **P4:** an empty password is refused at `encrypt` (Argon2 takes it). No upper length for what the program passes; the wipe below.
+- The password's bytes and Argon2's output are wiped after use (the .NET string can't be; say so).
+
+## `check` from the same Argon2 output
+Gives a guesser **nothing more** than the tag does: whoever holds the closed bytes already tests a guess with one Argon2 and one AEAD open; `check` saves the AEAD pass over the value (it is cheaper to test, but Argon2 dominates by orders). HKDF-Expand with another info gives independent output, so `check` doesn't help find the key. It is a real **key commitment**: two passwords with one 32-byte `check` have one Argon2 output, so no value opens under two. Keep 32, and compare with `FixedTimeEquals`, checked before the AEAD, as the friend's is.
+
+## The contract `plang encryption with password`
+Right, and disjoint from `… for <hash>`, so a password layer can't open as a friend's nor the other way; the exact comparison and `ContractReserved` (prefix, any case) already cover it. What it does and doesn't do: whoever knows the password can open the layer **in the bytes** (the key is theirs) and has Anna's genuine inner signature over the plaintext; the contract says "with password", for anybody who asks contracts, as the friend's does. Say that once in the docs.
+- **P5:** who may have signed inside. "Its writer is asked by nobody" plus "any valid signature" means anybody who knows the password writes a layer that opens as if Anna's, and after the open (signature dropped) nobody can tell. A password is shared secrecy, not authorship. Either require the inner signer to be the app's own or a trusted one (`IsTrusted`, as the secret part does) for what `decrypt` opens, and refuse another with `DecryptFailed`; or open for any signer and give the signer's **public key** as a fact of `!encryption` (a key, never a name, so decision 17 holds) and write in the docs that a password proves nothing of who wrote it. I'd take the second (a password from a friend is a use case) and have `!encryption` say no writer only when there is no signature.
+
+## The limits, and what a stranger costs
+Refusing above 1 GiB or 10 passes before any work is right. But the bounds are the *writer's*, so a layer from outside is free to ask for the top: **P6 (medium by design, not blocking):** a goal that does `decrypt %handed% password=%pw%` on what a stranger sends spends ~1 GiB and ~10 seconds per layer, two at once; the next waits, so a stranger holds both slots as long as they keep sending, and a legitimate `decrypt` behind them queues for ever. Argon2 can't be cancelled once begun, and a failure of the allocation must be caught (libsodium answers -1, NSec throws) and answered as an error, not left to escape the step.
+- ceilings for **opening** in the setting, default well under the cap (suggest 256 MiB and 4 passes, where `encrypt`'s own default is 64 MiB and 3), and a layer above them is refused with **its own error that names the setting** (what it asks is public, no secret): a file made elsewhere with more can then be opened by one deliberate line. 1 GiB / 10 stays the reader's hard limit.
+- a bounded wait: at most the two working and a few waiting (a count in the setting); more is `Busy`, an error at once, so a goal never queues unseen.
+- the order of the checks is: lengths and ranges, then the ceilings, then the slot, then the work.
+
+## Not changed
+`DecryptFailed` for a wrong password, a changed value, a closed-with-a-key value and a missing password is right for the secret side; I'd still let a missing password say "needs a password" (the shape tells it, a guesser learns nothing). Never opens by itself (rule 21) and read in the Out view: right.

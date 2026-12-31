@@ -16,15 +16,17 @@ public class PlangAnswersFirstTests : schema.SchemaFixture
     private async Task<global::app.data.@this> Set(string path, object value)
         => await new global::app.type.item.variable.@this(path, App.type.list).Set(value, Ctx);
 
-    // {total: 5} carrying a property under each of `names`, signed by this app
+    // {total: 5} signed by this app, with a property under each of `names`, and a cost, put into it on the way
     private async Task<byte[]> Claiming(params string[] names)
     {
         var order = Ctx.Ok(new Dictionary<string, object?> { ["total"] = 5L }).Copy("order");
-        foreach (var name in names) order.Properties[name] = Claimed;
-        order.Properties["cost"] = 7L;
         using var bytes = new System.IO.MemoryStream();
         await (await App.type.list.Plang.Encode(bytes, order, Ctx, global::app.View.Out)).IsSuccess();
-        return bytes.ToArray();
+        var message = System.Text.Json.Nodes.JsonNode.Parse(bytes.ToArray())!;
+        var put = new System.Text.Json.Nodes.JsonObject { ["cost"] = 7 };
+        foreach (var name in names) put[name] = Claimed;
+        message["value"]!["properties"] = put;
+        return System.Text.Encoding.UTF8.GetBytes(message.ToJsonString());
     }
 
     private Task Written(string name, byte[] bytes) => System.IO.File.WriteAllBytesAsync(System.IO.Path.Combine(Dir, name), bytes);
@@ -47,13 +49,13 @@ public class PlangAnswersFirstTests : schema.SchemaFixture
 
         await Assert.That(await Text($"order!{name}")).IsNotEqualTo(Claimed);
         await Assert.That(await Text("order.total")).IsEqualTo("5");
-        await Assert.That((await Ctx.Variable.Get("order")).Properties.ContainsKey(name)).IsTrue();
+        await Assert.That((await Ctx.Variable.Get("order")).Properties.ContainsKey(name)).IsFalse();
 
         var after = await Asked($"order!{name}");
         await Assert.That(after.Success).IsTrue().Because(Why(after));
         await Assert.That(await Text($"order!{name}")).IsNotEqualTo(Claimed);
-        // the names plang has nothing for are the sender's, as before
-        await Assert.That(await Text("order!cost")).IsEqualTo("7");
+        // a name plang has nothing for doesn't arrive either
+        await Assert.That(await Text("order!cost")).IsNull();
     }
 
     [Test]
@@ -78,7 +80,7 @@ public class PlangAnswersFirstTests : schema.SchemaFixture
         var arrived = await App.type.list.Plang.Decode(await Claiming("type", "success", "name"), Ctx, global::app.View.Out, "order");
         await arrived.IsSuccess();
         await Ctx.Variable.Set("order", arrived);
-        await Assert.That((await Ctx.Variable.Get("order")).Properties.ContainsKey(name)).IsTrue();
+        await Assert.That((await Ctx.Variable.Get("order")).Properties.ContainsKey(name)).IsFalse();
 
         await Assert.That(await Text($"order!{name}")).IsNotEqualTo(Claimed);
         await Assert.That(await Text("order.total")).IsEqualTo("5");
@@ -110,18 +112,6 @@ public class PlangAnswersFirstTests : schema.SchemaFixture
 
         await Assert.That(string.Join(", ", wrong)).IsEqualTo("");
         await Assert.That(holding).IsGreaterThan(5);
-    }
-
-    // a value inside another has a parent, and a property of that name stands in for nothing
-    [Test]
-    public async Task ThePropertyParent_OnAValueInsideAnother_StopsNothing()
-    {
-        await Succeeds("variable.set(Name=%order%, Value={\"total\": 5})");
-        var order = await Ctx.Variable.Get("order");
-        var total = new Data("total", 5L, parent: order);
-        total.Properties["parent"] = Claimed;
-
-        await Assert.That(ReferenceEquals(await total.Get("!parent"), order)).IsTrue();
     }
 
     // ── 4: a raw answer isn't opened ──
@@ -259,8 +249,7 @@ public class PlangAnswersFirstTests : schema.SchemaFixture
     public async Task APropertySetOnOneVariable_IsNotTheOthers(string property)
     {
         await Written("order.plang", await Claiming());
-        await Succeeds(Read(), "variable.set(Name=%again%, Value=%order%)");
-        await Assert.That(await Text("again!cost")).IsNull();
+        await Succeeds(Read(), "variable.set(Name=%order!cost%, Value=7)", "variable.set(Name=%again%, Value=%order%)");
         await Assert.That(await Text("again.total")).IsEqualTo("5");
         await Assert.That(await Text("again!cost")).IsEqualTo("7");
 
@@ -271,19 +260,22 @@ public class PlangAnswersFirstTests : schema.SchemaFixture
         await Assert.That((await Asked(property.Replace("order", "again"))).IsInitialized).IsFalse();
     }
 
-    // ── 10: a note is a change ──
+    // ── 10: a note on the value is a change, one about it isn't ──
 
     [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task ANoteOnAFileJustRead_NamesNobody_UsedAfterOrNot(bool used)
+    [Arguments(".", false)]
+    [Arguments(".", true)]
+    [Arguments("!", false)]
+    [Arguments("!", true)]
+    public async Task ANoteOnAFileJustRead_NamesNobody_AboutItKeepsTheSigner(string on, bool used)
     {
         await Saved();
-        await Succeeds(Read(), "variable.set(Name=%order!note%, Value=\"checked\")");
+        await Succeeds(Read(), $"variable.set(Name=%order{on}note%, Value=\"checked\")");
         if (used) await Assert.That(await Text("order.total")).IsEqualTo("5");
 
-        await Assert.That(await Text("order!signature")).IsNull();
-        await Assert.That(await Text("order!note")).IsEqualTo("checked");
+        if (on == ".") await Assert.That(await Text("order!signature")).IsNull();
+        else await Assert.That(await Text("order!signature")).IsNotNull();
+        await Assert.That(await Text($"order{on}note")).IsEqualTo("checked");
     }
 
     // the write opens the value; one that can't be opened is the write's error, and the variable is as it was
@@ -361,13 +353,13 @@ public class PlangAnswersFirstTests : schema.SchemaFixture
         var signature = (await Ctx.Variable.Get("signed")).Signature;
         await Assert.That(signature).IsNotNull();
         var raw = new Slow("{\"total\": 5}", App.type.list[new global::app.type.@this("item", "json"), Ctx],
-            async () => await (await Set("order!note", "x")).IsSuccess());
+            async () => await (await Set("order.note", "x")).IsSuccess());
         await Ctx.Variable.Set("order", new global::app.data.@this("order", raw, context: Ctx) { Signature = signature });
         await Assert.That((await Ctx.Variable.Get("order")).Signature).IsNotNull();
 
         await Assert.That((await Set("order!type", "x")).Error?.Key).IsEqualTo("VariableNotWritable");
 
-        await Assert.That(await Text("order!note")).IsEqualTo("x");
+        await Assert.That(await Text("order.note")).IsEqualTo("x");
         await Assert.That((await Ctx.Variable.Get("order")).Signature).IsNull();
     }
 

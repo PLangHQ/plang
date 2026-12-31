@@ -81,6 +81,29 @@ public class ModulePartTests : System.IAsyncDisposable
         await Assert.That(await KnownSet("set %x% = %x% + 1", name, ("s0_math.add", Yes(0.98)))).IsEqualTo("Name=x, Value=%!data%");
     }
 
+    // on a step the decider sees an if in, what a question answers is what the if tests, never what a set keeps: neither
+    // the starting line nor the known code hands %!data% to the set. A calculation's answer is still kept, and so is a
+    // question's on a step with no if
+    [Test]
+    [Arguments("if %ready% exists, set %tally% = %tally% + 1", 0.98, false, false)]
+    [Arguments("if %ready% exists, set %tally% = %tally% + 1", 0.6, false, false)]
+    [Arguments("if %ready% exists, set %tally% = %tally% + 1", 0.98, true, true)]
+    [Arguments("check if %ready% exists, write to %there%", 0.02, false, true)]
+    public async Task AQuestionsAnswer_IsTheIfs_NotTheSets(string text, double condition, bool adds, bool kept)
+    {
+        var step = Step(text);
+        await step.Pick.Take(Answer(
+            [("s0_variable.set", Yes(0.98)), ("s0_variable.exists", Yes(0.97)), ("s0_condition.if", Yes(condition)),
+            .. adds ? new (string, object)[] { ("s0_math.add", Yes(0.96)) } : [],
+            ("s0_@option.variable.set.Name", Choice(adds || condition > 0.5 ? "%tally%" : "%there%")),
+            ("s0_@module", Choice("variable", 0.9, new Dictionary<string, object?> { ["variable"] = 0.9 }))]), [], Ctx);
+
+        await Assert.That(step.Pick.Formal!).Contains("variable.exists(").And.Contains("variable.set(");
+        await Assert.That(step.Pick.Formal!.Contains("Value=%!data%")).IsEqualTo(kept).Because(step.Pick.Formal!);
+        var set = step.Pick.Known.Items().Single(a => a.Module.Name == "variable" && a.Name == "set");
+        await Assert.That(set["Value"]?.Value?.ToString() == "%!data%").IsEqualTo(kept);
+    }
+
     // one bare variable after the = is the set's value
     [Test]
     public async Task ASetOfOneVariable_KnowsItAsTheValue()

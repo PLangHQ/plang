@@ -26,9 +26,8 @@ public partial class @this
     // it, never asks what type it holds, has no special cases for any type.
     // NEVER C# null: an empty slot holds the app's null (null.@this), so no
     // consumer ever null-checks the value slot. What a value needs beside
-    // itself (raw source form, descriptor, lazy factory) lives ON the instance:
-    // a file holds its own bytes, a source its declared {type, kind}, a
-    // computed its factory.
+    // itself (raw source form, descriptor) lives ON the instance: a file holds
+    // its own bytes, a source its declared {type, kind}.
     private protected global::app.type.item.@this _item;
     private protected actor.context.@this _context;
 
@@ -75,24 +74,43 @@ public partial class @this
         => to.Convert(this, _context);
 
     /// <summary>
-    /// The signature this Data arrived in — who signed it, read as <c>%x!signature.identity%</c>. Null for a
-    /// Data born here. Never written by <see cref="Output"/>: a forwarded Data does not carry its old signer,
-    /// and a re-sign does not hash it. The read that brought it checked it before it answered; a change to the Data
-    /// drops it.
+    /// Everyone who signed this Data, the one next to it first — who wrote it, read as <c>%x!signature.identity%</c>, and
+    /// all of them as <c>%x!signature.list%</c>. Null for a Data nobody signed. Never written by <see cref="Output"/>:
+    /// plang's format writes them around it, and the hash of the first is of the Data alone. The read that brought them
+    /// checked them before it answered; a change to the Data drops them (<see cref="Changed"/>), and so does setting none.
     /// </summary>
     [JsonIgnore]
     [LlmIgnore]
-    public global::app.type.item.signature.@this? Signature { get => _signature; internal set => _signature = value; }
-    private global::app.type.item.signature.@this? _signature;
+    public global::app.type.item.signature.list.@this? Signature
+    {
+        get => _signature;
+        internal set
+        {
+            if (value == null) Changed();
+            else _signature = value;
+        }
+    }
+    private global::app.type.item.signature.list.@this? _signature;
+
+    /// <summary>
+    /// The signature the message or file this Data came in was sent under — <c>%x!sender.identity%</c> is who sent it. Null
+    /// for a Data made here. It says nothing of who stands behind the data: that is <see cref="Signature"/>, which one nobody
+    /// had signed takes it as, too. The read that brought it checked it before it answered; a change to the Data drops it
+    /// (<see cref="Changed"/>).
+    /// </summary>
+    [JsonIgnore]
+    [LlmIgnore]
+    public global::app.type.item.signature.@this? Sender => _signature?.Sender;
 
     /// <summary>This binding takes what a read of its value came with: the read's result (a read that succeeds clears the
-    /// last read's failure), the layer it was verified in, its properties, what a program added to it, and the value it
-    /// narrowed to, by the rule its own open keeps one (<see cref="Value()"/>). Asked by content opening (the read and its
+    /// last read's failure), who signed and who sent it, what it came encrypted with, its properties, what a program added
+    /// to it, and the value it narrowed to, by the rule its own open keeps one (<see cref="Value()"/>). Asked by content opening (the read and its
     /// layer arrive together) and by a variable's use, which reads its binding through a Data of its own.</summary>
     internal void Carry(@this read)
     {
         Error = read.Error;
         if (read.Signature is { } signature) _signature = signature;
+        if (read.Encryption is { } encryption) _encryption = encryption;
         if (read.Carried is { } carried) Attachment = carried;
         Keep(read._item);
     }
@@ -100,11 +118,7 @@ public partial class @this
     /// <summary>Where this Data sits under its parents (<c>config.items[0]</c>) — its navigation's own bookkeeping,
     /// never a plang fact: <c>!path</c> is a reference's location.</summary>
     [JsonIgnore]
-    internal string Path { get; }
-
-    [JsonIgnore]
-    [LlmIgnore]
-    public @this? Parent { get; }
+    internal string Path { get; private protected set; }
 
     [JsonIgnore]
     public bool IsInitialized { get; protected set; }
@@ -134,8 +148,8 @@ public partial class @this
     /// <summary>The Data this is, as it is here and now, read with this Data's own context where it stands —
     /// carrying this Data's own name and its result flags (Returned, ReturnDepth, Handled), never another's.
     /// <list type="bullet">
-    /// <item>A reference (one whole variable) answers the Data it names — a pointer to the same value (a computed,
-    /// <c>%Now%</c> or <c>%!goal%</c>, answers what it computes now). Nothing is read through a value door: a
+    /// <item>A reference (one whole variable) answers the Data it names — a pointer to the same value (one asked at
+    /// each read, <c>%Now%</c> or <c>%!goal%</c>, answers what it is now). Nothing is read through a value door: a
     /// reference to content not yet read stays unread.</item>
     /// <item>A reference that names nothing answers no value (not initialized, as the miss is), failed as reading
     /// it fails anywhere (its own door says the variable is not set) — the one settled answer with no value, so it
@@ -219,12 +233,12 @@ public partial class @this
     // initializer win — assignments in the object initializer fire AFTER field initializers
     // AND after the constructor body.
     //
-    // [Out, Store] on a Data's own properties is documentation, not active filtering: a Data
-    // writes itself through its view (Output → View.Write), whose record the writer begins and
-    // ends (IWriter.BeginRecord/EndRecord), and its own tags are never read for it.
+    // [Store] says where they show, and filters nothing: a Data writes itself through its view (Output → View.Write),
+    // whose record the writer begins and ends (IWriter.BeginRecord/EndRecord), and its own tags are never read for it.
+    // The view is asked (View.Properties): in what plang keeps, never in what crosses.
     [JsonIgnore]
     [LlmIgnore]
-    [Out, Store]
+    [Store]
     public virtual Properties Properties { get => Attachment.Properties; set => Attachment.Properties = value; }
 
     /// <summary>The properties a program added to this variable's value that the value can't hold itself
@@ -247,7 +261,7 @@ public partial class @this
     /// the first made kept.</summary>
     [JsonIgnore]
     [LlmIgnore]
-    internal virtual attachment Attachment
+    internal attachment Attachment
     {
         get => System.Threading.LazyInitializer.EnsureInitialized(ref _attachment, static () => new());
         [param: System.Diagnostics.CodeAnalysis.AllowNull] set => _attachment = value;
@@ -255,8 +269,7 @@ public partial class @this
     private attachment? _attachment;
 
     // What this value carries as it stands — none until something asks for it.
-    internal virtual attachment? Carried => _attachment;
-
+    internal attachment? Carried => _attachment;
 
     [JsonConstructor]
     public @this(string name, object? value = null, type? type = null, @this? parent = null,
@@ -298,7 +311,6 @@ public partial class @this
             _item = it;
         else
             _item = global::app.type.item.@this.Create(parsed, _context);
-        Parent = parent;
         Path = BuildPath(parent, Name);
         IsInitialized = true;
         Created = System.DateTime.UtcNow;
@@ -309,8 +321,7 @@ public partial class @this
     /// Holds an already-deserialized <paramref name="instance"/> — no type work.
     /// The "decide the type / deserialize" step (the reader) runs at the call site
     /// BEFORE this; Data just carries the result. This is the born-typed shape: a
-    /// value arrives as its type, and Data is a dumb holder. (Replaces the
-    /// <c>(name, value, type)</c> ctor's Lift+Judge path — see <see cref="type.Deserialize"/>.)
+    /// value arrives as its type, and Data is a dumb holder.
     /// </summary>
     public @this(string name, global::app.type.item.@this instance, @this? parent = null,
         actor.context.@this? context = null)
@@ -319,7 +330,6 @@ public partial class @this
         _context = context ?? parent?._context
             ?? throw new System.InvalidOperationException("a Data is born with its context — its maker hands one (or its parent's)");
         _item = instance ?? Empty;
-        Parent = parent;
         Path = BuildPath(parent, Name);
         IsInitialized = true;
         Created = System.DateTime.UtcNow;
@@ -339,18 +349,16 @@ public partial class @this
     }
 
     /// <summary>
-    /// Applies a declared type judgement to this Data's instance after
-    /// construction — the build pipeline's stamping seam (the schema overrides
-    /// an LLM-emitted shape; a kind hook refines an authored literal). Same
-    /// rules as the entry lift's judgement fold (<see cref="type.Judge"/>).
+    /// Makes what this Data holds into <paramref name="type"/>, by the type's own birth door
+    /// (<see cref="type.Make(object?, actor.context.@this, item.path.@this?)"/>): what settles into a typed slot is that type's
+    /// (<see cref="Settle"/>). A type that says nothing of its value (null, or a polymorphic one) leaves it as it is.
     /// </summary>
     internal void Declare(type type, global::app.actor.context.@this? ctx = null)
     {
         if (type is not { IsNull: false } || type.Polymorphic) return;
-        // The after-the-fact stamp routes through the SAME door as the ctor: the type
-        // builds from the current (already-built) value — a value already of the type
-        // holds (re-kind if needed), a different built type re-types, a %ref%/variable
-        // leaf is left for its own resolution. No Build/Judge context fork.
+        // The same door as the constructor's: the type makes itself from the value held — a value already of the type
+        // stays (re-kinded if needed), one of another type is re-typed, a %ref%/variable leaf is left for its own
+        // resolution.
         // A program-structure Data (an action's param, read context-free) carries no context of
         // its own — the ASK supplies it (the build normalization is the ask). Context travels with
         // the ask: prefer the Data's own, else the caller's.
@@ -408,11 +416,13 @@ public partial class @this
     /// <summary>
     /// Replaces the value — the write side of the door. The new value lifts to
     /// its typed instance at this seam. A signature it held covers the value it no longer holds, so it goes, and the
-    /// Data names no signer for what it never signed.
+    /// Data names no signer for what it never signed. What it came encrypted with stays, but for a value that was the
+    /// closed one itself.
     /// </summary>
     public virtual void SetValue(object? value)
     {
         Changed();
+        if (IsClosed) _encryption = null;
         _item = global::app.type.item.@this.Create(_context.Json.Parse(value), _context);
         Updated = System.DateTime.UtcNow;
         IsInitialized = true;
@@ -625,7 +635,7 @@ public partial class @this
     {
         // the same binding: what it carries is shared, and its result (the signature it arrived in too: verify
         // re-hashes what it holds) is the typed view's
-        var clone = new @this<T>(Name, default, null, Parent, _context) { Attachment = Attachment };
+        var clone = new @this<T>(Name, default, context: _context) { Path = Path, Attachment = Attachment };
         clone.Take(this);
         clone._item = answer ?? Empty;
         // A declined ask lands its reason on this binding (asking.Fail) and answers null: the typed view holds no value
@@ -653,7 +663,7 @@ public partial class @this
     internal @this<T> Face<T>(actor.context.@this? context) where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
     {
         // the same binding: what it carries is shared, and its result (the signature it arrived in too) is the face's
-        var view = new @this<T>(Name, default, null, Parent, context) { Attachment = Attachment, IsInitialized = IsInitialized };
+        var view = new @this<T>(Name, default, context: context ?? _context) { Path = Path, Attachment = Attachment, IsInitialized = IsInitialized };
         view.Take(this);
         view._item = _item;
         return view;
@@ -693,7 +703,8 @@ public partial class @this
     /// <summary>
     /// Whether there is nothing in what this holds (<see cref="Held"/>), the value's own answer: no characters, no rows,
     /// no bytes. A value that doesn't exist is the null item, which is empty; <c>0</c> and <c>false</c> are something. A
-    /// failure on the way is this Data's (its <c>Success</c> says so), answering false.
+    /// failed read is this Data's (its <c>Success</c> says so), answering false; a value that has to look (a folder) and
+    /// can't throws why, which is the step's error.
     /// </summary>
     public async ValueTask<bool> IsEmpty()
     {
@@ -725,21 +736,26 @@ public partial class @this
     /// BAG is copied while the values inside it stay shared, so `set %y!NewProp% = 1` lands on %y%
     /// only. Events are not copied — a copy that goes through Variables.Set() gets its events there.
     /// </summary>
-    public @this Copy() => Copy(Name, _context);
+    public @this Copy() => Copy(_context);
 
-    /// <summary>The copy under a new name — renaming a value into a new slot (a goal-call argument,
-    /// `set %y% = %x%`).</summary>
+    /// <summary>The copy put in a slot of its own, <paramref name="name"/> (a goal-call argument, `set %y% = %x%`): it sits
+    /// under nothing, whatever this one was read from.</summary>
     public @this Copy(string name) => Copy(name, _context);
 
-    /// <summary>The copy born under <paramref name="context"/> — a goal call hands the callee its own
-    /// Data over the caller's argument, so the callee binds it in its own scope and never writes the original.</summary>
-    public @this Copy(actor.context.@this context) => Copy(Name, context);
+    /// <summary>The copy born under <paramref name="context"/>, the same Data where it sits — a goal call hands the callee
+    /// its own Data over the caller's argument, so the callee binds it in its own scope and never writes the original.</summary>
+    public @this Copy(actor.context.@this context)
+    {
+        var copy = Copy(Name, context);
+        copy.Path = Path;
+        return copy;
+    }
 
-    private protected virtual @this Copy(string name, actor.context.@this? context)
+    private @this Copy(string name, actor.context.@this context)
     {
         // the copy holds the same value: a value never changes, so a change through one holder makes a new value there and
         // never reaches the value another holder's signature covers
-        var copy = new @this(name, _item, Parent, context) { Attachment = Carried?.Copy() };
+        var copy = new @this(name, _item, context: context) { Attachment = Carried?.Copy() };
         copy.Take(this);
         // a miss copied is still a miss, never a present null
         copy.IsInitialized = IsInitialized;
@@ -977,64 +993,5 @@ public class @this<T> : @this
         ? throw new System.InvalidOperationException(
             $"a null {typeof(T).Name} through the implicit conversion has no app to be the null of — make it through a context")
         : new(value);
-}
-
-/// <summary>
-/// Dynamic Data — a Data found at every read (<c>%Now%</c>, <c>%!app%</c>, <c>%!event%</c>: the call stack's
-/// running event), built with the asker's context. It answers the whole Data it stands for: its value and its
-/// properties are the found Data's; none found, the null value and an empty bag. The lazy mechanism is the
-/// TYPE's, not Data's: the cell holds a <see cref="global::app.type.item.computed"/> whose own door answers
-/// fresh and is never kept.
-/// </summary>
-public class DynamicData : @this
-{
-    // The cell this Data holds — the computed stores no context; this Data passes its own each
-    // time it asks.
-    private readonly global::app.type.item.computed _cell;
-
-    // Finds the Data this stands for, per read, with the asker's context.
-    private readonly Func<actor.context.@this, @this?> _find;
-
-    /// <summary>A Data <paramref name="found"/> at each read. <paramref name="declared"/> labels what it is
-    /// before it is read (<c>%Now%</c> is a datetime).</summary>
-    public DynamicData(string name, Func<actor.context.@this, @this?> found, actor.context.@this context, type? declared = null)
-        : this(name, new global::app.type.item.computed(asker => found(asker)?.Peek(),
-            declared?.IsNull == false ? context.App.type.list[declared, context] : context.App.type.list["item"]),
-            found, context)
-    {
-    }
-
-    private DynamicData(string name, global::app.type.item.computed cell, Func<actor.context.@this, @this?> find,
-        actor.context.@this context)
-        : base(name, cell, context: context)
-    {
-        _cell = cell;
-        _find = find;
-    }
-
-    internal override attachment Attachment
-    {
-        get => _find(Context)?.Attachment ?? base.Attachment;
-        [param: System.Diagnostics.CodeAnalysis.AllowNull] set => base.Attachment = value;
-    }
-
-    internal override attachment? Carried => _find(Context)?.Carried ?? base.Carried;
-
-    /// <summary>In memory now = the current computation, lifted with this Data's context.</summary>
-    public override global::app.type.item.@this Peek() => _cell.Compute(Context);
-
-    /// <summary>A computed value is computed at each read — written to a variable it is itself, never computed then
-    /// (its answer may not exist yet, as an actor's identity while the actor is born).</summary>
-    public override System.Threading.Tasks.ValueTask<@this> Replace(
-        System.Func<System.Threading.Tasks.ValueTask<global::app.type.item.@this?>> previous) => new(this);
-
-    /// <summary>A copy captures the current answer — `set %start% = %Now%` holds the moment of the
-    /// set, not a live cell. Computed once, with the copy's context (the asker's), its value and what it carries as one.</summary>
-    private protected override @this Copy(string name, actor.context.@this? context)
-    {
-        var ctx = context ?? Context;
-        var found = _find(ctx);
-        return new @this(name, found?.Peek(), context: ctx) { Attachment = (found?.Carried ?? base.Carried)?.Copy() };
-    }
 }
 

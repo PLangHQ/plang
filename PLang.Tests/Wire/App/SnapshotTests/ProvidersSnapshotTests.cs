@@ -14,7 +14,6 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
         public bool IsBuiltIn { get; set; }
         public string? Source { get; set; }
         public Data Grep(Data data, string pattern, int contextLines = 0) => data.Context.Ok(true);
-        public Data GrepCount(Data data, string pattern) => data.Context.Ok(0L);
     }
 
     private static string Fixture(string name) => System.IO.Path.GetFullPath(System.IO.Path.Combine(

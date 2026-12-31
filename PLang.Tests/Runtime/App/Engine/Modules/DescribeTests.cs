@@ -20,11 +20,9 @@ public class DescribeTests
 
 // Fake action with Data<T> wrapped property
 [global::app.module.Action("datapath")]
-public record FakeDataPathAction : global::app.module.ICodeGenerated
+public partial class FakeDataPathAction : global::app.module.IContext
 {
-    public global::app.data.@this<global::app.type.item.path.@this> Path { get; init; }
+    public partial global::app.data.@this<global::app.type.item.path.@this> Path { get; init; }
 
     public Task<Data> Start() => Task.FromResult(Path.Context.Ok());
-
-    Task<Data> global::app.module.ICodeGenerated.Start() => Task.FromResult(Path.Context.Ok());
 }

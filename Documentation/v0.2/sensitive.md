@@ -45,6 +45,12 @@ A secret's characters are `Characters`, internal. A hidden secret (its character
 
 A stored hash made of `****` rather than of a secret's characters doesn't verify, and is made again.
 
+## Encrypted
+
+A value closed for a friend or with a password leaves the app, so `encrypt` judges it for `View.Send` first: a secret the step names goes in, one inside something bigger stops the step. What is closed with the app's own key is written as the store writes it, secrets and all. A dump shows how a value was encrypted and nothing of what is in it. A password is `[Sensitive]` on the step's option and is never saved with the setting. See [`encryption.md`](encryption.md).
+
+What a value came encrypted with (`!encryption`) is no part of what a signature covers, as its name isn't: it says how this app holds the value.
+
 ## Unread bytes
 
 Bytes nobody has read are pasted into a write only when the view takes them as they stand (`View.Pastes`): a write for others pastes them only when no secret is in them, else reads them so the value shows the mask.

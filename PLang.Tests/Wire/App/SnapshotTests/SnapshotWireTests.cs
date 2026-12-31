@@ -593,7 +593,9 @@ public class SnapshotWireTests
         await new global::app.type.item.variable.@this("snap.app.actor.list.user.context.variable.row.x", context.App.type.list).Set(2L, context);
         await Assert.That(System.Convert.ToInt64((await (await new global::app.type.item.variable.@this("snap.app.actor.list.user.context.variable.row.x", context.App.type.list).Start(context)).Value()))).IsEqualTo(2L);
 
-        var result = await snap!.Resumed(context);
+        // an edit makes a new run: the one the variable holds now
+        var edited = (await (await context.Variable.Get("snap")).Value()) as global::app.snapshot.@this;
+        var result = await edited!.Resumed(context);
         await Assert.That(await Saw(result, "seen")).IsEqualTo("2");
     }
 
@@ -670,8 +672,10 @@ public class SnapshotWireTests
         await new global::app.type.item.variable.@this("snap.app.actor.list.user.context.variable.row.x", context.App.type.list).Set(2L, context);
         await Assert.That(System.Convert.ToInt64((await (await new global::app.type.item.variable.@this("snap.app.actor.list.user.context.variable.row.x", context.App.type.list).Start(context)).Value()))).IsEqualTo(2L);
 
-        // Resume the edited snapshot — step1 reads the patched %x%.
-        var result = await snap.Resumed(context);
+        // Resume the edited snapshot — step1 reads the patched %x%. An edit makes a new run: the one the variable
+        // holds now.
+        var edited = (await (await context.Variable.Get("snap")).Value()) as global::app.snapshot.@this;
+        var result = await edited!.Resumed(context);
         await Assert.That(await Saw(result, "seen")).IsEqualTo("2");
     }
 

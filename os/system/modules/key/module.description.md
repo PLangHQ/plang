@@ -1,0 +1,1 @@
+The app's encryption keys, each with a name: create, list, set the default, rename, archive and unarchive them, and get the public half of one to give to a friend. A step about an encryption key is this; an identity (who signs) is the identity module.

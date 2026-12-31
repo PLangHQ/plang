@@ -1,0 +1,46 @@
+{
+  "reviewer": "docs",
+  "branch": "birth-cost",
+  "timestamp": "2026-12-30T03:04:14Z",
+  "reviewed_version": "v1",
+  "summary": "Loading a goal, finding a called goal and the context's trace corrected to match the code; one CLAUDE.md proposal applied.",
+  "stats": {
+    "gaps_found": 3,
+    "gaps_filled": 3,
+    "docs_updated": 4,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/architecture.md",
+      "description": "Finding and loading a goal; stale loop and resolution list removed; trace at first ask."
+    },
+    {
+      "id": 2,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/trace.md",
+      "description": "Made at first ask."
+    },
+    {
+      "id": 3,
+      "type": "consistency",
+      "action": "updated",
+      "file": "Documentation/v0.2/conventions.md",
+      "description": "Goal call resolution, lazy loading, one .pr per .goal file."
+    }
+  ],
+  "findings": [],
+  "claude_md_proposals": [
+    {
+      "from_bot": "architect",
+      "target": "/CLAUDE.md",
+      "decision": "applied",
+      "reason": "Ingi's rule, holds for all future work; says that an identity's name is still sent today."
+    }
+  ],
+  "character_proposals": []
+}

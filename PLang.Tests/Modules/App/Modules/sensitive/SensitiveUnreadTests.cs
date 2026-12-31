@@ -122,12 +122,12 @@ public class SensitiveUnreadTests : SensitiveFixture
         await Assert.That(await Written(again, global::app.View.Store)).Contains(Password);
     }
 
-    // a message passed on as it came: the same bytes, and the signature holds
+    // a message passed on as it came: its content the same bytes under a new signature, and the one it came with holds
     [Test]
     [Arguments("variable.set(Name=%v%, Value={\"user\": \"ingi\", \"password\": %password%})")]
     [Arguments("variable.set(Name=%v%, Value={\"login\": {\"password\": %password%}})")]
     [Arguments("variable.set(Name=%v%, Value=[\"ingi\", %password%])")]
-    public async Task AReceivedMessage_PassedOnUnread_IsByteForByte_AndVerifies(string set)
+    public async Task AReceivedMessage_PassedOnUnread_HasItsContentByteForByte_AndVerifies(string set)
     {
         App.TestIdentity();
         await Secret("password");
@@ -137,8 +137,15 @@ public class SensitiveUnreadTests : SensitiveFixture
         var received = await App.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(sent), Ctx, view: global::app.View.Out);
         var passed = await Written(received, global::app.View.Out);
 
-        // the same bytes; the one read checks the signature on them (a second read of them would be a replay)
-        await Assert.That(passed).IsEqualTo(sent);
+        // the same content bytes; the one read checks the signature on them (a second read of them would be a replay)
+        using var first = System.Text.Json.JsonDocument.Parse(sent);
+        using var second = System.Text.Json.JsonDocument.Parse(passed);
+        var content = second.RootElement.GetProperty("value");
+        await Assert.That(content.GetRawText()).IsEqualTo(first.RootElement.GetProperty("value").GetRawText());
+        await Assert.That(content.TryGetProperty("signature", out _)).IsFalse();
+        // told by the nonce: the test signer writes no signature bytes
+        await Assert.That(second.RootElement.GetProperty("nonce").GetString())
+            .IsNotEqualTo(first.RootElement.GetProperty("nonce").GetString());
         await received.Value();
         await Assert.That(received.Success).IsTrue().Because(Why(received));
     }

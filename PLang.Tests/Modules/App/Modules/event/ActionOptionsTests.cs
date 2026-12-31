@@ -309,9 +309,9 @@ public class ActionOptionsTests : PLang.Tests.App.Modules.sensitive_.SensitiveFi
             "signing.sign(Data=%order%); variable.set(Name=%signed%, Value=%!data%)", bind,
             "variable.set(Name=%copy%, Value=%signed%)");
 
-        var signed = (await Ctx.Variable.Get("signed")).Signature?.Nonce.ToString();
+        var signed = (await Ctx.Variable.Get("signed")).Signature?.First.Nonce.ToString();
         await Assert.That(signed).IsNotNull();
-        await Assert.That((await Ctx.Variable.Get("copy")).Signature?.Nonce.ToString()).IsEqualTo(signed);
+        await Assert.That((await Ctx.Variable.Get("copy")).Signature?.First.Nonce.ToString()).IsEqualTo(signed);
         await Ran(looked);
     }
 

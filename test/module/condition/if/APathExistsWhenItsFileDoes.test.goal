@@ -1,0 +1,21 @@
+/ "if %path% exists" asks the disk: yes when the file is there, no when it is gone. The same of a file that was read
+/ and not used since
+APathExistsWhenItsFileDoes
+- save 'on-disk.txt' with content 'x'
+- save 'read-only-once.txt' with content 'x'
+- set %path% = "on-disk.txt" as path
+- read 'read-only-once.txt', write to %file%
+- set %there% = "no"
+- if %path% exists, set %there% = "yes"
+- assert %there% equals "yes"
+- delete file 'on-disk.txt'
+- delete file 'read-only-once.txt'
+- set %gone% = "no"
+- if %path% exists, set %gone% = "yes"
+- assert %gone% equals "no"
+- set %fileGone% = "no"
+- if %file% exists, set %fileGone% = "yes"
+- assert %fileGone% equals "no"
+- set %missing% = "no"
+- if %path% does not exist, set %missing% = "yes"
+- assert %missing% equals "yes"

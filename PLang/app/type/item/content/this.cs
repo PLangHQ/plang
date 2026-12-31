@@ -15,11 +15,11 @@ public abstract class @this : global::app.type.item.@this
 
     /// <summary>A reference's facts are its own public members, read without decoding its content (<c>!path</c>,
     /// <c>!host</c>), one that needs the asker (<c>!size</c>) asked with the binding's context, and its format
-    /// (<c>!kind</c>), which the value it narrows to doesn't have. Who signed the content (<c>!signature</c>) is the one
-    /// fact in it: it is decoded for the ask, once for every later use, and nothing of it lands on
-    /// <paramref name="parent"/>. Content that can't be read, or whose signature doesn't hold, answers its error; content
-    /// that carries none, null. A fact that isn't the reference's but its content's by its format (a csv's
-    /// <c>!count</c>) opens the content, as a dot does.</summary>
+    /// (<c>!kind</c>), which the value it narrows to doesn't have. Who signed the content (<c>!signature</c>), who sent it
+    /// (<c>!sender</c>) and what it came encrypted with (<c>!encryption</c>) are the facts in it: it is decoded for the ask,
+    /// once for every later use, and nothing of it lands on <paramref name="parent"/>. Content that can't be read, or whose
+    /// signature doesn't hold, answers its error; content that carries none, null. A fact that isn't the reference's but
+    /// its content's by its format (a csv's <c>!count</c>) opens the content, as a dot does.</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
     {
         if (string.Equals(key, nameof(global::app.data.@this.Signature), System.StringComparison.OrdinalIgnoreCase))
@@ -27,6 +27,18 @@ public abstract class @this : global::app.type.item.@this
             var read = await Decoded(parent.Context);
             if (!read.Success) return parent.Context.Error(read.Error!);
             return read.Signature is { } signature ? new global::app.data.@this(key, signature, parent: parent) : null;
+        }
+        if (string.Equals(key, nameof(global::app.data.@this.Sender), System.StringComparison.OrdinalIgnoreCase))
+        {
+            var read = await Decoded(parent.Context);
+            if (!read.Success) return parent.Context.Error(read.Error!);
+            return read.Sender is { } sender ? new global::app.data.@this(key, sender, parent: parent) : null;
+        }
+        if (string.Equals(key, nameof(global::app.data.@this.Encryption), System.StringComparison.OrdinalIgnoreCase))
+        {
+            var read = await Decoded(parent.Context);
+            if (!read.Success) return parent.Context.Error(read.Error!);
+            return read.Encryption is { } encryption ? new global::app.data.@this(key, encryption, parent: parent) : null;
         }
         if (string.Equals(key, nameof(global::app.data.@this.Kind), System.StringComparison.OrdinalIgnoreCase))
             return Type.kind is { IsEmpty: false } kind ? new global::app.data.@this(key, kind.Name, parent: parent) : null;
@@ -211,6 +223,11 @@ public abstract class @this : global::app.type.item.@this
         if (Refusal(sample) is { } refusal) return refusal;
         return IsData ? (await Decoded(context)).Error : null;
     }
+
+    /// <summary>Whether its place holds something, its content never read.</summary>
+    public override System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.@bool.@this>> Exists(
+        global::app.actor.context.@this context)
+        => Path.Exists(context);
 
     /// <summary>A reference writes its content once sampled, as what its format makes of its bytes, unread (json
     /// content pastes into json; any other is bytes of its format, the writer deciding how they look); a whole Data, as

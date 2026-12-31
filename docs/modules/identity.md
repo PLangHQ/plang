@@ -2,7 +2,7 @@
 
 Manage Ed25519 identities. Each app has its own, kept in the `.data` of its folder: a sub app in its own folder has its own key. An identity has a name and a key pair; the one the app signs as is the default, and is `%MyIdentity%`.
 
-An identity is what its public key is. Two with the same key are the same, whatever their names, and written as text it is the public key.
+An identity is what its public key is. Two with the same key are the same, whatever their names, and written as text it is the public key. A name is for this app's own people: it is in nothing a step sends or saves to a file, and an identity that arrives has none.
 
 ## Actions
 
@@ -62,7 +62,7 @@ No parameters.
 
 ### archive
 
-Soft-delete an identity. Cannot archive the default — set a different default first.
+Soft-delete an identity. The only identity in use can't be archived: make another first. The default is archived only with `force`, and the next one becomes the default (`CannotArchiveDefault`).
 
 ```plang
 - archive identity 'alice'

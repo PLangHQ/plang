@@ -1,0 +1,10 @@
+# Security v22 — the shape of the signature list (decisions 53-55), coder's 275ffb6e8. Reading only.
+
+Verdict: PASS. Four conditions (L1-L4), one thing the docs must say (L5).
+
+L1 Binding by the first's hash: both kinds there are (keccak256, sha256) hold. Put the allow-list in `Covers` now: a signature is accepted only with a kind on it, so a weak kind added to `crypto.hash` later doesn't become a signature kind by accident.
+L2 `Without(identity)`: take off only the unbroken run of that identity's signatures at the top. One in the middle can't go, since those over it cover its record: sign again over the top instead. Tests: [Anna, X, Eve] signed as X gives [Anna, X, Eve, X']; [Anna, Eve, X] gives [Anna, Eve, X'].
+L3 `Once`: take every nonce that counts in one all-or-nothing step. Taken one by one, the last's nonce is spent when an inner one is a replay, and a refused message has burned a nonce. Test: replay the inner only, then the same message with the inner fresh: it opens.
+L4 Depth: 96 levels for the json reader is small; test a 32-signature paper plus a value 60 deep, and 33 refused with `SignatureTooDeep`, never a JSON error or a stack fault. The signature reader that reads one kept as a value gets the same limit.
+L5 (docs, and Ingi's belief): `list.last` is "who signed last", not "who sent it". A wrap is what an honest app does; an attacker with a client of their own sends Anna's bytes as they are, so the list is [Anna] and Anna "sent" it. Eve does not show as the sender each time unless she chooses to. Replay is stopped only by an end plus the nonce, or by an audience in a contract; the sender of a message is known only on a transport that proves it. T1 is then wider than 54 says: any holder of Anna's bytes, wrapping or not.
+Also: `verify` after a password: `ContractMismatch` is fail-closed and fine, one docs line; a changed value has no list: docs; after a `decrypt` the list holds who sent it so `resume` refuses: good, closes my earlier accepted gap; `Data.Signature` as the list with `First` or `Last` said at each use: good, it forces the R2 choice.

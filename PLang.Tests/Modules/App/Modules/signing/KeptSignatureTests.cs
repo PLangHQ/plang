@@ -91,7 +91,7 @@ public class KeptSignatureTests
         }
     }
 
-    private async Task<Signature> Signed() => (await Ctx.Variable.Get("signed")).Signature!;
+    private async Task<Signature> Signed() => (await Ctx.Variable.Get("signed")).Signature!.First;
 
     private Task<Data> Verify(string more = "") => Run($"signing.verify(Data=%back%{more})");
 
@@ -110,7 +110,7 @@ public class KeptSignatureTests
     // the claims of `signature`, over another value or with other bytes
     private Signature Claiming(Signature signature, Data? data = null, global::app.type.item.binary.@this? bytes = null)
         => new(signature.Type, data ?? signature.Data, signature.Algorithm, signature.Nonce, signature.Created, signature.Identity,
-            signature.Hash, bytes ?? signature.Signature, signature.Expires, signature.Contracts);
+            signature.Hash, bytes ?? signature.Signature, signature.Expires, signature.Contract);
 
     [Test]
     [Arguments(Unsaved)]
@@ -175,7 +175,7 @@ public class KeptSignatureTests
     {
         await Anna();
         await Set("his", "signing.sign(Data=\"made-up words\")");
-        await Back(Claiming(await Signed(), bytes: (await Ctx.Variable.Get("his")).Signature!.Signature), File);
+        await Back(Claiming(await Signed(), bytes: (await Ctx.Variable.Get("his")).Signature!.First.Signature), File);
 
         await Answers("SignatureInvalid");
     }
@@ -326,7 +326,7 @@ public class KeptSignatureTests
     public async Task OnePastItsSignersEnd_IsExpired(string place)
     {
         await Anna(", Expires=\"PT5M\"");
-        await Back((await Ctx.Variable.Get("signed")).Earlier(TimeSpan.FromMinutes(6)).Signature!, place);
+        await Back((await Ctx.Variable.Get("signed")).Earlier(TimeSpan.FromMinutes(6)).Signature!.First, place);
 
         await Answers("Expired");
     }
@@ -338,7 +338,7 @@ public class KeptSignatureTests
     public async Task AnOldOne_ItsSignerGaveNoEnd_Verifies(string place)
     {
         await Anna();
-        await Back((await Ctx.Variable.Get("signed")).Earlier(TimeSpan.FromDays(40)).Signature!, place);
+        await Back((await Ctx.Variable.Get("signed")).Earlier(TimeSpan.FromDays(40)).Signature!.First, place);
 
         await Answers(null);
     }
@@ -346,13 +346,13 @@ public class KeptSignatureTests
     [Test]
     public async Task TheContractsAskedFor_AreTheKeptOnes_NeverTheFiles()
     {
-        await Anna(", Contracts=[\"Transfer\"]");
-        await Set("file", "signing.sign(Data=%signed!signature%, Contracts=[\"Files\"])");
+        await Anna(", Contract=[\"Transfer\"]");
+        await Set("file", "signing.sign(Data=%signed!signature%, Contract=[\"Files\"])");
         await Does("file.save(Path=\"/file.plang\", Value=%file%)");
         await Set("back", "file.read(Path=\"/file.plang\")");
 
-        await Answers(null, ", Contracts=[\"Transfer\"]");
-        await Answers("ContractMismatch", ", Contracts=[\"Files\"]");
+        await Answers(null, ", Contract=[\"Transfer\"]");
+        await Answers("ContractMismatch", ", Contract=[\"Files\"]");
         await Answers("ContractMismatch");
     }
 

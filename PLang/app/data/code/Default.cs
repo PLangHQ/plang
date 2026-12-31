@@ -40,17 +40,6 @@ public class Default : IGrep
         return FormatWithContext(lines, matchIndices, contextLines, data);
     }
 
-    public @this GrepCount(@this data, string pattern)
-    {
-        var text = data.Peek()?.ToString();
-        if (text == null || string.IsNullOrEmpty(pattern))
-            return new @this(data.Name, 0, context: data.Context);
-
-        var lines = text.Split('\n');
-        var count = FindMatchingLines(lines, pattern).Count;
-        return new @this(data.Name, count, context: data.Context);
-    }
-
     private static List<int> FindMatchingLines(string[] lines, string pattern)
     {
         var matches = new List<int>();

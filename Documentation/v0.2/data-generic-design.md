@@ -1,5 +1,7 @@
 # Data<T> Design — Composition Over Inheritance
 
+This is a design proposal, and parts of it are not in the code: there is no `AsData`, no `IDataWrappable` and no per-context wrapper cache. What is built is in [data-internals.md](data-internals.md).
+
 ## Guiding Principle
 
 **Get to strongly typed, specific objects as soon as possible.**

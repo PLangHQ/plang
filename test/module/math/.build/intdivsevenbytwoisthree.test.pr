@@ -37,14 +37,6 @@
                 "kind": "overflow"
               },
               "value": "Promote"
-            },
-            {
-              "name": "precision",
-              "type": {
-                "name": "choice",
-                "kind": "precision"
-              },
-              "value": "Decimal"
             }
           ]
         },

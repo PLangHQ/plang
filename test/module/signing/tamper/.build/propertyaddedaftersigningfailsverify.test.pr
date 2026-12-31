@@ -1,6 +1,6 @@
 {
   "name": "Start",
-  "comment": "The signature covers the Data whole — its properties too: a property added to the signed\nvalue after signing drops the signature, and verify names it unsigned.",
+  "comment": "The signature covers what is on the value: a property added to the signed value after\nsigning drops the signature, and verify names it unsigned.",
   "step": [
     {
       "index": 0,
@@ -137,7 +137,7 @@
     },
     {
       "index": 2,
-      "text": "set %signed!note% = \"added after signing\"",
+      "text": "set %signed.note% = \"added after signing\"",
       "line": {
         "number": 6,
         "indent": 0
@@ -152,16 +152,16 @@
               "type": {
                 "name": "variable"
               },
-              "value": "%signed!note%",
+              "value": "%signed.note%",
               "variable": [
                 {
-                  "text": "%signed!note%",
+                  "text": "%signed.note%",
                   "code": [
                     {
                       "variable": "signed"
                     },
                     {
-                      "property": "!note"
+                      "property": "note"
                     }
                   ]
                 }
@@ -389,5 +389,5 @@
   ],
   "visibility": "Public",
   "file": "PropertyAddedAfterSigningFailsVerify.test.goal",
-  "hash": "60dbd4c5ee98d5e4a0d42a84c3a3525b9d541218a7ef8913d8b1474c7b3a222e"
+  "hash": "949c8c5620ebc33b63f69ca0ea6d1f17d502ead8ba01289c0ae3fd558f3f69ee"
 }

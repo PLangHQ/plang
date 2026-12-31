@@ -192,7 +192,7 @@
     },
     {
       "index": 3,
-      "text": "assert %back.name% equals %value.name%",
+      "text": "assert %back.name% is empty",
       "line": {
         "number": 5,
         "indent": 0
@@ -229,28 +229,7 @@
                 "name": "choice",
                 "kind": "operator"
               },
-              "value": "=="
-            },
-            {
-              "name": "Right",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%value.name%",
-              "variable": [
-                {
-                  "text": "%value.name%",
-                  "code": [
-                    {
-                      "variable": "value"
-                    },
-                    {
-                      "property": "name"
-                    }
-                  ]
-                }
-              ]
+              "value": "isempty"
             }
           ]
         }
@@ -412,5 +391,5 @@
   ],
   "visibility": "Public",
   "file": "AnIdentityComesBack.test.goal",
-  "hash": "cbb8b626a40b77e40396252f694e8432e92e4b3c695b58f39d5d5642e194fd5f"
+  "hash": "083298729611d77317193e9ee0a0fdd2c484d117487e35d07b55851f305a767b"
 }

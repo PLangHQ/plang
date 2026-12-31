@@ -86,15 +86,17 @@ public class SensitiveSendTests : SensitiveFixture
         await Assert.That(answer.Error!.Message).Contains("form.password");
     }
 
-    // plang's own format carries a value's properties: nobody named what is in them
+    // what is about a value is never sent, so a secret there goes nowhere and stops nothing
     [Test]
-    public async Task ASecretInAProperty_Stops_WherePropertiesAreSent()
+    [Arguments("application/plang")]
+    [Arguments("application/json")]
+    public async Task ASecretAboutAValue_IsNotSent(string mime)
     {
         await Holding();
         await Run("variable.set(Name=%plain!pin%, Value=%password%)");
 
-        await StopsKeeping((await Sent("%plain%", "application/plang")).Answer);
-        var (answer, sent) = await Sent("%plain%", "application/json");
+        var (answer, sent) = await Sent("%plain%", mime);
+
         await Assert.That(answer.Success).IsTrue().Because(Why(answer));
         await Assert.That(sent).DoesNotContain(Password);
     }

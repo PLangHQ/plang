@@ -1,0 +1,1 @@
+{"status": "pass", "summary": "encryption 2a layer fields v,type,part,key,salt,nonce,value and the bound bytes read in the trace: no critical or high; fields can be fixed; own part needs no check value; cap before decode; the mark must go wherever the signature goes (Changed, stream, Refused, Result, copy)"}

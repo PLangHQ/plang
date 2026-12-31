@@ -292,7 +292,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
         if (folders.Count == 0 || (await context.Setting.Get<setting.@this>()).System.Value == setting.System.skip) return addresses;
         foreach (var folder in folders)
         {
-            if (!await (await folder.Exists(context)).ToBooleanAsync()) continue;
+            // a folder that isn't there, or can't be listed, is an error of the listing's, and binds nothing
             var listed = await folder.List("*.goal", recursive: false, context);
             if (!listed.Success || await listed.Value() is not { } files) continue;
             foreach (var file in files.Items())

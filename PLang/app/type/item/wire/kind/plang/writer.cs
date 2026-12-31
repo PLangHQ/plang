@@ -5,8 +5,8 @@ namespace app.type.item.wire.kind.plang;
 /// <summary>
 /// plang's own writer — <c>application/plang</c>: json, where every Data shows what it is. A record is
 /// <c>{"@schema": "data"?, "name"?, "type", "value", "variable"?, "properties"?}</c>: <c>@schema</c> at a layer, the
-/// name and the stored variables in the Store view only (a server's binding label is not API surface), the type as
-/// plang's kind shows it (its identity). Everything else is json's, written by the json writer it holds.
+/// name and the stored variables in the Store view only (a server's binding label is not API surface), the properties in
+/// what plang keeps for itself (its store, a run at rest), the type as plang's kind shows it (its identity). Everything else is json's, written by the json writer it holds.
 /// </summary>
 public sealed class Writer : global::app.type.format.IWriter
 {
@@ -23,12 +23,12 @@ public sealed class Writer : global::app.type.format.IWriter
     }
 
     /// <summary>A writer whose bytes are hashed (a signature's digest): the record it begins with is written without its
-    /// name in every view — a name is what a variable calls the value, never what a signature covers. A record nested
-    /// inside it keeps its own.</summary>
+    /// name and without what its value came encrypted with, in every view — a name is what a variable calls the value, the
+    /// other how this app keeps it, and a signature covers neither. A record nested inside it keeps its own.</summary>
     internal bool Hashed { private get; init; }
 
-    // whether a record has begun yet: only the first is the one hashed
-    private bool _begun;
+    // the record it began with: the one hashed
+    private global::app.data.@this? _first;
 
     public global::app.type.kind.@this Kind { get; }
     public global::app.View View { get; }
@@ -54,11 +54,17 @@ public sealed class Writer : global::app.type.format.IWriter
         var read = new global::app.data.@this(record.Name, reference, context: record.Context);
         var value = await read.Value();
         if (!read.Success) throw new global::app.error.AppException(read.Error!);
-        return new global::app.data.@this(record.Name, value, context: Context) { Attachment = (read.Carried ?? record.Carried)?.Copy() };
+        return new global::app.data.@this(record.Name, value, context: Context)
+        {
+            Attachment = (read.Carried ?? record.Carried)?.Copy(),
+            Encryption = read.Encryption ?? record.Encryption
+        };
     }
 
     public async System.Threading.Tasks.ValueTask BeginRecord(global::app.data.@this record, bool layer)
     {
+        _first ??= record;
+        var hashed = Hashed && ReferenceEquals(record, _first);
         // a dump and a run at rest keep what refers to the content, and never read it
         if (record.Error == null && record.Peek() is global::app.type.item.content.@this reference
             && !ReferenceEquals(View, global::app.View.Debug) && !ReferenceEquals(View, global::app.View.Snapshot))
@@ -75,8 +81,6 @@ public sealed class Writer : global::app.type.format.IWriter
             _json.String(global::app.data.@this.WireSchemaData);
         }
         // the name the record shows under, as the view says — never the hashed record's
-        var hashed = Hashed && !_begun;
-        _begun = true;
         if (!hashed && View.Name(record) is { } name)
         {
             _json.Name("name");
@@ -92,14 +96,16 @@ public sealed class Writer : global::app.type.format.IWriter
 
     public async System.Threading.Tasks.ValueTask EndRecord(global::app.data.@this record)
     {
+        var hashed = Hashed && ReferenceEquals(record, _first);
         if (_content != null && _content.TryPeek(out var content) && ReferenceEquals(content.Record, record)) record = _content.Pop().Opened;
         // a value kept as written names its variables beside it, as the view keeps them
         await View.Variables(record.Peek(), this);
-        if (record.HasProperties)
+        // what is about the value, in what plang keeps for itself
+        if (View.Properties(record) is { } properties)
         {
             _json.Name("properties");
             _json.BeginObject();
-            foreach (var kvp in record.Properties)
+            foreach (var kvp in properties)
             {
                 _json.Name(kvp.Key);
                 // a final leaf whose token says its type is that token; any other value is written as its own layer (its
@@ -120,6 +126,13 @@ public sealed class Writer : global::app.type.format.IWriter
         {
             _json.Name("property");
             await record.Property.Output(this);
+        }
+        // what the value came encrypted with, in what plang keeps (a run at rest, a row of its store): read back, the value is
+        // encrypted again when it is saved. One still closed is that very value, and is written as the value alone
+        if (!hashed && View.Keeps && record.Encryption is { } encryption && !ReferenceEquals(encryption, record.Peek()))
+        {
+            _json.Name(global::app.module.crypto.type.encryption.@this.Schema);
+            await encryption.Output(this);
         }
         _json.EndObject();
     }
@@ -144,5 +157,4 @@ public sealed class Writer : global::app.type.format.IWriter
     public void BeginObject() => _json.BeginObject();
     public void Name(string name) => _json.Name(name);
     public void EndObject() => _json.EndObject();
-    public void Value(object? normalized) => _json.Value(normalized);
 }

@@ -45,6 +45,43 @@ public class AFailedUseTests : System.IAsyncDisposable
         await Assert.That((await User.Variable.Get("doc")).Success).IsTrue().Because("a read that succeeds clears the last failure");
     }
 
+    // the same, used in a dict or a list as it is written
+    [Test]
+    [Arguments("{\"text\": %doc%}")]
+    [Arguments("[%doc%]")]
+    public async Task AVariableInALiteralThatFails_IsReadAgainAtItsNextUse(string literal)
+    {
+        var late = System.IO.Path.Combine(root, "late.txt");
+        System.IO.File.WriteAllText(late, "the late text");
+        var read = await Run("file.read(Path=\"late.txt\")");
+        await read.IsSuccess();
+        await User.Variable.Set("doc", read);
+        System.IO.File.Delete(late);
+
+        var gone = await Run($"variable.set(Name=%held%, Value={literal})");
+        await Assert.That(gone.Success).IsFalse();
+        await Assert.That((await User.Variable.Get("doc")).Success).IsTrue().Because("the literal's failure is not the variable's");
+
+        System.IO.File.WriteAllText(late, "the late text");
+        await (await Run($"variable.set(Name=%held%, Value={literal})")).IsSuccess();
+    }
+
+    // a file first read in a dict or a list is what it holds from then on, as after any other use
+    [Test]
+    [Arguments("{\"order\": %doc%}")]
+    [Arguments("[%doc%]")]
+    public async Task AFileFirstReadInALiteral_IsWhatItHolds(string literal)
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(root, "order.json"), "{\"total\": 42}");
+        var read = await Run("file.read(Path=\"order.json\")");
+        await read.IsSuccess();
+        await User.Variable.Set("doc", read);
+
+        await (await Run($"variable.set(Name=%held%, Value={literal})")).IsSuccess();
+
+        await Assert.That((await User.Variable.Get("doc")).Peek()).IsNotTypeOf<global::app.type.item.file.@this>();
+    }
+
     // a variable holding a template (a file read as one) renders at each use: the use's read keeps nothing a template renders (Carry keeps a
     // read's value by the rule a binding's own open does), so a name changed between two uses shows
     [Test]

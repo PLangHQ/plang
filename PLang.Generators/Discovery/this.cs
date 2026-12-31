@@ -136,10 +136,10 @@ public static class @this
     /// </summary>
     private static PropertyBase? BuildProperty(IPropertySymbol prop)
     {
+        bool Has(string attribute) => prop.GetAttributes().Any(a => a.AttributeClass?.Name == attribute + "Attribute");
+
         // [Code] takes priority — these aren't parameter-sourced.
-        var isCode = prop.GetAttributes().Any(a =>
-            a.AttributeClass?.Name == "CodeAttribute");
-        if (isCode)
+        if (Has("Code"))
         {
             var typeName = prop.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             // ImplementsIContext is used for the engine-resolution expression — read off the parent class.
@@ -148,14 +148,13 @@ public static class @this
             return new CodeProperty(prop.Name, typeName, parentImplsCtx);
         }
 
-        // [Default] literal expression
-        string? defaultValue = ReadDefaultValueExpression(prop);
+        // [Default]: its literal expression and the C# type it is written in
+        var (defaultValue, defaultType) = Default(prop);
 
         // [Sensitive] — masks PrValue/FinalValue in __SnapshotParams. Same convention as
         // SensitivePropertyFilter applies during JSON serialization. The snapshot path
         // feeds Error.Params, which prints to logs/CI artefacts, so secrets must be masked.
-        var isSensitive = prop.GetAttributes().Any(a =>
-            a.AttributeClass?.Name == "SensitiveAttribute");
+        var isSensitive = Has("Sensitive");
 
         // Detect Data<T> and plain Data
         var typeNameStr = prop.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -196,11 +195,10 @@ public static class @this
                     i.Name == "IDefault"
                     && i.ContainingNamespace.ToDisplayString() == "app.type.item"))
                 defaultValue = $"{innerType}.Default";
-            // [Whole] — the parameter takes its Data as it is, a failed one included.
-            var isWhole = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "WholeAttribute");
-            // [IsNotNull] — the step stops when nobody gives the parameter a value.
-            var isNotNull = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "IsNotNullAttribute");
-            return new DataProperty(prop.Name, typeNameStr, isNullable, isPlainData, innerType, defaultValue, isSensitive, isName, isWhole, isNotNull);
+            // what each of the other marks says stands at DataProperty's own parameters
+            return new DataProperty(prop.Name, typeNameStr, isNullable, isPlainData, innerType, defaultValue, isSensitive, isName,
+                IsWhole: Has("Whole"), IsNotNull: Has("IsNotNull"), IsInput: Has("Input"), IsImplied: Has("Implied"),
+                Binds: Has("Binds"), Records: Has("Records"), DefaultType: defaultType);
         }
 
         // No leaf matches — PLNG001 has already flagged this property; emit nothing
@@ -208,23 +206,17 @@ public static class @this
         return null;
     }
 
-    private static string? ReadDefaultValueExpression(IPropertySymbol prop)
+    // What [Default] gives: its value as C# writes it (an enum member its number, whatever culture builds), and the C#
+    // type it is written in (long for 5L, the enum for a member). Both null without one.
+    private static (string? Value, string? Type) Default(IPropertySymbol prop)
     {
-        var defaultAttr = prop.GetAttributes().FirstOrDefault(a =>
-            a.AttributeClass?.Name == "DefaultAttribute");
-        if (defaultAttr == null || defaultAttr.ConstructorArguments.Length == 0) return null;
-
-        var arg = defaultAttr.ConstructorArguments[0];
-        if (arg.Value is string strVal)
-            return "\"" + strVal.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
-        if (arg.Value == null) return null;
-        // For enum and primitive defaults, return the bare literal value. Emission wraps
-        // it in ({InnerType})… so a separate cast here would produce ({T})({T})value.
-        if (prop.Type.TypeKind == TypeKind.Enum)
-            return arg.Value.ToString();
-        return arg.Value.ToString()!.ToLowerInvariant();
+        var attribute = prop.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "DefaultAttribute");
+        if (attribute?.ConstructorArguments.FirstOrDefault() is not { Value: { } value, Type: { } type }) return (null, null);
+        var literal = value is string text
+            ? "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""
+            : System.Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)!.ToLowerInvariant();
+        return (literal, type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
     }
-
 }
 
 /// <summary>

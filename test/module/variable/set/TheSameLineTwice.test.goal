@@ -1,0 +1,10 @@
+/ the same line gives the same answer before and after a step has used the file
+TheSameLineTwice
+- save 'twice.txt' with content 'hello from the file'
+- read 'twice.txt', write to %content%
+- set %before% = "got: %content%"
+- assert %content% contains "hello"
+- set %after% = "got: %content%"
+- assert %before% equals "got: hello from the file"
+- assert %after% equals %before%
+- delete file 'twice.txt'

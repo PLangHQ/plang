@@ -67,13 +67,16 @@ A step that reads a variable that was never set stops with `VariableNotFound` (4
 
 ### System Variables
 
-Registered as `DynamicData` (computed on each access):
+A name the memory holds nothing for is asked of the system's variables (`type/item/variable/list/system/`): a new Data at each read, never held. A `set` of the same name shadows one.
 
 | Variable | Description | Returns |
 |----------|-------------|---------|
-| `Now` | Current local time | `DateTime.Now` |
-| `NowUtc` | Current UTC time | `DateTime.UtcNow` |
-| `GUID` | New unique identifier | `Guid.NewGuid().ToString()` |
+| `Now` | Current local time | `DateTimeOffset.Now` |
+| `NowUtc` | Current UTC time | `DateTimeOffset.UtcNow` |
+| `GUID` | New unique identifier | `Guid.NewGuid()` |
+| `MyIdentity` | The app's identity, its System actor's | an identity |
+| `Identity` | The identity the asker's actor acts for (none for a user) | an identity |
+| `!app`, `!context` | The asker's app and context | |
 
 ### Action Result Variable
 
@@ -117,9 +120,9 @@ if (memory.Contains("name"))
 // Remove (fires OnDelete on the removed Data)
 memory.Remove("age");
 
-// System variables (always available, computed on access)
-var now = memory.Get("Now");     // DynamicData, Value = DateTimeOffset.Now
-var guid = memory.Get("GUID");   // DynamicData, Value = new Guid each access
+// System variables (always available, a new Data at each read)
+var now = memory.Get("Now");     // Value = DateTimeOffset.Now
+var guid = memory.Get("GUID");   // Value = a new Guid each read
 
 // Clone (deep)
 var copy = memory.Clone();
@@ -164,7 +167,7 @@ Two operators, two stores on the same Data. The Value-namespace and the Properti
 | `%x!key%`        | what plang says of `x`, else `x.Properties[key]` |
 | `%x!key.path%`   | the same, then dot-navigate within             |
 
-A `!` name reads what plang says first: Data's own members (`!type`, `!name`, `!success`), the value's facts (a file's `!path`, `!size`, `!kind`), then the facts of what the value came from. The first that holds something is the answer. Properties came with the value, from whoever sent it, so they answer only a name plang has nothing for: `%answer!cost%`, and `%run!error%` when the result has no error of its own (a program's error text). A raw value (read but not yet used) is opened only when that can answer: for a fact its declared type has (a dict's `!key`), and, where the type doesn't tell what is in it (`item`), only when no property has the name, so `%answer!cost%` opens nothing (`type/item/source.cs`, `Fact` and `Tells`; the lookup order is `variable/code/Property.cs`). A file's `%config!size%` is the file's size, before and after a use. `!signature` is never read from Properties, also when there is no signature. It is the signature the read checked; on a `file` or `url` nobody has used, asking decodes the content to answer it.
+A `!` name reads what plang says first: Data's own members (`!type`, `!name`, `!success`), the value's facts (a file's `!path`, `!size`, `!kind`), then the facts of what the value came from. The first that holds something is the answer. Properties are what is about the value and stay in the app: neither signed nor sent, kept only in plang's own store, a saved run and a value closed with the app's own key (`%x.note%`, on the value, is what goes along). They answer only a name plang has nothing for: `%answer!cost%`, and `%run!error%` when the result has no error of its own (a program's error text). A raw value (read but not yet used) is opened only when that can answer: for a fact its declared type has (a dict's `!key`), and, where the type doesn't tell what is in it (`item`), only when no property has the name, so `%answer!cost%` opens nothing (`type/item/source.cs`, `Fact` and `Tells`; the lookup order is `variable/code/Property.cs`). A file's `%config!size%` is the file's size, before and after a use. `!signature` is never read from Properties, also when there is no signature. It is the signature the read checked; on a `file` or `url` nobody has used, asking decodes the content to answer it.
 
 ```plang
 - llm system "you are a translator", user "%text%", write to %resp%
@@ -173,7 +176,7 @@ A `!` name reads what plang says first: Data's own members (`!type`, `!name`, `!
 - log "model name:   %resp!Model%"         / Properties["Model"]
 ```
 
-**Writing Properties.** `set %x!key% = value` writes through `variable.set` to `Properties[key]`. A name plang has an answer for (`set %config!path% = …`), and `!signature`, is refused with `VariableNotWritable`: it could never be read back. The write reads the variable's content first if nobody has, so what came with it is there, and it drops the signature: nobody signed the property. Content that can't be read is the write's error. A property a task sets on its caller's variable is on the task's own copy, and the caller doesn't see it. The value goes through the insertion gate above; supported primitives round-trip faithfully through the wire (numbers may promote `int → long` via JSON; `string`/`bool`/`DateTime` survive intact).
+**Writing Properties.** `set %x!key% = value` writes through `variable.set` to `Properties[key]`. A name plang has an answer for (`set %config!path% = …`), and `!signature`, is refused with `VariableNotWritable`: it could never be read back. The write reads the variable's content first if nobody has, so what came with it is there, and it keeps the signatures, since it is under none of them (one made over a form that holds it, a store row's or a saved run's, goes). Content that can't be read is the write's error. A property a task sets on its caller's variable is on the task's own copy, and the caller doesn't see it. The value goes through the insertion gate above; supported primitives round-trip faithfully where they are kept (numbers may promote `int → long` via JSON; `string`/`bool`/`DateTime` survive intact).
 
 **Malformed shapes.** These flag `Variable.IsMalformed` and surface `InvalidVariableReference` 400 before any property write:
 

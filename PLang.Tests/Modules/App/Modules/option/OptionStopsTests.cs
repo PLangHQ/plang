@@ -43,7 +43,7 @@ public class OptionStopsTests : NeverSetFixture
     private static string? Beside(string option) => option switch
     {
         "on.error.RetryOver" => "RetryCount=1",
-        "signing.verify.Contracts" => "Data=%signed%",
+        "signing.verify.Contract" => "Data=%signed%",
         "http.request.StreamAs" or "http.request.MaxSSEBufferSize" => "OnStream=output.write(Data=\"a\")",
         _ => null,
     };
@@ -60,8 +60,6 @@ public class OptionStopsTests : NeverSetFixture
         ["screen.draw.Data"] = "asked once the screen is there: none is open here",
         ["screen.send.Data"] = "asked once the screen is there: none is open here",
         ["terminal.send.Data"] = "asked once the program is there: none is open here",
-        ["crypto.encrypt.Input"] = "the action refuses every step: plang can't encrypt yet",
-        ["crypto.decrypt.Input"] = "the action refuses every step: plang can't decrypt yet",
         ["identity.export.Name"] = "the action refuses every step until there are critical actions",
         ["assert.compare.Right"] = "asked only with an operator: with none, the left is what counts",
         ["assert.compare.Message"] = "asked only when the assert fails",
@@ -85,7 +83,6 @@ public class OptionStopsTests : NeverSetFixture
         ["db.source.Path"] = "asked once it runs as a step of Setup: none runs here",
         ["db.source.Kind"] = "asked once it runs as a step of Setup: none runs here",
         ["db.source.Setup"] = "asked once it runs as a step of Setup: none runs here",
-        ["build.load.Path"] = "never asked: the build that loads is the app's own",
         ["llm.decider.State"] = "asked only with a question: with none, nothing is sent",
         ["test.tag.Tags"] = "asked by the build, never by a run",
         ["on.event.Event"] = "stops in the event's own words, naming the variable",
@@ -116,7 +113,7 @@ public class OptionStopsTests : NeverSetFixture
                         {
                             if (await Went(formal, value) is not { } went) return;
                             asked++;
-                            if (went.Length > 0 && !Stays.ContainsKey($"{action}.{option.Name}")) wrong.Add($"{(option.Member is System.Reflection.PropertyInfo { PropertyType.IsGenericType: true } ? "" : "[plain] ")}{went} <= {formal}");
+                            if (went.Length > 0 && !Stays.ContainsKey($"{action}.{option.Name}")) wrong.Add($"{(module[name]!.Class!.GetProperty(option.Name) is { PropertyType.IsGenericType: true } ? "" : "[plain] ")}{went} <= {formal}");
                         });
                     }
                 }

@@ -114,11 +114,11 @@ public class SensitiveSettingWriteTests : SensitiveFixture
     public async Task AValueThatChanges_IsReadOnce()
     {
         var read = 0;
-        await Ctx.Variable.Set(new global::app.data.DynamicData("once", asker => new global::app.data.@this("once",
+        await Ctx.Variable.Set(new global::app.data.@this("once", new Counted(App.type.list["item"], () =>
             global::app.type.item.@this.Create(new Dictionary<string, object?>
-                { ["code"] = ++read == 1 ? "4711" : Sensitive(Password) }, Ctx), context: asker), Ctx));
+                { ["code"] = ++read == 1 ? "4711" : Sensitive(Password) }, Ctx)), context: Ctx));
 
-        await Taken($"variable.set(Name={Headers}, Value=%once%)", $"variable.set(Name=%code%, Value={At(Headers, "code")})");
+        await Taken($"variable.set(Name={Headers}, Value=%once.next%)", $"variable.set(Name=%code%, Value={At(Headers, "code")})");
 
         await Assert.That(await Held("code")).IsEqualTo("4711");
         await Assert.That(read).IsEqualTo(1);

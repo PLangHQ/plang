@@ -81,4 +81,12 @@ Start
 
 ## Encryption
 
-plang can't encrypt yet. `encrypt` fails with `EncryptNotSupported` (501) and `decrypt` with `DecryptNotSupported` (501), and neither gives anything back. Nothing is protected by them: don't build on encryption to keep data secret.
+A value is encrypted for the app itself, for a friend or with a password:
+
+```plang
+- encrypt %order%, write to %secret%
+- decrypt %secret%, write to %back%
+- save %report% to 'report.plang', use encryption
+```
+
+What opens by itself, what needs `decrypt`, the app's keys, passwords and what it doesn't protect against: [Encryption](../../Documentation/v0.2/encryption.md).

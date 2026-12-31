@@ -37,14 +37,14 @@ public class StoredPropertyTests : SensitiveFixture
 
     [Test]
     [MethodDataSource(nameof(Values))]
-    public async Task ASecretProperty_Sent_ShowsTheMask(string value, bool opened)
+    public async Task ASecretProperty_Sent_IsLeftOut(string value, bool opened)
     {
         var kept = await FromStore(value, "%password%", opened);
 
         var written = await Written(kept, global::app.View.Out);
 
-        await Assert.That(written).DoesNotContain(Password);
-        await Assert.That(written).Contains("****");
+        // what is about a value stays in the app, the secret with it
+        await Assert.That(written).DoesNotContain(Password).And.DoesNotContain("token").And.DoesNotContain("****");
     }
 
     [Test]
@@ -111,7 +111,7 @@ public class StoredPropertyTests : SensitiveFixture
             _ => true,
         };
 
-        await Assert.That(await Written(data, global::app.View.Out)).Contains($"\"token\":{token}");
+        await Assert.That(await Written(data, global::app.View.Store)).Contains($"\"token\":{token}");
     }
 
     // a slice whose view needs something loaded first (a snapshot's step, whose goal is in its .pr): a goal that can't be

@@ -19,9 +19,9 @@ public class OutAttributeInventoryTests
             ?.IsDefined(typeof(global::app.MaskedAttribute), inherit: true) ?? false;
 
     // 1. Identity ------------------------------------------------------------
-    [Test] public async Task Identity_Name_HasOut()
+    [Test] public async Task Identity_Name_NotOut()
     {
-        await Assert.That(HasOut(typeof(global::app.module.identity.Identity), "Name")).IsTrue();
+        await Assert.That(HasOut(typeof(global::app.module.identity.Identity), "Name")).IsFalse();
     }
     [Test] public async Task Identity_PublicKey_HasOut()
     {
@@ -100,9 +100,11 @@ public class OutAttributeInventoryTests
         await Assert.That(HasOut(t, "Error")).IsTrue();
         await Assert.That(HasOut(t, "Type")).IsTrue();
     }
-    [Test] public async Task Data_Properties_HasOut_FormerlyJsonIgnore()
+    [Test] public async Task Data_Properties_NotOut_WhatIsAboutAValueNeverCrosses()
     {
-        await Assert.That(HasOut(typeof(global::app.data.@this), "Properties")).IsTrue();
+        await Assert.That(HasOut(typeof(global::app.data.@this), "Properties")).IsFalse();
+        await Assert.That(typeof(global::app.data.@this).GetProperty("Properties")!
+            .IsDefined(typeof(global::app.StoreAttribute), inherit: false)).IsTrue();
     }
     [Test] public async Task Data_Context_NotOut_RuntimeGraph()
     {

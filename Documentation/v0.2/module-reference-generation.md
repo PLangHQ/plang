@@ -351,10 +351,17 @@ Check whether a file or directory exists at Path — what "if '<file>' exists", 
 ## save
 Write Value to a file at Path, replacing whatever the file held; directories are made as needed. Keeping what is there and adding at its end is file.append. Saving a `%!x.setting%` setting (`save %!llm.setting%`) is not this: that is setting.save.
 
+- save %ledger% to 'ledger.plang'
+- save %ledger% to 'ledger.plang', use encryption
+- save %ledger% to 'ledger.plang', use encryption with key 'alice'
+- save %ledger% to 'ledger.plang', use encryption for %partner%
+- save %ledger% to 'ledger.plang', use encryption with password %passphrase%
+
 | Property | How you say it | Type | Required | Default | What it changes |
 |----------|----------------|------|----------|---------|-----------------|
 | Path | `to file '<path>'` | path | yes | — | the file to write |
 | Value | the content, inline | item | yes | — | what to write |
+| Encryption |  | crypto.setting.encryption | no | — | only when the step asks for the file to be encrypted; a step that says nothing about encryption has none. It holds what the step says about how (`key`, `password`, `algorithm`, as `encrypt` takes them); asked for with nothing said about how, it is empty: `{}`. |
 
 **Returns:** the path that was written.
 
@@ -389,7 +396,7 @@ Move or rename a file from Source to Destination, optionally overwriting the tar
 
 ```markdown
 # Condition Module
-Comparisons: ask whether something holds — equal, greater, contains, starts with, empty — and either branch on the answer (if/elseif/else) or keep it. Any yes/no question belongs here, whatever it is about: whether a list holds an item, whether text starts with something, whether a number is bigger. The subject's own module is not involved just because the question is about its contents; whether a variable or a file is there at all is not about its contents, and is asked of it first (variable.exists, file.exists). What follows the comparison is an ordinary action — call a goal, return from the goal (`if %done%, return`), write out, keep the answer in a variable — and is that action's own module.
+Comparisons: ask whether something holds — equal, greater, contains, starts with, empty — and either branch on the answer (if/elseif/else) or keep it. Any yes/no question belongs here, whatever it is about: whether a list holds an item, whether text starts with something, whether a number is bigger. The subject's own module is not involved just because the question is about its contents; whether a variable or a file is there at all is not about its contents, and is asked of it first (variable.exists for a thing, variable.defined for a variable, file.exists for a file the step names by its written name). What follows the comparison is an ordinary action — call a goal, return from the goal (`if %done%, return`), write out, keep the answer in a variable — and is that action's own module.
 
 ## Branching: if, elseif, else
 
@@ -453,7 +460,8 @@ Evaluate a condition and execute the then-branch actions; pair with elseif/else 
 - if %done%, return %result%
 - if %x% == 1 or %y% == 2, call Handle
 - if %x% > 1 and %y% < 10, call Handle
-- if %x% is set, call Go
+- if %report% exists, call Go
+- if %report% is set, call Go
 - if data.txt exists, call Found, else call Absent
 
 | Property | How you say it | Type | Required | Default | What it changes |

@@ -72,19 +72,19 @@ public class AModulesActionOptionReadsBackTests
 }
 
 [global::app.module.Action("first")]
-public record FirstAction : global::app.module.ICodeGenerated
+public partial class FirstAction : global::app.module.IContext
 {
     [global::app.module.Default("one")]
-    public global::app.data.@this<global::app.type.item.text.@this> Mode { get; init; }
+    public partial global::app.data.@this<global::app.type.item.text.@this> Mode { get; init; }
 
-    Task<Data> global::app.module.ICodeGenerated.Start() => Task.FromResult(Mode.Context.Ok());
+    public Task<Data> Start() => Task.FromResult(Mode.Context.Ok());
 }
 
 [global::app.module.Action("second")]
-public record SecondAction : global::app.module.ICodeGenerated
+public partial class SecondAction : global::app.module.IContext
 {
     [global::app.module.Default("two")]
-    public global::app.data.@this<global::app.type.item.text.@this> Mode { get; init; }
+    public partial global::app.data.@this<global::app.type.item.text.@this> Mode { get; init; }
 
-    Task<Data> global::app.module.ICodeGenerated.Start() => Task.FromResult(Mode.Context.Ok());
+    public Task<Data> Start() => Task.FromResult(Mode.Context.Ok());
 }

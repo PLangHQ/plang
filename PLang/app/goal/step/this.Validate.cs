@@ -87,7 +87,7 @@ public sealed partial class @this
         var block = Index > 0 && Goal[Index - 1] is { } before && Line.Indent > before.Line.Indent;
         if (Code.Unanswered(block).FirstOrDefault(first => !step.Variable.Any(v =>
                 string.Equals(v.Code.Root.Name, first.Code.Root.Name, System.StringComparison.OrdinalIgnoreCase))) is { } unanswered)
-            problems.Add($"step {Index}: {unanswered.Text} is read by the first action of a block, where nothing has answered yet: write the value the step names there");
+            problems.Add($"step {Index}: {unanswered.Text} is read by the first action of a block, where nothing has answered yet: write the value the step names there. A value is one literal or one variable; a calculation (`%x% + 1`) is an action of its own before the set, whose %!data% the set then keeps");
         // a quoted literal is held by one of the answer's values — each asked, as it answers for itself (a separator
         // named comma holds ","), never the line's own syntax (`Left=%oldHash%` holds no "= %oldHash%"). An answer that
         // doubles a literal's backslashes (\\n for the step's \n) holds a backslash, not what the step says — told so,
@@ -110,7 +110,7 @@ public sealed partial class @this
             if (!System.Text.RegularExpressions.Regex.IsMatch(answer,$@"(?<![\d.]){System.Text.RegularExpressions.Regex.Escape(n)}(?![\d.]|\.\d)",
                     System.Text.RegularExpressions.RegexOptions.None, Timeout)
                 && !await Counted((global::app.type.item.number.@this)double.Parse(n, System.Globalization.CultureInfo.InvariantCulture)))
-                problems.Add($"step {Index}: {n} is in the step but not in your answer: copy it exactly");
+                problems.Add($"step {Index}: {n} is in the step but not in your answer: give it to the action that needs it");
         // and a text the answer writes that the step's words don't hold is invented (channel="X" on a
         // step that names no X) — a choice's option, a number and a dict's keys are not texts. The step's
         // own quoted literals are read as it MEANS them, not as raw text: a double-quoted literal decoded

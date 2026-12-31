@@ -155,9 +155,10 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
 
     /// <summary>What a step's write, save or remove of this setting is denied with, when its class is an actor's own
     /// (<see cref="OwnAttribute"/>): only its owner's code writes its row — a permission is given through `give permission`, an
-    /// identity changes through the identity actions. Null for any other setting.</summary>
+    /// identity changes through the identity actions, an encryption key through the key actions. Null for any other
+    /// setting.</summary>
     internal global::app.error.@this? Refusal => System.Attribute.IsDefined(GetType(), typeof(OwnAttribute))
-        ? new($"'{Path}' is the actor's own: no step writes, saves or removes it — a permission is given through `give permission`; an identity changes through the identity actions.",
+        ? new($"'{Path}' is the actor's own: no step writes, saves or removes it — a permission is given through `give permission`; an identity changes through the identity actions; an encryption key through the key actions.",
             "PermissionDenied", 403)
         : null;
 
@@ -171,7 +172,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         var (provider, missing) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
         if (provider == null) throw new global::app.error.AppException(missing!);
         var listed = await provider.List(context);
-        if (await listed.Value() is not { } identities) throw new global::app.error.AppException(listed.Error!);
+        if (await listed.Value() is not { } identities)
+            throw new global::app.error.AppException(listed.Error ?? new global::app.error.@this(
+                "the app's identities were asked for and none were given, so nothing says whose signature this is", "IdentitiesMissing", 500));
         return (await identities.Contains(signature.Identity, context)).Value
                || (await identities.Archived.Contains(signature.Identity, context)).Value;
     }
@@ -346,10 +349,15 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
                 prop.SetValue(node, val);
             }
         }
-        // a member the values leave out holds its declared default, made by its type from the app ([Default("iec")] is
-        // the app's iec); one that can't be null and declares none holds the empty value its own class is born as,
-        // holding the app's type for it: an empty list or dict, a nested setting at its defaults, the machine's culture
-        // — which members those are, their defaults and their empty constructors, is the class's, read once per code
+        return Fill(node, context);
+    }
+
+    // A member the values leave out holds its declared default, made by its type from the app ([Default("iec")] is
+    // the app's iec); one that can't be null and declares none holds the empty value its own class is born as,
+    // holding the app's type for it: an empty list or dict, a nested setting at its defaults, the machine's culture
+    // — which members those are, their defaults and their empty constructors, is the class's, read once per code
+    private global::app.data.@this Fill(object node, global::app.actor.context.@this context)
+    {
         foreach (var (member, @default, empty) in Type.Facts(node.GetType()).Defaults)
         {
             if (member.GetValue(node) != null) continue;
@@ -364,8 +372,12 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
                         $"setting '{member.Name}' declares a default its {member.PropertyType.Name} cannot be made from: {@default.Value}",
                         "TypeConversionFailed", 400));
             }
-            else if (empty != null)
-                member.SetValue(node, empty.Invoke([context.App.type.list[member.PropertyType]]));
+            else if (empty.Value is { } constructor)
+            {
+                var born = constructor.Invoke([context.App.type.list[member.PropertyType]]);
+                if (born is @this && Fill(born, context) is { Success: false } refused) return refused;
+                member.SetValue(node, born);
+            }
         }
         return context.Ok();
     }
@@ -434,17 +446,13 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         var setting = Readable;
         var rows = new global::app.type.property.list.@this();
         foreach (var option in setting.Options)
-        {
-            var reflected = new global::app.type.property.@this(option, context.App.type.list);
             rows.Add(new global::app.type.property.@this
             {
                 Name = char.ToLowerInvariant(option.Name[0]) + option.Name[1..],
-                Type = reflected.Type,
-                Nullable = reflected.Nullable,
+                Type = context.App.type.list[option.PropertyType],
                 Default = !option.IsDefined(typeof(global::app.SensitiveAttribute), inherit: true)
                           && option.GetValue(setting) is global::app.type.item.@this { IsNull: false } value ? value : null,
             });
-        }
         return rows;
     }
 }

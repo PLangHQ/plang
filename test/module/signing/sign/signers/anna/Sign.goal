@@ -1,0 +1,6 @@
+/ Anna, for ThreePeopleSignOnePaper: writes the paper, signs it, and answers who Anna is.
+Sign
+- set %paper% = {"text": "the agreement"}
+- sign %paper% with contract 'I accept', write to %paper%
+- save %paper% to 'paper.plang'
+- set %id% = %MyIdentity%

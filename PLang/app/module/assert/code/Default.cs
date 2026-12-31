@@ -5,7 +5,7 @@ using Operator = global::app.data.Operator;
 namespace app.module.assert.code;
 
 /// <summary>
-/// plang's own assertion: what an <c>if</c> with these words answers, asked of the operator itself. Each side is read
+/// plang's own assertion: what an <c>if</c> with these words answers, asked of the same evaluator. Each side is read
 /// once, and the failure shows what that read gave.
 /// </summary>
 public class Default : IAssert
@@ -21,21 +21,11 @@ public class Default : IAssert
         // that holds variables is rendered once and the failure shows what the operator read
         var left = await (await action.Left.Follow(action.Context)).Settle();
         var right = action.Right == null ? null : await (await action.Right.Follow(action.Context)).Settle();
-        if (action.Operator is not { IsInitialized: true } written)
-            return await Answer(await Operator.Truth(left, action.Context), null, left, right, action);
-        return data.@this<global::app.type.item.@bool.@this>.From(await written.Use(async choice =>
-        {
-            Operator @operator = choice!;
-            return await Answer(await @operator.Evaluate(left, right, action.Context), @operator, left, right, action);
-        }));
-    }
-
-    // An operator's answer as the assertion's: true and an error as they are; false is the failure, which expected what
-    // the operator asked (`>= 0`, `isempty`; true when the step gave no operator).
-    private async Task<data.@this<global::app.type.item.@bool.@this>> Answer(data.@this<global::app.type.item.@bool.@this> holds,
-        Operator? @operator, data.@this left, data.@this? right, Compare action)
-    {
+        var holds = await action.Evaluator.Evaluate(action.Operator, left, right, action.Context);
         if (!holds.Success || holds.ToBoolean()) return holds;
+        // false is the failure, which expected what the operator asked (`>= 0`, `isempty`; true when the step gave none)
+        Operator? @operator = null;
+        if (action.Operator is { IsInitialized: true } written) @operator = (await written.Value())!;
         var expected = @operator == null ? "true"
             : @operator.IsUnary || right == null ? @operator.Value
             : $"{@operator.Value} {await Shown(right, action.Context)}";

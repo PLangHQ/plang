@@ -1,5 +1,4 @@
 using app.actor.context;
-using Call = app.call.@this;
 
 namespace app.error;
 
@@ -17,12 +16,4 @@ public class ServiceError : Error
 
     public ServiceError(string message, actor.context.@this context, string key = "ServiceError", global::app.type.item.status.@this? status = null)
         : base(message, context, key, status) { }
-
-    public new static ServiceError FromException(Exception ex, string key = "Exception", global::app.type.item.status.@this? status = null)
-    {
-        return new ServiceError(ex.Message, key, status ?? 500)
-        {
-            Exception = ex
-        };
-    }
 }

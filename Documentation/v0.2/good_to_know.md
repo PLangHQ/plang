@@ -66,7 +66,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - `Errors.Push` sets `error.App = this.App` for callback materialisation → `data-internals.md`
 - System.IO Is Banned in Production C# (use `path.@this`) → `bans.md`
 - Console.* Is Banned in Production C# → `bans.md`
-- Action `Run()` returns are typed — and the `Data<T>` implicit-operator footgun → `data-internals.md`
+- Action `Start()` returns are typed — and the `Data<T>` implicit-operator footgun → `data-internals.md`
 - Truthiness — `IBooleanResolvable` and async condition evaluation → `data-internals.md`
 - Per-action LLM teaching lives in markdown, not attributes → `builder-runtime.md`
 - Build(): what an action settles at build time → `builder-runtime.md`
@@ -90,6 +90,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - List chunk/row model and `IListLeaf` — rows under the hood, flattened on read → `type-system.md`
 - `@schema:"data"` marker — Data self-identifies on the wire → `wire-serialization.md`
 - OBP Naming Principle / Smell Checklist / Variant Design → `obp-smells.md`
+- A signature is asked of what it signs: `%x!signature%` is the one next to the data (who wrote it), `%x!encryption!signature%` the one over the encryption, the top layer of what arrives (who sent it). Opening strips neither → `wire-serialization.md`
 - A read checks the signature it brings, before it answers; what plang reads from its own store has no window and no nonce count → `wire-serialization.md`
 - Templates — only what is marked renders: a value renders `%var%` only when its type carries `template`; the marker is born at build (the formal reader), never guessed from content at read; "holds a variable?" is asked of the marker → `wire-serialization.md`
 - Born-typed variable decline — `Variable.Create` fails if input is not already a `variable.@this` → `variables.md`

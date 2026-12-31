@@ -67,8 +67,7 @@ public sealed class @this
             if (!found.Success || await found.Value() is not File there) return found;
             _file = file = there;
         }
-        return await (await file.Pr.Exists(context)).ToBooleanAsync() ? await _goals.Read(file.Pr, context)
-            : context.Error(new Error($"Goal {file} isn't built; run plang build", "GoalNotBuilt", 404));
+        return await _goals.Read(file, await file.Pr.Stat(context), context);
     }
 
     /// <summary>

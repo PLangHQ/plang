@@ -153,9 +153,7 @@ collection is never a flat property on `app` either (the deleted
 
 **`module` is a no-`.current` service.** Action modules are dispatched,
 not navigated. `app/module/this.cs` (= `app.module.@this`, the type) is
-the action registry; the property surface is `app.Module` (PascalCase).
-`app.Module.Describe()` walks the registered handlers for the catalog;
-`app.Module.Schema.Build()` produces the LLM action catalog snapshot.
+the action registry, reached at `app.module`; the lookup verb is `app.Module(name)`. Each module's action (`module[name]`) answers the catalog's view of itself: its options, which its class says (`ICodeGenerated.Property`), what it returns, and its prose.
 
 The full token map for the rename (plural → singular) lives in
 `app-tree.md`; the canonical OBP smell (*naked collection* — public mutable

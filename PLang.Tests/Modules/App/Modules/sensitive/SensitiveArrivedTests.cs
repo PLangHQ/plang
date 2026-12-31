@@ -67,7 +67,6 @@ public class SensitiveArrivedTests : SensitiveFixture
 
     // whoever writes a value out shows the secret beside it as the mask: the message is still the one that was signed
     [Test]
-    [Arguments("variable.set(Name=%x!token%, Value=%password%)")]
     [Arguments("variable.set(Name=%x%, Value={\"a\": %password%})")]
     public async Task AMessageThatShowsASecret_IsTaken(string holds)
     {

@@ -14,8 +14,7 @@ public class HostCarrierKindTests
     [Before(Test)]
     public void Setup() => _app = global::PLang.Tests.Parent.App("/test").Testing();
 
-    // The %!app% handle is a lazy computed cell; its kind materialises when the
-    // value is read. Read the value, then re-home it in a Data so Type/Kind are
+    // %!app% answers its kind when the value is read. Read the value, then re-home it in a Data so Type/Kind are
     // observed through the public surface — the carrier keeps the context it was
     // lifted with, so it resolves its registry name (kind) on mint.
     private async Task<global::app.data.@this> Materialise(string name)

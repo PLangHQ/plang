@@ -1,1 +1,1 @@
-Encrypt input bytes. plang can't encrypt yet, so the step refuses (`EncryptNotSupported`, 501): nothing is encrypted, and nothing that goes through it is protected. Never write a step that relies on it to keep data secret.
+Encrypt a value, whole, so only the right one can open it: with the app's default key, one of its keys by name, a friend's key, or a password

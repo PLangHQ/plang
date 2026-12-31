@@ -25,22 +25,13 @@ public class LazyDataShapeTests : System.IAsyncDisposable
         await Assert.That(json.Contains("\"_raw\"")).IsFalse();
     }
 
-    // Factory-lazy on Data is gone — lazy is the type's job. A computed value
-    // is an item whose own door answers fresh at every use and is never kept.
-    [Test] public async Task Data_PreservesExistingValueFactory_AndDynamicData()
+    // A Data takes no factory: what loads late is the type's to say.
+    [Test] public async Task Data_TakesNoValueFactory()
     {
         var factoryOverload = typeof(data).GetMethods()
             .FirstOrDefault(m => m.Name == "SetValue"
                 && m.GetParameters() is [{ ParameterType.IsGenericType: true } p]
                 && p.ParameterType.GetGenericTypeDefinition() == typeof(System.Func<>));
         await Assert.That(factoryOverload).IsNull();
-
-        int calls = 0;
-        var d = _app.Data("f", new global::app.type.item.computed(asker => { calls++; return global::app.type.item.@this.Create(42, asker); },
-            _app.type.list["item"]));
-        await Assert.That((await d.Value())?.ToString()).IsEqualTo("42");
-        await Assert.That((await d.Value())?.ToString()).IsEqualTo("42");
-        // Fresh at every use — a computed answer is never kept.
-        await Assert.That(calls).IsEqualTo(2);
     }
 }
