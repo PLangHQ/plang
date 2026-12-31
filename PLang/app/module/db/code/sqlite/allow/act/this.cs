@@ -63,6 +63,12 @@ public readonly record struct @this(int Code, string? First, string? Second, str
     public bool IsListed => Code == raw.SQLITE_READ && string.Equals(First, "json_each", StringComparison.OrdinalIgnoreCase)
         && (string.IsNullOrEmpty(Second) || string.Equals(Second, "value", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Why <paramref name="allow"/>, whose list doesn't name it, refuses it. No action's list has a transaction, so
+    /// that one is said as what plang doesn't have.</summary>
+    internal string Refusal(allow.@this allow) => Code is raw.SQLITE_TRANSACTION or raw.SQLITE_SAVEPOINT
+        ? "There are no transactions yet: each step is saved by itself. Take the transaction out of the step."
+        : $"The SQL would {this}, and {allow.Name} may not do that.{allow.Written}";
+
     /// <summary>
     /// What it does, in words:<c>alter the table users</c>. SQLite asks about its own list first when something is made
     /// or dropped, before it names the thing, so a write there is said as what it is for.

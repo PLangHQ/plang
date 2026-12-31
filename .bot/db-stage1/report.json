@@ -5546,6 +5546,53 @@
         "status": "question",
         "notes": "Architect to settle transaction steps before merge"
       }
+    },
+    {
+      "id": "746417a0-8ed8-43c6-84e0-feaf1c7f4b0d",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T05:30:56Z",
+      "timestamp_end": null,
+      "intent": "The end of run 12: a transaction is refused as not there yet, and / or % beside a data source name makes it another",
+      "before": {
+        "assumptions": "every refusal of a transaction goes through one place, the connection handle",
+        "risk": "a step that does say the name is refused",
+        "note": "written at the first commit"
+      },
+      "plan": ".bot/db-stage1/coder/v38/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/allow/act/this.cs",
+            "PLang/app/module/db/code/sqlite/connection/handle/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the act says its own refusal"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/this.Validate.cs",
+            "Documentation/v0.2/build-checks.md"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "/ and % beside a name"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/BuildCheckTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/BuildSourceTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/RowWriteTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "16 cases seen red"
+        }
+      ],
+      "after": null
     }
   ]
 }

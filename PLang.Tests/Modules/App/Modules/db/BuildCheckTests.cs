@@ -30,6 +30,25 @@ public class BuildCheckTests
         await Assert.That(built.Why("/Start.goal")).Contains("in data source data");
     }
 
+    // whatever else the step does and wherever it stands, what is said is that there are no transactions
+    [Test]
+    [Arguments("begin transaction", "execute", "")]
+    [Arguments("begin transaction on data", "execute", "Source=\"data\"")]
+    [Arguments("begin transaction", "query", "")]
+    public async Task ATransaction_StopsTheBuild_AndIsSaidAsNotThereYet(string step, string action, string more)
+    {
+        var written = Built.Db(action, "begin transaction", more);
+        var add = Built.Db("insert", "insert into sale(id) values (@id)");
+        await using var built = await Built.Shop()
+            .Goal("/Start.goal", $"{step} => {written}")
+            .Goal("/Both.goal", $"add a sale, {step} => {written}; {add}")
+            .Goal("/On.goal", Built.Set("shop"), $"{step} => {written}")
+            .Goal("/Bare.goal", "write out \"a\" => output.write(Data=\"a\")", $"{step} => {written}").Build();
+
+        foreach (var goal in new[] { "/Start.goal", "/Both.goal", "/On.goal", "/Bare.goal" })
+            await Assert.That(built.Why(goal)).Contains("no transactions yet").And.Contains("saved by itself").And.Contains("out of the step");
+    }
+
     // said as that, never as bad SQL
     [Test]
     public async Task ASetupThatIsNotBuiltYet_IsSaidAsSetup()

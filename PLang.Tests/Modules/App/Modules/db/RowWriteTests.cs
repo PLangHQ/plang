@@ -135,6 +135,25 @@ public class RowWriteTests
         await Assert.That(program.Ask("select name from users order by id")).IsEqualTo("Ada,Bo,Cy");
     }
 
+    [Test]
+    [Arguments("execute", "begin transaction")]
+    [Arguments("execute", "begin immediate")]
+    [Arguments("execute", "commit")]
+    [Arguments("execute", "end transaction")]
+    [Arguments("execute", "rollback")]
+    [Arguments("execute", "savepoint a")]
+    [Arguments("execute", "release a")]
+    [Arguments("query", "begin transaction")]
+    [Arguments("update", "begin transaction")]
+    public async Task ATransaction_IsRefused_AndSaidAsNotThereYet(string action, string sql)
+    {
+        await using var program = await Shop("on delete cascade");
+
+        var said = await Stopped(program, Do("db", action, ("Sql", sql)), "SqlRefused");
+
+        await Assert.That(said).Contains("no transactions yet").And.Contains("saved by itself").And.Contains("out of the step");
+    }
+
     // SQL that only reads, or only explains, isn't a change
     [Test]
     [Arguments("update", "select 1 as id")]

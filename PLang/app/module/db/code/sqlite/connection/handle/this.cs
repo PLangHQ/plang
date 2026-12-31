@@ -591,7 +591,7 @@ internal sealed class @this
     private fault.@this Stopped(int code, allow.@this allow)
     {
         var message = raw.sqlite3_errmsg(_handle).utf8_to_string();
-        return _refused is { } act ? new(new Error($"The SQL would {act}, and {allow.Name} may not do that.{allow.Written}", "SqlRefused", 403), message)
+        return _refused is { } act ? new(new Error(act.Refusal(allow), "SqlRefused", 403), message)
             : new(code, message);
     }
 }

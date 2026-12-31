@@ -136,10 +136,10 @@ public sealed partial class @this
                     problems.Add($"step {Index}: your answer writes \"{t}\"{(t == text ? "" : $" in \"{text}\"")}, which the step doesn't — leave out what the step doesn't give");
         return problems;
 
-        // Whether the step's words have `name` with no letter, digit or _ of any language beside it, which would make it a
-        // piece of another word.
+        // Whether the step's words have `name` as a name of its own. A letter, digit or _ of any language beside it makes it a
+        // piece of another word, a / a piece of a longer name (shop/main), and a % a piece of a variable (%data%).
         bool Names(string name) => System.Text.RegularExpressions.Regex.IsMatch(Text,
-            $@"(?<!\w){System.Text.RegularExpressions.Regex.Escape(name)}(?!\w)",
+            $@"(?<![\w/%]){System.Text.RegularExpressions.Regex.Escape(name)}(?![\w/%])",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant, Timeout);
 
         // the pieces of `text` before, between and after its variables; all of it when it has none

@@ -331,6 +331,11 @@ public class BuildSourceTests
     [Arguments("select price from sale, 2shop => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
     [Arguments("select price from sale, shop٣ => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
     [Arguments("select price from sale, shop_old => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
+    // and a piece of a longer name, or of a variable's, is another name
+    [Arguments("select price from sale, in data source shop/main => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
+    [Arguments("select price from sale, in data source main/shop => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
+    [Arguments("select price from sale where id=%data% => db.select(Sql=\"select price from sale where id = @id\", Value={id: %data%}, Source=\"data\")", "data")]
+    [Arguments("select price from sale where id=%data.id% => db.select(Sql=\"select price from sale where id = @id\", Value={id: %data.id%}, Source=\"data\")", "data")]
     [Arguments("select price from sale, note \"the workshop\" => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
     public async Task ADataSourceTheStepDoesntSay_StopsTheBuild(string step, string name)
     {
