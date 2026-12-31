@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "830d230f265954fe3600bbf93a9f30bee8fb2117", "summary": "v16's findings are fixed; a button a before disables is sent without its name=value (probed). Selector mostly unpinned (minor). Next: coder."}
