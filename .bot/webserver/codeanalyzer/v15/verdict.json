@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "4d6042f7e86bfcd0e2705d41d6a4fccaf40af12c",
+  "summary": "Stage 6: v14's seven findings are closed, rows 81, 83, 89, 90, 92, 93 and 98 each turn a test red when broken, plang 43 of 43, bench within the band against v14. Three small ones listed for the next stage. Next: security."
+}

@@ -1,23 +1,20 @@
 # codeanalyzer: webserver
 
-**Version:** v14. **Verdict: FAIL. Next: coder.** Judged 54298e8e90 (code: 5236b924c). Nothing for the builder.
+**Version:** v15. **Verdict: PASS. Next: security.** Judged 4d6042f7e8 (code: 5c23a0868). Nothing for the builder.
 
 **What this is:** stage 6 of webserver, on the internet: https certificate, plain port, one name, proxies, other websites,
 safety headers, a connection limit. Stage 4 passed at v13.
 
-**What was done:** read the touched files, ran the stage's C# tests (no failures) and the plan's plang tests (43 of 43),
-probed, benched birth and request.
+**What was done:** v14 failed it (`%server%` couldn't be written with a plain port, and six smaller). All seven are closed.
+Ran the stage's C# tests and the plan's plang tests (43 of 43), broke rows 81, 83, 89, 90, 92, 93 and 98 (each red,
+reverted), benched birth and request (within the band against v14).
 
-**Open** (details in `v14/report.md`):
+**Open, none blocking** (details in `v15/report.md`): a version 6 server is named `::1:8080` without brackets;
+`IsKept` reads harder than it did; one repeated line in two `Create`s. For the architect: row 89's Kestrel 400s, HSTS on
+localhost.
 
-1. Blocking: writing `%server%` or `%server.http%` fails once there is a plain port.
-2. A server at an IPv6 address behind a proxy refuses its own pages' POSTs.
-3. A proxy written `::ffff:…` is accepted and never believed.
-4. Small: the asked name read twice, `IsSecure` not settled once, a few names.
-5. For the architect: stage 6 adds 44 KB to a root app's birth; no decision names it.
-
-**The fix's shape** (checked to make 1 go away, though a type of the module's own is better):
+**The pattern of the fix:** a provider's object that a program sees becomes a value of the module's own:
 
 ```csharp
-[Out] public override int Port => _port;   // code/Kestrel.cs: the override carries no tag today
+public http.@this? Http { get; private set; }   // was the provider's listener
 ```
