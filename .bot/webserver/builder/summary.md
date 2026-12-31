@@ -26,4 +26,8 @@ new sentences.
 → variable.set(Name=%count%, Value=%!webserver.route["/product/%id%"].metric.day.count%)
 ```
 
-**Next:** codeanalyzer.
+**After codeanalyzer v16** (FAIL on `5878df1170`, fixed by the coder in `c6c2738bfc`): nothing for the builder; C#
+only, and nothing under `os/` or `test/` changed. The coder's gate on `c6c2738bfc` has plang 692 pass, 1 skipped, none
+stale.
+
+**Next:** codeanalyzer again.

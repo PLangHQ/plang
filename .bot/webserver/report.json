@@ -2641,14 +2641,18 @@
       "plan": ".bot/webserver/codeanalyzer/v16/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/webserver/type"],
+          "paths": [
+            "PLang/app/module/webserver/type"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "three findings, each probed; four small"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "medium",
@@ -2730,6 +2734,33 @@
         "notes": "finding 3 fixed another way than the report says; the load test's file figure is not measured again"
       },
       "timestamp_end": "2026-12-31T14:04:00Z"
+    },
+    {
+      "id": "973c1b2f-3fb4-4407-b70f-5016a4a8b495",
+      "bot": "builder",
+      "timestamp_start": "2026-12-31T14:03:41Z",
+      "timestamp_end": "2026-12-31T14:03:41Z",
+      "intent": "Read codeanalyzer v16 and the coder v18 fix for anything of the builder",
+      "before": {
+        "assumptions": "The finding may touch tests or teaching"
+      },
+      "actions": [
+        {
+          "paths": [
+            ".bot/webserver/codeanalyzer/v16/report.md",
+            ".bot/webserver/coder/v18/result.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "C# only; no os/ or test/ change since v8"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "coder gate on c6c2738bfc: plang 692 pass, 0 stale",
+        "notes": "Nothing for the builder"
+      }
     }
   ]
 }
