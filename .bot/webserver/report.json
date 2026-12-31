@@ -1351,6 +1351,43 @@
         "status": "done",
         "notes": "nothing built or run"
       }
+    },
+    {
+      "id": "7aa32f41-6158-4a68-a69c-284f43750b39",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T05:00:00Z",
+      "timestamp_end": "2026-12-31T05:17:47Z",
+      "intent": "Review stage 2 run 2: the fixes after v7",
+      "before": {
+        "assumptions": "v6 and v7 covered the run to e43450d3e",
+        "risk": "new catch arms in the body read"
+      },
+      "plan": ".bot/webserver/codeanalyzer/v8/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/request/this.Data.cs",
+            "PLang/app/event/on/after.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probed on a real port; temporary edits reverted"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "context": "bench row, birth and request"
+        }
+      ],
+      "after": {
+        "status": "FAIL, coder next",
+        "health": "one blocking: utf-7 charset skips after request and is not reported",
+        "notes": "session start time approximate"
+      }
     }
   ]
 }
