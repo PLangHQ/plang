@@ -19,6 +19,9 @@ export interface ItemClass {
 
     read(reader: Reader, type: Type): Item;
 
+    /** The value of the type that says nothing; a type without one has null. */
+    empty?(type: Type): Item;
+
     /** `raw` as a value of this type, or null when it isn't one. */
     create(raw: unknown, type: Type, context: Context): Item | null;
 }
@@ -54,7 +57,7 @@ export default class Type {
 
     /** The value `reader` stands at. */
     read(reader: Reader): Item {
-        if (reader.null()) return new Null(this);
+        if (reader.null()) return this.#item?.empty?.(this) ?? new Null(this);
         if (this.#item === null) throw reader.refusal(`'${this.name}' is a kind, and no value is read as one`);
         return this.#item.read(reader, this);
     }

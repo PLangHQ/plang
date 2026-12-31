@@ -1,14 +1,15 @@
-import type Data from '../data/this.js';
-
 /** What an event is bound on. It answers which items the event runs for: one goal itself, a pattern every goal it names. */
 export interface Bindable {
     has(item: object): boolean;
+
+    /** Of one that is on the page, whether it still is: what is bound on it goes with it. */
+    readonly isConnected?: boolean;
 }
 
-/** What an event runs, handed what its moment is about. Before a moment, the answer `false` cancels it. */
-export type Run = (data: Data) => unknown;
+/** What an event runs, handed what its moment is about. Before a moment, the answer `false` stops it. */
+export type Run<T> = (about: T) => unknown;
 
 /** What is bound: run before or after a moment of what it is bound on. */
-export default class Event {
-    constructor(readonly item: Bindable, readonly name: string, readonly when: 'before' | 'after', readonly run: Run) { }
+export default class Event<T> {
+    constructor(readonly item: Bindable, readonly name: string, readonly when: 'before' | 'after', readonly run: Run<T>) { }
 }

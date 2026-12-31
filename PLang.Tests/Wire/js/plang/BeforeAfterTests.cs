@@ -126,4 +126,46 @@ public class BeforeAfterTests
         await Assert.That(await page.Until("return ran.join()", "click:found,button,error:true"))
             .IsEqualTo("click:found,button,error:true");
     }
+
+    // what the browser does itself goes on as soon as the click is handled, so the answer false has to reach it at once; what is around
+    // the element is clicked too
+    [Test]
+    public async Task AClicksBefore_StopsWhatTheBrowserDoesItself_AndALinkInside()
+    {
+        await using var site = new Site().Page("/", """
+            <input id="stopped" type="checkbox"><input id="on" type="checkbox">
+            <div id="card"><a id="inside" href="/inside">inside</a></div>
+            """);
+        await using var page = await Page.Open(site);
+
+        var said = await page.Text("""
+            app.screen.element['#stopped'].on.click.before(() => false);
+            app.screen.element['#on'].on.click.before(() => undefined);
+            app.screen.element['#card'].on.click.before(() => false);
+            for (const id of ['stopped', 'on', 'inside']) document.getElementById(id).click();
+            await new Promise(done => setTimeout(done, 300));
+            return document.querySelector('#stopped').checked + '|' + document.querySelector('#on').checked;
+            """);
+
+        await Assert.That(said).IsEqualTo("false|true");
+        await Assert.That(site.Requests.Count).IsEqualTo(0);
+    }
+
+    // the error is never lost to the code around it, and that code's own failure asks it no second time
+    [Test]
+    public async Task AnErrorShowsBefore_ThatThrows_ShowsTheErrorAndItsOwn()
+    {
+        await using var site = new Site().Page("/", "");
+        site.Answer("/e", await site.Error("card declined"));
+        await using var page = await Page.Open(site);
+
+        var said = await page.Text("""
+            let ran = 0;
+            app.type.error.on.show.before(() => { ran++; throw 'no toast'; });
+            await app.goal['/e'].call();
+            return ran + '|' + [...document.querySelectorAll('.plang-error')].map(e => e.textContent).join('|');
+            """);
+
+        await Assert.That(said).IsEqualTo("1|card declined|no toast");
+    }
 }

@@ -90,4 +90,23 @@ public class ElementTests
         const string shown = "return String(!!document.querySelector('.plang-error')) + '|' + document.querySelector('#out').textContent";
         await Assert.That(await page.Until(shown, "true|old")).IsEqualTo("true|old");
     }
+
+    // a spinner is flex by the page's own style, which shows an element for all its `hidden`
+    [Test]
+    public async Task Hide_HidesWhatThePagesStyleShows_AndShowBringsItBackAsItWas()
+    {
+        await using var site = new Site().Page("/", """
+            <a id="hide" href="/hide" plang-target="#none">hide</a><a id="show" href="/show" plang-target="#none">show</a>
+            <p id="a" style="display:flex">1</p>
+            """);
+        site.Answer("/hide", await site.Element("hide", "#a"));
+        site.Answer("/show", await site.Element("show", "#a"));
+        await using var page = await Page.Open(site);
+        const string seen = "return getComputedStyle(document.querySelector('#a')).display";
+
+        await page.Click("#hide");
+        await Assert.That(await page.Until(seen, "none")).IsEqualTo("none");
+        await page.Click("#show");
+        await Assert.That(await page.Until(seen, "flex")).IsEqualTo("flex");
+    }
 }

@@ -1,4 +1,5 @@
 import type App from '../this.js';
+import Element from './element/this.js';
 import Form from './element/form/this.js';
 import Link from './element/link/this.js';
 import ElementList from './element/list/this.js';
@@ -35,11 +36,16 @@ export default class Screen {
     /** From now on the page's links and forms, and the browser's back and forward, go through plang. */
     start(): void {
         const page = this.page;
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(`[hidden][${Element.hidden}] { display: none !important }`);
+        document.adoptedStyleSheets.push(sheet);
         document.addEventListener('click', event => {
-            const link = Link.at(event.target, this.#app);
-            if (link === null || event.defaultPrevented || !link.takes(event)) return;
-            event.preventDefault();
-            void link.follow();
+            const link = event.defaultPrevented ? null : Link.at(event.target, this.#app);
+            const isFollowed = link?.takes(event) ?? false;
+            if (isFollowed) event.preventDefault();
+            void Element.at(event.target, this.#app)?.click(
+                async () => link !== null && isFollowed ? link.follow() : this.#app.actor.user.context.ok(),
+                () => event.preventDefault());
         });
         document.addEventListener('submit', event => {
             if (event.defaultPrevented) return;

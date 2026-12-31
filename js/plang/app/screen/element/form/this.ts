@@ -1,5 +1,4 @@
 import type Data from '../../../data/this.js';
-import On from '../../../event/on/this.js';
 import Goal from '../../../goal/this.js';
 import type App from '../../../this.js';
 import Element from '../this.js';
@@ -14,12 +13,6 @@ export default class Form extends Element {
         super(node, app);
         this.#submitter = submitter;
     }
-
-    /** Its moments: `submit`, before its data is sent and after the answer is shown. */
-    get on(): { readonly submit: On } { return { submit: new On(this, 'submit', this.app.actor.user.event) }; }
-
-    /** Whether `item` is this form: what an event bound on a form runs for. The page's own code binds on a selector. */
-    has(item: object): boolean { return item instanceof Form && this.is(item); }
 
     /** Whether submitting it is plang's. One with a file to send stays the browser's. */
     get takes(): boolean {

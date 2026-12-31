@@ -1,5 +1,5 @@
 import type Context from '../actor/context/this.js';
-import type Message from '../channel/type/message/this.js';
+import type Answer from '../channel/answer/this.js';
 import type Data from '../data/this.js';
 import type ScreenWriter from '../screen/writer.js';
 import type Reader from '../type/item/kind/json/reader.js';
@@ -85,7 +85,10 @@ export default class Error extends Item {
     }
 
     /** It is shown beside what asked. */
-    override land(_data: Data, message: Message): Promise<void> { return message.fail(this); }
+    override async land(data: Data, answer: Answer): Promise<Data> {
+        await answer.fail(this);
+        return data;
+    }
 
     /** An element of class `plang-error`, saying the message. */
     override async show(writer: ScreenWriter): Promise<void> {

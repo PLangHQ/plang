@@ -28,6 +28,9 @@ export default class List extends Item {
         return Array.isArray(raw) ? new List(raw.map(value => Entry.create('', value, context)), type) : null;
     }
 
+    /** Every element, in order. */
+    get list(): readonly Data[] { return this.#element; }
+
     /** The element at `index`, or null. */
     at(index: number): Data | null { return this.#element[index] ?? null; }
 

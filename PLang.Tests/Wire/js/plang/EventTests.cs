@@ -95,4 +95,32 @@ public class EventTests
         await Task.Delay(300);
         await Assert.That(await page.Text(Log)).IsEqualTo("a");
     }
+
+    [Test]
+    public async Task ASubmit_RunsItsActions_BeforeTheFormIsSent()
+    {
+        await using var site = new Site().Page("/", Body + """<form id="f" action="/order" method="post" plang-target="#ready"></form>""");
+        site.Answer("/order", await site.Text("ordered"));
+        site.Answer("/bind", await site.Event("#f", "submit", await Append(site, "a")), await site.Text("bound"));
+        await using var page = await Page.Open(site);
+        await page.Click("#bind");
+        await WaitBound(page);
+
+        await page.Evaluate("document.querySelector('#f').requestSubmit()");
+
+        const string shown = "return document.querySelector('#log').textContent + '|' + document.querySelector('#ready').textContent";
+        await Assert.That(await page.Until(shown, "a|ordered")).IsEqualTo("a|ordered");
+    }
+
+    [Test]
+    public async Task AnEvent_OnAMomentThereIsNoneOf_IsAnError_NamingIt()
+    {
+        await using var site = new Site().Page("/", Body);
+        site.Answer("/bind", await site.Event("#buy", "sneeze", await Append(site, "a")));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#bind");
+
+        await Assert.That(await page.Until(Errors + ".includes('sneeze').toString()", "true")).IsEqualTo("true");
+    }
 }

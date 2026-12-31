@@ -183,4 +183,18 @@ public class GoalTests
         await Assert.That(said).IsEqualTo("NotThisSite|0|undefined");
         await Assert.That(site.Requests.Count).IsEqualTo(0);
     }
+
+    // two calls in each answer would be twice as many at every level
+    [Test]
+    public async Task AGoalWhoseAnswerCallsItTwice_StopsAsSoon()
+    {
+        await using var site = new Site().Page("/", "");
+        var again = await site.Goal("/loop");
+        site.Answer("/loop", again, again);
+        await using var page = await Page.Open(site);
+
+        await page.Evaluate("await app.goal['/loop'].call()");
+
+        await Assert.That(site.Requests.Count).IsEqualTo(17);
+    }
 }

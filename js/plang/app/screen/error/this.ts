@@ -1,11 +1,11 @@
-import type Message from '../../channel/type/message/this.js';
+import type Answer from '../../channel/answer/this.js';
 import type Element from '../element/this.js';
 
 /** An error on the screen: what it is shown as, what asked, and the answer it is part of (none when it is of no answer). */
 export default class ShownError {
     #place: Element | null = null;
 
-    constructor(readonly element: globalThis.Element, readonly asker: Element, readonly message: Message | null) { }
+    constructor(readonly element: globalThis.Element, readonly asker: Element, readonly answer: Answer | null) { }
 
     get isSeen(): boolean { return this.element.isConnected; }
 

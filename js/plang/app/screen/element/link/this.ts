@@ -6,7 +6,7 @@ import Element from '../this.js';
 /** A link: followed, it calls the goal at its address. */
 export default class Link extends Element {
     /** The link that `target`, what was clicked, is or stands in; null when there is none. */
-    static at(target: EventTarget | null, app: App): Link | null {
+    static override at(target: EventTarget | null, app: App): Link | null {
         const node = target instanceof globalThis.Element ? Element.closest(target, 'a[href], area[href]') : null;
         return node && new Link(node, app);
     }

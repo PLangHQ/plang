@@ -17,7 +17,7 @@ export default class App {
     get actor(): ActorList { return this.#actor ??= new ActorList(this); }
 
     /** The app's types, each found by its name. */
-    get type(): TypeList { return this.#type ??= new TypeList(); }
+    get type(): TypeList { return this.#type ??= new TypeList(this); }
 
     /** The server's goals, each by its address: `app.goal["/product/list"]`. */
     get goal(): GoalList & { readonly [address: string]: Goal } { return this.#goal ??= indexer(new GoalList(this)); }

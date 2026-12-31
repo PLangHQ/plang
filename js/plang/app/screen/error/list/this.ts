@@ -1,4 +1,4 @@
-import type Message from '../../../channel/type/message/this.js';
+import type Answer from '../../../channel/answer/this.js';
 import type App from '../../../this.js';
 import type Element from '../../element/this.js';
 import type ShownError from '../this.js';
@@ -12,7 +12,7 @@ export default class ErrorList {
     constructor(app: App) { this.#app = app; }
 
     add(error: ShownError): void {
-        if (error.message !== null) this.stand(error.message);   // the ones before it read before it
+        if (error.answer !== null) this.stand(error.answer);   // the ones before it read before it
         this.#stand(error);
         this.#error = [...this.#error, error];
     }
@@ -26,13 +26,13 @@ export default class ErrorList {
         this.#error = kept;
     }
 
-    /** The errors of the answer to `message` that something took off the page stand again. */
-    stand(message: Message): void {
-        for (const error of this.#error) if (error.message === message && !error.isSeen) this.#stand(error);
+    /** The errors of `answer` that something took off the page stand again. */
+    stand(answer: Answer): void {
+        for (const error of this.#error) if (error.answer === answer && !error.isSeen) this.#stand(error);
     }
 
-    /** The answer to `message` is the page now: the errors of any other went with the one before. */
-    keep(message: Message): void { this.#error = this.#error.filter(error => error.message === message); }
+    /** `answer` is the page now: the errors of any other went with the one before. */
+    keep(answer: Answer): void { this.#error = this.#error.filter(error => error.answer === answer); }
 
     #stand(error: ShownError): void {
         const place = error.asker.isConnected ? error.asker : this.#app.screen.page;

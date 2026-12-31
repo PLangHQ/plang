@@ -1,93 +1,46 @@
-import type Context from '../../../actor/context/this.js';
 import type Data from '../../../data/this.js';
 import AppException from '../../../error/exception.js';
 import Error from '../../../error/this.js';
 import type Goal from '../../../goal/this.js';
 import type Element from '../../../screen/element/this.js';
-import type App from '../../../this.js';
+import Answer from '../../answer/this.js';
 
-/** One request and its answer. What is sent is signed for this request alone; the answer is one Data a line, each landing as it
- *  arrives. */
-export default class Message {
+/** One request, and the answer that comes back to it. What is sent is signed for this request alone; the answer is one Data a line. */
+export default class Message extends Answer {
     /** The most bytes one line of an answer has. */
     static readonly #cap = 16 * 1024 * 1024;
     static readonly #format = 'application/plang';
     static readonly #newline = 10;
 
-    /** The one the person asked: this, or for a call that came in an answer, the one that answer is to. All they answer is one
-     *  answer. */
-    readonly first: Message;
-
-    /** When it was asked, on the page's own clock. */
-    readonly started = performance.now();
-
-    /** Whether the page already was at the goal's address when it was asked: back and forward move it first. */
-    readonly #wasCurrent: boolean;
     readonly #data: Data | null;
-    #isLanded = false;
 
-    /** `data`: what is sent in the body; null when there is none. `outer`: the one in whose answer this was asked for. */
-    constructor(readonly goal: Goal, data: Data | null, readonly asker: Element, outer: Message | null = null) {
-        this.first = outer?.first ?? this;
+    /** `data`: what is sent in the body; null when there is none. `outer`: the answer in which this was asked for. */
+    constructor(goal: Goal, data: Data | null, asker: Element, outer: Answer | null = null) {
+        super(goal, asker, outer);
         this.#data = data;
-        this.#wasCurrent = goal.isCurrent;
     }
 
-    get app(): App { return this.asker.app; }
-
-    /** Whether the page has left the address this was asked for. */
-    get isLeft(): boolean { return this.#wasCurrent && !this.goal.isCurrent; }
-
-    /** Sends it and lands what comes back; answers the last of that. */
+    /** Sends it and lands what comes back; answers what the last of that came to. */
     async start(): Promise<Data> {
         let answer: Data | null = null;
         try {
             const response = await this.#send();
             if (response.body !== null)
                 for await (const line of this.#lines(response.body))
-                    if (line.trim() !== '') answer = await this.#arrived(this.app.type.plang.decode(line, this.#context));
+                    if (line.trim() !== '') answer = await this.arrived(this.app.type.plang.decode(line, this.context));
             if (answer === null && !response.ok)
                 throw new AppException(new Error(`${this.goal.path} answered ${response.status} and nothing more`, 'NoAnswer', response.status));
         }
-        catch (thrown) { answer = await this.#arrived(this.#context.error(Error.from(thrown))); }
-        return answer ?? this.#context.ok();
-    }
-
-    /** Lands `data` where the asker's answers go: the first in place of what is there, the ones after it behind it. */
-    async land(data: Data): Promise<void> {
-        await this.asker.target.land(this, this.first.#isLanded ? 'append' : 'replace', data);
-        this.first.#isLanded = true;
-    }
-
-    /** `error` is part of the answer: it is shown with the asker. */
-    fail(error: Error): Promise<void> { return this.asker.fail(error, this.first); }
-
-    // what arrives is the server's
-    get #context(): Context { return this.app.actor.service.context; }
-
-    // one that can't land is a failure of its own, and lands as that
-    async #arrived(data: Data): Promise<Data> {
-        try {
-            await data.land(this);
-            return data;
-        }
-        catch (thrown) {
-            const error = Error.from(thrown);
-            await this.fail(error);
-            return this.#context.error(error);
-        }
-        finally { this.app.screen.error.stand(this.first); }   // a script or an event of the line may have taken one away
+        catch (thrown) { answer = await this.arrived(this.context.error(Error.from(thrown))); }
+        return answer ?? this.context.ok();
     }
 
     async #send(): Promise<Response> {
         const user = this.app.actor.user;
         const method = this.#data === null ? 'GET' : 'POST';
+        this.goal.check();   // before anything is signed
         const url = new URL(this.goal.url);
         url.hash = '';   // a section is the browser's own, and never sent
-        // what an address elsewhere says would run as this site's own, beside the user's key. The browser refuses a redirect there
-        // (mode), but takes a `data:` or a `blob:`
-        if (!this.goal.isThisSites)
-            throw new AppException(new Error(`${url.protocol}//${url.host} is not this site: only its own goals are called`, 'NotThisSite', 403));
         const text = await this.#signed(this.#data ?? user.context.ok(), `plang request ${method} ${url.href}`);
         // never the browser's own cache: back to this address from another site would show the Data in place of the page
         const request: RequestInit = { method, cache: 'no-store', mode: 'same-origin' };

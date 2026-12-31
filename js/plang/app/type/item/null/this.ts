@@ -1,3 +1,4 @@
+import type Data from '../../../data/this.js';
 import type Type from '../../this.js';
 import Item from '../this.js';
 import type Writer from '../wire/kind/plang/writer.js';
@@ -13,7 +14,7 @@ export default class Null extends Item {
     }
 
     /** Nothing arrived, so nothing on the page changes. */
-    override async land(): Promise<void> { }
+    override async land(data: Data): Promise<Data> { return data; }
 
     override async show(): Promise<void> { }
 

@@ -102,4 +102,18 @@ public class NavigateTests
             """;
         await Assert.That(await page.Until(shown, "true|true|undefined")).IsEqualTo("true|true|undefined");
     }
+
+    // what an answer shows after it moved the page is at that address, not at the goal's
+    [Test]
+    public async Task WhatAnAnswerShows_AfterItNavigated_IsAtThatAddress()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/do">go</a>""");
+        site.Answer("/do", await site.Navigate("/cart"), await site.Text("the cart"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        await Assert.That(await page.Until("return document.body.textContent + '|' + location.pathname", "the cart|/cart"))
+            .IsEqualTo("the cart|/cart");
+    }
 }

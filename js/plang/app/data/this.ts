@@ -4,7 +4,7 @@ import Error from '../error/this.js';
 import type Item from '../type/item/this.js';
 import PropertyList from '../type/item/property/list/this.js';
 import type ScreenWriter from '../screen/writer.js';
-import type Message from '../channel/type/message/this.js';
+import type Answer from '../channel/answer/this.js';
 import type Signature from '../type/item/signature/this.js';
 import type Writer from '../type/item/wire/kind/plang/writer.js';
 import type Type from '../type/this.js';
@@ -52,10 +52,10 @@ export default class Data {
     /** Another Data of the same value and properties, holding no signature. */
     copy(): Data { return new Data(this.name, this.#item, this.context, this.#property); }
 
-    /** It arrived in the answer to `message`: its value does what it is for. */
-    async land(message: Message): Promise<void> {
+    /** It arrived in `answer`: its value does what it is for, and answers what came of it. */
+    async land(answer: Answer): Promise<Data> {
         const value = await this.value();
-        await (this.error ?? value).land(this, message);
+        return (this.error ?? value).land(this, answer);
     }
 
     /** Shows its value on the screen; a failed Data shows why. */

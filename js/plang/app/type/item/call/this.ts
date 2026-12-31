@@ -1,29 +1,18 @@
-import type Context from '../../../actor/context/this.js';
-import AppException from '../../../error/exception.js';
-import Error from '../../../error/this.js';
-import type Dict from '../dict/this.js';
-import Item from '../this.js';
-import type Writer from '../wire/kind/plang/writer.js';
+import type Answer from '../../../channel/answer/this.js';
+import type Data from '../../../data/this.js';
+import Goal from '../../../goal/this.js';
+import Dict from '../dict/this.js';
 
-/** A call: its value says what to call; its Data's properties are what it is called with. */
-export default abstract class Call extends Item {
-    readonly #value: Dict;
+/** A call of a goal: its value says which, its Data's properties are the inputs, each under its name. One with none is asked for.
+ *  What the goal answers is part of the answer the call came in. */
+export default class Call extends Dict {
+    static override readonly type = 'call';
 
-    constructor(value: Dict) {
-        super(value.type);
-        this.#value = value;
-    }
+    static override create(): null { return null; }
 
-    letters(context: Context): Promise<string> { return this.#value.letters(context); }
-
-    output(writer: Writer): Promise<void> { return this.#value.output(writer); }
-
-    /** The word it says under `name`. One that says none, or none that can be read, is refused. */
-    protected async word(name: string, context: Context): Promise<string> {
-        const data = this.#value.get(name);
-        const value = await data?.value();
-        if (data?.error) throw new AppException(data.error);
-        if (!value || value.type.isNull) throw new AppException(new Error(`a call says no ${name}`, 'CallInvalid', 400));
-        return value.letters(context);
+    override async land(data: Data, answer: Answer): Promise<Data> {
+        const goal = new Goal(await this.word('goal', data.context), answer.app);
+        const input = data.hasProperty ? new Dict(data.property.list, answer.app.type.get(Dict.type)) : undefined;
+        return goal.start(answer.asker, input, answer);
     }
 }
