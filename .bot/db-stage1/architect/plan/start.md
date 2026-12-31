@@ -271,7 +271,7 @@ CheckAdmin
 9. The build knows the data sources: its checks and warnings, all in C#. Done 2026-12-30 (ef35572cb; its last production code is 9eab2335b).
 10. The words: what the llm is taught of data sources, `starts with` and the like, and the plang tests. Done 2026-12-31 (01eb36896; its last production code is b95ff7bc4).
 11. runtime2 merged in, a data source the step doesn't say refused at build, the auditor and the page for developers (`doc/databases.md`). Done 2026-12-31 (2f671ec32; its last production code is 058e502de).
-12. Three small things before the merge (`brief-run-12.md`, `brief-run-12-end.md`).
+12. Three small things before the merge, and a step that asks for a transaction stops the build. Done 2026-12-31 (cf71f75ab; its last production code is ad015e068). Stage 1 is done.
 
 ## Events on tables, built right after stage 1
 
