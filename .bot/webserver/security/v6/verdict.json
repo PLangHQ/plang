@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "df055c12b4fc0bd2f4a69d1d8bb0441e765f2122",
+  "summary": "Stage 6 passes: no critical or high. The key, who asked, https, the asked name, the redirect and other websites' pages hold. F14 closed. Open: F22 medium (one machine can fill the connection count), F23 and F24 low (a key is sent under some names), F20 and F15 wait for Ingi."
+}

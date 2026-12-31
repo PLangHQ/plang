@@ -2435,6 +2435,38 @@
         "status": "PASS, next security",
         "health": "the stage's C# tests 0 failed; plang plan tests 43 of 43"
       }
+    },
+    {
+      "id": "6c1f0a52-8d3e-4b7a-9a4e-2f5c7b9d1e60",
+      "bot": "security",
+      "timestamp_start": "2026-12-31T10:07:00Z",
+      "timestamp_end": "2026-12-31T10:13:00Z",
+      "intent": "Security review of webserver stage 6 (on the internet)",
+      "before": {
+        "assumptions": "codeanalyzer v15 passed 4d6042f7e; code at 5c23a0868",
+        "risk": "first stage with a private key and an internet-facing server"
+      },
+      "plan": ".bot/webserver/security/v6/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/webserver"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "read the stage's files; probed a live server with a throwaway test, removed"
+        },
+        {
+          "paths": [".bot/webserver/security-report.json", ".bot/webserver/security/v6/result.md", ".bot/webserver/security/v6/verdict.json", ".bot/webserver/security/summary.md"],
+          "type": "create",
+          "category": "doc",
+          "context": "session entry written at the end; timestamp_start is approximate"
+        }
+      ],
+      "after": {
+        "status": "PASS, next auditor",
+        "health": "no critical or high",
+        "notes": "F22 medium, F23 and F24 low"
+      }
     }
   ]
 }

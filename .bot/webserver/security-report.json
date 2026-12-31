@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "webserver",
-  "timestamp": "2026-12-31T08:33:02Z",
+  "timestamp": "2026-12-31T10:12:00Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -62,6 +62,24 @@
         "F14",
         "F20",
         "F21"
+      ]
+    },
+    {
+      "area": "webserver on the internet (stage 6)",
+      "exposure": "https with the app's certificate and key, a plain port, forwarded headers from named proxies, Origin, a connection count",
+      "trust_boundary": "TLS hello, request line, Host, Origin, X-Forwarded-For and -Proto, the bare TCP connection",
+      "mitigations": [
+        "key read through the gate, cleared, never told; not sent by its own server, by place or by ending",
+        "name judged once before any route or app; redirects go to the server's own name",
+        "forwarded headers read only from a named proxy",
+        "another website's POST is 403; CORS headers only to a named one",
+        "count taken before TLS, both ports together"
+      ],
+      "gaps": [
+        "F20",
+        "F22",
+        "F23",
+        "F24"
       ]
     }
   ],
@@ -270,8 +288,8 @@
       ],
       "exploit_sketch": "Open many sockets and send nothing",
       "proposed_fix": "A connection limit among the server settings",
-      "status": "open",
-      "note": "stage 4: a download holds a handle and a buffer, a guarded one a request app, with no time limit"
+      "status": "fixed",
+      "note": "stage 6: connection.concurrent (10,000, both ports, counted before TLS). What one client can still do with it is F22"
     },
     {
       "id": 15,
@@ -382,7 +400,50 @@
       "exploit_sketch": "GET the same file in a loop",
       "proposed_fix": "A disk member answering one entry's real name (locked core: the architect's)",
       "status": "open"
+    },
+    {
+      "id": 22,
+      "severity": "medium",
+      "category": "resource-exhaustion",
+      "vector": "One machine can take every connection: no limit per address, and a connection to the plain port (or an http server) that sends nothing is held 131 s. The plain port shares the count, so filling it closes https too",
+      "preconditions": "Server reached with no proxy in front that limits",
+      "impact": "Nobody else gets in for as long as about 80 new connections a second are kept up",
+      "affected_files": [
+        "PLang/app/module/webserver/code/Kestrel.cs",
+        "PLang/app/module/webserver/type/connection/this.cs"
+      ],
+      "exploit_sketch": "Open 10,000 sockets to port 80, send nothing, reopen as they close. With concurrent=3 a silent http connection was closed after 131 s (run). Over https the handshake limit is shorter (not measured)",
+      "proposed_fix": "Architect's, with the stage 7 load test: a short wait for the first byte, and a share of the count per address (not for a named proxy)",
+      "status": "open"
+    },
+    {
+      "id": 23,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "A key is kept back by place only by its own server: another server of the app with a static route over it sends it, when its name ends otherwise than .pem .key .pfx .p12",
+      "preconditions": "Two servers in one app, a static route covering the key, an unusual key name",
+      "impact": "The https private key",
+      "affected_files": [
+        "PLang/app/module/webserver/type/route/static/file/this.cs"
+      ],
+      "exploit_sketch": "https server with key keys/tls.txt, a second server with static /**: GET /keys/tls.txt is 200 with the key (run); the first server answers 404",
+      "proposed_fix": "IsSent asks every running server of the app, not only its own",
+      "status": "open"
+    },
+    {
+      "id": 24,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "A copy of a key with a further ending is sent: privkey.pem.bak, key.pem~, key.pem.old",
+      "preconditions": "Such a copy under a static route",
+      "impact": "An old, or the present, private key",
+      "affected_files": [
+        "PLang/app/module/webserver/type/route/static/file/this.cs"
+      ],
+      "exploit_sketch": "static /**, GET /old/privkey.pem.bak, /old/key.pem~, /old/key.pem.old: 200 with the key (run); privkey1.PEM: 404",
+      "proposed_fix": "Architect's (decision 127): keep back a name with a key's ending anywhere in it, and one ending in ~",
+      "status": "open"
     }
   ],
-  "summary": "Stage 4 passes: F19 fixed. No critical or high open. Medium open for the architect or Ingi: F20, F15; stage 3 items F1, F5, F8, F9."
+  "summary": "Stage 6 passes: no critical or high. A visitor doesn't get the key from its own server, is believed about address, https and name only as ruled, is redirected to the server's own name only, and another website's page can't post or read. F14 closed; new F22 (medium), F23, F24 (low). F20 and F15 wait for Ingi."
 }
