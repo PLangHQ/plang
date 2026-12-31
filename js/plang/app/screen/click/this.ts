@@ -1,8 +1,9 @@
+import type App from '../../this.js';
+import Form from '../element/form/this.js';
 import type ShownError from '../error/this.js';
 
 // a node's members are read off what all nodes share: an input of a form may be named as one
 const { matches } = Element.prototype;
-const { requestSubmit } = HTMLFormElement.prototype;
 
 /** A click: what it was on, and the errors that were on the screen when it came. One on a submit button submits its form, and the
  *  two are one ask. */
@@ -49,18 +50,12 @@ export default class Click {
     }
 
     /** What the browser was held from is done, unless what it acts on is gone. */
-    release(): void {
+    release(app: App): void {
         const target = this.#target;
         if (!this.#isHeld || !(target instanceof Element) || !Reflect.get(Node.prototype, 'isConnected', target)) return;
         this.#isHeld = false;
         if ((target instanceof HTMLButtonElement || target instanceof HTMLInputElement) && target.form
-            && ['submit', 'image'].includes(target.type)) {
-            // one that a before disabled against a second click still submits the first, and a form the browser sends says which it was
-            const { disabled } = target;
-            if (disabled) target.disabled = false;
-            try { requestSubmit.call(target.form, target); }
-            finally { if (disabled) target.disabled = true; }
-        }
+            && ['submit', 'image'].includes(target.type)) new Form(target.form, app, target).press();
         else {
             this.#again = new PointerEvent(this.#event.type, this.#event);
             EventTarget.prototype.dispatchEvent.call(target, this.#again);

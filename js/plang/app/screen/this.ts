@@ -63,7 +63,7 @@ export default class Screen {
                     isPassed = true;
                     if (link !== null) return link.follow();
                     this.#click = click;
-                    click.release();
+                    click.release(this.#app);
                     return this.#app.actor.user.context.ok();
                 },
                 () => event.preventDefault(), click.error);

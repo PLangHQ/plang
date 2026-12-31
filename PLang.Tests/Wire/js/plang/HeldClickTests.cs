@@ -231,6 +231,8 @@ public class HeldClickTests
         await Assert.That(await page.Until(Ready, "ordered")).IsEqualTo("ordered");
     }
 
+    private const string Image = """<input id="delete" type="image" name="act" value="delete" width="40" height="20">""";
+
     // which button it was is said though a before disabled it against a second click; a field that is disabled is not sent
     [Test]
     [Arguments("click", "post", "")]
@@ -239,6 +241,10 @@ public class HeldClickTests
     [Arguments("submit", "get", "")]
     [Arguments("click", "post", "external")]
     [Arguments("click", "get", "", """<input id="delete" type="submit" name="act" value="delete">""")]
+    [Arguments("click", "post", "", Image)]
+    [Arguments("click", "get", "", Image)]
+    [Arguments("none", "post", "", Image)]
+    [Arguments("none", "get", "", Image)]
     public async Task AButtonABeforeDisabled_IsSentWithItsName(string moment, string method, string rel,
         string button = """<button id="delete" name="act" value="delete">delete</button>""")
     {
@@ -248,7 +254,7 @@ public class HeldClickTests
             """);
         site.Answer("/order", await site.Text("ordered"));
         await using var page = await Page.Open(site);
-        await page.Evaluate("""
+        if (moment != "none") await page.Evaluate("""
             app.screen.element[a0 === 'click' ? '#delete' : '#f'].on[a0].before(async () => {
                 document.querySelector('#delete').disabled = true;
                 await new Promise(done => setTimeout(done, 50));
@@ -265,7 +271,7 @@ public class HeldClickTests
             await Assert.That(request.Entry("act")).IsEqualTo("text|delete");
             await Assert.That(request.Body).DoesNotContain("off");
         }
-        if (rel == "") await Assert.That(await page.Text("return String(document.querySelector('#delete').disabled)")).IsEqualTo("true");
+        if (rel == "" && moment != "none") await Assert.That(await page.Text("return String(document.querySelector('#delete').disabled)")).IsEqualTo("true");
     }
 
     // each is done once, on what the browser acts on, though the before took away what was hit in it
@@ -316,5 +322,99 @@ public class HeldClickTests
         await Assert.That(await page.Until(Ready, "ordered")).IsEqualTo("ordered");
 
         await Assert.That(await page.Text("return String(document.querySelector('#send').disabled)")).IsEqualTo("true");
+    }
+
+    // the page's own code enables it again for another try, and it stays so
+    [Test]
+    [Arguments("", "")]
+    [Arguments("external", "")]
+    [Arguments("", "required")]
+    public async Task AButtonThePageEnabledAgain_StaysEnabled(string rel, string required)
+    {
+        await using var site = new Site().Page("/", $"""
+            <form id="f" action="/order" method="post" rel="{rel}"><input {required}><button id="send" name="act" value="send">send</button></form>
+            """);
+        await using var page = await Page.Open(site);
+        await page.Evaluate("""
+            window.seen = 0;
+            const button = document.querySelector('#send');
+            app.screen.element['#send'].on.click.before(async () => {
+                button.disabled = true;
+                await new Promise(done => setTimeout(done, 50));
+            });
+            for (const name of ['submit', 'invalid'])
+                document.querySelector('#f').addEventListener(name, event => { event.preventDefault(); button.disabled = false; seen++; }, true);
+            """);
+
+        await page.Press("#send");
+        await Assert.That(await page.Until("return String(seen)", "1")).IsEqualTo("1");
+
+        await Assert.That(await page.Text("return String(document.querySelector('#send').disabled)")).IsEqualTo("false");
+    }
+
+    // the browser takes an enabled one itself: it is there once
+    [Test]
+    public async Task AButtonThePageEnabledAtTheSubmit_IsSentOnce()
+    {
+        await using var site = new Site().Page("/", """
+            <form id="f" action="/order" method="post" rel="external"><button id="send" name="act" value="send">send</button></form>
+            """);
+        site.Answer("/order", await site.Text("ordered"));
+        await using var page = await Page.Open(site);
+        await page.Evaluate("""
+            const button = document.querySelector('#send');
+            app.screen.element['#send'].on.click.before(async () => {
+                button.disabled = true;
+                await new Promise(done => setTimeout(done, 50));
+            });
+            document.querySelector('#f').addEventListener('submit', () => { button.disabled = false; });
+            """);
+
+        await page.Press("#send");
+
+        await Assert.That((await site.Request()).Body).IsEqualTo("act=send");
+    }
+
+    // the page stopped the first and lets the second through: the button is said once
+    [Test]
+    public async Task ASecondTry_AfterOneThePageStopped_IsSentOnce()
+    {
+        await using var site = new Site().Page("/", """
+            <form id="f" action="/order" method="post" rel="external"><button id="send" name="act" value="send">send</button></form>
+            """);
+        site.Answer("/order", await site.Text("ordered"));
+        await using var page = await Page.Open(site);
+        await page.Evaluate("""
+            window.seen = 0;
+            const button = document.querySelector('#send');
+            app.screen.element['#send'].on.click.before(async () => {
+                button.disabled = true;
+                await new Promise(done => setTimeout(done, 50));
+            });
+            document.querySelector('#f').addEventListener('submit', event => {
+                if (seen++ === 0) { event.preventDefault(); button.disabled = false; }
+            });
+            """);
+
+        await page.Press("#send");
+        await Assert.That(await page.Until("return String(seen)", "1")).IsEqualTo("1");
+        await page.Press("#send");
+
+        await Assert.That((await site.Request()).Body).IsEqualTo("act=send");
+    }
+
+    // a button with no name is not said, as in the browser
+    [Test]
+    public async Task AButtonWithNoName_IsNotSent()
+    {
+        await using var site = new Site().Page("/", """
+            <form id="f" action="/order" method="get"><input name="x" value="1"><button id="send" value="send">send</button></form>
+            """);
+        site.Answer("/order", await site.Text("ordered"));
+        await using var page = await Page.Open(site);
+
+        await page.Press("#send");
+
+        await Assert.That((await site.Request()).Url.Query).IsEqualTo("?x=1");
     }
 }

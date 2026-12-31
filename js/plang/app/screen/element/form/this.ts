@@ -5,15 +5,19 @@ import type ShownError from '../../error/this.js';
 import Element from '../this.js';
 import FormOn from './on/this.js';
 
+// off what all forms share: an input may be named as one of these
+const { requestSubmit } = HTMLFormElement.prototype;
+const { addEventListener, removeEventListener } = EventTarget.prototype;
+
 /** A form: its data is a dict of its inputs, and submitted, it calls the goal its action names. */
 export default class Form extends Element {
     declare protected readonly node: HTMLFormElement;
-    readonly #submitter: HTMLElement | null;
+    readonly #submitter: HTMLButtonElement | HTMLInputElement | null;
 
     /** `submitter`: the button that submits it, whose own name, action and method count, as in the browser. */
     constructor(node: HTMLFormElement, app: App, submitter: HTMLElement | null = null) {
         super(node, app);
-        this.#submitter = submitter;
+        this.#submitter = submitter as HTMLButtonElement | HTMLInputElement | null;
     }
 
     override get on(): FormOn { return new FormOn(this, this.app.actor.user.event); }
@@ -48,6 +52,19 @@ export default class Form extends Element {
             : new Goal(this.#action, this.app).start(this, this.data));
     }
 
+    /** Its button is pressed: the browser checks its inputs and submits it. One that a before disabled against a second click still
+     *  submits the first, and a form the browser sends itself says which it was. */
+    press(): void {
+        const add = (event: Event): void => {
+            const button = this.#button;
+            if (button?.matches(':disabled')) (event as FormDataEvent).formData.append(button.name, button.value);
+        };
+        const isBrowsers = !this.takes;
+        if (isBrowsers) addEventListener.call(this.node, 'formdata', add);
+        try { requestSubmit.call(this.node, this.#submitter); }
+        finally { if (isBrowsers) removeEventListener.call(this.node, 'formdata', add); }
+    }
+
     // off what all forms share, as the rest of a node: an input may be named `elements`
     get #elements(): readonly globalThis.Element[] {
         return Array.from(Reflect.get(HTMLFormElement.prototype, 'elements', this.node) as HTMLFormControlsCollection);
@@ -60,27 +77,30 @@ export default class Form extends Element {
     get #action(): string { return this.#says('action') || location.href; }
     get #method(): string { return (this.#says('method') || 'get').toLowerCase(); }
 
+    // the button that submits it, when it has a name: sent as that and its value, an image too, and though it was disabled since
+    // it was pressed
+    get #button(): HTMLButtonElement | HTMLInputElement | null { return this.#submitter?.name ? this.#submitter : null; }
+
     get #query(): string {
         const url = new URL(this.#action, document.baseURI);
         const query = new URLSearchParams();
-        for (const [name, value] of new FormData(this.node, this.#submitter)) if (typeof value === 'string') query.append(name, value);
-        // the browser leaves out a button that was disabled since it was pressed
-        const button = this.#submitter as HTMLButtonElement | HTMLInputElement | null;
-        if (button?.name && button.matches(':disabled')) query.append(button.name, button.value);
+        for (const [name, value] of new FormData(this.node)) if (typeof value === 'string') query.append(name, value);
+        const button = this.#button;
+        if (button) query.append(button.name, button.value);
         url.search = query.toString();
         return url.href;
     }
 
-    // what is sent of it, by name: no button but the one that submits it, and nothing that is disabled. That one was pressed before it was
+    // what is sent of it, by name: nothing that is disabled, and the button that submits it last
     get #inputs(): ReadonlyMap<string, globalThis.Element[]> {
         const inputs = new Map<string, globalThis.Element[]>();
         for (const input of this.#elements) {
             const name = input.getAttribute('name');
-            if (!name || input.matches('fieldset, object, output')) continue;
-            if (input.matches(':disabled') && input !== this.#submitter) continue;
-            if (input.matches('button, input:is([type=submit], [type=button], [type=reset], [type=image])') && input !== this.#submitter) continue;
+            if (!name || input.matches(':disabled, fieldset, object, output, button, input:is([type=submit], [type=button], [type=reset])')) continue;
             inputs.set(name, [...inputs.get(name) ?? [], input]);
         }
+        const button = this.#button;
+        if (button) inputs.set(button.name, [...inputs.get(button.name) ?? [], button]);
         return inputs;
     }
 
