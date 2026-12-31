@@ -1,0 +1,2 @@
+# Red before and after this branch's work, in every gate: the container runs as root, which can read any file.
+Modules ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil

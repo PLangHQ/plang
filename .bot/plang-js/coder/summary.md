@@ -1,6 +1,6 @@
 # coder, plang-js
 
-**Version:** v15
+**Version:** v16
 
 **What this is:** plang.js, the browser side of plang 2. Stage 1 reads, holds, writes and signs a Data in plang's own format. Stage 2a puts it on the page: links and forms are sent as signed Data, and the answers are shown. The server is still a stand-in, in the tests.
 
@@ -35,6 +35,8 @@ No C# production code changed. Details, choices, and what in the plan didn't hol
 
 **The auditor on stage 3a (v15):** the rest of a slow answer wrote and bound on the page the person had moved to. An answer is about the page it was asked on or the one it brought (`Page.shows`, `Answer.isGone`); when that is gone, its writes, bindings and moves do nothing. `v15/result.md`.
 
+**After five rounds on stage 3a (v16, `architect/plan/brief-coder-3a-fix.md`):** a click with a before that waits is held (`Click.hold`), and done when all have passed. The server's events are their own kind (`ServerEvent`): bound once, and gone with the page that brought them, on `body` too. A link's or form's answer the person has gone on from writes nothing. `v16/result.md`, with the limits.
+
 **Code example:** who asks is said, never read from what is missing.
 
 ```ts
@@ -48,4 +50,4 @@ goal.call(raw)  →  script.clear(); this.start(script, raw)                    
 
 **Before (stage 1, v1 to v3):** built, and passed after a round each from codeanalyzer and the auditor (`v2/result.md`, `v3/result.md`). `StoreUnavailable` stays; a large number written as text is stage 3's.
 
-**Next:** codeanalyzer, then the auditor again. Open for the architect: whether a page's own script's call is "the next ask" (now it clears only its own errors), parts that land out of order in one `plang-target`, a page's `<body>` attributes. Four tests stay skipped until the signature branch. From stage 3a: the lists in `result.md` of v12 to v15.
+**Next:** codeanalyzer, on this round's change. Open for the architect: whether a page's own script's call is "the next ask" (now it clears only its own errors), parts that land out of order in one `plang-target`, a page's `<body>` attributes. Four tests stay skipped until the signature branch. From stage 3a: the lists in `v16/result.md`.

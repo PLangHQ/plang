@@ -2080,6 +2080,46 @@
         "status": "fail",
         "notes": "The code does what v15 says: 227 js tests, 225 pass, 2 skipped; LateTests 30/30; the five probes pass. But five breaks leave every test green, one of them major: an answer's writes on the page it brought are pinned by nothing."
       }
+    },
+    {
+      "id": "ffdbbdda-57ab-4d50-aba6-dd30af4187d3",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T16:01:03Z",
+      "timestamp_end": "2026-12-31T16:16:35Z",
+      "intent": "plang.js stage 3a after five rounds: brief-coder-3a-fix.md",
+      "before": {
+        "assumptions": "js and its tests only; no C# production change",
+        "risk": "holding a click nothing waits for, or doing it twice"
+      },
+      "plan": ".bot/plang-js/coder/v16/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/screen",
+            "js/plang/app/event",
+            "js/plang/app/channel",
+            "js/plang/app/type/item/event"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Click.hold and release; ServerEvent bound once and gone with its page; Page.shows says no for a navigation answer that is past"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "HeldClickTests new; 19 cases seen red first; eight guards taken away, each red"
+        }
+      ],
+      "after": {
+        "status": "done, 0b0bdfaebf",
+        "health": "gate: one red, known (root)",
+        "notes": "the entry was written at the end of the session, not at its start"
+      }
     }
   ]
 }
