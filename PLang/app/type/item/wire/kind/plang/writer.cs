@@ -70,7 +70,7 @@ public sealed class Writer : global::app.type.format.IWriter
     {
         _first ??= record;
         var hashed = Hashed && ReferenceEquals(record, _first);
-        if (layer && !Hashed && ReferenceEquals(View, global::app.View.Store) && ReferenceEquals(record, _first)
+        if (layer && !Hashed && View.Keeps && !ReferenceEquals(View, global::app.View.Snapshot) && ReferenceEquals(record, _first)
             && record.Signature is { Top.Record: not null } signature) _signature = signature;
         var isSigned = _signature != null && ReferenceEquals(record, _first);
         // a dump and a run at rest keep what refers to the content, and never read it
@@ -167,10 +167,11 @@ public sealed class Writer : global::app.type.format.IWriter
     }
 
     // what the value came encrypted with, in what plang keeps (a run at rest, a row of its store): read back, the value is
-    // encrypted again when it is saved. One still closed is that very value, and is written as the value alone
+    // encrypted again when it is saved. One still closed is that very value, and is written as the value alone. A file others
+    // may be given never says it
     private async System.Threading.Tasks.ValueTask Encryption(global::app.data.@this record)
     {
-        if (!View.Keeps || record.Encryption is not { } encryption || ReferenceEquals(encryption, record.Peek())) return;
+        if (!View.Keeps || ReferenceEquals(View.Shown, global::app.View.Out) || record.Encryption is not { } encryption || ReferenceEquals(encryption, record.Peek())) return;
         _json.Name(global::app.module.crypto.type.encryption.@this.Schema);
         await encryption.Output(this);
     }

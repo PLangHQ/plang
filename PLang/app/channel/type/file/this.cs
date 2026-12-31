@@ -41,7 +41,7 @@ public sealed class @this : global::app.channel.@this
         {
             var format = Path.Kind(context).kind;
             // a step sends the value here: a secret it names lands whole, one inside something bigger stops the write
-            (data, var view) = await format.View.Sent.Judge(data, context);
+            (data, var view) = await format.View.Saved.Judge(data, context);
             var opened = await data.Peek().Open(context);
             if (opened != null) return context.Error(opened);
             // plain bytes land as they are, whatever the file's name says; a typed value goes through its format

@@ -18,15 +18,15 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     public override bool IsLeaf => false;
 
     /// <summary>Provider-assigned call ID.</summary>
-    [Store]
+    [Store, Out]
     public string Id { get; init; } = "";
 
     /// <summary>Goal name to call.</summary>
-    [Store]
+    [Store, Out]
     public string Name { get; init; } = "";
 
     /// <summary>JSON string of arguments from the LLM.</summary>
-    [Store]
+    [Store, Out]
     public string Arguments { get; init; } = "";
 
     /// <summary>What an OnToolCall callback is handed about this call: its name and arguments, where it is

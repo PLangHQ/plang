@@ -27,5 +27,5 @@ public partial class @this
         // has no place in that layer, nor has who signed it where plang keeps it, so with any it is a value in a record as
         // any other.
         => layer && IsClosed && writer.View.Properties(this) == null && !HasProperty
-           && (_signature == null || !ReferenceEquals(writer.View, View.Store)) ? _item.Output(writer) : writer.View.Write(this, writer, layer);
+           && (_signature == null || !writer.View.Keeps) ? _item.Output(writer) : writer.View.Write(this, writer, layer);
 }

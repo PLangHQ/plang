@@ -35,6 +35,9 @@ public abstract class View
     /// inside something bigger stops the write.</summary>
     public static readonly View Send = new send();
 
+    /// <summary>What a step saves in a file the app reads again: as Send, with what is about the value beside it.</summary>
+    internal static readonly View File = new @file();
+
     /// <summary>A dump.</summary>
     public static readonly View Debug = new debug();
 
@@ -78,6 +81,9 @@ public abstract class View
     /// <summary>The view a step's own send of what this one writes goes in: what it writes for others is sent (a secret the
     /// step names whole), any other is itself (what plang keeps).</summary>
     internal virtual View Sent => this;
+
+    /// <summary>The view a step's save of what this one writes to a file goes in: by default as it is sent.</summary>
+    internal virtual View Saved => Sent;
 
     /// <summary>Whether what is written in this view holds a secret's characters because the step named it: a send's view
     /// answers for its own send.</summary>
@@ -294,8 +300,8 @@ public abstract class View
     /// (a server's binding label is not API surface).</summary>
     internal virtual string? Name(global::app.data.@this data) => null;
 
-    /// <summary>Whether plang keeps for itself what is written in this view (its store, a run at rest): only there is it said
-    /// what is about a value, and what it came encrypted with.</summary>
+    /// <summary>Whether plang keeps for itself what is written in this view (its store, a run at rest, a file it reads
+    /// again): only there is it said what is about a value.</summary>
     internal virtual bool Keeps => false;
 
     /// <summary>What is about <paramref name="data"/>'s value and not in it (<c>%x!note%</c>), as this view shows it, or
@@ -654,6 +660,8 @@ public abstract class View
 
         internal override View Sent => Send;
 
+        internal override View Saved => File;
+
         // a view made from this one (a send's) shows the members Out shows
         internal override View Shown => Out;
 
@@ -739,10 +747,47 @@ public abstract class View
         public override string ToString() => "Send";
     }
 
+    // what a file holds, judged as a send is
+    private sealed class @file : use
+    {
+        internal override bool Keeps => true;
+
+        internal override async System.Threading.Tasks.ValueTask<(global::app.data.@this data, View view)> Judge(
+            global::app.data.@this data, global::app.actor.context.@this context)
+        {
+            var (settled, view) = await Send.Judge(data, context);
+            return (settled, view is sent judged ? new saved(judged) : view);
+        }
+
+        public override string ToString() => "File";
+    }
+
+    // One save's view: what its send writes, and what is about the value. A secret there is nothing the step named.
+    private sealed class saved(sent judged) : sent(judged)
+    {
+        internal override bool Keeps => true;
+
+        // the value alone, as it would be sent
+        internal override View Sent { get; } = judged;
+
+        public override string ToString() => "File";
+    }
+
     // One send's view, made where its value was judged: a secret the step named is written whole, and any other stops the
     // write, named as the step names what holds it.
-    private sealed class sent : use
+    private class sent : use
     {
+        internal sent() { }
+
+        // as judged was, of the same value
+        private protected sent(sent judged)
+        {
+            _secret = judged._secret;
+            _name = judged._name;
+            _whole = judged._whole;
+            _looked = judged._looked;
+        }
+
         private readonly System.Collections.Generic.HashSet<global::app.type.item.sensitive.@this> _secret
             = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
 

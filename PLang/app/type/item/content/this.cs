@@ -56,8 +56,9 @@ public abstract class @this : global::app.type.item.@this
             var answer = (global::app.data.@this)returns.GetProperty("Result")!.GetValue(asked)!;
             return answer.Success && !answer.Exits ? new global::app.data.@this(key, answer.Peek(), parent: parent) : answer;
         }
-        // none of its own: a fact of what it holds (a csv's !count), read for only when the type its format says has it
-        if (await Type.kind.type(parent.Context).Empty(parent.Context).Fact(key, parent) is null) return null;
+        // none of its own: a fact of what it holds (a csv's !count), read for only when the type its format says has it. A
+        // whole Data may bring anything, and what it brings is on the binding once it is open
+        if (!IsData && await Type.kind.type(parent.Context).Empty(parent.Context).Fact(key, parent) is null) return null;
         var value = await parent.Value();
         if (!parent.Success) return parent;
         return value is @this ? null : await value.Fact(key, parent);
@@ -211,9 +212,9 @@ public abstract class @this : global::app.type.item.@this
     /// <summary>Display is the location — content never leaks through ToString.</summary>
     public override string ToString() => Path.ToString();
 
-    // Whether the sampled bytes are a whole Data (plang's own format): the content is the value in it, and the signed
-    // document around that is only how it was kept.
-    private bool IsData => _format is global::app.type.item.wire.kind.plang.@this;
+    // Whether the bytes are a whole Data (plang's own format, as they were read, or as the path says before): the content is
+    // the value in it, and the signed document around that is only how it was kept.
+    private bool IsData => (_format ?? Type.kind) is global::app.type.item.wire.kind.plang.@this;
 
     /// <summary>Opened to be written out: the content is sampled through the location's gate, so its write is
     /// the content, not the location.</summary>

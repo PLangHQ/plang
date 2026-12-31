@@ -145,7 +145,7 @@ public sealed class @this : global::app.data.schema.ISchemaReader
             var signed = global::app.data.schema.@this.Instance.Reader(global::app.type.item.signature.@this.WireSchemaSignature).Read(ref json);
             signed.Name = name;
             signed.Encryption ??= encryption;
-            if (properties != null) signed.Properties = properties;
+            // what is about the value is put on it once the signatures are checked
             return signed;
         }
         if (raw != null)

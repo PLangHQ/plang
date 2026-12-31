@@ -94,8 +94,8 @@ public sealed class OpenAi : ILlm
             if (!held.HasValue || await held.Value() is not global::app.type.item.@this history)
                 // named as the step names it: a value read from a file is called after the file
                 return context.Error(new global::app.error.@this(
-                    $"a conversation continues an llm answer; %{(continued.IsVariable ? continued.Peek().Variable[0].Name : previous.Name)}% isn't one. An answer read from a .plang file "
-                    + "holds its conversation only when it was saved with `use encryption`", "ConversationInvalid", 400));
+                    $"a conversation continues an llm answer; %{(continued.IsVariable ? continued.Peek().Variable[0].Name : previous.Name)}% isn't one. An answer read from a file "
+                    + "holds its conversation only when it was saved in a .plang file", "ConversationInvalid", 400));
             messages.InsertRange(0, history.Clr<List<LlmMessage>>() ?? new List<LlmMessage>());
             var said = new global::app.data.@this("Schema", previous.Properties["Schema"], parent: previous);
             if (shape.Peek().IsNull && said.HasValue && format is null or "json") shape = said;

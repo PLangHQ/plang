@@ -89,14 +89,13 @@ public sealed class @this : global::app.type.item.@this
         => count <= Max ? null : new global::app.error.ActionError(
             $"no more than {Max} signatures can lie over each other on data, and these would be {count}", "SignatureTooDeep", 400);
 
-    /// <summary>Puts what the app's own record, checked, says of the values inside <paramref name="data"/> on them; why, when
-    /// it can't. Nothing where the data came in no such record.</summary>
-    internal async System.Threading.Tasks.Task<global::app.error.@this?> Inside(global::app.data.@this data)
-    {
-        if (Sender is not { Under: null, Record: { } record } || ReferenceEquals(Sender, _top)
-            || !ReferenceEquals(Sender.View, global::app.View.Store)) return null;
-        return await new global::app.data.inside.@this(record, data.Context).Put(data);
-    }
+    /// <summary>Whether the data came in a record of the sender's own that holds it under these.</summary>
+    internal bool IsInRecord => Sender is { Under: null, Record: not null } && !ReferenceEquals(Sender, _top);
+
+    /// <summary>Puts what that record says about <paramref name="data"/>'s value and those inside it on them; why, when it
+    /// can't. Asked where the record is the app's own, and was checked.</summary>
+    internal async System.Threading.Tasks.Task<global::app.error.@this?> About(global::app.data.@this data)
+        => IsInRecord ? await new global::app.data.inside.@this(Sender!.Record!, Sender.View, data.Context).Put(data) : null;
 
     /// <summary>Whether <paramref name="data"/>, which these are on, is written in <paramref name="view"/> under the one it
     /// has, and not signed anew by the app: only a row that was signed for plang's own store (a setting, a permission its

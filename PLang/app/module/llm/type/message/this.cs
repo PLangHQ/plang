@@ -11,24 +11,24 @@ namespace app.module.llm.type.message;
 [PlangType("message")]
 public class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
 {
-    [Store, LlmBuilder]
+    [Store, Out, LlmBuilder]
     public string Role { get; set; } = "";
 
-    [Store, LlmBuilder]
+    [Store, Out, LlmBuilder]
     public string? Content { get; set; }
 
-    [Store, LlmBuilder]
+    [Store, Out, LlmBuilder]
     public List<string>? Images { get; set; }
 
     // --- Tool conversation fields (internal, not exposed to builder) ---
 
     /// <summary>For role=tool: which call this responds to. Stored, so a conversation saved mid-tool-call keeps it.</summary>
-    [Store]
+    [Store, Out]
     public string? ToolCallId { get; set; }
 
     /// <summary>For role=assistant: tools the LLM wants to call. Stored, so a conversation saved mid-tool-call keeps
     /// them.</summary>
-    [Store]
+    [Store, Out]
     public List<tool.call.@this>? ToolCalls { get; set; }
 
     /// <summary>A message holds what a step quoted by its content's own characters, never only by the escaped form a

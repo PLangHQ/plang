@@ -442,7 +442,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         if (crosses)
             try { await global::app.View.Use.Look(this, writer.Context); }
             catch (global::app.type.item.sensitive.InsideException) { crosses = false; }
-        await (crosses || writer.View.Keeps ? Signed(writer) : Write((IWriter)writer));
+        await (crosses || writer.View.Keeps && !ReferenceEquals(writer.View.Shown, global::app.View.Out) ? Signed(writer) : Write((IWriter)writer));
     }
 
     // Whether what is written in view goes to others, under the bytes that were signed: what the app keeps never does

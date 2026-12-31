@@ -95,12 +95,14 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
 
     /// <summary><paramref name="data"/> under the signature the app sends or saves it with, settled in
     /// <paramref name="view"/>: over those on the data, whoever made them, and in place of the one it came in under. That one
-    /// stays when it is the only one there is and somebody else's, since it says who wrote the data. Over an encrypted value
-    /// it asserts what that one says: that the app closed it for itself.</summary>
+    /// stays when it is the only one there is and somebody else's, since it says who wrote the data. One it made with its
+    /// signature of the file the data came in is as that one: nobody else signed the data. Over an encrypted value it asserts
+    /// what that one says: that the app closed it for itself.</summary>
     internal System.Threading.Tasks.Task<global::app.data.@this> Send(global::app.data.@this data, global::app.View view,
         global::app.actor.context.@this context)
         => Signed(data, view, context, null, null, value => value is Encryption { Asserted: { } asserted } ? [asserted] : null, signatures =>
-            signatures.Sender is { } sender && sender.Identity.Equals(this) && ReferenceEquals(sender, signatures.Top) ? null : signatures);
+            signatures.Sender is { } sender && sender.Identity.Equals(this) && signatures.Top is { Under: null } top
+                && top.Identity.Equals(this) && top.Nonce.ToString() == sender.Nonce.ToString() ? null : signatures);
 
     // the data signed: until it has lasted as long as it says (none: for good), asserting what `asserted` answers of the
     // value it holds, and over what `over` answers of the signatures on it. No `over`: it covers the data alone, and those
@@ -125,14 +127,20 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         // the data as the view it is signed in takes it, settled once — plang's own store as written, anything that
         // crosses a copy of what it names: the variable changing afterwards changes nothing it holds
         global::app.data.@this settled;
-        global::app.module.crypto.type.hash.@this digest;
-        Signatures? under;
-        byte[]? record = null;
-        // whether the signature is over the app's own record, which holds the data as those before it signed it
-        var isKept = ReferenceEquals(view, global::app.View.Store);
+        // whether the signature is over the app's own record in its store, which holds the data as those before it signed it
+        var isStored = ReferenceEquals(view, global::app.View.Store);
         try
         {
             settled = await data.Settle(view ?? global::app.View.Use);
+            // a file has the app's record when there is something about the value to say in it, around the value signed as it
+            // is sent; with nothing to say it is written as a message
+            var file = view is { Keeps: true } && ReferenceEquals(view.Shown, global::app.View.Out) ? view : null;
+            if (file != null)
+            {
+                view = file.Sent;
+                if (settled.Type?.View != null
+                    || !settled.HasProperties && new global::app.data.inside.@this(settled, context).IsEmpty) file = null;
+            }
             // content nobody has used yet says who signed it, and is read for them to stay
             if (over != null && settled.Signature == null
                 && await settled.Peek().Fact(nameof(global::app.data.@this.Signature), settled) != null)
@@ -141,7 +149,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 if (!settled.Success) return context.Error(settled.Error!);
             }
             var signatures = settled.Signature;
-            under = signatures == null || over == null ? null
+            var under = signatures == null || over == null ? null
                 : settled.Type?.View != null && await settled.Value() is global::app.snapshot.@this run
                     ? await run.Under(settled, signatures, over, context) : over(signatures);
             // as many as may stand on the data can be sent and encrypted: the signature of that lies over them, uncounted
@@ -153,7 +161,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
             // both go before the hash is made of what will be written
             if (over == null || settled.Signature == null) settled.Signature = null;
             // written in the app's own record, the data is under those this one goes with and no other
-            else if (isKept) settled.Signature = under == null ? null : new Signatures(under.Top, settled.Sender);
+            else if (isStored) settled.Signature = under == null ? null : new Signatures(under.Top, settled.Sender);
             // sending a value on doesn't use it, so content nobody has read crosses as it came. Only what a step wrote is
             // opened: nobody has signed it, and it is signed as the value it stands for, the form every later read of it
             // holds. What plang keeps stays as written
@@ -173,17 +181,35 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 await crossing.Look((global::app.type.item.@this?)settled.Error ?? settled.Peek(), context);
                 if (settled.HasProperty) await crossing.Look(settled.Property, context);
             }
-            // over the data itself, or the app's own record, it is written once: what is hashed is what is written
-            if (under == null || isKept)
+            // The signature is set on `settled` itself, which is the step's own Data when Settle answers it unchanged: no
+            // other run holds it, since each run's Data is its own, over its own copy of the step's value
+            // (type/property/this.cs, Data), and a variable set from another binds its own copy, so signing it in
+            // place changes nothing another run or variable reads.
+            var top = under?.Top;
+            if (!isStored && (file == null || top == null))
+            {
+                var signature = top == null ? await Over(view ?? global::app.View.Use) : Made(top.Digest(kind), top, null, view);
+                settled.Signature = new Signatures(signature, settled.Sender);
+                top = signature;
+            }
+            if (isStored || file != null)
+            {
+                if (top != null) settled.Signature = new Signatures(top, settled.Sender);
+                var signature = await Over(file ?? view!);
+                settled.Signature = top == null ? new Signatures(signature) : new Signatures(top, signature);
+            }
+            return settled;
+
+            // the signature over the record itself, written once: what is hashed is what is written
+            async System.Threading.Tasks.Task<global::app.type.item.signature.@this> Over(global::app.View view)
             {
                 using var stream = new System.IO.MemoryStream();
                 await using (var utf8 = new System.Text.Json.Utf8JsonWriter(stream,
-                    new System.Text.Json.JsonWriterOptions { MaxDepth = global::app.type.item.kind.json.Writer.Deepest + (under?.All.Length + 1 ?? 0) }))
-                    await settled.Output(new global::app.type.item.wire.kind.plang.Writer(utf8, view ?? global::app.View.Use, context), layer: true);
-                record = stream.ToArray();
-                digest = global::app.module.crypto.type.hash.@this.Of(record, kind);
+                    new System.Text.Json.JsonWriterOptions { MaxDepth = global::app.type.item.kind.json.Writer.Deepest + (top?.Chain.Length + 1 ?? 0) }))
+                    await settled.Output(new global::app.type.item.wire.kind.plang.Writer(utf8, view, context), layer: true);
+                var record = stream.ToArray();
+                return Made(global::app.module.crypto.type.hash.@this.Of(record, kind), null, record, view);
             }
-            else digest = under.Top.Digest(kind);
         }
         // a secret inside: the field, by the name the step gave what holds it
         catch (global::app.type.item.sensitive.InsideException inside)
@@ -192,35 +218,35 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         }
         catch (global::app.error.AppException exception) { return context.Error(exception.Error); }
 
-        var datetime = context.App.type.list[typeof(global::app.type.item.datetime.@this)];
-        var text = context.App.type.list[typeof(global::app.type.item.text.@this)];
-        var binary = context.App.type.list[typeof(global::app.type.item.binary.@this)];
-        // The signature is set on `settled` itself, which is the step's own Data when Settle answers it unchanged: no
-        // other run holds it, since each run's Data is its own, over its own copy of the step's value
-        // (type/property/this.cs, Data), and a variable set from another binds its own copy, so signing it in
-        // place changes nothing another run or variable reads.
-        try
+        // this identity's signature with that hash: over the one under it, or a record as it was written in view. All made
+        // here are one act, with one nonce and time
+        global::app.type.item.signature.@this Made(global::app.module.crypto.type.hash.@this digest,
+            global::app.type.item.signature.@this? under, byte[]? record, global::app.View? view)
         {
-            var signature = new global::app.type.item.signature.@this(
-                context.App.type.list["signature"].Kinded(signer.Name), settled,
-                new global::app.type.item.text.@this(signer.Name, text),
-                new global::app.type.item.text.@this(nonce, text),
-                new global::app.type.item.datetime.@this(now, datetime),
-                this, digest,
-                // a signer may be another's code, which can't open a secret: it is handed the key's characters
-                unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary),
-                    new global::app.type.item.text.@this(secret.Characters, text)),
-                lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
-                asserted(settled.Peek()) is not { } contract ? null : new global::app.type.item.signature.contract.@this(contract,
-                    context.App.type.list[typeof(global::app.type.item.signature.contract.@this)]),
-                isKept ? null : under?.Top, view, record);
-            settled.Signature = isKept && under != null ? new Signatures(under.Top, signature) : new Signatures(signature, isKept ? null : settled.Sender);
-            return settled;
-        }
-        // the key's math refuses a key that isn't one (NSec's own throw, which carries no Error)
-        catch (System.Exception ex)
-        {
-            return context.Error(global::app.error.ActionError.FromException(ex, "SigningError", 500));
+            var datetime = context.App.type.list[typeof(global::app.type.item.datetime.@this)];
+            var text = context.App.type.list[typeof(global::app.type.item.text.@this)];
+            var binary = context.App.type.list[typeof(global::app.type.item.binary.@this)];
+            try
+            {
+                return new global::app.type.item.signature.@this(
+                    context.App.type.list["signature"].Kinded(signer.Name), settled,
+                    new global::app.type.item.text.@this(signer.Name, text),
+                    new global::app.type.item.text.@this(nonce, text),
+                    new global::app.type.item.datetime.@this(now, datetime),
+                    this, digest,
+                    // a signer may be another's code, which can't open a secret: it is handed the key's characters
+                    unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary),
+                        new global::app.type.item.text.@this(secret.Characters, text)),
+                    lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
+                    asserted(settled.Peek()) is not { } contract ? null : new global::app.type.item.signature.contract.@this(contract,
+                        context.App.type.list[typeof(global::app.type.item.signature.contract.@this)]),
+                    under, view, record);
+            }
+            // the key's math refuses a key that isn't one (NSec's own throw, which carries no Error)
+            catch (System.Exception ex)
+            {
+                throw new global::app.error.AppException(global::app.error.ActionError.FromException(ex, "SigningError", 500));
+            }
         }
     }
 

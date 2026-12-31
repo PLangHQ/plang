@@ -25,6 +25,9 @@ internal sealed class @this
     private readonly System.Collections.Generic.List<(Hop Path, Data Data)> _row = [];
     private readonly global::app.actor.context.@this _context;
 
+    // what the record says about its own value
+    private readonly Properties? _properties;
+
     /// <summary>What is about the values inside <paramref name="data"/>, found by walking the rows of what has been opened:
     /// a part nobody opened has nothing about it.</summary>
     internal @this(Data data, global::app.actor.context.@this context)
@@ -33,17 +36,22 @@ internal sealed class @this
         Find(data, []);
     }
 
-    /// <summary>What <paramref name="record"/>, bytes of the app's own that were checked, says of the values inside its
-    /// own.</summary>
-    internal @this(byte[] record, global::app.actor.context.@this context)
+    /// <summary>What <paramref name="record"/>, bytes of the app's own that were checked and that it wrote in
+    /// <paramref name="view"/>, says about its value and those inside it.</summary>
+    internal @this(byte[] record, global::app.View view, global::app.actor.context.@this context)
     {
         _context = context;
         var utf8 = new System.Text.Json.Utf8JsonReader(record, new System.Text.Json.JsonReaderOptions { MaxDepth = int.MaxValue });
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8, record, global::app.View.Store, context);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, record, view, context);
         reader.BeginObject();
         while (reader.NextName(out var field))
         {
+            if (field.Equals("properties", System.StringComparison.OrdinalIgnoreCase))
+            {
+                _properties = Properties.Read(ref reader);
+                continue;
+            }
             if (!field.Equals(Name, System.StringComparison.OrdinalIgnoreCase))
             {
                 reader.Skip();
@@ -106,10 +114,11 @@ internal sealed class @this
         writer.EndArray();
     }
 
-    /// <summary>Puts each back on its value inside <paramref name="data"/>, opening only what lies on its path; why, when one
-    /// leads nowhere. It is no change to the value, so who signed it stays.</summary>
+    /// <summary>Puts what the record says back on <paramref name="data"/> and on each value inside it, opening only what lies
+    /// on its path; why, when one leads nowhere. It is no change to the value, so who signed it stays.</summary>
     internal async System.Threading.Tasks.Task<global::app.error.@this?> Put(Data data)
     {
+        if (_properties != null) data.Properties = _properties;
         var signatures = data.Signature;
         foreach (var (path, about) in _row)
         {
@@ -149,7 +158,8 @@ internal sealed class @this
                 reader.EndArray();
             }
             else if (field == "properties") about.Properties = Properties.Read(ref reader);
-            else if (field == Encryption.Schema)
+            // only plang's own store says it
+            else if (field == Encryption.Schema && reader.View.Keeps)
                 about.Encryption = global::app.data.schema.@this.Instance.Reader(Encryption.Schema).Read(ref reader).Encryption;
             else throw Malformed();
         }
