@@ -347,15 +347,18 @@ public class RequestActionTests
         await HoldsNothingOfTheAnswer(await _handler.LastRequest!.Content!.ReadAsStringAsync());
     }
 
+    // a normal .plang file keeps what `!` says of the answer: the address and the headers, the cookie as ****
     [Test]
-    public async Task AnAnswerSavedToAPlangFile_HoldsNothingOfTheAnswer()
+    public async Task AnAnswerSavedToAPlangFile_KeepsWhatIsSaidOfIt_TheCookieMasked()
     {
         await RemoteAnswers(ctx => ctx.Ok("two loaves"));
         await Fetched();
 
         await Step("file.save(Path=\"page.plang\", Value=%page%)");
 
-        await HoldsNothingOfTheAnswer(System.IO.File.ReadAllText(System.IO.Path.Combine(_tempDir, "page.plang")));
+        var written = System.IO.File.ReadAllText(System.IO.Path.Combine(_tempDir, "page.plang"));
+        await Assert.That(written).Contains("two loaves").And.Contains("bob.example").And.Contains("t0ken")
+            .And.Contains("Set-Cookie").And.Contains("****").And.DoesNotContain("abc123");
     }
 
     // what `!` says of an answer, as a step reads it

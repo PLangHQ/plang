@@ -91,20 +91,24 @@ public partial class EncryptionTests
         await Assert.That(root["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("data");
     }
 
-    // what is set about it is under no signature: it is saved as it came, under the sender's
+    // what is set about it is under the sender's signature of nothing: the file holds it beside the sender's layer, which
+    // is there as it came
     [Test]
     public async Task APropertySetAboutAnArrivedValue_LeavesItAsItCame()
     {
         await Arrived();
+        var came = System.IO.File.ReadAllText(File("order.plang"));
         await Done("variable.set(Name=%got!note%, Value=\"seen\")");
 
         await Save("got", "noted.plang");
 
         var written = System.IO.File.ReadAllText(File("noted.plang"));
-        var root = JsonNode.Parse(written)!;
-        await Assert.That(root["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("signature");
-        await Assert.That(Unsigned(root)["@schema"]!.GetValue<string>()).IsEqualTo("encryption");
-        await Assert.That(written).DoesNotContain("\"note\"");
+        await Assert.That(written).Contains(came);
+        var record = JsonNode.Parse(written)!["value"]!;
+        await Assert.That(record["properties"]).IsNotNull().Because($"the file holds no note: {written}");
+        await Assert.That(record["properties"]!["note"]!.GetValue<string>()).IsEqualTo("seen");
+        await Assert.That(record["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("signature");
+        await Assert.That(Unsigned(record["value"]!)["@schema"]!.GetValue<string>()).IsEqualTo("encryption");
     }
 
     [Test]

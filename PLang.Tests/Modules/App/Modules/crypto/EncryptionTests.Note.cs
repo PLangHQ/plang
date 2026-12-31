@@ -103,16 +103,15 @@ public partial class EncryptionTests
     // ---- kept ----
 
     [Test]
-    public async Task APlangFile_HoldsNothingAboutItsValue()
+    public async Task APlangFile_KeepsWhatIsAboutItsValue()
     {
         await Noted();
         await Save("order", "order.plang");
 
-        await Assert.That(System.IO.File.ReadAllText(File("order.plang"))).DoesNotContain(About);
         await NextRun();
         await Load("order.plang", "got");
 
-        await CameWithoutTheNote("got");
+        await CameWithTheNote("got");
     }
 
     [Test]
@@ -239,14 +238,14 @@ public partial class EncryptionTests
 
     // ---- an llm answer: its conversation is about it ----
 
-    private async Task<(global::app.data.@this next, global::PLang.Tests.App.Modules.llm.MockHttpMessageHandler handler)> ContinuedFromAFile(string encryption)
+    private async Task<(global::app.data.@this next, global::PLang.Tests.App.Modules.llm.MockHttpMessageHandler handler)> ContinuedFromAFile(string encryption, string file = "answer.plang")
     {
         var handler = global::PLang.Tests.App.Modules.llm.LlmTestHelper.SetupMockHttp(_app);
         handler.Handler = _ => Task.FromResult(global::PLang.Tests.App.Modules.llm.LlmTestHelper.JsonResponse(
             global::PLang.Tests.App.Modules.llm.LlmTestHelper.MakeCompletionResponse("answer")));
         await Into("answer", "llm.query(Message=[{\"Role\":\"user\", \"Content\":\"remember 7\"}], Cache=skip)");
-        await Done($"file.save(Path=\"answer.plang\", Value=%answer%{encryption})");
-        await Load("answer.plang", "kept");
+        await Done($"file.save(Path=\"{file}\", Value=%answer%{encryption})");
+        await Load(file, "kept");
         var opened = await Run("crypto.decrypt(Value=%kept%)");
         await Assert.That(await Read("kept")).IsEqualTo("answer").Because($"{opened.Error?.Key}: {opened.Error?.Message}");
         return (await Run("llm.query(Message=[{\"Role\":\"user\", \"Content\":\"what was it\"}], Cache=skip, Conversation=%kept%)"), handler);
@@ -276,15 +275,24 @@ public partial class EncryptionTests
     }
 
     [Test]
-    public async Task AnLlmAnswer_OutOfAnOpenFile_IsNotContinued_AndTheErrorSaysHowToSaveIt()
+    public async Task AnLlmAnswer_IsContinuedOutOfAPlangFile()
     {
-        var (next, _) = await ContinuedFromAFile("");
+        var (next, handler) = await ContinuedFromAFile("");
+
+        await Assert.That(next.Success).IsTrue().Because($"{next.Error?.Key}: {next.Error?.Message}");
+        await Assert.That(await handler.LastRequest!.Content!.ReadAsStringAsync()).Contains("remember 7");
+    }
+
+    [Test]
+    public async Task AnLlmAnswer_OutOfAJsonFile_IsNotContinued_AndTheErrorSaysHowToSaveIt()
+    {
+        var (next, _) = await ContinuedFromAFile("", "answer.json");
 
         // the answer itself is right there; only its conversation isn't
         await Assert.That(await Read("kept")).IsEqualTo("answer");
         await NotThere("kept!Messages");
         await Assert.That(next.Success).IsFalse();
-        await Assert.That(next.Error!.Message).Contains("%kept%").And.Contains("use encryption");
+        await Assert.That(next.Error!.Message).Contains("%kept%").And.Contains(".plang");
     }
 
     // ---- a closed value ----
