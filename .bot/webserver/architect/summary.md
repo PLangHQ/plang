@@ -155,6 +155,8 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 112 | Never sent, whatever the route says: a goal, a `.pr`, and anything with a name that begins with a dot, a file or a folder (`.env` too). What counts is the file that would be sent, so a link to a goal isn't sent either. `/.well-known/` with its own route is the one exception (59) | | the architect |
 | 113 | A file is sent from the disk as it streams, never held whole. The request's time holds the events before it, not the sending: a film takes as long as it takes. A file a goal writes out goes the same way, in parts too, but inside the route's time, since the goal is still running | | the architect (28, 35) |
 | 114 | Only files are packed (text kinds, for a browser that takes it). A page of a goal isn't: a page that holds a secret and something the visitor chose can give the secret away by its packed size. Looked at again in stage 6 | | the architect |
+| 115 | `before request` with no address runs nothing for a file. One that names an address runs, and `/**` names one, so `before request to /**` runs for every file too, and all that is bound to the request runs with it | | the architect (8, 9; the coder's reading) |
+| 116 | How long a browser keeps a file is written in days or less: `cache 365 days`. `cache 1 year` doesn't build, since a duration knows no year | | the architect (the builder's question); the year is in the backlog |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 

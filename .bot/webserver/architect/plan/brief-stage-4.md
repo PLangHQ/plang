@@ -40,7 +40,18 @@ If it needs a member on the locked core, internal ones on `app`, `path` and `fil
 - `write out file "film.mp4"`, `add static route` with several addresses, and `cache 1 year`: three times each, live. The rest was measured in stage 1.
 - A step that comes out wrong: read the whole prompt before you add a sentence.
 
+**Your question on b15b57d091 is answered:**
+
+- **`cache 1 year`:** your (a). The test says `cache 365 days`, and `max-age=31536000` stays. That a duration knows no year goes to the backlog, since it's the core's.
+- **`NeverAGoal`:** your (b). The save step and the `.data` case go out of the plang test. A folder that git ignores isn't put in it by force, and the rule is one: a name that begins with a dot. `.env` and `.hidden/` show it there, and `/.data/note.txt` is in `NeverSentTests`. The comment in the test and in `start.goal` says `a goal, a .pr and what begins with a dot are never served`.
+- Then the plan's tests once more, all of them, with their count.
+
 ## Codeanalyzer
+
+The coder's own choices (`coder/v11/result.md`, "Small things I settled") are right as they are, so they aren't raised again unless the code does something else. Two things to look at with fresh eyes:
+
+- `type/file` tells a static route's file from one a goal writes out by whether `_cache` is null, in six places. Is that two kinds of one thing?
+- `request.Send(…, isTimed)` and `request._time`: does the time have an owner that could stand still by itself?
 
 The files the stage touched, whole. In particular: does one place send a file; does each route answer for itself, or does the list or the server ask what kind it is; is a file's name judged in one place. The bench for a birth and a request, against your last row (`webserver r4` and after), and held memory once with its rests: files are what a server holds most of.
 
