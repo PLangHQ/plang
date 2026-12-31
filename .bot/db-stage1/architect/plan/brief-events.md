@@ -66,3 +66,14 @@ A finding that changes no production code and hides no fault goes in the report 
 ## docs
 
 11. `doc/databases.md` gets a part on events, with the examples in the plan; `Documentation/v0.2/database.md` and `events.md` what a developer of plang needs. The page says: a computed column has to be `stored`; a file's own triggers run, and the rows they change start events; another program on the same file starts none and isn't stopped by one, so what has to hold there too is a constraint in Setup; and an update of very many rows with an event on the table holds them all in memory, up to a limit.
+
+## The second run, after v41
+
+The events are built (v41, c9a4a33c1) and its choices stand. What is left of the coder's part:
+
+- **208, and only that:** the door looks for the module's node before its actions, as point 1 says now. v41 built it after them. The test that walks every action by its dotted name, the two tests on `%!db["source"].on.start%` and `%!db.source.on.start%`, and the five that waited.
+- `./dev.sh full` again on the last commit.
+
+**For security, besides point 9:** v41 reads from the code, and didn't run, that `insert or replace` in the goal of a `before delete` event on the same table is stopped. Run it.
+
+**For docs, besides point 11:** two changes to one row in one step are two rows in the event, and `after select` on a step that copies rows is handed the step's own answer.
