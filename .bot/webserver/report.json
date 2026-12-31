@@ -868,15 +868,69 @@
       "id": "012013f3-c75e-4b57-847e-1f94eee13865",
       "bot": "coder",
       "timestamp_start": "2026-12-31T00:48:02Z",
-      "timestamp_end": "",
+      "timestamp_end": "2026-12-31T01:45:00Z",
       "intent": "Webserver stage 2 run 2: what comes in and what goes out",
       "before": {
         "assumptions": "Run 1 stands as reviewed; nothing new is needed in the locked core",
         "risk": "One visitor's data reaching another; a limit that isn't held"
       },
       "plan": ".bot/webserver/coder/v6/plan.md",
-      "actions": [],
-      "after": {}
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/request",
+            "PLang/app/module/webserver/type/message",
+            "PLang/app/module/webserver/type/ip",
+            "PLang/app/module/webserver/type/path/this.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "What a visitor sends, read by its first asker; counted and timed"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/answer/this.cs",
+            "PLang/app/module/response"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Status, headers, cookies and redirect through one place; response.cookie its own action (90)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/setting/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A nested setting gets its own defaults (F13)"
+        },
+        {
+          "paths": [
+            "os/system/modules/response"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "Teaching for response.cookie; not measured live, the builder does"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "The 68 stubs written, and tests for the brief's points that had none"
+        }
+      ],
+      "after": {
+        "status": "done, for the builder",
+        "health": "Gate on d27b8e6e2: 3 red of 12325 C# tests, two known and one red once; plang 0 red, 17 stale for the builder",
+        "notes": "What was settled is in v6/result.md"
+      }
     }
   ]
 }
