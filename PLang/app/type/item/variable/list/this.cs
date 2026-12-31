@@ -217,7 +217,7 @@ public partial class @this
             var item = born.Peek();
             if (existing.IsInitialized)
             {
-                var answer = await Replace(name, existing, item);
+                var answer = await Replace(name, existing, new data.@this(name, item, context: _context));
                 if (!answer.Success || answer.Handled || !answer.Peek().IsNull) return answer;
                 // the null was set again or removed in between: the same value is born on what the name holds now
                 continue;
@@ -263,17 +263,18 @@ public partial class @this
         $"'{name}' is plang's own and {(data.Peek().IsNull ? "holds nothing here" : "can't be written into")}",
         "VariableNotWritable", 400));
 
-    /// <summary>Stores <paramref name="value"/> under <paramref name="name"/> only if the name still
+    /// <summary>Stores what <paramref name="data"/> holds under <paramref name="name"/> only if the name still
     /// holds <paramref name="expected"/> — the Data the caller read, unset when it held nothing — in one step; a newer
     /// value set in between is left alone, and is the answer. When <paramref name="expected"/> already holds the
     /// value there is nothing to write. What is bound before the set refusing or cancelling it is the answer;
     /// so is what is bound after it. The new binding carries what <paramref name="expected"/> carried (its
-    /// properties), never its signature, which covered the value it no longer holds. What is bound before runs for a
+    /// properties), and the signatures on <paramref name="data"/>: none when what they were over was changed, and those there
+    /// were when the write was only about the value. What is bound before runs for a
     /// write that can still lose: one that loses while it runs, made again, runs it again; what is bound after runs once,
     /// for the write that lands.</summary>
-    public async System.Threading.Tasks.ValueTask<data.@this> Replace(string name, data.@this expected, global::app.type.item.@this value)
+    public async System.Threading.Tasks.ValueTask<data.@this> Replace(string name, data.@this expected, data.@this data)
     {
-        if (ReferenceEquals(expected.Peek(), value)) return expected;
+        if (ReferenceEquals(expected.Peek(), data.Peek())) return expected;
 
         // the frame a write lands in reads what it holds outward — a frame with memory of its own (a task's run) reading
         // its caller's — and the write lands in it: the caller's stays as it was
@@ -283,14 +284,15 @@ public partial class @this
         var read = held ?? Find(name);
         if (IsNewer()) return read ?? expected;
         var variable = Named(name);
-        if (await Before("set", variable, name, value) is { } refused) return refused;
+        if (await Before("set", variable, name, data.Peek()) is { } refused) return refused;
         (frame, held) = Landing(name);
         read = held ?? Find(name);
         if (IsNewer()) return read ?? expected;
 
         // Rebind over what it held: its properties kept, the value new.
         var rebound = expected.Copy(name);
-        rebound.SetValue(value);
+        rebound.SetValue(data.Peek());
+        rebound.Signature = data.Signature;
         // it is the same variable, so it keeps what the binding carries: a property written there meanwhile is on this one
         // too. What was read beyond where the write lands (a task's caller's) is another variable's: its copy, as above
         if (held != null) rebound.Attachment = expected.Attachment;

@@ -115,7 +115,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
             if (next.Signature == null) held.Changed();
             return (written, false);
         }
-        var after = await context.Variable.Replace(Root.Name, held, next.Peek());
+        var after = await context.Variable.Replace(Root.Name, held, next);
         return (after, after.Success && !after.Handled && !ReferenceEquals(after.Peek(), next.Peek()));
     }
 

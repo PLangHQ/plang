@@ -21,7 +21,7 @@ public class AtomicStepTests : System.IAsyncDisposable
         var newer = new List(_app.type.list["list"]);
         await store.Set("l", newer);
 
-        var answer = await store.Replace("l", data, new List(_app.type.list["list"]));
+        var answer = await store.Replace("l", data, new global::app.data.@this("l", new List(_app.type.list["list"]), context: _app.actor.list.User.Context));
 
         // the newer value is left alone, and it is the answer
         await Assert.That(ReferenceEquals(await answer.Value(), newer)).IsTrue();
@@ -36,7 +36,7 @@ public class AtomicStepTests : System.IAsyncDisposable
         var data = await store.Get("l");
         await _app.actor.list.User.@event.Add(new global::app.@event.code.@this(_app.variable.type, "set", global::app.@event.When.before, (_, _, c) => System.Threading.Tasks.Task.FromResult(c.Error(new global::app.error.@this("not today", "Refused", 403))), _app.actor.list.User, global::app.@event.code.@this.Always));
 
-        var answer = await store.Replace("l", data, new List(_app.type.list["list"]));
+        var answer = await store.Replace("l", data, new global::app.data.@this("l", new List(_app.type.list["list"]), context: _app.actor.list.User.Context));
 
         await answer.IsFailure();
         await Assert.That(answer.Error!.Key).IsEqualTo("Refused");
@@ -51,7 +51,7 @@ public class AtomicStepTests : System.IAsyncDisposable
         var data = await store.Get("l");
         var value = new List(_app.type.list["list"]);
 
-        var written = await store.Replace("l", data, value);
+        var written = await store.Replace("l", data, new global::app.data.@this("l", value, context: _app.actor.list.User.Context));
 
         await written.IsSuccess();
         await Assert.That(ReferenceEquals(await written.Value(), value)).IsTrue();
