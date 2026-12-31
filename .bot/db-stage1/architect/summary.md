@@ -198,6 +198,7 @@ The plan is `plan/start.md`. Stage 1 is worked on `db-stage1`, cut from runtime2
 | 184 | The tester makes its breaks in groups of about five, one build and one run of the db tests for each, and does again alone only a break that no test caught. As many breaks as before, in about 20 minutes instead of 85 (reckoned, not tried). Past 30 minutes it stops and says what is left | the architect, after Ingi, 2026-12-30: "The tester taking 85 minutes is not normal, something is being made to complicated" |
 | 185 | What holds for every db action is taught once, in `module.notes.md` of `db`: `in data source …`, the words of a `where`, and a join with `on`. It goes out of the actions' own notes. Run 10 | the architect |
 | 186 | What the run refuses in a `create data source`, the build refuses too: a path in an app's store, one that is no file, a value too long for a folder, a setup goal named with `..`. A new row dropped without a word by an id that is another's, under `insert or ignore` or where an upsert's `where` is false, is left as it is. Run 10 | security v15 and v16, findings 17 to 19; the architect |
+| 187 | The tester breaks code only where a failure would be silent and would really hurt. The brief names those places, and they are few; what fails loudly anyway is read. A look that runs long says why: five minutes is a sign to ask whether it's over-testing, never a limit | Ingi, 2026-12-31, through the orchestrator: "5 minutes is not a rule … taking more than I guess 5 minutes should rais question of over testing I think", and "Ok, send it" to the orchestrator's words; that the brief names the places is the architect's |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 
@@ -285,6 +286,7 @@ The plan is `plan/start.md`. Stage 1 is worked on `db-stage1`, cut from runtime2
 | One open answer in a run for each data source (112) | 163 | one, whichever it's on |
 | Stage 1 in seven runs (111) | 153 | eight: data sources in two |
 | `set data source` lies on its goal's frame, whatever it stands in (89) | 155 | in a loop or a task, on that item's own |
+| As many breaks as before, in groups, and a stop at 30 minutes (184) | 187 | few breaks, only where a silent failure would hurt; still in one build |
 
 ## Open
 
