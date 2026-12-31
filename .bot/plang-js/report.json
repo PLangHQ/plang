@@ -688,6 +688,43 @@
         "health": "tests green, seven behaviours fail",
         "notes": "next: coder"
       }
+    },
+    {
+      "id": "5ca464be-b37f-4725-969f-7a1e8ad76cb4",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T00:58:32Z",
+      "timestamp_end": "2026-12-31T01:08:03Z",
+      "intent": "Fix codeanalyzer's round 1 findings on plang.js stage 2a",
+      "before": {
+        "assumptions": "Only the review and a bench row came since d067359e8",
+        "risk": "A nested call shares its answer's state; script order depends on load events"
+      },
+      "plan": ".bot/plang-js/coder/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "all thirteen findings; Message.first holds one answer's place, start and errors"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "ten tests more; each finding red on the old scripts, each silent guard red without it"
+        }
+      ],
+      "after": {
+        "status": "fixed",
+        "health": "dev.sh full on b6a1241c5: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
+        "notes": "the entry was written at the end of the session, not at its start"
+      }
     }
   ]
 }
