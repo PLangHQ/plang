@@ -48,7 +48,7 @@ public sealed partial class @this : global::app.type.item.list.bare.@this<Action
                 result = await action.Follow(result, context);
                 before = action;                                          // not its anchor: that reads a keep's value, each run
                 i += action.Body?.CountRaw ?? 0;
-                if (result.ShouldExit() || result.Handled) break;         // return/exit, or a legit event-handled stop
+                if (result.ShouldExit()) break;
                 if (action.IsCondition && await result.ToBooleanAsync())
                 {
                     result = await action.Child.Start(context);           // gate fired → start the branch body

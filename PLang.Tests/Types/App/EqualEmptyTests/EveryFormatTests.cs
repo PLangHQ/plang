@@ -43,7 +43,7 @@ public class EveryFormatTests : System.IAsyncDisposable
         ".joblib", ".eml", ".msg", ".ics", ".shp", ".geojson", ".kml", ".gpx", ".sha256", ".md5", ".sfv",
         ".csv",".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".svg", ".webp", ".heic", ".cs",
         ".js", ".ts", ".py", ".java", ".cpp", ".h", ".html", ".htm", ".css", ".go", ".rb", ".sh", ".bat",
-        ".ps1",
+        ".ps1", ".mjs", ".ico", ".wasm", ".webmanifest",
     ];
 
     // A .pr with no bytes is a broken program: asking it is empty gives its own error, never yes or no.

@@ -13,7 +13,7 @@ namespace app.type.code;
 [global::app.Attributes.PlangType("code")]
 [global::app.Attributes.Format("")]
 [global::app.Attributes.Format("cs", "text/x-csharp")]
-[global::app.Attributes.Format("js", "text/javascript")]
+[global::app.Attributes.Format("js", "text/javascript", ".js", ".mjs")]
 [global::app.Attributes.Format("ts", "text/typescript")]
 [global::app.Attributes.Format("py", "text/x-python")]
 [global::app.Attributes.Format("java", "text/x-java")]

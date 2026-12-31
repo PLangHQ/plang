@@ -2,8 +2,9 @@ namespace app.@event.on;
 
 /// <summary>
 /// What starts before a moment. An event that fails stops what it is before — its error is the answer — and one that
-/// answers Handled cancels it: its answer is the result, and the events after it don't start. A plain success says
-/// nothing; the result passes on as is.
+/// answers Handled cancels it: its answer is the result, and the events after it don't start. So does one whose return
+/// goes on out of the event's goal, and what is left of that return goes on with the answer. Whoever takes a Handled
+/// answer has spent it: further out it cancels nothing. A plain success says nothing; the result passes on as is.
 /// </summary>
 public sealed class before : side
 {
@@ -40,6 +41,8 @@ public sealed class before : side
             using var run = context.Enter(@event);
             if (run == null) continue;
             var answer = await @event.Start(item, result, context);
+            // a return that went past the event came past what the event is before
+            if (answer.Returned) answer.Handled = true;
             if (!answer.Success || answer.Handled) return answer;
         }
         return result;

@@ -24,6 +24,7 @@ namespace app.type.item.image;
 [global::app.Attributes.Format("svg", "image/svg+xml", Compressible = false)]
 [global::app.Attributes.Format("webp", "image/webp", Compressible = false)]
 [global::app.Attributes.Format("heic", "image/heic", Compressible = false)]
+[global::app.Attributes.Format("ico", "image/x-icon", Compressible = false)]
 public sealed partial class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>, global::app.data.IKindValidatable, global::app.data.IStrictKindEnforcer,
     global::app.type.item.IEncode<@this>
 {

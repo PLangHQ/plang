@@ -155,7 +155,9 @@ public sealed partial class @this
         // nothing is sent to a step, so what is bound before it is handed the step
         var answer = on.before.Count == 0 ? null : await on.before.Start(this, context, context.Ok(this));
         // action.list owns the chain loop, its fire, and a program's error that travels as an exception
-        var result = answer is { Success: false } or { Handled: true } ? answer : await Code.Start(context);
+        var isAnswered = answer is { Success: false } or { Handled: true };
+        var result = isAnswered ? answer! : await Code.Start(context);
+        if (isAnswered) result.Handled = false;
         return await on.after.Start(this, result, context);
     }
 

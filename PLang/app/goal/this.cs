@@ -390,9 +390,10 @@ public partial class @this
         var answer = on.before.Count == 0 ? null : await on.before.Start(this, context, context.Ok(
             (parameters ?? []).Aggregate(new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]),
                 (properties, parameter) => properties.Set(parameter))));
-        // its steps, a return made in them ending as the frame counts it down
-        var result = answer is { Success: false } or { Handled: true } ? answer
-            : frame.Leave(setup == null ? await Step.Start(context) : await setup.Start(Step, context));
+        // answered in its place, or its steps: either way a return ends as the frame counts it down
+        var isAnswered = answer is { Success: false } or { Handled: true };
+        var result = frame.Leave(isAnswered ? answer! : setup == null ? await Step.Start(context) : await setup.Start(Step, context));
+        if (isAnswered) result.Handled = false;
         return await on.after.Start(this, result, context);
     }
 

@@ -61,7 +61,7 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
     /// <summary>The items one after another, each run of the body a call whose frame binds %item% (and %key%): the
     /// loop's own names end with it — an outer loop's %item% is its own again after a nested one — while the body's
     /// other writes (a running total) reach the caller. Answers <c>{count, complete}</c>, or the first return or
-    /// failure of the body; what an event stopped (Handled) ends that item's turn only. A cancel inside an item leaves
+    /// failure of the body (a <c>cancel it</c> is a return). A run cancelled inside an item leaves
     /// the rest of it, and it isn't counted.</summary>
     private async Task<data.@this> Run(global::app.type.item.variable.@this itemVariable,
         global::app.type.item.variable.@this? keyVariable, System.Func<global::app.actor.context.@this, Task<data.@this>> body)

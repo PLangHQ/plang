@@ -22,6 +22,9 @@ internal sealed class @this : System.IO.Stream
     /// <summary>The body <paramref name="from"/> gives, of at most <paramref name="size"/>.</summary>
     internal @this(System.IO.Stream from, global::app.type.item.size.@this size) => (_from, _size) = (from, size);
 
+    /// <summary>Whether nothing more of it comes: it was read to its end, or broke as it was read ahead.</summary>
+    internal bool HasEnded { get; private set; }
+
     /// <summary>What it says of how it is packed (<paramref name="encoding"/>), unpacked and counted again: itself when it
     /// isn't packed. A way of packing nothing here unpacks is refused, thrown.</summary>
     internal System.IO.Stream Unpacked(string? encoding)
@@ -45,8 +48,8 @@ internal sealed class @this : System.IO.Stream
     /// whoever reads it, after what came before.</summary>
     internal async System.Threading.Tasks.Task Fill(global::app.type.item.size.@this most, System.Threading.CancellationToken ct)
     {
-        // the byte that is one too many says that it is
-        var end = most.Value < _size.Value ? most.Value : _size.Value + 1;
+        // the byte that is one too many says that it is; one byte is always asked for, which says whether there is a body
+        var end = System.Math.Max(1, most.Value < _size.Value ? most.Value : _size.Value + 1);
         var piece = System.Buffers.ArrayPool<byte>.Shared.Rent(16 * 1024);
         try
         {
@@ -57,6 +60,7 @@ internal sealed class @this : System.IO.Stream
             or System.OutOfMemoryException or System.StackOverflowException))
         {
             _failure = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex);
+            HasEnded = true;
         }
         finally { System.Buffers.ArrayPool<byte>.Shared.Return(piece); }
         if (_ahead != null) _ahead.Position = 0;
@@ -69,6 +73,7 @@ internal sealed class @this : System.IO.Stream
     {
         _failure?.Throw();
         var read = await _from.ReadAsync(buffer, ct);
+        if (read == 0 && buffer.Length > 0) HasEnded = true;
         if ((_count += read) <= _size.Value) return read;
         throw new global::app.error.AppException(new Refusal(
             $"the request sends more than it may here: {_size}", "RequestTooLarge", 413));

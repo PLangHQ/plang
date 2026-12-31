@@ -424,6 +424,10 @@ public class OnEventTests
     [Test]
     public async Task Cancel_AnswersItsValue_MarkedHandled()
     {
+        var setting = await Ctx.call.Setting();
+        await using var frame = Ctx.call.Push([], setting);
+        frame.Event = new global::app.data.@this("!event", 1, context: Ctx);
+
         var cancelled = await new OnCancel(Ctx) { Value = new global::app.data.@this("", "override-value", context: Ctx) }.Start();
 
         await cancelled.IsSuccess();
@@ -434,6 +438,10 @@ public class OnEventTests
     [Test]
     public async Task Cancel_WithNoValue_AnswersEmpty_MarkedHandled()
     {
+        var setting = await Ctx.call.Setting();
+        await using var frame = Ctx.call.Push([], setting);
+        frame.Event = new global::app.data.@this("!event", 1, context: Ctx);
+
         var cancelled = await new OnCancel(Ctx).Start();
 
         await cancelled.IsSuccess();

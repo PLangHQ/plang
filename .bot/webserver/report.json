@@ -2881,6 +2881,18 @@
         "health": "clean",
         "notes": "gaps sent to the architect"
       }
+    },
+    {
+      "id": "773c8bbc-295d-4438-a7e5-633f84faa067",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T14:45:23Z",
+      "intent": "Webserver stage 8: how far up a step ends, a guard's status, five file types, slow uploads",
+      "before": {
+        "assumptions": "the gate on c6c2738bfc stands; stage 5's tests are written on the branch meanwhile",
+        "risk": "a cancel or a level lost on the way up lets a page past its guard"
+      },
+      "plan": ".bot/webserver/coder/v19/plan.md",
+      "actions": []
     }
   ]
 }

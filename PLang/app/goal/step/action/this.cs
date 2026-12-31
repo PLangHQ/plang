@@ -243,6 +243,10 @@ public partial class @this
                 ?? await on.error.before.Catch(this, data, context)
                 ?? data;
 
+        // what was answered in the place of something in here (a set, a failure) is this action's answer, and cancels nothing
+        // further out: only a return on its way goes on as it is
+        if (data is { Handled: true, Returned: false }) data.Handled = false;
+
         // the actor's after events last, on the result as it stands
         data = await on.after.Start(this, data, context);
 

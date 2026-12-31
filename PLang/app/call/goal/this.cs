@@ -38,14 +38,4 @@ public sealed class @this : call.@this, global::app.type.item.ICreate<@this>
     /// answer lands in its caller's. Until its first answer it reads what its caller's is.</summary>
     internal override call.@this? Keeper(string name)
         => string.Equals(name, "!data", System.StringComparison.OrdinalIgnoreCase) ? this : base.Keeper(name);
-
-    /// <summary>The answer as it leaves the goal: a return made in it ends here, and a return of more levels goes on, one
-    /// fewer. A goal started and a goal's frame gone on from a snapshot leave the same way.</summary>
-    internal override global::app.data.@this Leave(global::app.data.@this result)
-    {
-        if (!result.Returned) return result;
-        result.ReturnDepth--;
-        if (result.ReturnDepth <= 0) result.Returned = false;
-        return result;
-    }
 }

@@ -2,7 +2,7 @@ namespace app.@event.call;
 
 /// <summary>
 /// An event a program made (<c>on.event</c>): it holds the <c>on.event</c> action that bound it, and runs that action's
-/// <c>Action</c> (a goal call) when its moment comes. The call reads <c>%!event%</c> — the running event, with
+/// <c>Action</c> (a goal call, or an <c>on.cancel</c> alone) when its moment comes. The call reads <c>%!event%</c> — the running event, with
 /// <c>!item</c> (what it ran for) and <c>!data</c> (what came in; a failure is <c>%!error%</c>) — and a <c>%!data%</c> of
 /// its own, first what came in: an action's properties or what a goal was called with (a dict of them), the step, the
 /// value on its way in, or after the moment its answer. Both are held on a frame that lives for exactly as long as the
@@ -60,16 +60,18 @@ public sealed class @this : global::app.@event.@this
         if (property == null || await property.Value<global::app.goal.step.action.@this>() is not { } call)
             return property?.Error != null ? property : context.Error(new global::app.error.@this(
                 $"the event made by '{action.Step?.Text}' runs no action", "EventNoAction", 400));
-        if (call["name"]?.Value == null)
+        // `before …, cancel it` calls no goal: the cancel itself is what runs
+        var isCancel = call is { Module.Name: "on", Name: "cancel" };
+        if (!isCancel && call["name"]?.Value == null)
             return context.Error(new global::app.error.@this(
-                $"the event made by '{action.Step?.Text}' runs {call.Module.Name}.{call.Name}: on.event runs a goal call", "EventNoGoalCall", 400));
+                $"the event made by '{action.Step?.Text}' runs {call.Module.Name}.{call.Name}: on.event runs a goal call or cancels", "EventNoGoalCall", 400));
 
         // the goal it calls is found where it was bound: in its own app, from the goal its step sits in — never one the
         // running app, or the running goal's folder, would find first. Its name is read as written (a %variable% in it
         // here, where the moment came, as its parameters are), and held to the call's list of goals, when it has one or
         // needs one, never selected as a goal in the running context.
-        var goal = await call.Pick(context, Actor.App.goal.list, action.Step?.Goal);
-        if (!goal.Success || goal.Exits) return goal;
+        var goal = isCancel ? null : await call.Pick(context, Actor.App.goal.list, action.Step?.Goal);
+        if (goal is { Success: false } or { Exits: true }) return goal;
 
         var running = new global::app.data.@this("!event", this, context: context);
         running.Properties.Set("item", item);
@@ -82,7 +84,8 @@ public sealed class @this : global::app.@event.@this
         if (await call.IsParallel(context) && await data.Peek().Get(context) is { } whole) data = whole.Copy("!data");
         await using var frame = context.call.Push([data], await context.call.Setting());
         frame.Event = running;
-        return await call.Start(goal, context, context);
+        // a cancel made in it goes no further than this frame
+        return frame.Leave(goal == null ? await call.Start(context) : await call.Start(goal, context, context));
     }
 
     /// <summary>It writes whose it is, the action that bound it and whether a sub app takes it in: <c>{actor, action,

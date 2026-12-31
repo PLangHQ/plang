@@ -69,7 +69,7 @@ namespace app.type.item.binary;
 [global::app.Attributes.Format("arrow")]
 // subtitles, ebooks, fonts
 [global::app.Attributes.Format("srt")]
-[global::app.Attributes.Format("vtt")]
+[global::app.Attributes.Format("vtt", "text/vtt")]
 [global::app.Attributes.Format("sub")]
 [global::app.Attributes.Format("epub", "application/epub+zip")]
 [global::app.Attributes.Format("mobi")]
@@ -78,6 +78,8 @@ namespace app.type.item.binary;
 [global::app.Attributes.Format("otf", "font/otf")]
 [global::app.Attributes.Format("woff", "font/woff")]
 [global::app.Attributes.Format("woff2", "font/woff2")]
+[global::app.Attributes.Format("wasm", "application/wasm")]
+[global::app.Attributes.Format("webmanifest", "application/manifest+json", Text = true)]
 // packages, disk images, mobile apps
 [global::app.Attributes.Format("msi")]
 [global::app.Attributes.Format("deb")]

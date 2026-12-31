@@ -53,7 +53,7 @@ public sealed partial class @this
         return null;
     }
 
-    // Nothing more of the body is read, and what is reading it has let it go.
+    // Nothing more of the body is read, what is reading it has let it go, and it has no place among those still arriving.
     private async System.Threading.Tasks.Task Close()
     {
         System.Threading.Tasks.Task? reading;
@@ -63,6 +63,7 @@ public sealed partial class @this
             reading = _reading;
         }
         if (reading != null) await reading;
+        _place?.Give();
     }
 
     private global::app.error.@this Ended()
@@ -117,8 +118,13 @@ public sealed partial class @this
     {
         var types = context.App.type.list;
         using var bytes = new System.IO.MemoryStream();
-        await using (var body = _body.Unpacked(string.Join(", ", header[HeaderNames.ContentEncoding])))
+        try
+        {
+            await using var body = _body.Unpacked(string.Join(", ", header[HeaderNames.ContentEncoding]));
             await body.CopyToAsync(bytes, _open.Token);
+        }
+        // whole or not, nothing more of it arrives
+        finally { _place?.Give(); }
         if (bytes.Length == 0) return Path!.Query;
         bytes.Position = 0;
 

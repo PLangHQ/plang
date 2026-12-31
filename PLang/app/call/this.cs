@@ -548,6 +548,14 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     internal virtual System.Threading.Tasks.Task<data.@this> Rest(actor.context.@this context, bool again, data.@this result)
         => System.Threading.Tasks.Task.FromResult(result);
 
-    /// <summary>The answer as it leaves this frame: as it is, but a goal's frame ends a return made in it.</summary>
-    internal virtual data.@this Leave(data.@this result) => result;
+    /// <summary>The answer as it leaves this frame: a return goes on out, one level fewer when this frame is one, and ends
+    /// where none is left. A goal's frame is a level of every return, an event's frame the last one of a cancel; any other
+    /// is none. One run and one gone on from a snapshot leave the same way.</summary>
+    internal data.@this Leave(data.@this result)
+    {
+        if (!result.Returned || !IsGoal && (Event == null || !result.Handled)) return result;
+        result.ReturnDepth--;
+        if (result.ReturnDepth <= 0) result.Returned = false;
+        return result;
+    }
 }

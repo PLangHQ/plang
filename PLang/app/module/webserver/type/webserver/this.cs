@@ -103,6 +103,17 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The turns it gives those who run a goal, whatever setup they came to.</summary>
     internal turn.list.@this Turn { get; } = new();
 
+    /// <summary>The places for those with a turn whose body is still arriving: half as many as the turns, at least one, so
+    /// slow visitors never hold every turn.</summary>
+    internal turn.list.@this Upload { get; } = new();
+
+    // As many at once as a new setup says, from here on.
+    private void Limit(global::app.module.webserver.setting.request.@this request)
+    {
+        Turn.Limit = request.Concurrent;
+        Upload.Limit = System.Math.Max(1, request.Concurrent.ToInt32() / 2);
+    }
+
     /// <summary>Cancelled, whatever it and its requests still run is cut.</summary>
     internal System.Threading.CancellationToken Life => _life.Token;
 
@@ -223,7 +234,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             var ready = call == null ? context.Ok() : await _setup.Start(call, goal, context);
             var setting = _opened = await App.actor.list.User.Context.Setting.Get<setting.@this>();
             Connection = new(setting.Connection.Concurrent);
-            Turn.Limit = setting.Request.Concurrent;
+            Limit(setting.Request);
             // the task first, so whoever reaches the server through its open port can stop it
             lock (_gate)
             {
@@ -293,7 +304,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 lock (_gate)
                     if (_ending == null) (_setup, isTaken) = (next, true);
                 if (!isTaken) return;
-                Turn.Limit = setting.Request.Concurrent;
+                Limit(setting.Request);
                 await before.Release();
             }
             finally { if (!isTaken) await next.Release(); }
@@ -381,6 +392,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         _list.Release(this);
         // who waits for a turn has begun nothing: they are told now, and only what runs is waited for
         Turn.Close();
+        Upload.Close();
         using var cut = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(_life.Token);
         if (!cut.IsCancellationRequested) cut.CancelAfter(await Wait());
         await Close(cut.Token);
