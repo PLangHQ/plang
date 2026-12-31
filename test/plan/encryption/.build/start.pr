@@ -1,12 +1,12 @@
 {
   "name": "Start",
-  "comment": "encryption: a value only the right one can open. This goal is the plan's index and its proof: each comment a\nbehaviour, the step under it runs its test. The plan is .bot/encryption/architect/plan/start.md.",
+  "comment": "encryption: a value only the right one can open. This goal is the plan's index and its proof: each comment a\nbehaviour, the step under it runs its test. The plan is .bot/encryption/architect/plan/start.md.\nThe plan is done, so its tests live in the concept tree.",
   "step": [
     {
       "index": 0,
       "text": "call Stage1",
       "line": {
-        "number": 4,
+        "number": 5,
         "indent": 0
       },
       "code": [
@@ -29,7 +29,7 @@
       "index": 1,
       "text": "call Stage2a",
       "line": {
-        "number": 5,
+        "number": 6,
         "indent": 0
       },
       "code": [
@@ -52,7 +52,7 @@
       "index": 2,
       "text": "call Stage2b",
       "line": {
-        "number": 6,
+        "number": 7,
         "indent": 0
       },
       "code": [
@@ -75,7 +75,7 @@
       "index": 3,
       "text": "call Stage3",
       "line": {
-        "number": 7,
+        "number": 8,
         "indent": 0
       },
       "code": [
@@ -98,7 +98,7 @@
       "index": 4,
       "text": "call Stage4",
       "line": {
-        "number": 8,
+        "number": 9,
         "indent": 0
       },
       "code": [
@@ -124,9 +124,9 @@
       "step": [
         {
           "index": 0,
-          "text": "call /plan/encryption/module/key/create/AKeyIsCreatedUnderItsName",
+          "text": "call /module/key/create/AKeyIsCreatedUnderItsName",
           "line": {
-            "number": 12,
+            "number": 13,
             "indent": 0
           },
           "comment": "a created key is listed under its name",
@@ -140,7 +140,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/key/create/AKeyIsCreatedUnderItsName"
+                  "value": "/module/key/create/AKeyIsCreatedUnderItsName"
                 }
               ]
             }
@@ -148,9 +148,9 @@
         },
         {
           "index": 1,
-          "text": "call /plan/encryption/module/key/setDefault/TheKeySetIsTheDefault",
+          "text": "call /module/key/setDefault/TheKeySetIsTheDefault",
           "line": {
-            "number": 14,
+            "number": 15,
             "indent": 0
           },
           "comment": "the key set as default is handed out when no name is said",
@@ -164,7 +164,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/key/setDefault/TheKeySetIsTheDefault"
+                  "value": "/module/key/setDefault/TheKeySetIsTheDefault"
                 }
               ]
             }
@@ -172,9 +172,9 @@
         },
         {
           "index": 2,
-          "text": "call /plan/encryption/module/key/rename/ARenamedKeyIsTheSameKey",
+          "text": "call /module/key/rename/ARenamedKeyIsTheSameKey",
           "line": {
-            "number": 16,
+            "number": 17,
             "indent": 0
           },
           "comment": "a renamed key is the same key under its new name",
@@ -188,7 +188,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/key/rename/ARenamedKeyIsTheSameKey"
+                  "value": "/module/key/rename/ARenamedKeyIsTheSameKey"
                 }
               ]
             }
@@ -196,9 +196,9 @@
         },
         {
           "index": 3,
-          "text": "call /plan/encryption/module/key/list/TheAppsKeysAreListed",
+          "text": "call /module/key/list/TheAppsKeysAreListed",
           "line": {
-            "number": 18,
+            "number": 19,
             "indent": 0
           },
           "comment": "the app's keys are listed",
@@ -212,7 +212,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/key/list/TheAppsKeysAreListed"
+                  "value": "/module/key/list/TheAppsKeysAreListed"
                 }
               ]
             }
@@ -220,9 +220,9 @@
         },
         {
           "index": 4,
-          "text": "call /plan/encryption/module/key/archive/AnArchivedKeyIsNotListed",
+          "text": "call /module/key/archive/AnArchivedKeyIsNotListed",
           "line": {
-            "number": 20,
+            "number": 21,
             "indent": 0
           },
           "comment": "an archived key is not listed",
@@ -236,7 +236,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/key/archive/AnArchivedKeyIsNotListed"
+                  "value": "/module/key/archive/AnArchivedKeyIsNotListed"
                 }
               ]
             }
@@ -244,9 +244,9 @@
         },
         {
           "index": 5,
-          "text": "call /plan/encryption/module/key/unarchive/AnUnarchivedKeyIsListedAgain",
+          "text": "call /module/key/unarchive/AnUnarchivedKeyIsListedAgain",
           "line": {
-            "number": 22,
+            "number": 23,
             "indent": 0
           },
           "comment": "an unarchived key is in use again",
@@ -260,7 +260,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/key/unarchive/AnUnarchivedKeyIsListedAgain"
+                  "value": "/module/key/unarchive/AnUnarchivedKeyIsListedAgain"
                 }
               ]
             }
@@ -268,9 +268,9 @@
         },
         {
           "index": 6,
-          "text": "call /plan/encryption/module/key/get/MyKeySavedForAFriend",
+          "text": "call /module/key/get/MyKeySavedForAFriend",
           "line": {
-            "number": 24,
+            "number": 25,
             "indent": 0
           },
           "comment": "my key saved for a friend is its public half alone",
@@ -284,7 +284,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/key/get/MyKeySavedForAFriend"
+                  "value": "/module/key/get/MyKeySavedForAFriend"
                 }
               ]
             }
@@ -292,16 +292,16 @@
         }
       ],
       "visibility": "Private",
-      "hash": "f99863686d5a58a058530ee005124bb574e5ad01a6b977cd031fe2e57bddf485"
+      "hash": "bf7324b4ea0c8e8234a8c7dae968ad11f6a5ec0e6352244e924fc9c46e138ff3"
     },
     {
       "name": "Stage2a",
       "step": [
         {
           "index": 0,
-          "text": "call /plan/encryption/module/crypto/encrypt/AnOrderComesBack",
+          "text": "call /module/crypto/encrypt/AnOrderComesBack",
           "line": {
-            "number": 28,
+            "number": 29,
             "indent": 0
           },
           "comment": "an order is encrypted and decrypted to the same order",
@@ -315,7 +315,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/encrypt/AnOrderComesBack"
+                  "value": "/module/crypto/encrypt/AnOrderComesBack"
                 }
               ]
             }
@@ -323,9 +323,9 @@
         },
         {
           "index": 1,
-          "text": "call /plan/encryption/module/crypto/encrypt/ADecimalComesBack",
+          "text": "call /module/crypto/encrypt/ADecimalComesBack",
           "line": {
-            "number": 30,
+            "number": 31,
             "indent": 0
           },
           "comment": "a decimal comes back a decimal",
@@ -339,7 +339,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/encrypt/ADecimalComesBack"
+                  "value": "/module/crypto/encrypt/ADecimalComesBack"
                 }
               ]
             }
@@ -347,9 +347,9 @@
         },
         {
           "index": 2,
-          "text": "call /plan/encryption/module/crypto/encrypt/WithAKeyNamed",
+          "text": "call /module/crypto/encrypt/WithAKeyNamed",
           "line": {
-            "number": 32,
+            "number": 33,
             "indent": 0
           },
           "comment": "with one of the app's keys named",
@@ -363,7 +363,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/encrypt/WithAKeyNamed"
+                  "value": "/module/crypto/encrypt/WithAKeyNamed"
                 }
               ]
             }
@@ -371,9 +371,9 @@
         },
         {
           "index": 3,
-          "text": "call /plan/encryption/module/crypto/encrypt/AnotherAlgorithmOnTheStep",
+          "text": "call /module/crypto/encrypt/AnotherAlgorithmOnTheStep",
           "line": {
-            "number": 34,
+            "number": 35,
             "indent": 0
           },
           "comment": "another algorithm for one step",
@@ -387,7 +387,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/encrypt/AnotherAlgorithmOnTheStep"
+                  "value": "/module/crypto/encrypt/AnotherAlgorithmOnTheStep"
                 }
               ]
             }
@@ -395,9 +395,9 @@
         },
         {
           "index": 4,
-          "text": "call /plan/encryption/module/crypto/encrypt/AnotherAlgorithmBySetting",
+          "text": "call /module/crypto/encrypt/AnotherAlgorithmBySetting",
           "line": {
-            "number": 36,
+            "number": 37,
             "indent": 0
           },
           "comment": "another algorithm for the run",
@@ -411,7 +411,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/encrypt/AnotherAlgorithmBySetting"
+                  "value": "/module/crypto/encrypt/AnotherAlgorithmBySetting"
                 }
               ]
             }
@@ -419,9 +419,9 @@
         },
         {
           "index": 5,
-          "text": "call /plan/encryption/module/crypto/decrypt/SavedAndReadBackOpen",
+          "text": "call /module/crypto/decrypt/SavedAndReadBackOpen",
           "line": {
-            "number": 38,
+            "number": 39,
             "indent": 0
           },
           "comment": "saved encrypted and read back open",
@@ -435,7 +435,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/decrypt/SavedAndReadBackOpen"
+                  "value": "/module/crypto/decrypt/SavedAndReadBackOpen"
                 }
               ]
             }
@@ -443,9 +443,9 @@
         },
         {
           "index": 6,
-          "text": "call /plan/encryption/module/crypto/decrypt/AReadValueSaysItWasEncrypted",
+          "text": "call /module/crypto/decrypt/AReadValueSaysItWasEncrypted",
           "line": {
-            "number": 40,
+            "number": 41,
             "indent": 0
           },
           "comment": "a read value says it came encrypted",
@@ -459,7 +459,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/decrypt/AReadValueSaysItWasEncrypted"
+                  "value": "/module/crypto/decrypt/AReadValueSaysItWasEncrypted"
                 }
               ]
             }
@@ -467,9 +467,9 @@
         },
         {
           "index": 7,
-          "text": "call /plan/encryption/module/crypto/decrypt/AnAnswerFromAGoalSaysSo",
+          "text": "call /module/crypto/decrypt/AnAnswerFromAGoalSaysSo",
           "line": {
-            "number": 42,
+            "number": 43,
             "indent": 0
           },
           "comment": "an answer from a goal says it too",
@@ -483,7 +483,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/decrypt/AnAnswerFromAGoalSaysSo"
+                  "value": "/module/crypto/decrypt/AnAnswerFromAGoalSaysSo"
                 }
               ]
             }
@@ -491,9 +491,9 @@
         },
         {
           "index": 8,
-          "text": "call /plan/encryption/module/crypto/decrypt/SavedToJsonItIsPlain",
+          "text": "call /module/crypto/decrypt/SavedToJsonItIsPlain",
           "line": {
-            "number": 44,
+            "number": 45,
             "indent": 0
           },
           "comment": "saved to json it is plain",
@@ -507,7 +507,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/decrypt/SavedToJsonItIsPlain"
+                  "value": "/module/crypto/decrypt/SavedToJsonItIsPlain"
                 }
               ]
             }
@@ -515,16 +515,16 @@
         }
       ],
       "visibility": "Private",
-      "hash": "61f539eb9872d95818b09d7ec7a7a6032a5a7644740797ae367645bae00c73a7"
+      "hash": "b2620b4ee56cee2b2401b106b1dd590158ba19f5c254a1da47fd7fdb0f3db0eb"
     },
     {
       "name": "Stage2b",
       "step": [
         {
           "index": 0,
-          "text": "call /plan/encryption/module/file/save/AChangedOrderStaysEncrypted",
+          "text": "call /module/file/save/AChangedOrderStaysEncrypted",
           "line": {
-            "number": 48,
+            "number": 49,
             "indent": 0
           },
           "comment": "a changed order that came encrypted is encrypted again when saved",
@@ -538,7 +538,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/file/save/AChangedOrderStaysEncrypted"
+                  "value": "/module/file/save/AChangedOrderStaysEncrypted"
                 }
               ]
             }
@@ -546,9 +546,9 @@
         },
         {
           "index": 1,
-          "text": "call /plan/encryption/module/file/save/AReportHoldingAnEncryptedOrderIsOpen",
+          "text": "call /module/file/save/AReportHoldingAnEncryptedOrderIsOpen",
           "line": {
-            "number": 50,
+            "number": 51,
             "indent": 0
           },
           "comment": "a report that an encrypted order is put in is saved open",
@@ -562,7 +562,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/file/save/AReportHoldingAnEncryptedOrderIsOpen"
+                  "value": "/module/file/save/AReportHoldingAnEncryptedOrderIsOpen"
                 }
               ]
             }
@@ -570,9 +570,9 @@
         },
         {
           "index": 2,
-          "text": "call /plan/encryption/module/file/save/UseEncryption",
+          "text": "call /module/file/save/UseEncryption",
           "line": {
-            "number": 52,
+            "number": 53,
             "indent": 0
           },
           "comment": "a save encrypts when the step says so",
@@ -586,7 +586,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/file/save/UseEncryption"
+                  "value": "/module/file/save/UseEncryption"
                 }
               ]
             }
@@ -594,9 +594,9 @@
         },
         {
           "index": 3,
-          "text": "call /plan/encryption/module/file/save/UseEncryptionWithAKey",
+          "text": "call /module/file/save/UseEncryptionWithAKey",
           "line": {
-            "number": 54,
+            "number": 55,
             "indent": 0
           },
           "comment": "with one of the app's keys",
@@ -610,7 +610,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/file/save/UseEncryptionWithAKey"
+                  "value": "/module/file/save/UseEncryptionWithAKey"
                 }
               ]
             }
@@ -618,9 +618,9 @@
         },
         {
           "index": 4,
-          "text": "call /plan/encryption/module/file/save/UseEncryptionWithAPassword",
+          "text": "call /module/file/save/UseEncryptionWithAPassword",
           "line": {
-            "number": 56,
+            "number": 57,
             "indent": 0
           },
           "comment": "with a password",
@@ -634,7 +634,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/file/save/UseEncryptionWithAPassword"
+                  "value": "/module/file/save/UseEncryptionWithAPassword"
                 }
               ]
             }
@@ -642,9 +642,9 @@
         },
         {
           "index": 5,
-          "text": "call /plan/encryption/module/file/save/EncryptionAskedOfAJsonStops",
+          "text": "call /module/file/save/EncryptionAskedOfAJsonStops",
           "line": {
-            "number": 58,
+            "number": 59,
             "indent": 0
           },
           "comment": "asked of a .json file, the step stops and there is no file",
@@ -658,7 +658,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/file/save/EncryptionAskedOfAJsonStops"
+                  "value": "/module/file/save/EncryptionAskedOfAJsonStops"
                 }
               ]
             }
@@ -666,9 +666,9 @@
         },
         {
           "index": 6,
-          "text": "call /plan/encryption/module/crypto/decrypt/AReadOrderSaysWhoSignedIt",
+          "text": "call /module/crypto/decrypt/AReadOrderSaysWhoSignedIt",
           "line": {
-            "number": 60,
+            "number": 61,
             "indent": 0
           },
           "comment": "a read value says who signed the file it opened from",
@@ -682,7 +682,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/decrypt/AReadOrderSaysWhoSignedIt"
+                  "value": "/module/crypto/decrypt/AReadOrderSaysWhoSignedIt"
                 }
               ]
             }
@@ -690,9 +690,9 @@
         },
         {
           "index": 7,
-          "text": "call /plan/encryption/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError",
+          "text": "call /module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError",
           "line": {
-            "number": 62,
+            "number": 63,
             "indent": 0
           },
           "comment": "a message seen before is an error, and on error decrypts it and goes on with it",
@@ -706,7 +706,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError"
+                  "value": "/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError"
                 }
               ]
             }
@@ -714,9 +714,9 @@
         },
         {
           "index": 8,
-          "text": "call /plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError",
+          "text": "call /module/crypto/decrypt/ALateMessageIsDecryptedOnError",
           "line": {
-            "number": 64,
+            "number": 65,
             "indent": 0
           },
           "comment": "a late message is an error, and on error decrypts it and goes on with it",
@@ -730,7 +730,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError"
+                  "value": "/module/crypto/decrypt/ALateMessageIsDecryptedOnError"
                 }
               ]
             }
@@ -738,9 +738,9 @@
         },
         {
           "index": 9,
-          "text": "call /plan/encryption/module/signing/sign/ThreePeopleSignOnePaper",
+          "text": "call /module/signing/sign/ThreePeopleSignOnePaper",
           "line": {
-            "number": 66,
+            "number": 67,
             "indent": 0
           },
           "comment": "all who signed a paper stand in one list on it",
@@ -754,7 +754,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/signing/sign/ThreePeopleSignOnePaper"
+                  "value": "/module/signing/sign/ThreePeopleSignOnePaper"
                 }
               ]
             }
@@ -762,9 +762,9 @@
         },
         {
           "index": 10,
-          "text": "call /plan/encryption/module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt",
+          "text": "call /module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt",
           "line": {
-            "number": 68,
+            "number": 69,
             "indent": 0
           },
           "comment": "a message sent on says who wrote it and who sent it",
@@ -778,7 +778,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt"
+                  "value": "/module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt"
                 }
               ]
             }
@@ -786,9 +786,9 @@
         },
         {
           "index": 11,
-          "text": "call /plan/encryption/module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt",
+          "text": "call /module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt",
           "line": {
-            "number": 70,
+            "number": 71,
             "indent": 0
           },
           "comment": "a changed message sent on says only who sent it",
@@ -802,7 +802,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt"
+                  "value": "/module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt"
                 }
               ]
             }
@@ -810,9 +810,9 @@
         },
         {
           "index": 12,
-          "text": "call /plan/encryption/module/signing/sign/ASignStepsContractAndEndArrive",
+          "text": "call /module/signing/sign/ASignStepsContractAndEndArrive",
           "line": {
-            "number": 72,
+            "number": 73,
             "indent": 0
           },
           "comment": "what a sign step said arrives with what is sent",
@@ -826,7 +826,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/signing/sign/ASignStepsContractAndEndArrive"
+                  "value": "/module/signing/sign/ASignStepsContractAndEndArrive"
                 }
               ]
             }
@@ -834,9 +834,9 @@
         },
         {
           "index": 13,
-          "text": "call /plan/encryption/module/signing/sign/AnOrderReadPastItsEndIsExpired",
+          "text": "call /module/signing/sign/AnOrderReadPastItsEndIsExpired",
           "line": {
-            "number": 74,
+            "number": 75,
             "indent": 0
           },
           "comment": "an order read past the end its signer named is expired",
@@ -850,7 +850,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/signing/sign/AnOrderReadPastItsEndIsExpired"
+                  "value": "/module/signing/sign/AnOrderReadPastItsEndIsExpired"
                 }
               ]
             }
@@ -858,16 +858,16 @@
         }
       ],
       "visibility": "Private",
-      "hash": "816c960c4d014db87c2867e5ae3a4a380bc8a4fdb93ae4fc643b9e8efc2dd060"
+      "hash": "deff17404b7bd9693fd78d5ab19f2d47fce326f217b75be1a879e5f2fc5d4dba"
     },
     {
       "name": "Stage3",
       "step": [
         {
           "index": 0,
-          "text": "call /plan/encryption/module/crypto/encrypt/ForAKey",
+          "text": "call /module/crypto/encrypt/ForAKey",
           "line": {
-            "number": 78,
+            "number": 79,
             "indent": 0
           },
           "comment": "encrypted for a key, and decrypted by who holds its other half",
@@ -881,7 +881,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/encrypt/ForAKey"
+                  "value": "/module/crypto/encrypt/ForAKey"
                 }
               ]
             }
@@ -889,16 +889,16 @@
         }
       ],
       "visibility": "Private",
-      "hash": "a48b881f95fb199e977ce54b6728666c922be7c25cdbdd4ecfa89a62a8e80587"
+      "hash": "3855191d462525f2756b4886bef56f47a98a50170c02b7af048d5392a59c47f2"
     },
     {
       "name": "Stage4",
       "step": [
         {
           "index": 0,
-          "text": "call /plan/encryption/module/crypto/encrypt/WithAPassword",
+          "text": "call /module/crypto/encrypt/WithAPassword",
           "line": {
-            "number": 82,
+            "number": 83,
             "indent": 0
           },
           "comment": "encrypted with a password, and decrypted with it",
@@ -912,7 +912,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/encrypt/WithAPassword"
+                  "value": "/module/crypto/encrypt/WithAPassword"
                 }
               ]
             }
@@ -920,9 +920,9 @@
         },
         {
           "index": 1,
-          "text": "call /plan/encryption/module/crypto/decrypt/AWrongPassword",
+          "text": "call /module/crypto/decrypt/AWrongPassword",
           "line": {
-            "number": 84,
+            "number": 85,
             "indent": 0
           },
           "comment": "a wrong password opens nothing",
@@ -936,7 +936,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/decrypt/AWrongPassword"
+                  "value": "/module/crypto/decrypt/AWrongPassword"
                 }
               ]
             }
@@ -944,9 +944,9 @@
         },
         {
           "index": 2,
-          "text": "call /plan/encryption/module/crypto/decrypt/AfterTheSettingChanged",
+          "text": "call /module/crypto/decrypt/AfterTheSettingChanged",
           "line": {
-            "number": 86,
+            "number": 87,
             "indent": 0
           },
           "comment": "it opens after the app's setting has changed",
@@ -960,7 +960,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/encryption/module/crypto/decrypt/AfterTheSettingChanged"
+                  "value": "/module/crypto/decrypt/AfterTheSettingChanged"
                 }
               ]
             }
@@ -968,10 +968,10 @@
         }
       ],
       "visibility": "Private",
-      "hash": "a34f8272bd7de2b7375a7a300b41ac3fc65697752d0c500061d0fa98647314a8"
+      "hash": "237838c4a7d1437a8c244b0c80107ee8717057b021fe566b7c35e79dd0b724e9"
     }
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "9584c070b27970ccf67ffa6f88c98076878fcc588ea2dc130a2e60023bf3a03d"
+  "hash": "b180eaab545837293d5ff2dc04873e56026b102c91753f6dad42828418d78db4"
 }

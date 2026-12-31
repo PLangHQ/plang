@@ -18,6 +18,8 @@ public class EveryTypeTests : System.IAsyncDisposable
     // signs as a run does, not through the test's stand-in: for a value that is sent to another app
     internal bool Signs { get; init; }
 
+    internal string RootPath => _root;
+
     internal global::app.@this App => _app ??= Signs
         ? global::PLang.Tests.Root.App(_root)
         : global::PLang.Tests.Root.App(_root).Testing();

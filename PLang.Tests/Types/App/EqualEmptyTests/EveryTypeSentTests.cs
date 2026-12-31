@@ -42,6 +42,8 @@ public class EveryTypeSentTests : System.IAsyncDisposable
            // left out: a secret. What crosses shows it as ****, so the real one is never in Bob's message to read back
            // (a step that sends one names it; the sensitive tests hold that)
            where what != "sensitive"
+           // left out: prose and app.parent. No program makes one to send
+           where what is not ("app.type.item.prose" or "app.parent")
            from how in new[] { AnOpenFile, Encrypted }
            // left out: binary to an open file. A file takes plain bytes as they are, whatever its name, so no signature
            // is in it to read back
@@ -51,10 +53,28 @@ public class EveryTypeSentTests : System.IAsyncDisposable
 
     private async Task<Data> Value(string what)
     {
+        // an image and a table are what reading their file makes
+        if (what is "image" or "table") return await ReadByBob(what == "image" ? "dot.png" : "people.csv");
         if (!Numbers.Contains(what)) return await _bob.Value(what, filled: true);
         var set = await (await _bob.Ctx.Action($"variable.set(Name=%x%, Value={what})")).Start(_bob.Ctx);
         await Assert.That(set.Success).IsTrue().Because($"Bob sets {what}: {set.Error?.Message}");
         return await _bob.Ctx.Variable.Get("x");
+    }
+
+    // a real png of one dot, and a csv of one row
+    private const string Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+    private async Task<Data> ReadByBob(string file)
+    {
+        var ctx = _bob.Ctx;
+        System.IO.Directory.CreateDirectory(_bob.RootPath);
+        System.IO.File.WriteAllBytes(System.IO.Path.Combine(_bob.RootPath, file), file.EndsWith(".png")
+            ? System.Convert.FromBase64String(Png)
+            : System.Text.Encoding.UTF8.GetBytes("name\nAda\n"));
+        var read = await (await ctx.Action($"file.read(Path=\"{file}\")")).Start(ctx);
+        await Assert.That(read.Success).IsTrue().Because($"Bob reads {file}: {read.Error?.Message}");
+        await ctx.Variable.Set("x", read);
+        return await ctx.Variable.Get("x");
     }
 
     // what the bytes hold under their signature
