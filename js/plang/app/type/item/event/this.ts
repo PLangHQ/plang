@@ -9,8 +9,8 @@ import List from '../list/this.js';
 import Writer from '../wire/kind/plang/writer.js';
 
 /** An event: its value says the element, the moment it is `on`, `when`, and as `action` what runs, each what the server could send on
- *  its own. It is bound on the elements that are on the page now, and goes with each, or with the page. When the page its answer is about is gone, it is
- *  bound on none. */
+ *  its own. It is bound on the elements that are on the page now, and goes with each, or with the page. When the page its answer is
+ *  about is gone, it is bound on none. */
 export default class Event extends Dict {
     static override readonly type = 'event';
 

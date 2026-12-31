@@ -350,4 +350,24 @@ public class ReadTests : IAsyncDisposable
             await Assert.That(said).IsEqualTo(expected ? "true" : "false").Because($"{value?.GetType().Name} {value}");
         }
     }
+
+    // inside a list and a dict a record may stand in its signature's layer, as a property may
+    [Test]
+    public async Task ASignedEntry_IsItsValue_HoldingItsSignature()
+    {
+        await using var site = new Site();
+        await using var page = await Page.Open();
+        var signed = await site.Text("inside");
+
+        var said = await page.Text("""
+            const list = await plang.read(`{"@schema":"data","type":{"name":"list"},"value":[${a0},"bare"]}`).value();
+            const dict = await plang.read(`{"@schema":"data","type":{"name":"dict"},"value":{"one":${a0}}}`).value();
+            const said = [];
+            for (const data of [list.at(0), list.at(1), dict.get('one')])
+                said.push(`${data.name}:${data.type.name}:${await plang.say(data)}:${data.signature !== null}`);
+            return said.join();
+            """, signed);
+
+        await Assert.That(said).IsEqualTo(":text:inside:true,:text:bare:false,one:text:inside:true");
+    }
 }

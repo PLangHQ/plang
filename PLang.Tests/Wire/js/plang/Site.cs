@@ -69,6 +69,15 @@ public sealed class Site : IAsyncDisposable
     public Task<string> Error(string message, string key = "Refused", int status = 400)
         => Context.Error(new global::app.error.@this(message, key, status)).Sent();
 
+    /// <summary><paramref name="line"/> under a signature, as a record inside another is signed. The signature is of another
+    /// value, which plang.js does not check.</summary>
+    public async Task<string> Signed(string line)
+    {
+        var layer = JsonNode.Parse(await Text(""))!.AsObject();
+        layer["value"] = JsonNode.Parse(line);
+        return layer.ToJsonString();
+    }
+
     // plang has no C# type for element, call, event or navigate yet: their records are made here, the values in them
     // are plang's writing
 

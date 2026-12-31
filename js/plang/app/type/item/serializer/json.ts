@@ -1,13 +1,13 @@
 import type Context from '../../../actor/context/this.js';
-import DataReader from '../../../data/reader/this.js';
+import Schema from '../../../data/schema/this.js';
 import Data from '../../../data/this.js';
 import type Reader from '../kind/json/reader.js';
 
-/** What a dict or a list holds: a record that says its type, or a bare value whose token is its type. */
+/** What a dict or a list holds: a record that says its type, in its signature's layer or not, or a bare value whose token is its type. */
 export default class Entry {
     /** The entry `reader` stands at, named `name`. */
     static read(reader: Reader, name: string): Data {
-        if (Entry.#isRecord(reader)) return new DataReader().read(reader, name);
+        if (Entry.#isRecord(reader)) return new Schema().read(reader, name);
         const type = reader.context.app.type.get(reader.token());
         return new Data(name, type.open(reader.slice(), reader.context), reader.context);
     }
@@ -17,14 +17,15 @@ export default class Entry {
         return new Data(name, context.app.type.create(raw, context), context);
     }
 
-    // an object marked as data, or one that has a type (an object with a name) and a value; any other is a dict
+    // an object marked as a layer of plang's format, whose mark is no dict's key, or one that has a type (an object with a name) and a
+    // value; any other is a dict
     static #isRecord(reader: Reader): boolean {
         if (reader.token() !== 'dict') return false;
         const record = reader.fork();
         let isTyped = false, isValued = false;
         record.beginObject();
         for (let name = record.nextName(); name !== null; name = record.nextName()) {
-            if (name === '@schema' && record.token() === 'text') return record.string() === 'data';
+            if (name === '@schema') return true;
             if (name === 'type' && record.token() === 'dict') isTyped = Entry.#hasName(record.fork());
             if (name === 'value') isValued = true;
             record.skip();

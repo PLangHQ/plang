@@ -9,6 +9,7 @@ public class LateTests
         <a id="a" href="/product/a">a</a><a id="b" href="/product/b">b</a>
         <a id="add" href="/add" plang-target="#price">add</a><a id="tab" href="/tab" plang-target="#none">tab</a>
         <p id="price">start</p><button id="buy" type="button">buy</button>
+        <form action="/product/a" method="post"><button id="post">a</button></form>
         """;
 
     private const string Shown = "return location.pathname + '|' + document.querySelector('#price')?.textContent";
@@ -200,7 +201,9 @@ public class LateTests
 
     // its page isn't there yet, and won't be: what it says of that page before bringing it is no word on the one that stands
     [Test]
-    public async Task WhileBackIsLoading_AnOlderPage_WritesAndBindsNothing()
+    [Arguments("#a")]
+    [Arguments("#post")]
+    public async Task WhileBackIsLoading_AnOlderPage_WritesAndBindsNothing(string asked)
     {
         var rest = new TaskCompletionSource();
         var back = new TaskCompletionSource();
@@ -209,7 +212,7 @@ public class LateTests
         string[] lines = [nothing, await site.Element("replace", "#price", await site.Text("a costs 1")),
             await site.Event("#buy", "click", await site.Goal("/cart/add"))];
         site.Answer("/product/a", _ => new Reply(lines) { Rest = rest.Task });
-        await using var page = await GoneBack(site, "#a", back.Task, nothing);
+        await using var page = await GoneBack(site, asked, back.Task, nothing);
 
         rest.SetResult();
         await Task.Delay(400);
@@ -278,5 +281,29 @@ public class LateTests
         await Task.Delay(400);
 
         await Assert.That(await Errors(page)).IsEqualTo(0);
+    }
+
+    // back, and forward again before that has answered: the page that still stands is the one the person is on
+    [Test]
+    public async Task ForwardAgain_BeforeBackHasAnswered_WhatBackAskedForWritesNothing()
+    {
+        var back = new TaskCompletionSource();
+        await using var site = new Site().Page("/", Start);
+        var nothing = await Nothing(site);
+        var price = await site.Element("replace", "#price", await site.Text("back"));
+        site.Answer("/", _ => new Reply(nothing, price) { Rest = back.Task });
+        site.Answer("/tab", await site.Navigate("/tab/2"));
+        await using var page = await Page.Open(site);
+        await page.Click("#tab");
+        await Assert.That(await page.Until("return location.pathname", "/tab/2")).IsEqualTo("/tab/2");
+
+        await page.Evaluate("history.back()");
+        await site.Request(2);
+        await page.Evaluate("history.forward()");
+        await Assert.That(await page.Until("return location.pathname", "/tab/2")).IsEqualTo("/tab/2");
+        back.SetResult();
+        await Task.Delay(400);
+
+        await Assert.That(await page.Text(Shown)).IsEqualTo("/tab/2|start");
     }
 }

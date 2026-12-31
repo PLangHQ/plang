@@ -418,4 +418,26 @@ public class EventTests
 
         await Assert.That(Paths(site)).IsEqualTo("/bind,/other,/seen");
     }
+
+    // the server signs the call inside: it is that call, and the same one signed again is no other binding
+    [Test]
+    public async Task ASignedAction_Runs_AndSignedAgainIsBoundOnce()
+    {
+        await using var site = new Site().Page("/", Body);
+        var add = await site.Goal("/cart/add", "id", await site.Text("five"));
+        string first = await site.Event("#buy", "click", await site.Signed(add)), again = await site.Event("#buy", "click", await site.Signed(add));
+        await Assert.That(again).IsNotEqualTo(first);
+        site.Answer("/bind", first, again, await site.Text("bound"));
+        site.Answer("/cart/add", await Append(site, "a"));
+        await using var page = await Page.Open(site);
+        await page.Click("#bind");
+        await WaitBound(page);
+
+        await page.Click("#buy");
+
+        await Assert.That(await page.Until(Log, "a")).IsEqualTo("a");
+        await Task.Delay(300);
+        await Assert.That(Paths(site)).IsEqualTo("/bind,/cart/add");
+        await Assert.That((await site.Request(2)).Entry("id")).IsEqualTo("text|five");
+    }
 }

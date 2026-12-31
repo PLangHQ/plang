@@ -8,7 +8,7 @@ public class HeldClickTests
     private const string Body = """
         <a id="bind" href="/bind" plang-target="#ready">bind</a><p id="ready"></p>
         <form id="f" action="/order" method="post" plang-target="#ready"><input id="name" name="name"><button id="send"><span id="icon">send</span></button></form>
-        <input id="box" type="checkbox"><a id="out" href="/file" rel="external">file</a>
+        <input id="box" type="checkbox"><a id="out" href="/file" rel="external"><b id="mark">file</b></a>
         """;
 
     private const string Ready = "return document.querySelector('#ready').textContent";
@@ -158,5 +158,76 @@ public class HeldClickTests
         await Task.Delay(200);
 
         await Assert.That(await page.Text("return seen.join() + '|' + document.querySelector('#box').checked")).IsEqualTo("true:false|true");
+    }
+
+    // the button is there though what the person hit in it is not; and the two are still one ask, so what the before showed stays
+    [Test]
+    public async Task ABeforeThatRedrawsTheButton_StillSends_AndKeepsWhatItShowed()
+    {
+        await using var site = new Site().Page("/", Body);
+        site.Answer("/order", await site.Text("ordered"));
+        site.Answer("/warn", await site.Error("late today"));
+        await using var page = await Page.Open(site);
+        await page.Evaluate("""
+            app.screen.element['#send'].on.click.before(async () => {
+                document.querySelector('#send').textContent = 'checking';
+                await app.goal['/warn'].call();
+            });
+            """);
+
+        await page.Press("#icon");
+
+        await Assert.That(await page.Until(Ready, "ordered")).IsEqualTo("ordered");
+        await Assert.That(await page.Text("return [...document.querySelectorAll('.plang-error')].map(e => e.textContent).join()"))
+            .IsEqualTo("late today");
+    }
+
+    [Test]
+    [Arguments("#send", "#icon", "/order")]
+    [Arguments("#out", "#mark", "/file")]
+    public async Task AServersBeforeThatRedrawsTheInside_StillLetsItThrough(string element, string hit, string expected)
+    {
+        await using var site = new Site().Page("/", Body).Page("/file", "the file");
+        await using var page = await Checked(site, element, false, Task.CompletedTask);
+        site.Answer("/check", await site.Element("replace", element, await site.Text("checking")));
+
+        await page.Press(hit);
+
+        if (expected == "/file") await Assert.That(await page.Until("return location.pathname", "/file")).IsEqualTo("/file");
+        else await Assert.That((await site.Request(3)).Path).IsEqualTo(expected);
+    }
+
+    // what the page's own code said no to isn't done after all
+    [Test]
+    public async Task AClickThePageCancelled_IsNotDoneAfterABeforeThatWaited()
+    {
+        await using var site = new Site().Page("/", Body);
+        await using var page = await Checked(site, "#send", false, Task.CompletedTask);
+        await page.Evaluate("document.querySelector('#send').addEventListener('click', event => event.preventDefault())");
+
+        await page.Press("#send");
+        await site.Request(2);
+        await Task.Delay(400);
+
+        await Assert.That(Paths(site)).IsEqualTo("/bind,/check");
+    }
+
+    // disabled against a second click, it still sends the first
+    [Test]
+    public async Task ABeforeThatDisablesTheButton_StillSends()
+    {
+        await using var site = new Site().Page("/", Body);
+        site.Answer("/order", await site.Text("ordered"));
+        await using var page = await Page.Open(site);
+        await page.Evaluate("""
+            app.screen.element['#send'].on.click.before(async () => {
+                document.querySelector('#send').disabled = true;
+                await new Promise(done => setTimeout(done, 50));
+            });
+            """);
+
+        await page.Press("#send");
+
+        await Assert.That(await page.Until(Ready, "ordered")).IsEqualTo("ordered");
     }
 }
