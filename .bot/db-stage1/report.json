@@ -4807,15 +4807,78 @@
       "id": "92ad21b2-34f9-4f31-b788-bb50208cb7e9",
       "bot": "coder",
       "timestamp_start": "2026-12-31T00:11:00Z",
-      "timestamp_end": "",
+      "timestamp_end": "2026-12-31T00:42:29Z",
       "intent": "Run 10, coder's points 1 to 6: one awaited IsCached, the build refuses what the run refuses in a create data source, SetupChanged's words, a request app's bytes, the new plang tests",
       "before": {
         "assumptions": "v33's gate is the baseline: only .bot changed since 9eab2335b",
         "risk": "the surface golden (183), and the bench is on a shared machine"
       },
       "plan": ".bot/db-stage1/coder/v34/plan.md",
-      "actions": [],
-      "after": {}
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/goal/this.cs",
+            "PLang/app/goal/this.Item.cs",
+            "PLang.Tests/Wire/App/Decider/KeptStepTests.cs",
+            "PLang.Tests/Runtime/App/Context/NavigableFactsTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "IsCached is one awaited member (183); the surface golden did not move"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/source/list/this.cs",
+            "PLang/app/module/db/source/list/build/this.cs",
+            "PLang/app/module/db/code/IDatabase.cs",
+            "PLang/app/module/db/code/Sqlite.cs",
+            "PLang/app/module/db/code/sqlite/folder/this.cs",
+            "PLang/app/goal/list/this.cs",
+            "PLang.Tests/Modules/App/Modules/db/BuildSourceTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the build refuses what the run refuses in a create data source (186)"
+        },
+        {
+          "paths": [
+            "PLang/app/module/build/setup/this.cs",
+            "PLang.Tests/Modules/App/Modules/db/DataSourceSetupTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/BuildDatabaseTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "SetupChanged's words for a create data source, after tests of what is so"
+        },
+        {
+          "paths": [
+            "test/plan/db/module/db/select",
+            "test/plan/db/module/db/remove",
+            "test/plan/db/start.goal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "9b to 9e and 13b; the builder builds them"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/coder/v34/bytes.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "a root app's bytes: four types and three actions in lists made whole at birth; 18 of 85 KB not found"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate on e789758fd: the three known reds, 13 stale plang tests for the builder",
+        "notes": "no question; notes for the architect in summary.md"
+      }
     }
   ]
 }

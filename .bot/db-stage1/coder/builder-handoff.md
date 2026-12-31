@@ -1,4 +1,4 @@
-# db-stage1, runs 7 to 9: for the builder (run 10)
+# db-stage1, runs 7 to 10: for the builder (run 10)
 
 | Words | Action |
 |---|---|
@@ -27,10 +27,28 @@
 | `OutsideSetup`, `SetInSetup`, `RemoveInSetup`, `RemoveRefused`, `SetupOutside` | as the run says them |
 | `SetupStepRefused`, `SetupVariable` | in a setup goal: a step with no db action, or a variable that isn't in the data source's name |
 | `JoinRefused` | a join with `using (…)` or `natural`: write `on` |
+| `PermissionDenied`, `DataSourcePathRefused`, `DataSourceValueRefused`, `GoalNameClimbs` | a `create data source` whose path is in an app's stores or is no file, whose name is too long, or whose setup goal is named with `..` |
 | `LikeVariable` | `like '%apple%'` in the step's own words: the programmer's to mend, so the llm isn't asked |
 
 - **It warns:** `DataSourceUnsaid` (the SQL fits more than one, and the step says none), `DataSourceUnchecked` (its tables aren't known).
 - Worth teaching: a join is written with `on`; `in data source X` becomes `Source`.
+
+- `SetupChanged` for a changed `create data source` says that the data source is as the step says from the next start, and never to write a
+  new step.
+
+## The new plang tests (run 10)
+
+Stale until they are built, beside the 8 that were. Each has its line in `test/plan/db/start.goal`, which is to be built too.
+
+| Test | What to look for in the `.pr` |
+|---|---|
+| `select/StartsAndEnds` | `instr(…) = 1`, and `substr(…) = lower(@part)`. `50%` is in the variable `%name%`, and stays one |
+| `select/NotInWords` | `(…) is not true`. With `not (…)` the row with no name is left out, and the counts are wrong |
+| `select/LikeIsSqls` | `like '\%apple\%'`: both `\` are there in the SQL (each is `\\` in the `.pr`'s json), and `like 'apple%'` |
+| `select/CapitalsOfAnyLanguage` | `%name.ToLower()%` and `%word.ToLower()%` go as values, in `Value`. `lower(…)` in the SQL alone finds none of them |
+| `remove/ItAsksFirst` | `db.remove`, and no `ask` before it. `set input channel as Yes` is `channel.set(Name="input", …)`: the goals `Yes` and `No` answer the question. After `on error`, the `set` is in `Recovery` |
+
+I ran the steps of all five with this code given by hand, and they hold.
 
 ## Old `.pr` files
 
