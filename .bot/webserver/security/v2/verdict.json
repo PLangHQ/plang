@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "039bfebb4a03a15b21a6d0f9f823695a6dd48666",
+  "summary": "Stage 2 run 1: no critical or high; F2, F3, F6 (gone .pr) and F7 hold as built. Two lows for run 2: request.size has no default (null), and connections are not limited."
+}

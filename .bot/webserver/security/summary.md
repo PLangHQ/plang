@@ -1,24 +1,22 @@
 # webserver, security
 
-**Version:** v1, stage 1 (words and doubts).
+**Version:** v2, stage 2 run 1. **PASS** on `039bfebb4`.
 
-**What this is.** Plang is to answer on the web. Stage 1 adds the actions' names and teaching and tries seven doubts;
-no server is built.
+**What this is.** Plang can answer on the web: a server starts, answers a GET by running a goal, and stops.
 
-**What was done.** Reviewed the diff against runtime2 and the plan as somebody who sends requests. **PASS** on
-`82d686cfd`: nothing from outside reaches this code. `v1/result.md` has what the plan is missing; the findings are in
-`../security-report.json`. A throwaway C# test over plang's own format was run and removed.
+**What was done.** Read the server, address, origin, settings and goal-list code. Probed a live server with raw sockets
+through a throwaway C# test (removed). No goal is reachable outside the route list, a visitor's `%name%` stays text,
+nobody is nobody, secrets written by a page are `****`. Details in `v2/result.md`; findings in
+`../security-report.json`.
 
-**The main one.** The plan puts a signed request's method and address in the Data's properties. Properties travel
-with a value, so a server that writes on part of what it was sent signs a stranger's method and address:
+**Open, for run 2**
+
+- F13: `request.size` reads null, its `[Default("16 kb")]` is not applied. Fix before the size limit is built.
+- F14: no limit on concurrent connections.
+- F6's pattern half (`/admin/**` against `/admin`) and F8 (time and size per request).
 
 ```plang
-/ %in% arrived signed; its first entry has method=POST, address=https://b.is/transfer
-- set %z% = %in[0]%
-- write out %z%          / signed with this app's key, those properties inside
+- write out %!webserver.setting.request.size%   / empty; should be 16 kB
 ```
 
-Proposed: a request's signature carries its own contract.
-
-**Next:** auditor for this stage; the architect takes F1 to F11 into the plan before stage 2 and 3. Stage 2's security
-review starts from those.
+**Next:** run 2 (architect's brief), then security again.

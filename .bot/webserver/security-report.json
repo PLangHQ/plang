@@ -1,37 +1,258 @@
 {
   "analyst": "security",
   "branch": "webserver",
-  "timestamp": "2026-12-30T20:58:00Z",
+  "timestamp": "2026-12-31T00:45:00Z",
   "phase": "both",
   "attack_surface": [
     {
       "area": "webserver/route/response actions (stage 1)",
       "exposure": "Eight actions, all NotBuiltYet; no port opens",
       "trust_boundary": "None yet",
-      "mitigations": ["every Start errors"],
+      "mitigations": [
+        "every Start errors"
+      ],
       "gaps": []
     },
     {
       "area": "planned signed request (stage 3)",
       "exposure": "A plang-format Data from anybody becomes %!user.data% and its signer %!user.identity%",
       "trust_boundary": "Request body and X-Signature header",
-      "mitigations": ["signature, hash, expiry, nonce at the read", "a wire template mark stays inert", "variable and goal types arrive as text"],
-      "gaps": ["F1", "F3", "F4", "F5"]
+      "mitigations": [
+        "signature, hash, expiry, nonce at the read",
+        "a wire template mark stays inert",
+        "variable and goal types arrive as text"
+      ],
+      "gaps": [
+        "F1",
+        "F3",
+        "F4",
+        "F5"
+      ]
+    },
+    {
+      "area": "webserver server (stage 2 run 1)",
+      "exposure": "An http port; GET/HEAD run a goal by route; unsigned writes are 401",
+      "trust_boundary": "The request line and headers",
+      "mitigations": [
+        "one settled path",
+        "route list only",
+        "values stay literal text",
+        "401 before an app is made",
+        "status only to the visitor",
+        "Kestrel header size and time limits"
+      ],
+      "gaps": [
+        "F13",
+        "F14"
+      ]
     }
   ],
   "findings": [
-    {"id": 1, "severity": "medium", "category": "injection", "vector": "Signing oracle: properties {method,address} on a received value go out signed with the receiver's key when the value is written on. High if stage 3 is built as the plan says.", "preconditions": "Stage 3 reads method and address from properties; a server answers with part of what it got", "impact": "Attacker is taken for that server at another one", "affected_files": ["test/plan/webserver/start.md", "PLang/app/type/item/wire/kind/plang/this.cs"], "exploit_sketch": "Send a list whose entry has properties method/address; receiver writes %in[0]% in plang format (run)", "proposed_fix": "A request signature carries its own contract; the server requires it, responses never set it", "status": "open"},
-    {"id": 2, "severity": "medium", "category": "injection", "vector": "A route's path value named Identity, MyIdentity, !user, user or a dot path is filled by the visitor. High if stage 2 sets it unchecked.", "preconditions": "Path values become variables", "impact": "Visitor picks who they are read as", "affected_files": ["PLang/app/module/route/type/address/this.cs"], "exploit_sketch": "add route \"/u/%Identity%\"", "proposed_fix": "One plain new name only; set before the before-request events", "status": "open"},
-    {"id": 3, "severity": "medium", "category": "info-disclosure", "vector": "Unsigned request: %Identity% must not fall back to the app's own", "preconditions": "Decision 64 built with a fallback", "impact": "Anonymous visitor is the app", "affected_files": ["test/plan/webserver/start.md"], "exploit_sketch": "Unsigned GET to a goal that compares %Identity% to %MyIdentity%", "proposed_fix": "Empty when unsigned, in System goals too", "status": "open"},
-    {"id": 4, "severity": "low", "category": "injection", "vector": "Two signers in one request (nested layer, or signed body plus X-Signature)", "preconditions": "Stage 3", "impact": "Unclear which is the caller", "affected_files": ["test/plan/webserver/start.md"], "exploit_sketch": "Alice's signed Data inside Mallory's", "proposed_fix": "Outermost layer only; refuse both", "status": "open"},
-    {"id": 5, "severity": "medium", "category": "deserialization", "vector": "A signed body names its values' types; a path arrives live", "preconditions": "The goal uses the value as a path or asks it something", "impact": "Server file read where the developer expected text; existence or web probe", "affected_files": ["PLang/app/type/item/wire/kind/plang/this.cs"], "exploit_sketch": "{type:{name:path}, value:/secret.txt}, then file.read(Path=%p%) (run)", "proposed_fix": "Allow list of types for a request body, at every depth", "status": "open"},
-    {"id": 6, "severity": "medium", "category": "path-traversal", "vector": "/admin/** does not match /admin; a .pr gone for a moment lets the next goal of the name run", "preconditions": "Stage 2 uses the goal pattern's Glob", "impact": "A route thought guarded is open", "affected_files": ["PLang/app/type/item/path/Glob.cs", "PLang/app/goal/list/this.cs"], "exploit_sketch": "route /admin beside before request to /admin/**", "proposed_fix": "Settle that a pattern covers its own folder, ignoring case", "status": "open"},
-    {"id": 7, "severity": "medium", "category": "code-execution", "vector": "Stage 2 takes POSTs before signatures exist (stage 3)", "preconditions": "Stage 2 run by somebody", "impact": "Unsigned writes", "affected_files": ["test/plan/webserver/start.md"], "exploit_sketch": "POST to any route", "proposed_fix": "Refuse a POST without `no signature` from stage 2", "status": "open"},
-    {"id": 8, "severity": "medium", "category": "resource-exhaustion", "vector": "Body read outside the timeout, compressed bodies, unbounded nonce length and count, parallel tasks outliving their request", "preconditions": "Stage 2 on", "impact": "Memory and turns held", "affected_files": ["test/plan/webserver/start.md", "PLang/app/module/cache/Memory.cs"], "exploit_sketch": "Slow body; many self-made keys", "proposed_fix": "See result.md F8", "status": "open"},
-    {"id": 9, "severity": "medium", "category": "info-disclosure", "vector": "on.cache key holds nothing of what a called goal or template reads, and every visitor's actor is User", "preconditions": "The plan's shared cache", "impact": "One visitor gets another's answer", "affected_files": ["PLang/app/goal/step/action/this.Fingerprint.cs", "PLang/app/module/on/cache.cs"], "exploit_sketch": "call Profile, cache for 10 min", "proposed_fix": "The caller's identity is part of the key in a request's app", "status": "open"},
-    {"id": 10, "severity": "low", "category": "info-disclosure", "vector": "developer is true under --debug, so for every visitor", "preconditions": "Public server run with --debug", "impact": "Whole errors shown", "affected_files": ["test/plan/webserver/start.md"], "exploit_sketch": "plang --debug", "proposed_fix": "Ingi's call (68); keep it off a request's user", "status": "open"},
-    {"id": 11, "severity": "low", "category": "info-disclosure", "vector": "No cookie attributes in the plan", "preconditions": "Stage 2", "impact": "Cookie readable by script or sent over http", "affected_files": ["PLang/app/module/response/set.cs"], "exploit_sketch": "set cookie", "proposed_fix": "Secure, HttpOnly, SameSite=Lax by default", "status": "open"},
-    {"id": 12, "severity": "low", "category": "code-execution", "vector": "webserver.require(Signature=%flag%) with a false flag lets the request through", "preconditions": "Stage 3", "impact": "Guard passes", "affected_files": ["PLang/app/module/webserver/require.cs"], "exploit_sketch": "require signature %flag%", "proposed_fix": "Refuse at run too", "status": "open"}
+    {
+      "id": 1,
+      "severity": "medium",
+      "category": "injection",
+      "vector": "Signing oracle: properties {method,address} on a received value go out signed with the receiver's key when the value is written on. High if stage 3 is built as the plan says.",
+      "preconditions": "Stage 3 reads method and address from properties; a server answers with part of what it got",
+      "impact": "Attacker is taken for that server at another one",
+      "affected_files": [
+        "test/plan/webserver/start.md",
+        "PLang/app/type/item/wire/kind/plang/this.cs"
+      ],
+      "exploit_sketch": "Send a list whose entry has properties method/address; receiver writes %in[0]% in plang format (run)",
+      "proposed_fix": "A request signature carries its own contract; the server requires it, responses never set it",
+      "status": "open"
+    },
+    {
+      "id": 2,
+      "severity": "medium",
+      "category": "injection",
+      "vector": "A route's path value named Identity, MyIdentity, !user, user or a dot path is filled by the visitor. High if stage 2 sets it unchecked.",
+      "preconditions": "Path values become variables",
+      "impact": "Visitor picks who they are read as",
+      "affected_files": [
+        "PLang/app/module/route/type/address/this.cs"
+      ],
+      "exploit_sketch": "add route \"/u/%Identity%\"",
+      "proposed_fix": "One plain new name only; set before the before-request events",
+      "status": "fixed",
+      "note": "run 1: Identity, MyIdentity, !, dot refused; %user% is accepted, check order against before-request in run 2"
+    },
+    {
+      "id": 3,
+      "severity": "medium",
+      "category": "info-disclosure",
+      "vector": "Unsigned request: %Identity% must not fall back to the app's own",
+      "preconditions": "Decision 64 built with a fallback",
+      "impact": "Anonymous visitor is the app",
+      "affected_files": [
+        "test/plan/webserver/start.md"
+      ],
+      "exploit_sketch": "Unsigned GET to a goal that compares %Identity% to %MyIdentity%",
+      "proposed_fix": "Empty when unsigned, in System goals too",
+      "status": "fixed",
+      "note": "run 1"
+    },
+    {
+      "id": 4,
+      "severity": "low",
+      "category": "injection",
+      "vector": "Two signers in one request (nested layer, or signed body plus X-Signature)",
+      "preconditions": "Stage 3",
+      "impact": "Unclear which is the caller",
+      "affected_files": [
+        "test/plan/webserver/start.md"
+      ],
+      "exploit_sketch": "Alice's signed Data inside Mallory's",
+      "proposed_fix": "Outermost layer only; refuse both",
+      "status": "open"
+    },
+    {
+      "id": 5,
+      "severity": "medium",
+      "category": "deserialization",
+      "vector": "A signed body names its values' types; a path arrives live",
+      "preconditions": "The goal uses the value as a path or asks it something",
+      "impact": "Server file read where the developer expected text; existence or web probe",
+      "affected_files": [
+        "PLang/app/type/item/wire/kind/plang/this.cs"
+      ],
+      "exploit_sketch": "{type:{name:path}, value:/secret.txt}, then file.read(Path=%p%) (run)",
+      "proposed_fix": "Allow list of types for a request body, at every depth",
+      "status": "open"
+    },
+    {
+      "id": 6,
+      "severity": "medium",
+      "category": "path-traversal",
+      "vector": "/admin/** does not match /admin; a .pr gone for a moment lets the next goal of the name run",
+      "preconditions": "Stage 2 uses the goal pattern's Glob",
+      "impact": "A route thought guarded is open",
+      "affected_files": [
+        "PLang/app/type/item/path/Glob.cs",
+        "PLang/app/goal/list/this.cs"
+      ],
+      "exploit_sketch": "route /admin beside before request to /admin/**",
+      "proposed_fix": "Settle that a pattern covers its own folder, ignoring case",
+      "status": "open",
+      "note": "run 1: the gone-.pr half holds; the pattern half is run 2"
+    },
+    {
+      "id": 7,
+      "severity": "medium",
+      "category": "code-execution",
+      "vector": "Stage 2 takes POSTs before signatures exist (stage 3)",
+      "preconditions": "Stage 2 run by somebody",
+      "impact": "Unsigned writes",
+      "affected_files": [
+        "test/plan/webserver/start.md"
+      ],
+      "exploit_sketch": "POST to any route",
+      "proposed_fix": "Refuse a POST without `no signature` from stage 2",
+      "status": "fixed",
+      "note": "run 1: 401"
+    },
+    {
+      "id": 8,
+      "severity": "medium",
+      "category": "resource-exhaustion",
+      "vector": "Body read outside the timeout, compressed bodies, unbounded nonce length and count, parallel tasks outliving their request",
+      "preconditions": "Stage 2 on",
+      "impact": "Memory and turns held",
+      "affected_files": [
+        "test/plan/webserver/start.md",
+        "PLang/app/module/cache/Memory.cs"
+      ],
+      "exploit_sketch": "Slow body; many self-made keys",
+      "proposed_fix": "See result.md F8",
+      "status": "open"
+    },
+    {
+      "id": 9,
+      "severity": "medium",
+      "category": "info-disclosure",
+      "vector": "on.cache key holds nothing of what a called goal or template reads, and every visitor's actor is User",
+      "preconditions": "The plan's shared cache",
+      "impact": "One visitor gets another's answer",
+      "affected_files": [
+        "PLang/app/goal/step/action/this.Fingerprint.cs",
+        "PLang/app/module/on/cache.cs"
+      ],
+      "exploit_sketch": "call Profile, cache for 10 min",
+      "proposed_fix": "The caller's identity is part of the key in a request's app",
+      "status": "open"
+    },
+    {
+      "id": 10,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "developer is true under --debug, so for every visitor",
+      "preconditions": "Public server run with --debug",
+      "impact": "Whole errors shown",
+      "affected_files": [
+        "test/plan/webserver/start.md"
+      ],
+      "exploit_sketch": "plang --debug",
+      "proposed_fix": "Ingi's call (68); keep it off a request's user",
+      "status": "open"
+    },
+    {
+      "id": 11,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "No cookie attributes in the plan",
+      "preconditions": "Stage 2",
+      "impact": "Cookie readable by script or sent over http",
+      "affected_files": [
+        "PLang/app/module/response/set.cs"
+      ],
+      "exploit_sketch": "set cookie",
+      "proposed_fix": "Secure, HttpOnly, SameSite=Lax by default",
+      "status": "open"
+    },
+    {
+      "id": 12,
+      "severity": "low",
+      "category": "code-execution",
+      "vector": "webserver.require(Signature=%flag%) with a false flag lets the request through",
+      "preconditions": "Stage 3",
+      "impact": "Guard passes",
+      "affected_files": [
+        "PLang/app/module/webserver/require.cs"
+      ],
+      "exploit_sketch": "require signature %flag%",
+      "proposed_fix": "Refuse at run too",
+      "status": "open"
+    },
+    {
+      "id": 13,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "request.size has no default: its [Default] is not applied to the nested setting",
+      "preconditions": "Run 2 builds the limit on this setting",
+      "impact": "No size limit, or every body an error",
+      "affected_files": [
+        "PLang/app/module/webserver/setting/request/this.cs",
+        "PLang/app/type/item/setting/this.cs"
+      ],
+      "exploit_sketch": "read %!webserver.setting.request.size% with nothing set: empty",
+      "proposed_fix": "Apply the default; test it unset",
+      "status": "open"
+    },
+    {
+      "id": 14,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "No limit on concurrent connections; idle ones are held 131 s",
+      "preconditions": "Server reachable without a proxy that limits",
+      "impact": "File descriptors and memory of the whole app",
+      "affected_files": [
+        "PLang/app/module/webserver/code/Kestrel.cs"
+      ],
+      "exploit_sketch": "Open many sockets and send nothing",
+      "proposed_fix": "A connection limit among the server settings",
+      "status": "open"
+    }
   ],
-  "summary": "Stage 1 exposes nothing: pass. The plan needs F1, F2, F3, F5 and F7 written in before stages 2 and 3."
+  "summary": "Stage 2 run 1 passes: no critical or high. F2, F3, F7 fixed; F13 and F14 new, low, for run 2."
 }
