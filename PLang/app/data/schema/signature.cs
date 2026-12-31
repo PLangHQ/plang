@@ -29,6 +29,8 @@ public sealed class signature : ISchemaReader
         // The inner data is born with the read's context (the data reader does the same) — the
         // verify re-hashes it through the wire, which needs the actor context.
         Data inner = context.Ok((object?)null);
+        // what the innermost is over, as it stands: a copy, so no signature keeps the message it came in
+        byte[]? record = null;
 
         reader.BeginObject();
         // the layer whose object is open; one that ended goes on in the one around it
@@ -49,11 +51,15 @@ public sealed class signature : ISchemaReader
                         throw new global::app.error.DeclinedException(new global::app.error.@this(
                             "a signature is over one value, and here one holds two", "SignatureInvalid", 400));
                     layers[open].HasValue = true;
-                    // Read by its own layer's reader, so the verify re-hashes the same reconstruction the writer produced.
                     var layer = Layer(reader);
                     if (layer.Schema != Schema)
                     {
-                        inner = layer.Read(ref reader);
+                        // read by its own layer's reader, from the very bytes that are hashed
+                        record = reader.Slice();
+                        var utf8 = new System.Text.Json.Utf8JsonReader(record);
+                        utf8.Read();
+                        var json = new global::app.type.item.kind.json.Reader(utf8, record, reader.View, context, reader.Source);
+                        inner = layer.Read(ref json);
                         break;
                     }
                     // told before any of them is hashed: each costs its reader work, and whoever sends them chooses how many
@@ -74,7 +80,8 @@ public sealed class signature : ISchemaReader
         // nobody: it ends where its signer said.
         Signature? signature = null;
         for (var i = layers.Count - 1; i >= 0; i--)
-            signature = layers[i].Born(inner, (i == 0 ? reader.Arrival : null) ?? new Signature.Arrival(reader.View), signature);
+            signature = layers[i].Born(inner, (i == 0 ? reader.Arrival : null) ?? new Signature.Arrival(reader.View), signature,
+                signature == null ? record : null);
 
         // The read stays sync: the Data born in this read holds the signatures it arrived under, which the door that
         // started the read checks before it answers.
@@ -152,8 +159,8 @@ public sealed class signature : ISchemaReader
             }
         }
 
-        // the signature these are, over value, or over the one under it
-        internal Signature Born(Data value, Signature.Arrival arrival, Signature? under)
+        // the signature these are, over value, whose bytes are record, or over the one under it
+        internal Signature Born(Data value, Signature.Arrival arrival, Signature? under, byte[]? record)
         {
             // the signed hash's kind, as the layer names it: none named, or a name that is no kind of hash, is no signature
             // that can be checked
@@ -166,9 +173,13 @@ public sealed class signature : ISchemaReader
                 throw new global::app.error.DeclinedException(new global::app.error.@this(
                     $"a signature's hash is of a kind there is none of: '{_kind}'", "SignatureInvalid", 400));
             var datetime = types[typeof(datetime)];
+            // where plang keeps it the record may be in the store's own form, with a name and what is about the value in it.
+            // It is the signed one only when it says none of those and is what was hashed
+            if (arrival.View.Keeps && (ReferenceEquals(arrival.Over, global::app.View.Store) || value.Name.Length > 0 || value.HasProperties || value.Encryption != null
+                || record != null && !hash.Of(record, kind).Bytes.AsSpan().SequenceEqual(_hash))) record = null;
             return new(types["signature"].Kinded(_algorithm.ToString()), value, _algorithm, _nonce, new datetime(_created, datetime),
                 _identity, new hash(_hash, kind, types["hash"].Kinded(kind.Name)), _signature,
-                _expires is { } expires ? new datetime(expires, datetime) : null, _contract, arrival, under);
+                _expires is { } expires ? new datetime(expires, datetime) : null, _contract, arrival, under, record: record);
         }
     }
 }

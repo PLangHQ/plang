@@ -40,8 +40,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             var signature = data.Signature?.Outermost;
             if (context.Actor != null && (data.Signature == null || await data.Signature.Reuse(data, view, context) == null))
             {
-                // signed by the identity the app signs as now, in the view being written: the verifier, re-hashing the
-                // wire-reconstructed bag in the same view, gets matching bytes
+                // signed by the identity the app signs as now, in the view being written
                 var copy = data.Copy();
                 var signed = await (await context.App.actor.list.System.Identity(context))
                     .Use(identity => identity.Send(copy, view, context));
@@ -54,10 +53,10 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             var writer = new Writer(utf8, view, context);
             try
             {
-                if (signature != null)
-                    await signature.Over(data).Output(writer);
-                else
-                    await data.Output(writer, layer: true);
+                if (signature == null) await data.Output(writer, layer: true);
+                // what crosses is the bytes that were signed; what plang keeps, or dumps, is the data as it is now
+                else if (ReferenceEquals(view.Shown, global::app.View.Out)) await signature.Layer(writer);
+                else await signature.Over(data).Output(writer);
             }
             // a write that stops halfway leaves nothing of the value in the stream
             catch { utf8.Reset(); throw; }

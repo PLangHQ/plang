@@ -145,6 +145,7 @@ public sealed class Writer : global::app.type.format.IWriter
     public void Double(double value) => _json.Double(value);
     public void String(string value) => _json.String(value);
     public void Raw(string value) => _json.Raw(value);
+    public void Raw(byte[] value) => _json.Raw(value);
     public void DateTime(System.DateTime value) => _json.DateTime(value);
     public void DateTimeOffset(System.DateTimeOffset value) => _json.DateTimeOffset(value);
     public void TimeSpan(System.TimeSpan value) => _json.TimeSpan(value);

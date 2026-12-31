@@ -53,8 +53,8 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
 
     /// <summary><paramref name="data"/> signed by this identity: settled in <paramref name="view"/> (none: what crosses to
     /// others, which a secret inside stops), a step's literal opened when nobody has signed it and the view doesn't keep it as
-    /// written, hashed in the view it is read back in — the one given, else its own type's (a
-    /// snapshot's), else what crosses to others, the same — and the signature, born with its bytes by this identity's key, set on that Data: the Data
+    /// written, written once in that view, the bytes hashed and kept to be sent (what plang keeps: hashed in the view it is
+    /// read back in) — and the signature, born with its bytes by this identity's key, set on that Data: the Data
     /// it signs, never a copy. <paramref name="expires"/> and <paramref name="contract"/> are opened here, where they are
     /// used. It is hashed with <paramref name="hash"/> (none: the app's signing setting's). It goes over what
     /// <paramref name="over"/> answers of the signatures the data holds; none given, it covers the data alone and they go. With
@@ -127,6 +127,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         global::app.data.@this settled;
         global::app.module.crypto.type.hash.@this digest;
         Signatures? under;
+        byte[]? record = null;
         try
         {
             settled = await data.Settle(view ?? global::app.View.Use);
@@ -160,11 +161,24 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 if (!settled.Success) return context.Error(settled.Error!);
             }
             var kind = hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value;
-            // those under it are over the data as it is: shown with a secret as stars it is another, so a secret stops it. A
-            // type written in its own view (a snapshot) leaves every secret out
-            if (under != null && view == global::app.View.Out && settled.Type?.View == null)
-                await global::app.View.Use.Look(under.Top.Over(settled), context);
-            digest = under?.Top.Digest(kind) ?? await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Use, kind, context);
+            // those under it go on over the bytes they signed, a secret's characters with them, so what is sent is asked for one
+            // first: it stops the send, unless the step named it. A type written in its own view (a snapshot) leaves every
+            // secret out
+            var crosses = view == null || ReferenceEquals(view.Shown, global::app.View.Out);
+            if (under != null && view != null && crosses && settled.Type?.View == null)
+                await (view == global::app.View.Out ? global::app.View.Use : view).Look(under.Top.Over(settled), context);
+            // over the data itself it is written once: what is hashed is what goes out. What plang keeps is written in its own
+            // form, and hashed as that is read back
+            if (under == null && crosses)
+            {
+                using var stream = new System.IO.MemoryStream();
+                await using (var utf8 = new System.Text.Json.Utf8JsonWriter(stream,
+                    new System.Text.Json.JsonWriterOptions { MaxDepth = global::app.type.item.kind.json.Writer.Deepest }))
+                    await settled.Output(new global::app.type.item.wire.kind.plang.Writer(utf8, view ?? global::app.View.Use, context), layer: true);
+                record = stream.ToArray();
+                digest = global::app.module.crypto.type.hash.@this.Of(record, kind);
+            }
+            else digest = under?.Top.Digest(kind) ?? await settled.Digest(view!, kind, context);
         }
         // a secret inside: the field, by the name the step gave what holds it
         catch (global::app.type.item.sensitive.InsideException inside)
@@ -194,7 +208,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
                 asserted(settled.Peek()) is not { } contract ? null : new global::app.type.item.signature.contract.@this(contract,
                     context.App.type.list[typeof(global::app.type.item.signature.contract.@this)]),
-                under?.Top, view);
+                under?.Top, view, record);
             settled.Signature = new Signatures(signature, settled.Sender);
             return settled;
         }

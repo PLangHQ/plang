@@ -45,10 +45,17 @@ public sealed class Writer : IWriter
     // the value alone, and would hash another.
     public void Raw(string value)
     {
-        Deeper(Nesting(value));
+        Deeper(Nesting(System.Text.Encoding.UTF8.GetBytes(value)));
         var characters = System.MemoryExtensions.AsSpan(value);
         // counting how deep it goes read all of it, so it is json
         _writer.WriteRawValue(_writer.CurrentDepth == 0 ? characters : System.MemoryExtensions.Trim(characters, " \t\r\n"), skipInputValidation: true);
+    }
+
+    /// <summary>Json that is bytes, each as it is; its own nesting counts where it lands.</summary>
+    public void Raw(byte[] value)
+    {
+        Deeper(Nesting(value));
+        _writer.WriteRawValue(value, skipInputValidation: true);
     }
     // a datetime is its round-trip text, written as any text is (the encoder applies): the same characters as the text
     // read back from it, so a signed datetime and that text hash alike
@@ -96,9 +103,9 @@ public sealed class Writer : IWriter
     }
 
     // How deep the objects and arrays in a json slice go, as json's own reader counts them.
-    private int Nesting(string json)
+    private int Nesting(byte[] json)
     {
-        var reader = new System.Text.Json.Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(json),
+        var reader = new System.Text.Json.Utf8JsonReader(json,
             new System.Text.Json.JsonReaderOptions { MaxDepth = int.MaxValue });
         var deepest = 0;
         while (reader.Read())
