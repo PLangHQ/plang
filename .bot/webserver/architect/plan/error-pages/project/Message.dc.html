@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The basket is empty</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#14161a}a:hover{color:#b8450a}
+</style>
+</helmet>
+<main style="min-height: 800px; box-sizing: border-box; background: #ffffff; color: #14161a; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden">
+<div style="max-width: 1040px; width: 100%; margin: 0 auto; box-sizing: border-box; padding: 112px 24px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 20px">
+<h1 style="margin: 0; font-size: clamp(38px, 5.6vw, 72px); line-height: 1.04; font-weight: 700; letter-spacing: -0.025em">The basket is empty</h1>
+<button type="button" style="margin-top: 12px; display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 24px; background: #14161a; color: #ffffff; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer">Go back</button>
+</div>
+<svg aria-hidden="true" viewBox="0 0 1280 320" preserveAspectRatio="xMidYMid slice" style="display: block; width: 100%; height: 320px" fill="none" stroke="#e8590c" stroke-width="26" stroke-linecap="round">
+<path d="M-40 90 H700 C772 90 790 130 790 165 C790 200 772 240 700 240 H-40"></path>
+</svg>
+<p style="max-width: 1040px; width: 100%; margin: 0 auto; box-sizing: border-box; padding: 0 24px 32px; font-size: 15px; color: #5b616b">400</p>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>500 for a developer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#1f4fe0}a:hover{color:#14161a}
+.v{border-collapse:separate;border-spacing:0;overflow:clip;width:100%}
+.v th,.v td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid #e3e5ea}
+.v thead th{font-size:14px;font-weight:600;color:#5b616b}
+</style>
+</helmet>
+<main style="min-height: 1500px; box-sizing: border-box; background: #ffffff; color: #14161a; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.55">
+<div style="background: #d6224c; height: 12px"></div>
+<div style="max-width: 1040px; margin: 0 auto; box-sizing: border-box; padding: 56px 24px 64px; display: flex; flex-direction: column; gap: 48px">
+
+<header style="display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; color: #b11a3f; font-weight: 600">500 · VariableNotFound · number 8f3a21c40b7e · 2026-12-31 11:57:04 UTC</p>
+<h1 style="margin: 0; font-size: clamp(30px, 3.6vw, 46px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em">Variable %discount% is not set</h1>
+<p style="margin: 0; max-width: 62em; color: #474c55">Variable %discount% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.</p>
+</header>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 20px">The step that failed</h2>
+<p style="margin: 0; color: #5b616b; font-size: 15px">/product/Price.goal, line 2</p>
+<div style="border: 1px solid #e3e5ea; border-radius: 10px; overflow-x: auto; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 15px; line-height: 1.6">
+<div style="display: flex; gap: 20px; padding: 10px 18px"><span style="color: #6b717b; min-width: 2ch">1</span><span style="white-space: pre">Price</span></div>
+<div style="display: flex; gap: 20px; padding: 10px 18px; background: #fde7ec"><span style="color: #b11a3f; font-weight: 700; min-width: 2ch">2</span><span style="white-space: pre; font-weight: 700">- set %total% = %product.price% - %discount%</span></div>
+<div style="display: flex; gap: 20px; padding: 10px 18px"><span style="color: #6b717b; min-width: 2ch">3</span><span style="white-space: pre">- return %total%</span></div>
+</div>
+<p style="margin: 4px 0 0; padding: 16px 18px; border-radius: 10px; background: #e9f0ff"><strong>Fix:</strong> if %discount% may be missing here, give it a value to start from (<code style="overflow-wrap: anywhere">set default %discount% = 0</code>), or ask whether it is there (<code style="overflow-wrap: anywhere">if variable %discount% exists, …</code>).</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 20px">How it got there</h2>
+<div style="font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 15px; display: flex; flex-direction: column; gap: 6px">
+<div><strong>Price</strong> · /product/Price.goal:2</div>
+<div style="padding-left: 24px">Show · /product/Show.goal:3 · call Price</div>
+<div style="padding-left: 48px">route /product/%id%(number)</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 20px">Variables</h2>
+<div style="overflow-x: auto">
+<table class="v">
+<thead>
+<tr><th scope="col" style="width: 28%">Name</th><th scope="col" style="width: 72%">Value</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">%id%</th><td>5</td></tr>
+<tr><th scope="row">%product%</th><td>{"name": "Teapot", "price": 4900}</td></tr>
+<tr><th scope="row">%shopKey%</th><td>****</td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin: 0; color: #5b616b; font-size: 15px">A secret stays hidden on this page too.</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 20px">The request</h2>
+<div style="overflow-x: auto">
+<table class="v">
+<thead>
+<tr><th scope="col" style="width: 28%">What</th><th scope="col" style="width: 72%">Value</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Asked for</th><td>GET /product/5</td></tr>
+<tr><th scope="row">Who</th><td>nobody signed</td></tr>
+<tr><th scope="row">From</th><td>203.0.113.7</td></tr>
+<tr><th scope="row">Took</th><td>12 ms</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<p style="margin: 0; color: #5b616b; font-size: 15px">You see all this because this request is a developer's. Sample values.</p>
+</div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -285,16 +285,17 @@ Each ends with its tests green and a review, security's too, before the next one
 | 4 | **Files.** Static routes, types, 304, parts, `cache`, compressing, an event on a file | css, images, film |
 | 5 | **Pages.** The layout, `before page load` (75), the error pages (Ingi sees the design first) | a website |
 | 6 | **On the internet.** The certificate, port 80, `www.`, the safety headers, `proxy`, `origin`, a limit on connections (101) | https |
-| 7 | **Long running.** The setup goal again when it changes, the numbers, how many at once, the load test, which sets `request.concurrent`. The shared cache comes when Ingi has said what it is kept under | a server that stays up |
+| 7 | **Long running.** The setup goal again when it changes, the numbers, how many at once, the load test, which sets `request.concurrent`. The shared cache has a run of its own (157) | a server that stays up |
+| 8 | **How far up a step ends** (153, 154), the web file types (155), and the upload's share of the turns (163) | `cancel it` that cancels |
 
-Stages 2, 4 and 6 are through (c531c9d79, f73799fa1, 3741d1fd5). Stage 3 waits for the signature branch, and 5 for Ingi, so **7 is next** (137).
+Stages 2, 4, 6 and 7 are through (c531c9d79, f73799fa1, 3741d1fd5, 31d5ef2a20). **8 is next, then 5** (158 to 161, its tests' brief is `plan/brief-tests-5.md`). Stage 3 waits for the signature branch. The shared cache comes after 8.
 
 **To settle before its stage:**
 
 - **3, with Ingi: `--debug` on a server with a name.** `developer` is true under `--debug` (31), so a server plang.is run with it would show every visitor the whole error (security, F10).
 - **3: the types a visitor's body may name.** Security ran it: a signed body that says `path` arrives as a live path, and a step that reads it reads the server's own file. The web takes text, number, bool, datetime, list, dict and binary, at every depth, and the rest is a 400. What another plang app may send stays with `from-outside`, where Ingi hasn't decided.
 - **3: a server behind a proxy.** A request is signed for `https://plang.is`, and the server itself answers `http://plang.is:8080`. What the named proxy says (123) has to be in the address it compares with.
-- **5, with Ingi: the design of the error pages, and which database a visitor's page reads.** `set data source users/%user.id%` in `LoadUser` is gone when the page's goal starts (the database's decision 61).
+- **5 is settled** (158 to 161): the error pages, and each page's goal says its own data source.
 - **The shared cache, with Ingi: what `cache for 10 min` is kept under when many visitors share it.** Not in stage 7's run. By reading (`goal/step/action/this.Fingerprint.cs`): the key holds the actor's name, which is `User` for everybody, and what the step itself is given, never what a goal it calls reads. So `call ShowProduct, cache for 10 min` would show product 5 to whoever asks for 6, and one visitor's page to another (security, F9).
 
 ## What must hold

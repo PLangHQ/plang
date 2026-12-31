@@ -1,0 +1,54 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-31T11:57:00Z"
+  },
+  "title": "Plang error pages",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "404, no such page",
+      "expand": "fill"
+    },
+    "Message.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "400, a message the app threw",
+      "expand": "fill"
+    },
+    "Error.dc.html": {
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "500, what a visitor sees",
+      "expand": "fill"
+    },
+    "Developer.dc.html": {
+      "x": 0,
+      "y": 920,
+      "w": 1280,
+      "h": 1500,
+      "title": "500, what a developer sees",
+      "expand": "fill"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Message.dc.html",
+    "Error.dc.html",
+    "Developer.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
+}
