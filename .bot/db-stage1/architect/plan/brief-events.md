@@ -26,6 +26,13 @@ When the events are built, what a step of plang's shows is tested through that s
 - **An event that comes of a step is on the step's data source** (`source/list/this.cs`, `Event`): that is there already, and a second way to it isn't needed.
 - The provider that can't give old values (row E16b) answers that it can't. Nobody asks what kind it is.
 
+**The tests** are written and read (6c69e49af, `test/plan/db/module/on/event/` and `EventTests`). Two rows have none:
+
+- **E16b,** a provider with no old values: the coder writes it, once there is a shape by which a database hands rows over. An update with a new value and with the same; the goal runs both times, `!old` is empty, no warning.
+- **E23,** a sensitive column: nothing in a database is a secret to plang today, so it waits for a column that can be. It isn't in this work.
+
+**What the tests don't hold about cost:** E13 tells rows kept from rows not kept, over 20,000 rows. What a single step costs with nobody listening is the bench's: the codeanalyzer runs its db part, and an insert and a select have to stand where the last row of `Tools/Bench/record.md` has them, in time and bytes.
+
 Not measured yet: how much slower `delete from users` gets when it goes row by row, for a table with an event on it. Say it in the report.
 
 ## 3. The words

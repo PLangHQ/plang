@@ -356,7 +356,7 @@ PhoneChanged
 | E20 | C#: two connections from the pool, and an event bound after both were made; a statement that fails halfway | heard on both; its rows start nothing, then or later |
 | E21 | C#: a `before delete` on `users`: `insert or replace` on a row that is there; `insert or update`; a new row; the same event on `orders`, and a delete from `users` that takes orders with it | stopped, and the error says `insert or update`; goes through; goes through; the event runs first |
 | E22 | C#: an event with no data source, a write in `users/5`, and `users/6` open too | the goal has only 5's rows |
-| E23 | C#: a sensitive column in the rows, written out by the goal | `****` |
+| E23 | C#: a sensitive column in the rows, written out by the goal; waits for a column that can hold a secret | `****` |
 | E17 | an `insert` in a setup goal, with an event on that table | the goal doesn't run |
 
 E6 to E8 stand on stage 3, so they are written with it.

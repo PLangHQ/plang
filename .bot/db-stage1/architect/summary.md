@@ -218,6 +218,7 @@ The plan is `plan/start.md`. Stage 1 is worked on `db-stage1`, cut from runtime2
 | 204 | An event on a select runs for a statement that has a select in it and reads the table, whichever action runs it: copying rows into another table is reading them. An update that only looks at a column in its `where` isn't a select | the architect, on what 141 left open |
 | 205 | The hook stands (201), shown by the coder's `PreupdateTests` (c383938e9). It can't give a computed column that isn't `stored`: the event's row is without it, a step that reads it there stops and is told to write `stored`, and an event on such a column is refused. Not the trigger again: everything else holds, and that would bring back all that has to be hidden | the coder's question (v39) and proposal; the refusal of an event on it is the architect's |
 | 206 | An event runs for the rows that are saved, also when the step then fails (`insert or fail` keeps the rows before the one that failed); the step's error goes up after it | the architect, on what the coder's test showed |
+| 207 | **Asked, not settled:** what the event's rows are after a delete. The plan says that a deleted row is only in `!old`, which leaves `%user.name%` empty with no word, while the table still counts the rows. My suggestion: the rows are the ones that were deleted, so `%user.name%` is the name it had, and `%user!old.name%` the same | the architect, on reading the tests (6c69e49af) |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 
