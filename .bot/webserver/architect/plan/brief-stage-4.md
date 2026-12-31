@@ -22,6 +22,12 @@ For the coder, the builder, codeanalyzer and security. Stage 2 is through (c531c
 5. **What sends a file** is one place, for a static route and for `write out file` (113): its type, its tag and its time, 304, a part, packed or not, and the bytes as they stream (rows 58 to 68, 74, 75). `path.file` has `Stat` and `Open` already; `type/answer` stays the one place a head and bytes go through.
 6. **An event on a file's address** makes the app, and only that does (rows 69 to 73). The guard runs for a 304 and for a part too. The time holds the events, not the sending.
 
+**The tests** (7d84a85d6) are in `StaticRouteTests`, `NeverSentTests`, `FileSentTests` and `FileEventTests`: stubs, so you write each body to check everything its comment says. None is removed, renamed or made weaker; if a comment is wrong, ask. The test designer's three questions, ruled:
+
+- **The case of a file's name:** the disk decides. On Linux `/img/logo.png` isn't `Logo.PNG`, and it's a 404. What guards and what is never sent ignores the case everywhere, so a case-blind disk opens nothing.
+- **A name stored on the disk as `e` and an accent:** nothing is built for it. It is found when the disk finds it.
+- **A named pipe or a device in a served folder:** only an ordinary file is sent. If `Stat` can't tell them apart without a new member, leave it and say so.
+
 `AListOfAddresses_TakesOneFromAVariable` is green after this.
 
 If it needs a member on the locked core, internal ones on `app`, `path` and `file` too, stop and ask.
@@ -30,7 +36,7 @@ If it needs a member on the locked core, internal ones on `app`, `path` and `fil
 
 ## Builder
 
-- Build the seven new plang tests.
+- Build the seven new plang tests. `cache 1 year` is 365 days (`max-age=31536000`), since a duration has no year.
 - `write out file "film.mp4"`, `add static route` with several addresses, and `cache 1 year`: three times each, live. The rest was measured in stage 1.
 - A step that comes out wrong: read the whole prompt before you add a sentence.
 
