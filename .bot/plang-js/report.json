@@ -808,6 +808,51 @@
         "health": "dev.sh full on 8796e8c6f: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
         "notes": "the entry was written at the end of the session, not at its start"
       }
+    },
+    {
+      "id": "8cfa365c-00b5-4c59-a34f-0b1f84505181",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T02:20:35Z",
+      "timestamp_end": "2026-12-31T02:20:35Z",
+      "intent": "Review plang.js stage 2a after review round 2",
+      "before": {
+        "assumptions": "The 4 v4 findings are fixed as the coder says",
+        "risk": "Restoring errors after each line is new behaviour"
+      },
+      "plan": ".bot/plang-js/codeanalyzer/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Read, Chromium probe, deletion test (both reverted)"
+        },
+        {
+          "paths": [
+            ".bot/plang-js/codeanalyzer/v5/report.md",
+            ".bot/plang-js/codeanalyzer/v5/verdict.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "context": "FAIL, next coder"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "config",
+          "context": "sweep and ptest rows, A B against 4f18b958f"
+        }
+      ],
+      "after": {
+        "status": "FAIL, next coder",
+        "health": "v4 findings fixed; three error-display paths left",
+        "notes": "report.json entry written at the end, so both timestamps are the write time"
+      }
     }
   ]
 }
