@@ -172,6 +172,17 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 129 | "Its own website" in 124 is the name and port the visitor asked for (`Host`, once 122 has judged it), and on a server with a certificate only over https. From a named proxy, `https://` and the server's `host` is its own too, since a proxy may put another `Host` in | | the architect (the test designer's question: behind a proxy, each POST from the website's own pages would be a 403) |
 | 130 | The port in `Host` isn't judged, since a machine or a container may send another port on to the server's. The plain port judges the name as the other one does: another name is a 421, never sent on | | the architect (the test designer's questions) |
 | 131 | `connection.concurrent` counts the connections to both ports together | | the architect (the test designer's question) |
+| 132 | A server that answers this machine only never says `Strict-Transport-Security`: the developer's browser would want https from every port of `localhost` for 30 days | | the architect (the coder's question) |
+| 133 | A connection that says nothing is closed after 30 s, on both ports, before its first request and between two. The plain port closes the connection when it has answered | | the architect (security, F22). One machine can still open many: a limit for each caller is left out (35) |
+| 134 | What is never sent (112, 127) is judged with a backup's ending taken off the name: `.bak`, `.old`, `.orig`, `.save`, `.tmp`, `~`, one or more. `privkey.pem.bak` is a key, and `Start.goal~` a goal | | the architect (security, F24) |
+| 135 | No server of an app sends the key of another server of the same app | | the architect (security, F23) |
+| 136 | What stage 6 cost a root app: 54 KB at birth, for its new types and settings, once for each process. A sub app's birth and its request are as they were (35 and 180 KB). It stays: plang finds a type by its name. That every module's types are born with every root app is in the backlog, since it's the locked core's | | the architect (measured by the codeanalyzer, v14 and v15) |
+| 137 | Stage 7 goes before 3 and 5, but for the shared cache, which waits for Ingi (what an answer is kept under when many visitors share it) | | the architect |
+| 138 | The setup goal has run again when a goal that ran in it is another than it was. The next request asks, at most once a second (78), and doesn't wait: it and those that come meanwhile are answered as before. One run at a time | | the architect (39) |
+| 139 | A run again is given what `on start call X size=%size%` read when the server started. What was added on the running server stays, and holds at its address over the setup's | | the architect (39, 60) |
+| 140 | `host`, the ports, the certificate's path and `connection.concurrent` are read as the ports open. When a run again sets another `http.port` or `connection.concurrent`, the `error` channel says that it takes a restart | | the architect (39, 126) |
+| 141 | A request waits for its turn before its size is judged and before an app is made. Files wait too; what is answered with no goal and no file (a 404, a redirect to the one address) doesn't. Too long is a 503 with `Retry-After: 1` | | the architect (35) |
+| 142 | The load test is a part of `Tools/Bench`, run by itself and never in a review's ordinary run. It says the default of `request.concurrent`, whether 10,000 connections hold, and whether http/2 is worth its code | | the architect (35, 126, 128) |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 
@@ -438,6 +449,25 @@ Run 2 passed the codeanalyzer (v9) and security (v3) after four coder rounds, 02
 | codeanalyzer v10 | the channel asks what kind a value is; two places say what is characters | the backlog: both need the locked core |
 | codeanalyzer v10 | a root app's birth +111 KB and its request +114 KB, from the merge of runtime2 | not this branch's. By `encryption`'s own log (26, 41 and its last reviews) about 80 of it is that branch's modules and types, and 35 KB a list that grows a step when a class more is read. Read, not measured again |
 | codeanalyzer v11 | what the stage itself costs | 8 KB at a root's birth, inside the band; nothing on a request; held memory flat after 15,000 files |
+
+### Stage 6 is through (2026-12-31, 3741d1fd5)
+
+08:44Z to 10:12Z. The codeanalyzer passed it at v15 and security at v6, after two rounds of the coder. The coder's last full run, on 5c23a0868: C# 1 red (`ATeachingFileThatCantBeRead_…`, red before the branch), plang 689 pass, 1 skipped, none red. The plan's own plang tests: 43 of 43, by the builder. I read the certificate, the name, the origin and the reports, and ran nothing myself. Nothing was run on Windows or macOS.
+
+| From | Point | Ruled |
+|---|---|---|
+| coder | its own choices in v15 (403 after 404 and 405 and before 401; an OPTIONS from another website is a 405; a key with a password is refused; a renewal asks the permission module first) | all stand |
+| coder | no `Host`, two, or a broken one over HTTP/1.1 is Kestrel's 400, not our 421 | stands: nothing runs and nothing is sent |
+| coder | the private `Apply` of settings lets an option refuse a value | stands: behaviour, inside the locked core. No member is new |
+| coder | https on `localhost` says 30 days of https | 132 |
+| coder | a refused post from another website is a line on the `error` channel each time | stands: so is each 500, and the app points the channel where it wants |
+| codeanalyzer v14 | `%server%` couldn't be written once it had a plain port; an IPv6 server behind a proxy; two readings of an address; four small ones | closed in the run |
+| codeanalyzer v15 | an IPv6 server's name in `ToString`; an array in `IsKept`; one line twice in `proxy` and `origin` | stage 7's coder, first |
+| security, F14 | connections | closed |
+| security, F22 | one machine can take all the connections | 133 |
+| security, F23, F24 | a key sent by a second server; a backup of a key | 135, 134 |
+| security | a named proxy must set both headers itself, never pass on what the visitor wrote | the docs, when the branch gets them |
+| codeanalyzer | the merge of runtime2: +129 KB at a root's birth | the database module's own (db-stage1 189, 195) |
 
 ### What encryption gives (merged into runtime2 at d5846d1e7)
 
