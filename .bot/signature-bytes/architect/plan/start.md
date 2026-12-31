@@ -212,11 +212,11 @@ One rule, at the one place a record is read: **a field is read only in a view th
 
 Then: a signature is born with its record's bytes, by signing or by a read; the check hashes them, and a send pastes them. Messages, files, a signature kept as a value, and what is encrypted for others. *Red first:* the four rows in `.bot/encryption/coder/json-rows.md` and its row that is never read before the save; a number with no kind (`encryption` 65); a message whose json has other spaces, another field order or a field plang doesn't know (64).
 
-**2. What plang keeps.** Four commits, in this order; the third waits for Ingi.
+**2. What plang keeps.** Four commits, in this order.
 
 - *A note on something inside lands* (20): alone, since it is so today, with no signature near it. *Red first:* `set %order.lines[0]!note%`, and `%order.lines[0]!note%` holds nothing; the same in a dict, two levels down, and on a value somebody signed, whose signature stays. A variable that shares the value (`set %copy% = %order%`) doesn't get the note. If it does land when this is run, my reading is wrong: say so, and leave the commit out.
 - *The app's record around Bob's layer* (14, 16, 17, 19), in the store and closed with the app's own key. *Red first:* the encrypted half of the rows above (`SignedFormNotKept` today); a row whose name or `encryption` somebody changed in the database is refused (it opens today); a value Bob signed with a note on it and one on a row inside, saved and read back with both and with Bob's signature, and then sent on under it with neither.
-- *The credentials in what is said about an http answer are `****`* (24, **asked of Ingi**): `Set-Cookie` of the answer, and `Authorization`, `Proxy-Authorization` and `Cookie` of the request, by those names and no guessing, made so in `Describe` (`module/http`). *Red first:* `%page!headers%` of an answer that sets a cookie shows it. Said to Ingi with it: a step can't read the cookie then either, not only a file.
+- *The credentials in what is said about an http answer are `****`* (24, Ingi): `Set-Cookie` of the answer, and `Authorization`, `Proxy-Authorization` and `Cookie` of the request, by those names and no guessing, made so in `Describe` (`module/http`). *Red first:* `%page!headers%` of an answer that sets a cookie shows it. Said to Ingi with it: a step can't read the cookie then either, not only a file.
 - *A normal `.plang` file keeps `!`* (15, 18, 22, 23). *Red first:* the same value and notes through a normal file; an llm answer from a normal file is continued.
 
 **3. The signer's words.** Each after its length (5). It is on this branch so that people start fresh once and not twice. *Red first:* plang.js's Ed25519 rows that wait (`PLang.Tests/Wire/js/plang/SigningTests.cs` on `plang-js`), as fixed bytes in a C# test here, since plang.js isn't on this branch; a contract with `&`, `þ` and an emoji.
@@ -255,7 +255,7 @@ Then: a signature is born with its record's bytes, by signing or by a read; the 
 | a choice belongs on the element | which view a value is saved in is the view's to say (`Saved`), as `Sent` is. The file's channel doesn't look at the format |
 | late stamp | the bytes come in the signature's constructor, never after |
 
-## The locked core: Ingi's yes
+## The locked core: Ingi's yes (25, 2026-12-31)
 
 | What | Where |
 |---|---|
@@ -298,7 +298,7 @@ C# for all of it: a developer sees no new step. Three plang tests, in words, for
 - **What was signed, whatever is about it:** Bob's layer in the row and in the file is byte for byte the one that came.
 - **Not kept** (21): one test for each row of that table, so it is known and not found.
 - **At the limit:** a value as deep as plang writes, under 256 signatures, is saved in the store, closed with the app's own key, and read back from both; one more signature is refused where it is made (`SignatureTooDeep`).
-- **Tests that turn with 15:** `AnAnswerSavedToAPlangFile_HoldsNothingOfTheAnswer` (`RequestActionTests`), which holds that a cookie, the address with a token in it and the host stay out of a file: the address and the headers are in it now, and the cookie as `****` when 24 is a yes. Its two neighbours, which post the answer on, stay as they are; `APlangFile_HoldsNothingAboutItsValue`; `AnLlmAnswer_OutOfAnOpenFile_IsNotContinued_AndTheErrorSaysHowToSaveIt`, and the error's own text; `APropertySetAboutAnArrivedValue_LeavesItAsItCame`, whose file now holds the note, and the sender's layer as it came under it. In the docs, `encryption.md` on `!` and on the llm answer, `wire-serialization.md` on `properties`, and CLAUDE.md's rule "Data is not enveloped" (a proposal to docs).
+- **Tests that turn with 15:** `AnAnswerSavedToAPlangFile_HoldsNothingOfTheAnswer` (`RequestActionTests`), which holds that a cookie, the address with a token in it and the host stay out of a file: the address and the headers are in it now, and the cookie as `****` (24). Its two neighbours, which post the answer on, stay as they are; `APlangFile_HoldsNothingAboutItsValue`; `AnLlmAnswer_OutOfAnOpenFile_IsNotContinued_AndTheErrorSaysHowToSaveIt`, and the error's own text; `APropertySetAboutAnArrivedValue_LeavesItAsItCame`, whose file now holds the note, and the sender's layer as it came under it. In the docs, `encryption.md` on `!` and on the llm answer, `wire-serialization.md` on `properties`, and CLAUDE.md's rule "Data is not enveloped" (a proposal to docs).
 - **A program's own object** that changes where it stands is sent as it was when it was signed.
 - **Broken:** bytes that aren't valid utf-8, and a message cut off anywhere, are the read's answer, never a .NET exception.
 
