@@ -1,3 +1,21 @@
+# db-stage1, coder: v46 (a variable the answer drops is refused again)
+
+**What this is.** v45 made the build count the variables written inside a path. It counted too much: a variable the step writes on its own and inside a
+path could be dropped from the answer with no word.
+
+**What was done.** `Cover` (`PLang/app/goal/step/this.Validate.cs`) doesn't count one inside a path that the step writes itself. The walk is the
+variable's own now, `variable.Inside`.
+
+```
+- set %seen[%i%]% = %i%
+variable.set(Name=%seen[%i%]%, Value=true)   built in v45, refused now: %i% is in the step but not in your answer
+variable.set(Name=%seen[%i%]%, Value=%i%)    builds
+```
+
+**Next.** Codeanalyzer again, then security.
+
+**To know.** `v46/result.md`. The gate: `v46/gate-tests.md`.
+
 # db-stage1, coder: v45 (a variable inside a path is one the answer says)
 
 **What this is.** The build checks that an answer has the variables the step names. It didn't look inside a path, so an event on the data source each user

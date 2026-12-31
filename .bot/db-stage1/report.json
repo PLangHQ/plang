@@ -6356,6 +6356,53 @@
         "status": "fail",
         "notes": "coder next"
       }
+    },
+    {
+      "id": "3ae59305-6772-472d-8cd3-d832a1ea5040",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T15:15:19Z",
+      "intent": "Fix codeanalyzer's v41: a dropped variable passes when the step also writes it inside a path",
+      "before": {
+        "assumptions": "the finding holds; it was run",
+        "risk": "the per-user path of an event is refused again"
+      },
+      "plan": ".bot/db-stage1/coder/v46/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/goal/step/this.Validate.cs",
+            "PLang/app/type/item/variable/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The insides of an answer's variable count only when the step doesn't write that path; the walk is internal on the variable."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/SingularNamespaces/BuilderSchemaTests/MatchTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Five rows; the three wrong answers seen red."
+        },
+        {
+          "paths": [
+            "Documentation/v0.2/build-checks.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "The limit in the %variable% row of the Cover table."
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "see .bot/db-stage1/coder/v46/gate-tests.md",
+        "notes": "How many times a step writes a variable is still not counted."
+      },
+      "timestamp_end": "2026-12-31T15:18:17Z"
     }
   ]
 }
