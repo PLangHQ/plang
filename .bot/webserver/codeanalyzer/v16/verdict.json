@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "hash": "5878df11701142a1d40cb978718983172e53c3a6",
+  "fix": "coder",
+  "summary": "Stage 7: a route replaced on the running server is never let go when the setup has the address (20 of 20 held); route[\"/order\"] answers the POST when the GET is the setup's; a broken read-ahead loses bytes silently. Four small ones. Plan tests 46 of 46, rows 112, 113, 132, 134, 139, 141 go red when broken."
+}

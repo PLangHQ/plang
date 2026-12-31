@@ -387,6 +387,7 @@ connection that stays open and asks again as soon as it has its answer.
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-31 | webserver | 5878df1170 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, ca-v16) | 2.70 | 0.06 ms, 35 KB | 11.87 ms, 2445 KB | 0.67 ms, 180 KB | 17.01 ms, 3591 KB | 1.7 → 2.2 → 2.3 → 2.3 → 2.1 | 0.1 → 2.2 → 2.2 → 2.2 → 1.3 | - | - | - | - |
 | 2026-12-31 | webserver | 4d6042f7e8 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, ca-v15) | 2.92 | 0.06 ms, 35 KB | 11.51 ms, 2397 KB | 0.68 ms, 180 KB | 16.67 ms, 3532 KB | 1.7 → 2.2 → 2.2 → 2.2 | 0.1 → 2.2 → 2.2 → 2.2 | - | - | - | - |
 | 2026-12-31 | webserver | 54298e8e90 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, ca-v14) | 2.63 | 0.05 ms, 35 KB | 11.45 ms, 2387 KB | 0.68 ms, 178 KB | 16.79 ms, 3541 KB | 1.7 → 2.2 → 2.2 → 2.2 | 0.1 → 2.2 → 2.2 → 2.2 | - | - | - | - |
 | 2026-12-31 | webserver | 036c9c6143 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, ca-v11) | 2.96 | 0.06 ms, 35 KB | 10.76 ms, 2214 KB | 0.68 ms, 180 KB | 15.63 ms, 3321 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |

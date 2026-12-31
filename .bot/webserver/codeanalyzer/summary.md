@@ -1,20 +1,25 @@
 # codeanalyzer: webserver
 
-**Version:** v15. **Verdict: PASS. Next: security.** Judged 4d6042f7e8 (code: 5c23a0868). Nothing for the builder.
+**Version:** v16. **Verdict: FAIL. Next: coder.** Judged `5878df1170`. Nothing for the builder.
 
-**What this is:** stage 6 of webserver, on the internet: https certificate, plain port, one name, proxies, other websites,
-safety headers, a connection limit. Stage 4 passed at v13.
+**What this is:** stage 7 of webserver, long running: the `on start` goal is taken again when it changes, the server and
+each route count what they answer, and only so many requests run at once. Stages 4 and 6 passed (v13, v15).
 
-**What was done:** v14 failed it (`%server%` couldn't be written with a plain port, and six smaller). All seven are closed.
-Ran the stage's C# tests and the plan's plang tests (43 of 43), broke rows 81, 83, 89, 90, 92, 93 and 98 (each red,
-reverted), benched birth and request (within the band against v14).
+**What was done:** read the server's files, ran the plan's plang tests (46 of 46), broke rows 112, 113, 132, 134, 139
+and 141 (each red, reverted), probed three suspects, benched birth and request.
 
-**Open, none blocking** (details in `v15/report.md`): a version 6 server is named `::1:8080` without brackets;
-`IsKept` reads harder than it did; one repeated line in two `Create`s. For the architect: row 89's Kestrel 400s, HSTS on
-localhost.
+**To fix** (details in `v16/report.md`):
 
-**The pattern of the fix:** a provider's object that a program sees becomes a value of the module's own:
+1. `route/this.cs` `Follow`: the `_next` chain keeps every replaced route when the setup has the address.
+2. `route/list/this.cs` `Get`: `["/order"]` gives the POST when the GET is the setup's.
+3. `request/this.Data.cs:474`: a swallowed read-ahead error drops the bytes already read.
+4. Small: percentiles over 6 minutes, allocation in `metric.Now`, `turn.list.Limit` takes `int`, the name `named`.
+
+**Open:** the load test's `file` figure was half the coder's under a loaded machine, not settled. Root birth +48 KB.
+
+**The pattern of the first fix:** the numbers are the address's, handed on whole, never found through the old object:
 
 ```csharp
-public http.@this? Http { get; private set; }   // was the provider's listener
+// before: before._next = this;   // the old one keeps the new one, and so on
+// after:  _number = before._number;   // both count into one holder; the old one can go
 ```
