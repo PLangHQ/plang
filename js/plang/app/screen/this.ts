@@ -46,16 +46,16 @@ export default class Screen {
         // on its way in: before any code of the page runs on it
         window.addEventListener('click', event => { this.#click = new Click(event.target, this.error.list); }, true);
         document.addEventListener('click', event => {
-            const before = this.#click?.error;
+            const error = this.#click?.error;
             const at = event.defaultPrevented ? null : Link.at(event.target, this.#app);
             const link = at?.takes(event) ? at : null;
             if (link !== null) {
                 event.preventDefault();
-                link.clear(before);
+                link.clear(error);
             }
             void Element.at(event.target, this.#app)?.click(
                 async () => link?.follow() ?? this.#app.actor.user.context.ok(),
-                () => event.preventDefault(), before);
+                () => event.preventDefault(), error);
         });
         document.addEventListener('submit', event => {
             const click = this.#click?.submits(event.submitter) ? this.#click : null;

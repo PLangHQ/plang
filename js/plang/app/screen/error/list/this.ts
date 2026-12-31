@@ -20,12 +20,12 @@ export default class ErrorList {
         this.#error = [...this.#error, error];
     }
 
-    /** `asker` asks again: of `before`, the errors shown before it asked, those it covers go, whether they are seen just now or not. */
-    clear(asker: Element, before: readonly ShownError[]): void {
+    /** `asker` asks again: of `error`, the errors shown before it asked, those it covers go, whether they are seen just now or not. */
+    clear(asker: Element, error: readonly ShownError[]): void {
         const kept: ShownError[] = [];
-        for (const error of this.#error)
-            if (before.includes(error) && asker.covers(error.asker)) error.element.remove();
-            else kept.push(error);
+        for (const shown of this.#error)
+            if (error.includes(shown) && asker.covers(shown.asker)) shown.element.remove();
+            else kept.push(shown);
         this.#error = kept;
     }
 

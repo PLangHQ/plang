@@ -144,6 +144,8 @@ public class EventTests
 
         await Assert.That(await page.Until(Log, "a")).IsEqualTo("a");
         await Assert.That(await page.Text(Errors)).Contains(expected);
+        // an action that fails before the submit stops it: the form is not sent
+        await Assert.That(site.Requests.Count(r => r.Path == "/order")).IsEqualTo(when == "after" ? 1 : 0);
     }
 
     // the next click on what asks something takes the errors of the one before; a click on anything else takes none
@@ -179,7 +181,7 @@ public class EventTests
     }
 
     private const string Order = """
-        <form id="f" action="/order" method="post" plang-target="#ready"><input id="name" name="name"><button id="send">send</button></form>
+        <form id="f" action="/order" method="post" plang-target="#ready"><input id="name" name="name"><button id="send"><span id="icon">send</span></button></form>
         """;
 
     // a click on a submit button is one ask with two moments: the submit takes no error of its own click away, and the next one does
@@ -197,7 +199,7 @@ public class EventTests
         await page.Click("#bind");
         await WaitBound(page);
 
-        if (how == "mouse") await page.Press("#send");
+        if (how == "mouse") await page.Press("#icon");   // what the button holds, as a person hits it
         else if (how == "enter") await page.Enter("#name");
         else await page.Click("#send");
 
@@ -273,5 +275,19 @@ public class EventTests
 
         await Assert.That(await page.Until("return document.querySelector('#other')?.textContent ?? ''", "other")).IsEqualTo("other");
         await Assert.That(await page.Text(Errors)).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task AnEvent_NeitherBeforeNorAfter_IsAnError_NamingIt()
+    {
+        await using var site = new Site().Page("/", Body);
+        var during = (await site.Event("#buy", "click", await Append(site, "a"))).Replace("\"before\"", "\"during\"");
+        await Assert.That(during).Contains("during");
+        site.Answer("/bind", during);
+        await using var page = await Page.Open(site);
+
+        await page.Click("#bind");
+
+        await Assert.That(await page.Until(Errors + ".includes('during').toString()", "true")).IsEqualTo("true");
     }
 }

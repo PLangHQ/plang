@@ -141,4 +141,40 @@ public class NavigateTests
 
         await Assert.That(await page.Text(shown)).IsEqualTo("the fast page|/fast");
     }
+
+    [Test]
+    public async Task ANavigate_WithNoAddressAndNoStep_IsAnError_AndLoadsNothing()
+    {
+        await using var site = new Site().Page("/", Go);
+        site.Answer("/do", await site.Navigate());
+        await using var page = await Page.Open(site);
+        await page.Evaluate("window.marker = 'same page'");
+
+        await page.Click("#go");
+
+        const string shown = "return window.marker + '|' + !!document.querySelector('.plang-error')?.textContent.includes('navigate')";
+        await Assert.That(await page.Until(shown, "same page|true")).IsEqualTo("same page|true");
+    }
+
+    // the page is at the new address: one asked for before it doesn't come in its place
+    [Test]
+    public async Task ANavigate_LetsNoPageAskedForBefore_ComeAfterIt()
+    {
+        var rest = new TaskCompletionSource();
+        await using var site = new Site().Page("/", """<a id="slow" href="/slow">slow</a>""" + Go);
+        var nothing = await site.Element("append", "body", await site.Text(""));
+        var late = await site.Text("the slow page");
+        site.Answer("/slow", _ => new Reply(nothing, late) { Rest = rest.Task });
+        site.Answer("/do", await site.Navigate("/cart"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#slow");
+        await site.Request();
+        await page.Click("#go");
+        await Assert.That(await page.Until(At, "/cart")).IsEqualTo("/cart");
+        rest.SetResult();
+        await Task.Delay(400);
+
+        await Assert.That(await page.Text("return location.pathname + '|' + document.querySelector('#out')?.textContent")).IsEqualTo("/cart|here");
+    }
 }

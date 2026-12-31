@@ -143,11 +143,11 @@ export default class Element implements Bindable, Target {
     }
 
     /** The person clicks it: its moment comes, then those of what is around it, the nearest first, and when no before stopped it,
-     *  `work`. `stop` is told when one did. The errors of what a click here asked before go first, those of `before`: what this one
+     *  `work`. `stop` is told when one did. The errors of what a click here asked before go first, those of `error`: what this one
      *  shows stays. */
-    click(work: () => Promise<Data>, stop: () => void, before?: readonly ShownError[]): Promise<Data> {
+    click(work: () => Promise<Data>, stop: () => void, error?: readonly ShownError[]): Promise<Data> {
         const path = this.#path;
-        for (const element of path) if (element.on.click.isAsk) element.clear(before);
+        for (const element of path) if (element.on.click.isAsk) element.clear(error);
         const { context } = this.app.actor.user;
         return path.reduceRight<() => Promise<Data>>(
             (next, element) => () => element.start(element.on.click, context.ok(), next, null, stop), work)();
@@ -162,8 +162,8 @@ export default class Element implements Bindable, Target {
         return path;
     }
 
-    /** The person asks from this element: the errors of what they asked before go, those of `before`. */
-    clear(before: readonly ShownError[] = this.app.screen.error.list): void { this.app.screen.error.clear(this, before); }
+    /** The person asks from this element: the errors of what they asked before go, those of `error`. */
+    clear(error: readonly ShownError[] = this.app.screen.error.list): void { this.app.screen.error.clear(this, error); }
 
     /** Whether an error of `asker` goes when the person asks from this element: its own; and one that stands on the page, since
      *  its asker is none in it. */

@@ -168,4 +168,39 @@ public class BeforeAfterTests
 
         await Assert.That(said).IsEqualTo("1|card declined|no toast");
     }
+
+    // a guard that breaks lets nothing through
+    [Test]
+    public async Task AClicksBefore_ThatThrows_StopsWhatTheBrowserDoesItself()
+    {
+        await using var site = new Site().Page("/", """<input id="box" type="checkbox">""");
+        await using var page = await Page.Open(site);
+
+        var said = await page.Text("""
+            app.screen.element['#box'].on.click.before(() => { throw 'no'; });
+            document.querySelector('#box').click();
+            await new Promise(done => setTimeout(done, 200));
+            return document.querySelector('#box').checked + '|' + document.querySelector('.plang-error')?.textContent;
+            """);
+
+        await Assert.That(said).IsEqualTo("false|no");
+    }
+
+    // it takes away what a before put there, a spinner, so it runs when the moment failed too
+    [Test]
+    public async Task After_RunsWhenTheMomentFailed()
+    {
+        await using var site = new Site().Page("/", "");
+        await using var page = await Page.Open(site);
+
+        var said = await page.Text("""
+            let ran = 0;
+            app.goal['/own'].on.call.before(() => { throw 'own'; });
+            app.goal['/own'].on.call.after(() => { ran++; });
+            await app.goal['/own'].call();
+            return String(ran);
+            """);
+
+        await Assert.That(said).IsEqualTo("1");
+    }
 }
