@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "bcad7ca0c018344437393f813b70140c7f86ba80",
+  "summary": "A redirect in an after event doesn't end the request's goal (run: the page saves its file); a query with @schema answers 500 where a body answers 400; address settling written twice; root request +70 KB over run 1 with no reason in the decisions."
+}
