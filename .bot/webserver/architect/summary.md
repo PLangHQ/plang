@@ -8,6 +8,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 
 | Was | Now | What changed |
 |---|---|---|
+| "How 41 is met": the time runs until the answer was sent, a file's too, and every request to a route is counted | 150 | A file's time runs until it starts to go out, and what is refused before anything runs isn't counted: both would say more about strangers than about the app |
 | the architect's suggestion: `add route` steps come before `start webserver` | 3 | Ingi: "no, I wouldn't say that": with several servers, nothing says which one a route belongs to |
 | the architect's suggestion: `create webserver`, then the routes, then `start %plang%` | 6 | Its reason was wrong: the server can be handed to the goal `on start` calls |
 | the architect's suggestion: `before request` runs for files too | 8 | A page with 30 files would run `LoadUser` 31 times. v0.1's own docs say it: "Do not load the user in `on request begin`. It runs for every file too" (`Documentation/patterns/LoadUser.md` on `main`) |
@@ -185,6 +186,13 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 142 | The load test is a part of `Tools/Bench`, run by itself and never in a review's ordinary run. It says the default of `request.concurrent`, and whether 10,000 connections hold. http/2 goes to the backlog instead of being measured here | | the architect (35, 126, 128) |
 | 143 | `%!webserver.route["/order"]%` is the route at the address as the step wrote it; where several methods have one, the GET's, and `["POST /order"]` names another. What no route answers is counted nowhere: strangers ask for made-up addresses all day, and they would hide the app's own numbers | | the architect (41, 42) |
 | 144 | A route that nobody has asked holds nothing for its numbers, and what is too old is let go: routes can come from a table with thousands of rows | | the architect (41, 77) |
+| 145 | A request takes one setup as it arrives, and its route, its events, its settings and its app are all that one's, however long it waits for its turn. Else a request that waited could run an old route after its guard was gone | | the architect (the test designer's finding) |
+| 146 | The turns are the server's, one count for all its setups. A new `request.concurrent` holds from the new setup on: when it is lower, nobody new gets a turn until enough of those running have ended | | the architect (the test designer's finding) |
+| 147 | No turn is held for a visitor who sends slowly: what a request sends is read before it waits for its turn, up to the server's `request.size` (16 kb). What a route with a larger size of its own takes beyond that is read as the goal asks for it, with the turn. `request.timeout` runs from when the route is picked, so it holds the sending too; whoever hasn't sent it by then gets a 408, and no goal runs | | the architect (the test designer's finding). It fits stage 3, where a signature is checked before the goal and needs the body whole |
+| 148 | Every request asks whether the setup changed (138), one for a file and one with no route too. That one is answered as before, and the next one by the new setup | | the architect (the test designer's question) |
+| 149 | What runs the setup again is a goal that changed, never a file or a table it read: an app whose routes come from a table adds them to the running server (4) when it changes the table. The docs say it | | the architect (the test designer's question; 39 says "any goal file") |
+| 150 | Counted is what was let in: its goal ran, its file was looked for, or it waited too long for its turn. What is refused before that (401, 403, 405, 408, 413) is over in no time, and strangers could pull `p50` down with it. A route put in the place of another at its address and method goes on with its numbers, and one removed and added again starts over. A file's time runs until it starts to go out, so a slow visitor's line isn't in it | | the architect (41, 143; the test designer's questions) |
+| 151 | A goal that asks its own server while every turn is taken waits like anybody, and gets a 503. Nothing is built for it; the docs say it | | the architect (the test designer's question) |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 

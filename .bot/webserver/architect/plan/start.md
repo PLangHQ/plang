@@ -139,7 +139,8 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 |---|---|
 | a goal file changes | the new one runs within a second, also when another goal calls it (39, 78) |
 | `ConfigureWebserver` changes, or a goal it calls | it runs again, and its new routes, events and settings take over in one go, with nobody waiting for it (138). If it fails, the old ones stay and the error is on the `error` channel |
-| a request that runs just then | ends with the events and settings it began with |
+| a request that runs just then, or waits for its turn | ends with the route, events and settings that were there when it came (145) |
+| a file or a table that `ConfigureWebserver` reads changes | nothing by itself: the app adds the route to the running server (149) |
 | a route was added on the running server | it stays, and holds at its address over the setup's (139) |
 | the change is to the ports or to `connection.concurrent` | the `error` channel says that it takes a restart (140) |
 | `%plang.metric.hour.p95%`, `%!webserver.route["/search"].metric.day.count%` | `count`, `error` (a status of 500 or more), `p50`, `p90`, `p95`, `p99` and `max` in ms, for the last hour and the last 24 hours (41, 42). The server's are its goals'; each static route has its own (143) |
@@ -163,7 +164,7 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 | Setting, `%!webserver.setting.…%` | From the start | Over it |
 |---|---|---|
 | `request.size` | 16 kb | 413, cut off as soon as it's over |
-| `request.timeout` | 30 s | the goal is stopped, 503. A visitor who leaves doesn't stop it (100) |
+| `request.timeout` | 30 s | the goal is stopped, 503. What the visitor sends is within it: whoever is too slow gets a 408, and no goal runs (147). A visitor who leaves doesn't stop it (100) |
 | `request.concurrent` | the load test says | waits for its turn. A file takes none while it is sent (141) |
 | `request.wait` | 2 s | 503, and no goal runs |
 | `stop.wait` | 30 s | the rest is stopped |

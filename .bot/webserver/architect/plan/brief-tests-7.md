@@ -28,7 +28,7 @@ Stage 6 is through (3741d1fd5): a server can stand on the internet. This stage l
 | 119 | held memory after 200 changes, against after 20 | doesn't grow |
 | **The numbers** | | |
 | 120 | ten requests with known times | `count`, `error`, `p50`, `p90`, `p95`, `p99` within a quarter of the true one, `max` exact, all in ms |
-| 121 | a 200, a 302, a 404 a goal says, a 401, a 500, a 503 | each counts; only the last two are an `error` |
+| 121 | a goal's 200, 302, 404, 401, 500 and 503 | each counts; only the last two are an `error` |
 | 122 | files; an address with no route; a redirect to the one address | not in the server's numbers. A static route has its own; what no route answers is counted nowhere |
 | 123 | `%!webserver.route["/product/%id%"].metric.hour.count%`, asked as `/product/5` and as `/product/6`; `["/order"]` with a GET and a POST route; `["POST /order"]`; an address that has no route | 2; the GET's; the POST's; nothing, said as for any missing member |
 | 124 | an hour and a minute later; a day and an hour later (a clock the test moves) | gone from `hour` and still in `day`; gone from both |
@@ -48,6 +48,19 @@ Stage 6 is through (3741d1fd5): a server can stand on the internet. This stage l
 | 136 | `privkey.pem.bak`, `key.pem~`, `Start.goal.old`, `Start.goal.bak~`, `a.pr.tmp` under `/**`; `notes.bak` | 404; sent |
 | 137 | a second server of the same app, under `/**`: the first one's key, called `tls.txt` | 404 |
 | 138 | a visitor who connects and says nothing, on each port; one that keeps the connection after its answer, on the plain port | closed: the setting for it is 30 s, so look that it is set, and don't wait for it; closed with the answer |
+
+**Ruled after the tests were written** (145 to 150), from what the test designer found. The coder writes these, red first:
+
+| # | What | Must |
+|---|---|---|
+| 139 | one turn, taken; a request waits for it to a page with a guard; the new setup has neither the page nor the guard | the guard runs before the page, or neither does |
+| 140 | two run, `request.concurrent` 2; a new setup says 1, and another says 3 | with 1: the next waits until both have ended; with 3: a third runs at once |
+| 141 | all but one turn taken; a visitor sends its body a byte at a time; another asks for a page | the page is answered. The slow one, when its time is up: 408, no goal, no app |
+| 142 | a route with `max 1 mb` is sent 100 kb; is sent 10 kb | the goal reads all of it, both times, the same bytes |
+| 143 | the setup changes, and what is asked then is a file; an address with no route yet | the setup runs again; the next request there is answered by the new route |
+| 144 | a 401 with no signature, a 403 for another website's page, a 405, a 413; a goal that throws 401 | not counted; counted |
+| 145 | a route put in the place of another; one removed and added again | the numbers go on; they start over |
+| 146 | a file sent to a slow visitor | its time in the numbers is until it began to go out |
 
 ## Leave
 
