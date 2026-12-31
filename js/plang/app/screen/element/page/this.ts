@@ -13,6 +13,9 @@ export default class Page extends Element {
     // when what the person last went to was asked for, on the page's own clock
     #since = 0;
 
+    // when what is shown took the place of the page before, on the same clock
+    #turned = 0;
+
     get #current(): string { return location.pathname + location.search; }
 
     /** Whether what is shown is what the address says. */
@@ -32,6 +35,9 @@ export default class Page extends Element {
     /** Whether the person has gone on from what `first` answers: what it brings is for a page they have left. */
     isPast(first: Answer): boolean { return first.isLeft || first.started < this.#since; }
 
+    /** Whether what is shown is what `first` is about: the page it was asked on, or the one it brought. */
+    shows(first: Answer): boolean { return first === this.#shown || !first.isDropped && first.started >= this.#turned; }
+
     /** Moves to the address of `goal`, as `first` says, and asks for nothing: what is shown is at that address now. */
     move(first: Answer, goal: Goal, isReplaced: boolean): void {
         this.#since = first.started;
@@ -45,7 +51,10 @@ export default class Page extends Element {
         const { first, place } = answer;
         const writer = await this.draw(data);
         const isFirst = verb === 'replace';
-        if (isFirst ? this.isPast(first) : first !== this.#shown) return;
+        if (isFirst ? this.isPast(first) : first !== this.#shown) {
+            first.drop();
+            return;
+        }
         if (isFirst) this.#turn(answer, writer.fragment);
         this.place(verb, writer.fragment);
         this.app.screen.error.stand(first);
@@ -58,6 +67,7 @@ export default class Page extends Element {
     #turn({ first, place }: Answer, part: DocumentFragment): void {
         this.#shown = first;
         this.#since = first.started;
+        this.#turned = performance.now();
         this.app.screen.error.keep(first);
         if (!place.isCurrent) {
             history.pushState(null, '', place.url);

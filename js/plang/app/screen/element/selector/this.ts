@@ -34,9 +34,11 @@ export default class Selector implements Bindable, Target {
         return nodes.map(node => node instanceof HTMLFormElement ? new Form(node, this.#app) : new Element(node, this.#app));
     }
 
-    /** `verb` is asked of each element it names, or of the first when it is of one. */
+    /** `verb` is asked of each element it names, or of the first when it is of one. When the page `answer` is about is
+     *  gone, the ones it names here are not the ones it means. */
     async land(answer: Answer, verb: string, data: Data): Promise<void> {
         const { isOfOne } = Element.verb(verb);
+        if (answer.isGone) return;
         for (const element of isOfOne ? this.named.slice(0, 1) : this.named) await element.land(answer, verb, data);
     }
 
