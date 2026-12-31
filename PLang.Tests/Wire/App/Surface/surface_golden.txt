@@ -1794,6 +1794,7 @@ class app.type.item.kind.json.Writer : app.type.format.IWriter
   Long(System.Int64 value) : System.Void
   Name(System.String name) : System.Void
   Null() : System.Void
+  Raw(System.Byte[] value) : System.Void
   Raw(System.String value) : System.Void
   String(System.String value) : System.Void
   TimeSpan(System.TimeSpan value) : System.Void
@@ -2560,6 +2561,7 @@ class app.type.item.signature.this : app.type.item.this, app.type.item.ICreate<a
   override IsTruthy() : System.Boolean
   protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
   protected override Write(app.type.format.IWriter w) : System.Threading.Tasks.ValueTask
+  protected override Write(app.type.item.wire.kind.plang.Writer writer) : System.Threading.Tasks.ValueTask
   static Shape : System.String { get; }
   static const WireSchemaSignature : System.String
 
@@ -3032,6 +3034,7 @@ class app.type.item.wire.kind.plang.Writer : app.type.format.IWriter
   Long(System.Int64 value) : System.Void
   Name(System.String name) : System.Void
   Null() : System.Void
+  Raw(System.Byte[] value) : System.Void
   Raw(System.String value) : System.Void
   String(System.String value) : System.Void
   TimeSpan(System.TimeSpan value) : System.Void
