@@ -28,18 +28,22 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     global::app.type.item.IEncode<@this>
 {
     /// <summary>Image's formats written: an image value is its bytes (a path-backed one reads them first,
-    /// through its own door). Any other value asks image to be born from it (a binding on image create or a
+    /// through its own door), and a text of such a format is its characters. Any other value asks image to be born from it (a binding on image create or a
     /// provider may answer); when nothing makes an image of it, an error.</summary>
     public static async System.Threading.Tasks.Task<global::app.data.@this> Encode(System.IO.Stream stream,
         global::app.data.@this data, global::app.actor.context.@this context, global::app.View view,
         System.Text.Encoding? encoding, System.Threading.CancellationToken ct)
     {
-        try { (data, _) = await view.Judge(data, context); }
+        try { (data, view) = await view.Judge(data, context); }
         catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
         var value = await data.Value();
         if (!data.Success) return context.Error(data.Error!);
         if (value is not @this image)
         {
+            // a text of one of image's formats (an svg a template rendered) is the picture itself, not where one is
+            if (value is global::app.type.item.text.@this or global::app.type.item.sensitive.@this
+                && value.Type.kind is { IsEmpty: false } kind && context.App.type.list[typeof(@this)].kind[kind.Name] != null)
+                return await global::app.type.item.text.@this.Encode(stream, data, context, view, encoding, ct);
             var born = await context.App.type.list[typeof(@this)].Create(value, context, data.Name);
             if (born.Success && !born.Exits && born.Peek() is @this made) image = made;
             else return born.Success ? context.Error(new global::app.error.@this(

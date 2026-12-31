@@ -319,4 +319,21 @@ public class AnswerTests : ServerFixture
         await Assert.That(answer.Content.Headers.ContentType?.ToString()).IsEqualTo("application/pdf");
         await Assert.That((await answer.Content.ReadAsByteArrayAsync()).SequenceEqual(bytes)).IsTrue();
     }
+
+    // what a template rendered is its characters, whatever format it is in: an svg is a picture, and never a file's name
+    [Test]
+    public async Task ARenderedSvg_IsSentAsItsCharacters()
+    {
+        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(Dir, "seal.svg"), "<svg><text>{{ name }}</text></svg>");
+        await Saved("Page", "ui.render(Template=\"seal.svg\", Parameter=[{name: \"a<b\"}]); output.write(Data=%!data%)");
+        await Saved("Kept", "ui.render(Template=\"seal.svg\", Parameter=[{name: \"a<b\"}]); file.save(Path=\"kept.svg\", Value=%!data%)");
+        var server = await Serve(Route("/page", "Page"), Route("/kept", "Kept"));
+
+        using var answer = await Client.GetAsync(Url(server, "/page"));
+        await Assert.That(await answer.Content.ReadAsStringAsync()).IsEqualTo("<svg><text>a&lt;b</text></svg>");
+        await Assert.That(answer.Content.Headers.ContentType?.MediaType).IsEqualTo("image/svg+xml");
+
+        await Assert.That((await Get(server, "/kept")).Status).IsEqualTo(200);
+        await Assert.That(await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Dir, "kept.svg"))).IsEqualTo("<svg><text>a&lt;b</text></svg>");
+    }
 }
