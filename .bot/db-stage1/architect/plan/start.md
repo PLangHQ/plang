@@ -268,8 +268,8 @@ CheckAdmin
 6. The build: the writer is shown the tables, the SQL is checked, and the `.pr` says which tables and columns a step touches. Done 2026-12-30 (05887d55b).
 7. Data sources in a running program. Done 2026-12-30 (1e0bf3532).
 8. Row ids, how many databases are open, and `delete data source`. Done 2026-12-30 (810b25ad1; its last production code is 329460e34).
-9. The build knows the data sources: its checks and warnings, all in C# (`brief-run-9.md`).
-10. The words: what the llm is taught of data sources, `starts with` and the like, and the plang tests.
+9. The build knows the data sources: its checks and warnings, all in C#. Done 2026-12-30 (ef35572cb; its last production code is 9eab2335b).
+10. The words: what the llm is taught of data sources, `starts with` and the like, and the plang tests (`brief-run-10.md`).
 
 ## Events on tables, built right after stage 1
 
