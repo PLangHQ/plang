@@ -853,6 +853,54 @@
         "health": "v4 findings fixed; three error-display paths left",
         "notes": "report.json entry written at the end, so both timestamps are the write time"
       }
+    },
+    {
+      "id": "428a8638-6fa4-4cd2-95dd-9494a4749da3",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T02:21:02Z",
+      "timestamp_end": "2026-12-31T02:33:47Z",
+      "intent": "Fix codeanalyzer's round 3 findings on plang.js stage 2a",
+      "before": {
+        "assumptions": "Only the review and bench rows came since 19bc487d3",
+        "risk": "A third fix of the same kind: the model of who holds an error, not a line"
+      },
+      "plan": ".bot/plang-js/coder/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/screen/error"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "one list of the errors on the screen; replaces what the message held and the walk over siblings"
+        },
+        {
+          "paths": [
+            "js/plang/app/screen/element",
+            "js/plang/app/goal",
+            "js/plang/app/channel/type/message/this.ts"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "clearing where the person asks; an event's failure is part of the answer its call came in; errors stand again before a part's scripts run"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "eight tests more; the findings red on the old scripts, each rule of the list red without it"
+        }
+      ],
+      "after": {
+        "status": "fixed",
+        "health": "dev.sh full on b34065208: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
+        "notes": "the entry was written at the end of the session, not at its start"
+      }
     }
   ]
 }
