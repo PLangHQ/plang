@@ -271,7 +271,7 @@ CheckAdmin
 9. The build knows the data sources: its checks and warnings, all in C#. Done 2026-12-30 (ef35572cb; its last production code is 9eab2335b).
 10. The words: what the llm is taught of data sources, `starts with` and the like, and the plang tests. Done 2026-12-31 (01eb36896; its last production code is b95ff7bc4).
 11. runtime2 merged in, a data source the step doesn't say refused at build, the auditor and the page for developers (`doc/databases.md`). Done 2026-12-31 (2f671ec32; its last production code is 058e502de).
-12. Three small things before the merge (`brief-run-12.md`).
+12. Three small things before the merge (`brief-run-12.md`, `brief-run-12-end.md`).
 
 ## Events on tables, built right after stage 1
 
@@ -376,6 +376,7 @@ MoveOrder
 - update products, set stock=stock-1 where name=%product%
 ```
 
+- **Until this stage is built, a step that asks for a transaction stops the build** (198), by lines in `execute.examples.md` and `module.notes.md` that write it as `begin transaction` in SQL. They point at `db.begin` when it comes, and the refusal's words go.
 - **The goal's end ends it** (Ingi, 2026-12-28: "the user doesn't really need to close the transaction"). The goal went well: everything is saved. An error nobody handled: all of it is undone. `end transaction` can still be written, to end it sooner.
 - `begin transaction, on rollback call goal Refund`: it belongs to `begin transaction` (Ingi, 2026-12-28). And a `rollback` step, as v0.1 has.
 - What the goal has already written out has left before the save. `end transaction` before that step, when whoever gets the answer reads the data at once.
