@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "plang-js",
-  "timestamp": "2026-12-31T12:46:55Z",
+  "timestamp": "2026-12-31T14:30:59Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -182,5 +182,5 @@
       "status": "open"
     }
   ],
-  "summary": "PASS. Stage 3a: no critical or high. 1 medium open: a before on a click that has to wait does not stop a submit button, and a server-bound event keeps a page's own guard from running in time. 2 low. The goal-call depth limit asked for in v2 is in."
+  "summary": "PASS. Stage 3a after v14: only a rename and tests since the last review, no new finding. 1 medium open (finding 4, with the architect), 2 low."
 }

@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "89fac2bf976cb182132fd1395fdccdeab3956b69",
+  "summary": "Stage 3a after v14: only a rename and tests since v4, no new finding. 1 medium (with the architect) and 2 low still open."
+}

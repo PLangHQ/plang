@@ -1838,6 +1838,35 @@
         "health": "no findings",
         "notes": "entry written at the end of the session; security finding 4 open for the architect"
       }
+    },
+    {
+      "id": "55ab9483-01ed-4241-93ba-509a953ef022",
+      "bot": "security",
+      "timestamp_start": "2026-12-31T14:30:59Z",
+      "timestamp_end": "2026-12-31T14:30:59Z",
+      "intent": "Re-judge plang.js stage 3a after v14",
+      "before": {
+        "assumptions": "only a rename and tests since v4",
+        "risk": "the rename changes behaviour"
+      },
+      "plan": ".bot/plang-js/security/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/screen",
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "diff since f54c857304 read; findings 4-6 carried; no tests run"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "1 medium, 2 low open",
+        "notes": "entry written at the end of the session; next auditor"
+      }
     }
   ]
 }
