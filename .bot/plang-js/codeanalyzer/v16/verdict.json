@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "76eedc0c52", "summary": "A held click is silently dropped when its before redraws the button's inside; a signed entry of a list (a signed call in an event) is read as a dict and written over the page (older, stage 1); three new guards are pinned by no test. Next: coder."}

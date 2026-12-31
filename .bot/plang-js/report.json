@@ -2120,6 +2120,37 @@
         "health": "gate: one red, known (root)",
         "notes": "the entry was written at the end of the session, not at its start"
       }
+    },
+    {
+      "id": "b2598b1f-4ac0-4933-ba1f-ea4301960702",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T16:17:00Z",
+      "timestamp_end": "2026-12-31T16:25:42Z",
+      "intent": "review coder v16 (plang.js 3a, brief-coder-3a-fix.md)",
+      "before": {
+        "assumptions": "js and tests only",
+        "risk": "a held click lost or done twice",
+        "note": "entry written at the end of the session, not at its start"
+      },
+      "plan": ".bot/plang-js/codeanalyzer/v16/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/screen/click/this.ts",
+            "js/plang/app/screen/this.ts",
+            "js/plang/app/event",
+            "js/plang/app/type/item/serializer/json.ts"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "five passes; two browser probes and four guard removals, all reverted"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "notes": "next: coder. Held click lost when the hit node is redrawn; signed list entry read as dict; unpinned guards"
+      }
     }
   ]
 }
