@@ -1,0 +1,10 @@
+Start
+- insert into users, name="Child", age=8
+- insert into users, name="Ten", age=10
+- insert into users, name="Grown", age=30
+- select everything from user where the age is larger than 10, write to %grown%
+- assert %grown!count% equals 1
+- assert %grown.name% equals "Grown"
+- náðu í allt frá user þar sem aldurinn er hærri en 10, skrifaðu í %fullorðnir%
+- assert %fullorðnir!count% equals 1
+- assert %fullorðnir.name% equals "Grown"

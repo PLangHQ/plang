@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "952d810598335808a0ff9b6e0db9766e8139305c", "summary": "v26's one finding is fixed: the test goes red without Make's look and is 27 of 27 with it. No production file changed since the code v26 passed."}

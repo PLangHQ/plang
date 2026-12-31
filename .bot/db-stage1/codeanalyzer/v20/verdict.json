@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "hash": "fc918dcebf4eb19b23b37b3ee9079ac0d3f121b9",
+  "summary": "An event's goal writes into another user's database when the step's variable has changed (run); Setup fails from the second start when a step names a data source by a variable set earlier (run); a step on data is about 3 us slower (ABAB). Two of these want the architect's choice."
+}

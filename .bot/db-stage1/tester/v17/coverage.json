@@ -1,0 +1,251 @@
+{
+ "scope": "db C# tests only (PLang.Tests.App.Modules.db)",
+ "files": {
+  "PLang/app/module/db/alter.cs": {
+   "lines": 1,
+   "covered": 1,
+   "uncovered": []
+  },
+  "PLang/app/module/db/create.cs": {
+   "lines": 1,
+   "covered": 1,
+   "uncovered": []
+  },
+  "PLang/app/module/db/delete.cs": {
+   "lines": 1,
+   "covered": 1,
+   "uncovered": []
+  },
+  "PLang/app/module/db/drop.cs": {
+   "lines": 1,
+   "covered": 1,
+   "uncovered": []
+  },
+  "PLang/app/module/db/execute.cs": {
+   "lines": 1,
+   "covered": 1,
+   "uncovered": []
+  },
+  "PLang/app/module/db/insert.cs": {
+   "lines": 1,
+   "covered": 1,
+   "uncovered": []
+  },
+  "PLang/app/module/db/query.cs": {
+   "lines": 1,
+   "covered": 1,
+   "uncovered": []
+  },
+  "PLang/app/module/db/select.cs": {
+   "lines": 1,
+   "covered": 1,
+   "uncovered": []
+  },
+  "PLang/app/module/db/update.cs": {
+   "lines": 1,
+   "covered": 1,
+   "uncovered": []
+  },
+  "PLang/app/module/db/upsert.cs": {
+   "lines": 1,
+   "covered": 1,
+   "uncovered": []
+  },
+  "PLang/app/module/db/source/this.cs": {
+   "lines": 29,
+   "covered": 29,
+   "uncovered": []
+  },
+  "PLang/app/module/db/row/list/this.cs": {
+   "lines": 57,
+   "covered": 56,
+   "uncovered": [
+    109
+   ]
+  },
+  "PLang/app/module/db/code/Sqlite.cs": {
+   "lines": 56,
+   "covered": 55,
+   "uncovered": [
+    73
+   ]
+  },
+  "PLang/app/module/db/code/sqlite/this.cs": {
+   "lines": 169,
+   "covered": 169,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/write/count.cs": {
+   "lines": 3,
+   "covered": 3,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/write/insert.cs": {
+   "lines": 8,
+   "covered": 8,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/write/this.cs": {
+   "lines": 4,
+   "covered": 4,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/write/update.cs": {
+   "lines": 4,
+   "covered": 4,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/write/upsert.cs": {
+   "lines": 7,
+   "covered": 7,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/statement/this.cs": {
+   "lines": 177,
+   "covered": 157,
+   "uncovered": [
+    166,
+    167,
+    168,
+    186,
+    236,
+    237,
+    247,
+    249,
+    252,
+    253,
+    254,
+    255,
+    256,
+    258,
+    259,
+    260,
+    261,
+    262,
+    282,
+    286
+   ]
+  },
+  "PLang/app/module/db/code/sqlite/schema/this.cs": {
+   "lines": 34,
+   "covered": 34,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/mark/list/this.cs": {
+   "lines": 8,
+   "covered": 8,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/connection/this.cs": {
+   "lines": 105,
+   "covered": 103,
+   "uncovered": [
+    100,
+    151
+   ]
+  },
+  "PLang/app/module/db/code/sqlite/connection/list/this.cs": {
+   "lines": 108,
+   "covered": 106,
+   "uncovered": [
+    99,
+    135
+   ]
+  },
+  "PLang/app/module/db/code/sqlite/connection/handle/this.cs": {
+   "lines": 273,
+   "covered": 269,
+   "uncovered": [
+    77,
+    78,
+    105,
+    437
+   ]
+  },
+  "PLang/app/module/db/code/sqlite/allow/alter.cs": {
+   "lines": 13,
+   "covered": 12,
+   "uncovered": [
+    22
+   ]
+  },
+  "PLang/app/module/db/code/sqlite/allow/create.cs": {
+   "lines": 10,
+   "covered": 10,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/allow/delete.cs": {
+   "lines": 8,
+   "covered": 8,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/allow/drop.cs": {
+   "lines": 9,
+   "covered": 9,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/allow/execute.cs": {
+   "lines": 3,
+   "covered": 3,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/allow/insert.cs": {
+   "lines": 3,
+   "covered": 3,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/allow/nothing.cs": {
+   "lines": 2,
+   "covered": 2,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/allow/plang.cs": {
+   "lines": 12,
+   "covered": 11,
+   "uncovered": [
+    9
+   ]
+  },
+  "PLang/app/module/db/code/sqlite/allow/query.cs": {
+   "lines": 4,
+   "covered": 4,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/allow/select.cs": {
+   "lines": 7,
+   "covered": 7,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/allow/this.cs": {
+   "lines": 3,
+   "covered": 3,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/allow/update.cs": {
+   "lines": 3,
+   "covered": 3,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/allow/upsert.cs": {
+   "lines": 8,
+   "covered": 8,
+   "uncovered": []
+  },
+  "PLang/app/module/db/code/sqlite/allow/act/this.cs": {
+   "lines": 55,
+   "covered": 50,
+   "uncovered": [
+    77,
+    81,
+    85,
+    88,
+    94
+   ]
+  }
+ },
+ "no_measured_lines": [
+  "PLang/app/module/db/IRow.cs",
+  "PLang/app/module/db/ISql.cs",
+  "PLang/app/module/db/code/IDatabase.cs"
+ ]
+}

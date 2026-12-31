@@ -1,0 +1,6 @@
+{
+  "status": "question",
+  "hash": "62e490f78907c45f843d99b812d72ade61d834de",
+  "summary": "Run 12, builder. AnIndexIsUsed built, plan/db 46/46. 'in the database': 30/30 no Source. Transactions: begin transaction (and 'on data') stop the build in English; four phrasings build and run with no word about a transaction, 5/5 each.",
+  "question": "Before the merge: these build and run with no word, so a programmer would believe the rows are saved together or not at all. 'byrjaðu færslu' (writes the words out), 'byrjaðu færslu á data' (db.set data), 'insert %order% into orders, in a transaction' and 'settu %order% inn í orders, í færslu' (a plain insert). Should the build refuse a step that asks for a transaction until stage 3, and if so by teaching or by a check in code; or is it accepted for stage 1?"
+}

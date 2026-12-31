@@ -1,0 +1,399 @@
+{
+  "analyst": "security",
+  "branch": "db-stage1",
+  "timestamp": "2026-12-31T03:53:39Z",
+  "phase": "both",
+  "attack_surface": [
+    {
+      "area": "db-actions",
+      "exposure": "db.select, db.insert, db.create with builder-written SQL",
+      "trust_boundary": "values from outside, bound as @name; SQL from the .pr",
+      "mitigations": [
+        "a variable in Sql is refused",
+        "an authorizer list per action",
+        "values judged by View.Send and bound, never spliced",
+        "one statement per step"
+      ],
+      "gaps": [
+        "replace deletes rows the list never sees (finding 6)"
+      ]
+    },
+    {
+      "area": "setup",
+      "exposure": "runs before Start; the only place db.create works",
+      "trust_boundary": "the run lies on Setup's own frame; marks in a table no action reaches",
+      "mitigations": [
+        "called, event and sent goals get CreateOutsideSetup",
+        "plang_setup refused directly, through views and through a foreign key",
+        "work and mark in one transaction"
+      ],
+      "gaps": []
+    },
+    {
+      "area": "database-file",
+      "exposure": ".data/.db/data/data.sqlite and its -wal, -shm, -journal",
+      "trust_boundary": "path.Authorize and filesystem.Look",
+      "mitigations": [
+        "a select makes no file",
+        "a companion linked elsewhere is refused",
+        "a folder made for it is 0700"
+      ],
+      "gaps": [
+        "one row is not bounded by the room (finding 13)",
+        "a second program on a replaced file can lose a write (finding 14)"
+      ]
+    },
+    {
+      "area": "data-sources",
+      "exposure": "a database for each value of a name, picked from the call stack",
+      "trust_boundary": "the values of a name's variables, from requests; database files somebody else made",
+      "mitigations": [
+        "a value is one part, coded so no two share a folder",
+        "the place compared with the name, links refused",
+        "set lies on the goal's or the item's frame, with its place",
+        "a goal on another actor is on data",
+        "a setup goal sees only the name's variables",
+        "at most 64 databases open when nobody uses more"
+      ],
+      "gaps": [
+        "a cached call whose goal picks its own database (known, Ingi's)"
+      ]
+    },
+    {
+      "area": "table-from-csv",
+      "exposure": "Headers and rows from an outside file become a table",
+      "trust_boundary": "csv read through path.Authorize",
+      "mitigations": [
+        "rows admitted only with the table's columns",
+        "a column name never changes what ! reads"
+      ],
+      "gaps": []
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "low",
+      "category": "code-execution",
+      "vector": "Dispose, Take, Dispose gives one connection to two holders; the allow list is a field on it",
+      "preconditions": "a double dispose or use after dispose, and two threads; no caller today",
+      "impact": "a statement runs under another action's list; high once actions exist",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/connection/list/this.cs",
+        "PLang/app/module/db/code/sqlite/connection/this.cs"
+      ],
+      "exploit_sketch": "a=Take; a.Dispose; b=Take; a.Dispose; c=Take; b==c",
+      "proposed_fix": "Take hands out a lease that is dead once disposed (run 2)",
+      "status": "fixed"
+    },
+    {
+      "id": 2,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "query's pragma table_list/table_info answer for temp; a read of no column reports no database and IsMain accepts it; drop table if exists <name> under select is refused only when the temp table is there",
+      "preconditions": "plang has temp tables (events) and the query action exists (run 5)",
+      "impact": "temp table names, columns and row counts",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/allow/query.cs",
+        "PLang/app/module/db/code/sqlite/allow/act/this.cs"
+      ],
+      "exploit_sketch": "pragma table_list; select count(*) from <temp>",
+      "proposed_fix": "pragmas only for main; temp names that can't be listed",
+      "status": "open"
+    },
+    {
+      "id": 3,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "an endless recursive select; values up to 100 MB",
+      "preconditions": "a step that runs SQL (run 2)",
+      "impact": "a thread held for ever",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/connection/this.cs"
+      ],
+      "exploit_sketch": "with recursive r(x) as (select 1 union all select x from r) select * from r",
+      "proposed_fix": "progress handler or sqlite3_interrupt on cancel and time limit, as the plan says",
+      "status": "fixed"
+    },
+    {
+      "id": 4,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "a half-read select holds a read snapshot; the next select on the same connection sees old data",
+      "preconditions": "one connection kept over several steps, and another writer",
+      "impact": "stale rows",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/connection/handle/this.cs"
+      ],
+      "exploit_sketch": "a half reads t; b inserts; a counts 3, b counts 4",
+      "proposed_fix": "decision 112: a db step first reads the open answer of its run to its end",
+      "status": "fixed"
+    },
+    {
+      "id": 5,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "rows nobody asked for are read for 5 seconds with no limit on rows or bytes. Measured in the C# test host on planghost: an endless view of 10 MB zeroblobs passed 3 GB of working set after 708 ms; one of small whole numbers reached 887 MB in the 5 s",
+      "preconditions": "an endless or huge select or view, then any other db step or the goal's end. Today only who writes the SQL or supplies the app's own database file; medium once a data source can name a file somebody gave (run 7)",
+      "impact": "the process runs out of memory; 113's time limit stops the hang, not the growth",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/connection/handle/this.cs",
+        "PLang/app/module/db/code/sqlite/statement/answer/this.cs"
+      ],
+      "exploit_sketch": "create view big as with recursive n(x) as (select 1 union all select x + 1 from n) select x as id, zeroblob(10000000) as b from n; select * from big; then any db step",
+      "proposed_fix": "a byte and row limit on rows read ahead, ending the answer with RowsUnread as the time limit does",
+      "status": "fixed"
+    },
+    {
+      "id": 6,
+      "severity": "low",
+      "category": "injection",
+      "vector": "REPLACE conflict handling deletes the row in the way and SQLite never asks the authorizer (decision 87): 'insert or replace' under db.insert, 'update or replace' under db.update and db.execute. 'on delete cascade' then takes rows of other tables. Run 5, run through update's list: 'update or replace users set email='a@x' where id=2' answered OK, deleted user 1 and its order",
+      "preconditions": "the builder writes replace where the step didn't say it",
+      "impact": "rows lost by an insert or an update, in other tables too; the .pr shows the SQL",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/allow/insert.cs",
+        "PLang/app/module/db/code/sqlite/allow/update.cs",
+        "PLang/app/module/db/code/sqlite/allow/execute.cs"
+      ],
+      "exploit_sketch": "a unique email, an order that cascades from its user, then 'update or replace users set email=@email where id=@id' with another user's email",
+      "proposed_fix": "architect's call: the build refuses 'replace' in SQL when the step doesn't say it",
+      "status": "open"
+    },
+    {
+      "id": 7,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "Row is a list or a form by what the value is, so who sends a %form% chooses: 'insert %form% into users' given a json array saves a row each and answers a list of ids. No limit on rows, and the list has the one place to write until it ends; other writers wait with no time limit",
+      "preconditions": "a step that hands a sent value to Row, and no smaller limit on what is received",
+      "impact": "many rows from one request where the developer meant one (only the fields the step names); writers wait",
+      "affected_files": [
+        "PLang/app/module/db/row/list/this.cs",
+        "PLang/app/module/db/code/sqlite/connection/this.cs"
+      ],
+      "exploit_sketch": "form = [{\"name\":\"a\"},{\"name\":\"b\"}, ...]",
+      "proposed_fix": "architect's call: say it in the guide, bound what a request sends at the web server's stage, or let a step say it expects one row",
+      "status": "open"
+    },
+    {
+      "id": 8,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "Run 6. Views over views in Setup: preparing expands them, and the progress handler's 5 s limit covers only stepping",
+      "preconditions": "building an app whose Setup is hostile",
+      "impact": "a slow build: 3.8 s at 19 views, 17.8 s at 25; a select from the last stops at SQLite's 65,535 references. A run costs the same work",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/this.Build.cs",
+        "PLang/app/module/db/code/sqlite/connection/handle/this.cs"
+      ],
+      "exploit_sketch": "create view vb as select * from va union all select * from va, repeated 24 times, then a step that selects from the last",
+      "proposed_fix": "none needed now; if wanted, a time budget around the whole build of the tables",
+      "status": "open"
+    },
+    {
+      "id": 9,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "Run 6. The .pr's 'table' leaves out columns or a table for a join with using or natural (coder's note, not re-tried)",
+      "preconditions": "something or somebody relies on 'table' to say what a step reaches",
+      "impact": "a step reaches more than the .pr says; nothing decides from it today",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/this.Build.cs"
+      ],
+      "exploit_sketch": "select name from users join orders using (id)",
+      "proposed_fix": "architect: make it complete, or say it can't tell, before anything decides from it (in the backlog)",
+      "status": "open"
+    },
+    {
+      "id": 10,
+      "severity": "high",
+      "category": "info-disclosure",
+      "vector": "Run 7. on.cache with no key: the fingerprint has actor, goal, step, action and parameters, not the data source the step runs on. With 'set data source users/%user.id%', and also with 'in data source users/%user.id%' (the name's text is digested, not its values), the key is the same for every user",
+      "preconditions": "a cache clause with no key on a select or query on a data source with a variable",
+      "impact": "one user is answered with another's rows",
+      "affected_files": [
+        "PLang/app/goal/step/action/this.Fingerprint.cs",
+        "PLang/app/module/on/cache.cs"
+      ],
+      "exploit_sketch": "run as user 5 then user 6: 'set data source users/%user.id%' and 'select one product from orders, cache 5 minutes'. C# probe: user 6 got user 5's row, in both ways of saying the data source",
+      "proposed_fix": "the fingerprint includes the data source that holds where the action runs, with its values (the said one, else the set one). That also covers 'call Goal, cache' whose goal reads (by reading, not run)",
+      "status": "fixed"
+    },
+    {
+      "id": 11,
+      "severity": "medium",
+      "category": "info-disclosure",
+      "vector": "Run 7. A user's folder is deleted while the program runs: the open connection goes on with the unlinked file",
+      "preconditions": "the database was used since it was opened",
+      "impact": "an insert answers success and no file exists; a select still returns the deleted user's rows with the new one. Both are gone when the database is closed or the program restarts",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/medium/file.cs",
+        "PLang/app/module/db/code/sqlite/this.cs"
+      ],
+      "exploit_sketch": "insert for user 5, delete .data/.db/users/5, insert, select: both ok, rows 'before,after', File.Exists false",
+      "proposed_fix": "not decided by the plan. Mine: a database whose file is gone is closed before the next step, a write makes and sets it up anew, a read finds nothing",
+      "status": "fixed"
+    },
+    {
+      "id": 12,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "Run 7. Each read for a value nobody has written for runs the whole setup goal in memory",
+      "preconditions": "an outside value in the name; a setup goal with steps beyond db (a call, http, mail)",
+      "impact": "the setup's cost and its outside effects again at every such read",
+      "affected_files": [
+        "PLang/app/module/db/code/Sqlite.cs"
+      ],
+      "exploit_sketch": "selects with random ids (by reading, not run)",
+      "proposed_fix": "say it in the docs; run 8 could warn about a step in a setup goal that isn't db",
+      "status": "open"
+    },
+    {
+      "id": 13,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "Run 7. The 256 MB room is checked between rows and does not count the first row, so one row of many large computed columns is not bounded",
+      "preconditions": "a database file or view somebody else made",
+      "impact": "the process runs out of memory",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/statement/answer/this.cs",
+        "PLang/app/module/db/code/sqlite/connection/handle/this.cs"
+      ],
+      "exploit_sketch": "a view of many zeroblob(99000000) columns (by reading, not run)",
+      "proposed_fix": "count a row's bytes as its columns are taken and stop over the room",
+      "status": "open"
+    },
+    {
+      "id": 14,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "Run 7's end. When a file is replaced alone, plang empties the old connection's journal (wal_checkpoint TRUNCATE). Another program on the same file shares that journal by name: if it has already opened the new file and written, its committed rows are moved into the old, unlinked file",
+      "preconditions": "two programs on one database (two plang processes, or another program on somebody else's), and only the database file moved over while both run",
+      "impact": "a write that was answered as done is lost; same database only, no other user's rows",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/connection/list/this.cs",
+        "PLang/app/module/db/code/sqlite/connection/handle/this.cs"
+      ],
+      "exploit_sketch": "plang writes users/5; a second process has it open; mv backup.sqlite over data.sqlite; the second process empties its journal, opens, inserts 'other'; plang inserts 'plang': both ok, rows 'backup,plang'. With the Checkpoint call taken out: 'backup,other,plang'",
+      "proposed_fix": "architect's call: say that a file is replaced with the programs stopped. Removing the call alone reads the old journal into the new file",
+      "status": "open"
+    },
+    {
+      "id": 15,
+      "severity": "medium",
+      "category": "injection",
+      "vector": "Run 8 (the sharing is from run 7, missed by security then). `create data source users/%user.id%` with a path is accepted: the folder takes the path and ignores the name's parts, so every value is one file. `delete data source users/5` asks `Delete the database users/5 and everything in it?` and deletes the file that holds every user's rows",
+      "preconditions": "the developer writes a data source with a variable in its name, a path, and a setup goal",
+      "impact": "one yes, asked about one user, loses every user's data; it can't be brought back. Every user's step also reads and writes the same rows",
+      "affected_files": [
+        "PLang/app/module/db/source/list/this.cs",
+        "PLang/app/module/db/code/sqlite/folder/this.cs"
+      ],
+      "exploit_sketch": "probe (run, removed): create data source users/%user.id%, path shared.db, setup UserTables; insert for 5 and for 6 (both in shared.db); delete data source users/5, answer y: asked about users/5, shared.db is gone",
+      "proposed_fix": "in source.list.Add, beside the check that a path holds no variable: a name with a variable takes no path (DataSourceNameRefused)",
+      "status": "fixed"
+    },
+    {
+      "id": 16,
+      "severity": "low",
+      "category": "injection",
+      "vector": "Run 8's claim on row ids. An upsert written `on conflict do update` with no column, as the example in its own error message is, also fires on the primary key. A new id that another program gave to a row in the same millisecond updates that row instead of stopping with ValueExists",
+      "preconditions": "two programs on one database, the same ten bits and counter in one millisecond (about once in two million), and an upsert with no conflict target",
+      "impact": "another row of that table is silently overwritten",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/allow/upsert.cs",
+        "PLang/app/module/db/code/sqlite/id/this.cs"
+      ],
+      "exploit_sketch": "SQLite alone (run): row (7, alice); insert (7, bob) on conflict do update set email, name returning id: answers 7, the row is bob",
+      "proposed_fix": "write the column in the example and in run 9's teaching: on conflict(email) do update; then an id that is taken stops the insert",
+      "status": "fixed"
+    },
+    {
+      "id": 17,
+      "severity": "low",
+      "category": "injection",
+      "vector": "A new id another program's row has by chance is dropped silently by insert or ignore, or by an upsert whose do update where is false; a without rowid table is changed",
+      "preconditions": "two programs on one database, the same id in one millisecond",
+      "impact": "one new row not written, or in a without rowid table another's row changed",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/connection/this.cs",
+        "PLang/app/module/db/code/sqlite/write/insert.cs"
+      ],
+      "exploit_sketch": "SQLite alone: row (7,alice); insert or ignore (7,bob) returning id: no row, nothing written",
+      "proposed_fix": "none asked",
+      "status": "open"
+    },
+    {
+      "id": 18,
+      "severity": "low",
+      "category": "path-traversal",
+      "vector": "The build takes a data source whose path is in an app's stores; the run's gate refuses it",
+      "preconditions": "a developer writes such a path",
+      "impact": "the program doesn't start; no file is opened",
+      "affected_files": [
+        "PLang/app/module/db/source/list/build/this.cs"
+      ],
+      "exploit_sketch": "create data source other, path .data/.db/data/data.sqlite: builds; start answers PermissionDenied",
+      "proposed_fix": "the build asks what folder asks of a path, without a permission question; backlog",
+      "status": "fixed"
+    },
+    {
+      "id": 19,
+      "severity": "low",
+      "category": "path-traversal",
+      "vector": "The build's setup goal lookup takes a name with '..', which the run refuses",
+      "preconditions": "a developer writes such a setup goal",
+      "impact": "builds, then the program doesn't start (GoalNameClimbs); nothing outside the build's goals is reached",
+      "affected_files": [
+        "PLang/app/goal/list/this.cs",
+        "PLang/app/module/build/setup/this.cs"
+      ],
+      "exploit_sketch": "create data source shop, setup goal x/../ShopTables",
+      "proposed_fix": "one '..' refusal that both goal.list.Find overloads ask; backlog with 18",
+      "status": "fixed"
+    },
+    {
+      "id": 20,
+      "severity": "medium",
+      "category": "injection",
+      "vector": "The build takes a Source the step words do not say: the llm answer alone decides which database the step writes to",
+      "preconditions": "the writer (llm) adds Source; likeliest at the retry after DataSourceUnfit. The builder saw it in 4 of 10 real builds before a sentence of teaching, 0 of 30 after",
+      "impact": "rows are inserted, changed or deleted in another database than the step is on, with no error or warning. The program own database was seen; a literal such as users/5 matches users/%user.id% and would be a named user (by reading)",
+      "affected_files": [
+        "PLang/app/module/db/source/list/build/this.cs"
+      ],
+      "exploit_sketch": "goal: set data source shop; delete from notes where id=%id%, with notes only in data; the writer answers Source=data: it builds",
+      "proposed_fix": "in Validate(ISql): refuse when a step that is not formal has a Source whose written name is not in step.Text (ignoring case). db module only, no core surface. A name that is also a word of the step still passes",
+      "status": "fixed"
+    },
+    {
+      "id": 21,
+      "severity": "low",
+      "category": "path-traversal",
+      "vector": "A data source with a path, renamed in Setup: the build takes it, the start refuses it",
+      "preconditions": "the app has run once with the old name",
+      "impact": "the program does not start (DataSourceTwice); no step removes the kept row. Nothing is opened or written",
+      "affected_files": [
+        "PLang/app/module/db/source/list/this.cs"
+      ],
+      "exploit_sketch": "create data source old, path data/old.sqlite; run; rename to archive; build; start",
+      "proposed_fix": "a design call for the backlog: a new data source takes over a kept path when no step of Setup says the old one",
+      "status": "open"
+    },
+    {
+      "id": 22,
+      "severity": "low",
+      "category": "injection",
+      "vector": "The data source name check is a substring match on the step words",
+      "preconditions": "the llm answer adds a Source that happens to be a piece of the step text (data in database or data source, a table name)",
+      "impact": "the step runs on another database, if it has the same table, with no word",
+      "affected_files": [
+        "PLang/app/goal/step/this.Validate.cs"
+      ],
+      "exploit_sketch": "select price from sale, in data source stock; answer Source=data: it builds (probed)",
+      "proposed_fix": "match a name as a whole word; the words data source remain a case",
+      "status": "open"
+    }
+  ],
+  "summary": "Run 11: pass. 20 fixed, one new low (22)."
+}

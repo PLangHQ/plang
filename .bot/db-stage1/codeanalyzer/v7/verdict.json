@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "75ab9b1e3b3264e70e0138cc100751ba8fc37a65",
+  "summary": "Run 2 after v6: both blocking findings fixed, each with a test seen red without the fix; bench unchanged. Next: security, then tester."
+}

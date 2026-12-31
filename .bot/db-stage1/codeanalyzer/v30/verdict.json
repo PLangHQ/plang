@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "f8c329c57fb57700b3b7b6909e1f7cb872c6725a",
+  "summary": "Both v29 findings and the small ones are fixed; no fault found, db bytes unmoved. Three small ones for the coder with the next reviewer's: a dead IsKept test, IsComposite beside IsSetting, and counting open databases at each open (0.5 ms at 10,000)."
+}

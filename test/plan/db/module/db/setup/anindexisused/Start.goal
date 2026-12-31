@@ -1,0 +1,5 @@
+Start
+- query "explain query plan select * from users where email = 'anna@example.com'", write to %plan%
+- assert %plan.detail% contains "USING INDEX"
+- query "explain query plan select * from users where name = 'Anna'", write to %plan%
+- assert %plan.detail% contains "SCAN"

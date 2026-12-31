@@ -1,0 +1,39 @@
+{
+  "name": "AlreadyThereGoesOn",
+  "comment": "a table and a column that are there already don't stop Setup: the steps after them run",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/setup/alreadytheregoeson', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/setup/alreadytheregoeson"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AlreadyThereGoesOn.test.goal",
+  "hash": "b67b41bfc4a3b113ddb472c34502b03cc17471d384f289a524efeff3105a87bb"
+}

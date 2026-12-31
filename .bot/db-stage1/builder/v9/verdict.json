@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "ba7ffbec2bc3bea89e5f9bb6d4dad2aeb39410e5",
+  "summary": "The thirteen tests are built and pass, ContainsInWords looks for Apple. First build: 191 of 192 steps right, no wrong action; the one miss (name=title in a list insert) came from the rule standing in say:, now in builder:. plang --test 572 pass, 0 fail, 9 stale."
+}

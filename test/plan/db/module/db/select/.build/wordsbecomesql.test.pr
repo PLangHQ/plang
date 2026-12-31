@@ -1,0 +1,39 @@
+{
+  "name": "WordsBecomeSql",
+  "comment": "a select said in words, in English and in Icelandic, finds the rows the words mean",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/select/wordsbecomesql', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/select/wordsbecomesql"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "WordsBecomeSql.test.goal",
+  "hash": "5f1e61aec01011be9a3371b3440925c8051d0390f258f832d3b955ade84e48f5"
+}

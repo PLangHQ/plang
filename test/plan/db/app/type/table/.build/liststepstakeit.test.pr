@@ -1,0 +1,39 @@
+{
+  "name": "ListStepsTakeIt",
+  "comment": "a table is a list: foreach takes each row, first takes the first, and a sort or a filter answers a table of its rows",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/app/type/table/liststepstakeit', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/app/type/table/liststepstakeit"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ListStepsTakeIt.test.goal",
+  "hash": "65f83d8c7b14779a9b48841e361c8659eae8a7878d0e326693891cdc531914dd"
+}

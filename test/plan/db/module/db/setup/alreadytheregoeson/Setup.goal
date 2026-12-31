@@ -1,0 +1,6 @@
+Setup
+- create table users, columns: name(text)
+- create table users, columns: name(text)
+- add column phone to users
+- add column phone to users
+- insert into users, name="made by setup", phone="555"

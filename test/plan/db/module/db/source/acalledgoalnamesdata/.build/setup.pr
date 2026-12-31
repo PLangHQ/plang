@@ -1,0 +1,103 @@
+{
+  "name": "Setup",
+  "step": [
+    {
+      "index": 0,
+      "text": "create table settings, columns: value(text)",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table settings(id integer primary key, value text)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "insert into settings, value=\"main\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into settings(id, value) values (@id, @value)",
+              "properties": {
+                "table": {"settings":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"value":"main"}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "create data source users/%user.id%, setup goal UserTables",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "source",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "db.name"
+              },
+              "value": "users/%user.id%"
+            },
+            {
+              "name": "Setup",
+              "type": {
+                "name": "goal"
+              },
+              "value": "UserTables"
+            }
+          ],
+          "default": [
+            {
+              "name": "kind",
+              "type": {
+                "name": "text"
+              },
+              "value": "sqlite"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Setup.goal",
+  "hash": "68aefd576d40e4c77af02ba1d1601fa1060883f99e52707e64aafafc531fddc9"
+}

@@ -1,0 +1,6 @@
+/ Setup makes a table, a row and a file as the app is started, and makes none of them again at the next start
+SetupAlone
+- run app '/plan/db/module/db/setup/setupalone', goal=Start
+- save "changed by hand" to '/plan/db/module/db/setup/setupalone/note.txt'
+- run app '/plan/db/module/db/setup/setupalone', goal=Again
+- delete '/plan/db/module/db/setup/setupalone/note.txt'

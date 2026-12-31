@@ -1,0 +1,41 @@
+{
+  "name": "Yes",
+  "comment": "what the person who runs the program answers",
+  "step": [
+    {
+      "index": 0,
+      "text": "return \"y\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "return",
+          "property": [
+            {
+              "name": "Data",
+              "type": {
+                "name": "text"
+              },
+              "value": "y"
+            }
+          ],
+          "default": [
+            {
+              "name": "depth",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Yes.goal",
+  "hash": "71c4297c69f4c01d9840a66bf7c1fcb965aa2fddd23d6b7e97a35326299d547f"
+}

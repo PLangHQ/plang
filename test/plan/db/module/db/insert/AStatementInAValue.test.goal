@@ -1,0 +1,3 @@
+/ a value that reads like SQL is a value: it is saved and read back as it was, and the table is still there
+AStatementInAValue
+- run app '/plan/db/module/db/insert/astatementinavalue', goal=Start

@@ -124,7 +124,15 @@ public sealed partial class @this : global::app.type.item.@this
     /// <see cref="Current"/> pushed for a goal itself (a goal, no step). Its steps' frames come and go inside
     /// it; what lives for the goal's run (its tags) lives here. Null outside any goal.</summary>
     [global::app.LlmBuilder]
-    public call.@this? Scope => _current.Value?.Within.LastOrDefault(frame => frame.IsGoal);
+    public call.@this? Scope
+    {
+        get
+        {
+            var frame = _current.Value;
+            while (frame is { IsGoal: false }) frame = frame.Caller;
+            return frame;
+        }
+    }
 
     /// <summary>
     /// The error in play — what PLang reads as <c>%!error%</c>. Walks <c>Caller</c> outward from

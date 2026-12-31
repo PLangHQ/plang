@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "64c821a62db025d0388267118320a6baae0883b8", "summary": "v11's two renames are done and nothing else changed in code; run 4 is clean. Before merge the architect still has the root app bytes outside the band since run 3."}

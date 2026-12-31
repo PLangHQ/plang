@@ -330,6 +330,7 @@ public sealed partial class @this : IAsyncDisposable
         Ship<global::app.module.build.code.IBuilder>(table, new(() => new global::app.module.build.code.Default()));
         Ship<global::app.data.code.IGrep>(table, new(() => new global::app.data.code.Default()));
         Ship<global::app.store.code.IStore>(table, new(() => new global::app.store.code.Sqlite()));
+        Ship<global::app.module.db.code.IDatabase>(table, new(() => new global::app.module.db.code.Sqlite(Context)));
     }
 
     private void Ship<T>(table table, Lazy<ICode> provider) where T : class, ICode => table.Shipped[typeof(T)] = provider;

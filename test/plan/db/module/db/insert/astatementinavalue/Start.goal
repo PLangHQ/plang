@@ -1,0 +1,7 @@
+Start
+- set %name% = "'; drop table users; --"
+- insert into users, name=%name%, write to %id%
+- select name from users where id=%id%, return 1, write to %saved%
+- assert %saved% equals %name%
+- select count(*) from users, return 1, write to %count%
+- assert %count% equals 1

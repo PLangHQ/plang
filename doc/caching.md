@@ -33,6 +33,17 @@ The file changed between the calls, and the second read still answered `first`. 
 
 The duration can be a variable (`cache for %howLong%`). When it was never set, or does not hold a duration, the step stops before it runs, and the step's `on error` can catch that.
 
+## Caching a database step
+
+With no key named, a cached database step keeps an answer for each database: after `set data source users/%user.id%`, each user has their own, also for `call LoadOrders, cache for 5 minutes`.
+
+Two things the key doesn't know:
+
+- **A key you name is yours alone.** `cache for 5 minutes, key 'orders'` on a user's database is one answer for all users. Put the user in it: `key 'orders-%user.id%'`.
+- **What the called goal picks or reads by itself.** A `call Read, cache for 5 minutes` whose goal `Read` says `set data source users/%user.id%` itself gives every user the first user's answer. The same holds for a goal that reads a file by `%user.id%` or uses it in its SQL. Set the data source before the call, or cache the step inside the goal.
+
+See [databases](databases.md).
+
 ## One cache for every run of an action
 
 A cache can be bound on an action, so every step that runs it is cached without writing `cache for` on each:

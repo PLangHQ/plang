@@ -49,7 +49,7 @@ public class Cut2_TouchMaterializes
         var d = await p.Decoded(app.actor.list.User.Context);
         await Assert.That(d.Raw is byte[]).IsTrue(); // untouched = raw bytes (the flip; Peek is the source carrier)
         await Assert.That(d.MaterializeCount()).IsEqualTo(0);
-        await Assert.That((await (await (await (await d.Get("rows")).Get("0")).Get("name")).Value())?.ToString()).IsEqualTo("Ada");
+        await Assert.That((await (await (await d.Get("0")).Get("name")).Value())?.ToString()).IsEqualTo("Ada");
     }
 
     [Test] public async Task Cut2_BigIntegerString_ReadsLossless_OnArithmetic()

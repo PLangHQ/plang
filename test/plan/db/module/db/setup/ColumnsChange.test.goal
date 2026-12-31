@@ -1,0 +1,3 @@
+/ Setup adds a column, renames one and drops one, and drops a table: the rows that were there are there after
+ColumnsChange
+- run app '/plan/db/module/db/setup/columnschange', goal=Start

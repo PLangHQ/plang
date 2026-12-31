@@ -1,0 +1,64 @@
+{
+  "name": "SetsAnother",
+  "step": [
+    {
+      "index": 0,
+      "text": "set data source users/%other%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "db.name"
+              },
+              "value": "users/%other%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "insert into log, line=\"in the called goal\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into log(id, line) values (@id, @line)",
+              "properties": {
+                "table": {"log":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"line":"in the called goal"}
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "SetsAnother.goal",
+  "hash": "a681e5ce5c7175b5819968789e96a08e51eea00839f9d28fa174911608bbdcec"
+}

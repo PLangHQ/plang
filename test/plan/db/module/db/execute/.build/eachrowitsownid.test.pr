@@ -1,0 +1,39 @@
+{
+  "name": "EachRowItsOwnId",
+  "comment": "rows copied from one table into another in one step: each new row gets an id of its own, and the step answers how many",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/execute/eachrowitsownid', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/execute/eachrowitsownid"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "EachRowItsOwnId.test.goal",
+  "hash": "21fc19a1a11a6188ec2233e03acc73f63925b237b0324a380ec5a1daa4413228"
+}

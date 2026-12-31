@@ -1,0 +1,10 @@
+/ a step added between two others in a setup goal: on a database that is there the new one alone runs, at its next use,
+/ and what an old insert put in is there once. The two folders are one app as it was and as it is after the change,
+/ each built on its own, and each copied in turn over the app that runs. Each run has a folder of its own, since no
+/ step deletes an app's stores
+AStepAddedBetween
+- set %running% = "/plan/db/module/db/setup/astepaddedbetween/running/%!trace.id%"
+- copy '/plan/db/module/db/setup/astepaddedbetween/before' to %running%
+- run app %running%, goal=Start
+- copy '/plan/db/module/db/setup/astepaddedbetween/after' to %running%, overwrite
+- run app %running%, goal=Check

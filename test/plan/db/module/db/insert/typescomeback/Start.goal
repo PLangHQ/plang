@@ -1,0 +1,13 @@
+Start
+- set %when% = %now%
+- insert into things, title="Chair", price=3.5, done=true, seen=%when%, write to %id%
+- select * from things where id=%id%, return 1, write to %thing%
+- assert %thing.title% equals "Chair"
+- assert %thing.title!type.name% equals "text"
+- assert %thing.price% equals 3.5
+- assert %thing.price!type.name% equals "number"
+- assert %thing.done% equals true
+- assert %thing.done!type.name% equals "bool"
+- assert %thing.seen% equals %when%
+- assert %thing.seen!type.name% equals "datetime"
+- assert "<%thing.note%>" equals "<>"

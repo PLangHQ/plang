@@ -1,0 +1,5 @@
+{
+ "status": "pass",
+ "hash": "5a451bd9df78bca100fd0749e03e015a41e2e6cb",
+ "summary": "db-stage1 run 2: one holder holds, kept statements keep their own list and no value, the file is gated and not made by a read. No critical, high or medium open; low ones listed for run 3."
+}

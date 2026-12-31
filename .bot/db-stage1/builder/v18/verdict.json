@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "c351a98ba0725ad431fcbc3ed78cab3eece78a1f",
+  "summary": "End of run 12, builder. A transaction step is taught as db.execute(begin transaction) first. Five of the six steps stop 5/5; 'settu %order% inn í orders, í færslu' stops 3/5 (10/15 over the runs with the note), the brief's point 6 case: the decider doesn't list db.execute for it. 50/50 ordinary writes unaffected. Stage-one pin re-pinned for two new example steps."
+}

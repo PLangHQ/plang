@@ -56,6 +56,20 @@ public class FormalReaderTests : System.IAsyncDisposable
         await (await Read("channel.set(Name=\"builder\", Goal=goal.call(Name=\"BuilderChannel\"))", out _)).IsSuccess();
     }
 
+    // a data source's name is read where it stands, and one that is no name is the reader's answer, never an exception
+    [Test]
+    [Arguments("\"user-%id%\"")]
+    [Arguments("\"users/../7\"")]
+    [Arguments("5")]
+    public async Task ANameThatIsNone_IsRefused(string name)
+    {
+        var read = await Read($"db.set(Name={name})", out _);
+
+        await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("DataSourceNameRefused");
+        await (await Read("db.set(Name=\"users/%id%\")", out _)).IsSuccess();
+    }
+
     // An http header's name holds a hyphen: a dict's key written bare may hold one (the educator's `X-Probe: "x"`),
     // and it writes back quoted, which reads again byte for byte.
     [Test]

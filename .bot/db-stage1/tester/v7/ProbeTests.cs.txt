@@ -1,0 +1,52 @@
+using allow = global::app.module.db.code.sqlite.allow;
+
+namespace PLang.Tests.App.Modules.db;
+
+public class ProbeTests
+{
+    // point 8: another connection's statement is stopped, and one stopped beside a half read select on the same
+    [Test] public async Task AStoppedStatement_LeavesAHalfReadSelectBesideItWhole()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        var rows = await opened.Rows(connection, $"{Opened.Numbers} select x from n limit 1000");
+        await Assert.That(rows.At(2, opened.User)).IsNotNull();
+        using var limit = new CancellationTokenSource(100);
+        using var run = opened.User.Child(opened.App.actor.list.User, limit.Token);
+
+        var stopped = await connection.Run($"{Opened.Numbers} select count(*) as many from n", null, new allow.select(), run);
+
+        await Assert.That(stopped.Error!.Key).IsEqualTo("Cancelled");
+        await Assert.That(rows.CountRaw).IsEqualTo(1000);
+    }
+
+    // point 6: a rollback ends what is read, so the rows are read before it
+    [Test] public async Task RowsAreReadBeforeARollback()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        await (await opened.Run(connection, "create table product(id integer primary key)")).IsSuccess();
+        await (await opened.Run(connection, "begin")).IsSuccess();
+        await (await opened.Run(connection, $"insert into product {Opened.Numbers} select x from n limit 1000")).IsSuccess();
+        var rows = await opened.Rows(connection, "select id from product");
+
+        await (await opened.Run(connection, "rollback")).IsSuccess();
+
+        await Assert.That(rows.CountRaw).IsEqualTo(1000);
+    }
+
+    // point 9: who writes waits for its turn, however long the one before takes
+    [Test] public async Task AWriter_WaitsForItsTurn()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        var turn = (SemaphoreSlim)Opened.Field(opened.Database.connection, "_turn")!;
+        await turn.WaitAsync();
+
+        var write = opened.Run(connection, "create table product(id integer)");
+        await Assert.That(write.IsCompleted).IsFalse();
+
+        turn.Release();
+        await (await write).IsSuccess();
+    }
+}

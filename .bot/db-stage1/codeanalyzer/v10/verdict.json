@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "7136c74bfdc189196b251cb28c90593f8f73f51e", "fix": "coder", "summary": "Setup/Setup.goal is silently never run on Linux; an 'insert or ignore' that adds no row answers an id; a few names. Root-app bytes outside band are for the architect."}

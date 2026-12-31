@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Data = global::app.data.@this;
 using List = global::app.type.item.list.@this;
 
@@ -17,10 +18,10 @@ public sealed class @this : condition.@this
 
     internal override async System.Threading.Tasks.Task<Data> Keep(List rows, global::app.actor.context.@this context)
     {
-        // the rows' elements held once, as Data: a condition keeps these very elements, so one kept is known by
-        // reference
-        var elements = rows.Items(context).ToList();
-        var list = new List(elements, rows.Type);
+        // the rows' elements held once, as Data: a condition keeps these very elements, an `or` in this one too, so one
+        // kept is known by reference
+        var elements = ImmutableList.CreateRange<object?>(rows.Items(context));
+        var list = new List(elements, context.App.type.list["list"]);
         var matches = new HashSet<Data>(ReferenceEqualityComparer.Instance);
         foreach (var condition in _condition)
         {
@@ -33,7 +34,11 @@ public sealed class @this : condition.@this
             });
             if (!one.Success) return one;
         }
-        return await context.App.type.list["list"].Create(elements.Where(matches.Contains).ToList(), context);
+        var kept = ImmutableList.CreateBuilder<object?>();
+        foreach (Data? element in elements)
+            if (matches.Contains(element!)) kept.Add(element);
+        var answer = rows.Of(kept.ToImmutable(), context);
+        return await answer.Type.Create(answer, context);
     }
 
     internal override async System.Threading.Tasks.ValueTask Output(global::app.type.format.IWriter writer)

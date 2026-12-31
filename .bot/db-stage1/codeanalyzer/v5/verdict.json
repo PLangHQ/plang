@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "4567f81df0ccf3e022265d8d5b547cee0381b5a8", "summary": "Round 5 (tests only): the three unguarded refusals are pinned and go red when broken; no production line changed since the v3 pass. One non-blocking gap: no test pins which pragma names query allows. Tester is next."}

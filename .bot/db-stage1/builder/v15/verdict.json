@@ -1,0 +1,1 @@
+{"status":"pass","hash":"9ddaf4c71faa292aecd2fff4402e016ac444b31c","summary":"Builder part of run 10 done. The coder fixed the two faults reported in v14; AStepAddedBetween is green (setup tests 6 of 6, twice). Open for the architect or security: nothing in code holds a Source to the step's words, only the teaching."}

@@ -1,0 +1,3 @@
+/ when a goal that set a data source ends, its caller is back on what it had: data, or the one it had set itself
+TheCallerIsBack
+- run app '/plan/db/module/db/source/thecallerisback', goal=Start

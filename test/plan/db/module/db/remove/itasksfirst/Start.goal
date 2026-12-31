@@ -1,0 +1,21 @@
+Start
+- set %user% = {"id": 1}
+- set data source users/%user.id%
+- insert into orders, product="apple"
+- set input channel as Yes
+- delete data source users/%user.id%
+- select * from orders, write to %gone%
+- assert %gone!count% equals 0
+- insert into orders, product="pear"
+- select * from orders, write to %new%
+- assert %new!count% equals 1
+- assert %new.product% equals "pear"
+- set %user% = {"id": 2}
+- set data source users/%user.id%
+- insert into orders, product="plum"
+- set input channel as No
+- delete data source users/%user.id%, on error set %stopped% = %!error.key%
+- assert %stopped% equals "PermissionDenied"
+- select * from orders, write to %kept%
+- assert %kept!count% equals 1
+- assert %kept.product% equals "plum"

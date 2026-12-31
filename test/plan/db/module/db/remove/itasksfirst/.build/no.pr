@@ -1,0 +1,41 @@
+{
+  "name": "No",
+  "comment": "what the person who runs the program answers",
+  "step": [
+    {
+      "index": 0,
+      "text": "return \"n\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "return",
+          "property": [
+            {
+              "name": "Data",
+              "type": {
+                "name": "text"
+              },
+              "value": "n"
+            }
+          ],
+          "default": [
+            {
+              "name": "depth",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "No.goal",
+  "hash": "97e96ec8c82b8fb6f624f1fb93cbb16c6f6393acdc0831fc49e2b50d9340ea46"
+}

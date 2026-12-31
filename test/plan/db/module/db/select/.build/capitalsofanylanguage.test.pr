@@ -1,0 +1,39 @@
+{
+  "name": "CapitalsOfAnyLanguage",
+  "comment": "a column kept in small letters finds a name in any language, however it is written; SQLite alone knows the capitals of a to z",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/select/capitalsofanylanguage', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/select/capitalsofanylanguage"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "CapitalsOfAnyLanguage.test.goal",
+  "hash": "4604f6435ee88bf391d5b00ce99c5917613a07330b77f68043c391df663e9071"
+}

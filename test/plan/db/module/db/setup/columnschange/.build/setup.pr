@@ -1,0 +1,179 @@
+{
+  "name": "Setup",
+  "step": [
+    {
+      "index": 0,
+      "text": "create table users, columns: name(text), phone(text), fax(text)",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table users(id integer primary key, name text, phone text, fax text)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "create table old_users, columns: name(text)",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table old_users(id integer primary key, name text)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "insert into users, name=\"Anna\", phone=\"555\", fax=\"556\"",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into users(id, name, phone, fax) values (@id, @name, @phone, @fax)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"name":"Anna","phone":"555","fax":"556"}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "add column city to users",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "alter",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "alter table users add column city text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "rename column phone in users to mobile",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "alter",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "alter table users rename column phone to mobile"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "drop column fax in users",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "alter",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "alter table users drop column fax"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "drop table old_users",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "drop",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "drop table old_users"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Setup.goal",
+  "hash": "7c7a0960cded8729cc4105ef7ade1d9b17a76628363aefcf74e4321a6feb1906"
+}

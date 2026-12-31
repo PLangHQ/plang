@@ -1,0 +1,3 @@
+/ !first, !last and !random are each a row, !all is every row, and !column.list is the columns, each its name and type
+TheTablesOwn
+- run app '/plan/db/app/type/table/thetablesown', goal=Start

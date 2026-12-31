@@ -1,0 +1,39 @@
+{
+  "name": "ColumnsChange",
+  "comment": "Setup adds a column, renames one and drops one, and drops a table: the rows that were there are there after",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/setup/columnschange', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/setup/columnschange"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ColumnsChange.test.goal",
+  "hash": "e51760a2700a0287172bc50121411e82de1608eeca91a70471a5c30f2574026f"
+}

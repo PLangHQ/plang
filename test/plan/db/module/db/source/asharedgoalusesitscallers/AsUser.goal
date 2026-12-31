@@ -1,0 +1,6 @@
+AsUser
+- set data source users/%user.id%
+- call Note line="for the user"
+- select * from log, write to %log%
+- assert %log!count% equals 1
+- assert %log.line% equals "for the user"

@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "4f7110683cceaeca56c5b5e4ff645b77ec37b9ab",
+  "summary": "Run 8 holds: every break the brief names goes red, v28's flaky test is 0 in 100, db classes green 39 times. Four minor missing tests for the coder; security's 15 is still open."
+}

@@ -1,0 +1,3 @@
+Setup
+- create table products, columns: name(text), price(number), store(number)
+- create table users, columns: name(text), email(text), role(text)

@@ -1,0 +1,5 @@
+{
+ "status": "pass",
+ "hash": "85aad379724d8231fb49b45a4982e53805845029",
+ "summary": "Run 11: the refusal of a data source's name the step doesn't say holds, four breaks of it go red (7, 3, 4, 2), names are judged whole; no new red in the coder's gate. Open for the architect: the llm tests were not run in test mode live."
+}

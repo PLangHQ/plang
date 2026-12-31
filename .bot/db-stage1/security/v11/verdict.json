@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "hash": "32bb57450f3a27efdc2e366e683210ccd45bb277",
+  "summary": "Run 7: a select with 'cache' and no key on users/%user.id% answers user 6 with user 5's rows (high, run in C#): the fingerprint doesn't know the data source. Medium: after a user's folder is deleted, writes answer success and are lost. Two low. semgrep not installed, not run."
+}

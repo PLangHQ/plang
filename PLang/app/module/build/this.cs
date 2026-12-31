@@ -35,6 +35,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         => _files ?? System.Threading.Interlocked.CompareExchange(ref _files, new(context.App.filesystem), null) ?? _files;
     private global::app.type.item.path.file.filesystem.overlay.@this? _files;
 
+    /// <summary>The Setups of the goals it builds.</summary>
+    internal setup.@this Setup { get; } = new();
+
     /// <summary>
     /// Build-mode bootstrap, for the app of <paramref name="context"/>. Confirms the app should be created (interactive
     /// y/n prompt) when no <c>.build/app.pr</c> exists and <c>--app.setting.create=true</c> wasn't passed; switches to

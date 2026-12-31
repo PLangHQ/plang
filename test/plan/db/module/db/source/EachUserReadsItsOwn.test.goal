@@ -1,0 +1,3 @@
+/ one data source per user: two users make the same insert, and each reads only its own
+EachUserReadsItsOwn
+- run app '/plan/db/module/db/source/eachuserreadsitsown', goal=Start

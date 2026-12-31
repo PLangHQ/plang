@@ -1,0 +1,12 @@
+Start
+- insert into users, name="Anna", email="old@example.is", role="reader", write to %id%
+- insert into users, name="Bjorn", email="bjorn@example.is", role="reader"
+- set %form% = {"fullName": "Anna Maria", "email": "anna@example.is", "role": "admin"}
+- update users with %form% where id=%id%, name=fullName, email, write to %changed%
+- assert %changed% equals 1
+- select * from users where id=%id%, return 1, write to %user%
+- assert %user.name% equals "Anna Maria"
+- assert %user.email% equals "anna@example.is"
+- assert %user.role% equals "reader"
+- select count(*) from users where name="Bjorn", return 1, write to %others%
+- assert %others% equals 1

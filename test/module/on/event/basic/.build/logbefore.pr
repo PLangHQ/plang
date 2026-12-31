@@ -5,7 +5,8 @@
       "index": 0,
       "text": "write out \"Before goal fired\"",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
@@ -24,9 +25,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/event/basic/LogBefore.goal",
-  "prPath": "/module/on/event/basic/.build/logbefore.pr",
+  "file": "LogBefore.goal",
   "hash": "da73fbf2a3f97956b298120bae025b1f9f94b24ab4ccaffc99275147987cabe2"
 }

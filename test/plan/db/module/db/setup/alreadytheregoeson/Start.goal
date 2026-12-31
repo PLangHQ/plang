@@ -1,0 +1,5 @@
+Start
+- select * from users, write to %users%
+- assert %users!count% equals 1
+- assert %users.name% equals "made by setup"
+- assert %users.phone% equals "555"

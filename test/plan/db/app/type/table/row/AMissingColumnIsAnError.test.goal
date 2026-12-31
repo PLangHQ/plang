@@ -1,0 +1,6 @@
+/ reading a column that isn't there is an error that names the ones that are
+AMissingColumnIsAnError
+- save "name,total\nLamp,5\nMug,7\n" to 'amissingcolumn.csv'
+- read 'amissingcolumn.csv', write to %products%
+- write out %products[1].totl%, on error set %why% = %!error.message%
+- assert %why% contains "name, total"

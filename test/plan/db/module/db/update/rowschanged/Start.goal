@@ -1,0 +1,9 @@
+Start
+- insert into users, name="Anna", write to %id%
+- update users, set name="Bjorn" where id=%id%, write to %changed%
+- assert %changed% equals 1
+- set %key% = "no error"
+- update users, set name="Carl" where id=1, on error call KeepKey
+- assert %key% equals "NoRowsAffected"
+- update users, set name="Carl" where id=1, it is fine if no row changes, write to %none%
+- assert %none% equals 0

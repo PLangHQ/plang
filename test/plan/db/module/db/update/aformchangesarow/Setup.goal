@@ -1,0 +1,2 @@
+Setup
+- create table users, columns: name(text), email(text), role(text)

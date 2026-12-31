@@ -1,0 +1,86 @@
+{
+  "name": "Setup",
+  "step": [
+    {
+      "index": 0,
+      "text": "create data source users/%user.id%, setup goal UserTables",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "source",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "db.name"
+              },
+              "value": "users/%user.id%"
+            },
+            {
+              "name": "Setup",
+              "type": {
+                "name": "goal"
+              },
+              "value": "UserTables"
+            }
+          ],
+          "default": [
+            {
+              "name": "kind",
+              "type": {
+                "name": "text"
+              },
+              "value": "sqlite"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "create data source shops/%shop.id%, setup goal ShopTables",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "source",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "db.name"
+              },
+              "value": "shops/%shop.id%"
+            },
+            {
+              "name": "Setup",
+              "type": {
+                "name": "goal"
+              },
+              "value": "ShopTables"
+            }
+          ],
+          "default": [
+            {
+              "name": "kind",
+              "type": {
+                "name": "text"
+              },
+              "value": "sqlite"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Setup.goal",
+  "hash": "55eae7e5bd162763daf2b228dbd0911890d04cdd76a573a6d7804fe6e69bcd30"
+}
