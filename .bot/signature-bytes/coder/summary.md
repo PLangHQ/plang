@@ -1,30 +1,40 @@
 # signature-bytes: coder's summary
 
-**Version:** stage 1 of `../architect/plan/start.md` (the bytes). Before it, alone and merged: a `variable` from outside never reads ours (`../architect/plan/brief-variable.md`).
+**Version:** stage 2 of `../architect/plan/start.md` (what plang keeps). Stage 1 (the bytes) passed its reviews. Stage 2 is whole except one change that waits for Ingi, see "What is left".
 
 ## What this is
 
-A signature was checked by writing the value again and hashing that, so it held only when the reader wrote the value byte for byte as the signer did. Now the signed record is written once. Those bytes are hashed, sent, and hashed again where they arrive.
+A signature was checked by writing the value again and hashing that, so it held only when the reader wrote the value byte for byte as the signer did. Stage 1: the signed record is written once, and those bytes are hashed, sent, and hashed again where they arrive. Stage 2: what plang keeps (a store row, a closed value, a `.plang` file) holds those same bytes, and the app's own record around them says what is about the value (`!`).
 
-## What was done
+## What was done in stage 2
 
-- **What a record from outside may say** (`PLang/app/data/reader/this.cs`, `PLang/app/type/serializer/Reader.cs`, `PLang/app/data/Wire.cs`): a field is taken only in a view that writes it, a field said twice is refused, and so are bytes that aren't utf-8. A field nobody knows, said twice, is not refused: nobody reads it.
-- **One member replaces a Data's value and drops its signature** (`Item`'s setter, `PLang/app/data/this.cs`). Only `Keep` sets the value beside it: what a read answered is the same content. `Data.As<T>(answer)` is gone.
-- **The bytes** (`PLang/app/type/item/signature/this.cs`): the signature next to the data holds a copy of its record, given in its constructor. `identity.Signed` writes it, `data/schema/signature.cs` takes it where it stands in a message, `Layer` sends it.
-- **Encrypting for a friend or with a password** is never refused for the form (`PLang/app/data/this.Transport.cs`).
-- **A signature of a type this app can't check** is refused by its name (`signature.Proven`). A signer that replaces the app's is asked for `ed25519`'s too, whatever it is called.
+- **A note on something inside a value lands** (`e05f201360`, `210de92051`; `type/item/variable/code/Hop.cs`). Where nothing can keep it, the step stops with `VariableNotWritable`.
+- **Credentials in what is said about an http answer are `****`** (`d101e8b050`).
+- **The app's own record around the layer somebody signed** (`abc6948b3f`). `data/inside/this.cs` finds, writes, reads and puts back what is about values inside a signed one. `signature.Check` hashes the bytes; nothing is written again to check it. `identity.Signed` signs the app's record.
+- **A normal `.plang` file keeps `!`** (`877e0bc363`; `View.cs`, `channel/type/file/this.cs`, `identity.Signed`, `wire/kind/plang/this.cs`). `View.Saved` is what a file's channel asks for, `View.File` what it is written in. With a `!`, the value is signed as it is sent, and the app's record goes around it, both as one act (one nonce, one time). Only the app that signed the file reads its `!`. With no `!`, the file is a message, as before.
+- An llm answer read from a normal `.plang` file is continued: the module's `message` and `tool.call` have `[Out]`.
+- `%x!note%` on a `.plang` file nobody has opened yet opens it (`type/item/content/this.cs`).
 
-```csharp
-// what crosses is the bytes that were signed; what plang keeps, or dumps, is the data as it is now
-internal ValueTask Layer(plang.Writer writer, Data data)
-    => Crosses(writer.View) ? Signed(writer) : Over(data).Write((IWriter)writer);
+```json
+{"@schema":"signature", "…":"the app's",
+ "value":{"@schema":"data",
+          "value":{"@schema":"signature", "…":"Bob's, byte for byte"},
+          "properties":{"note":"sold out"},
+          "inside":[{"path":[{"property":"lines"},{"index":{"number":0}}],"properties":{"note":"last one"}}]}}
 ```
 
-## What stays until stage 2
+## What left the core
 
-What plang keeps (a row, a value closed with the app's own key) has the store's form over somebody's signature, so it is still checked by writing it again. For that these stay: `Data.Digest`, `View.Arrived`, `View.Signed`, `Arrival.Over`, `signature.Covers` in a view, `signature.Over`, and `SignedFormNotKept` for the app's own key. A message in json plang wouldn't write itself arrives now, but by reading, a store row of it can't be read back before stage 2.
+`Data.Digest`, `View.Arrived`, `View.Signed` (with the views `whole` and `opened`), `signature.Over`, `signature.Layer`, `Arrival.Over`, and the refusal `SignedFormNotKept`.
+
+## What to know
+
+- **Old stores and `.plang` files are refused**, and people start fresh (decision 7). A checkout's own `.data/setting` made before `abc6948b3f` has to be moved aside, or every step that needs an identity fails.
+- A nameless record with nothing to say, closed with the app's own key, is always written. The plan (17) leaves it out.
+- `Documentation/v0.2/encryption.md` still names `SignedFormNotKept` (lines 79 to 81, 190): the docs bot's.
 
 ## What is left
 
-- Stage 1 passed both reviews. Their round is in: a test for a secret under a signature that is written as a value, security's four pins (`EncryptionTests.Crossing.cs`), and one member that says whether the signed bytes cross (`signature.Crosses`). `AMessageInOtherJson_KeptInTheStore_IsRefusedByItsRead` turns in stage 2.
-- Stages 2 and 3. Red until stage 2: the two `use encryption` rows of `AnApisAnswer_SentOnUnread_Saved_OpensInTheNextRun`.
+- `variable.list.Replace` takes a Data, so that a `!` set inside a signed value keeps the signature. It is on the locked core and waits for Ingi's yes. Red until then: `ANoteSetInsideASignedValue_KeepsItsSignature`, `WhatBobSigned_Kept_ComesBackAsHeSignedIt` (two rows). A golden re-pin comes with it.
+- `./dev.sh full` once, on the last commit.
+- Stage 3.
