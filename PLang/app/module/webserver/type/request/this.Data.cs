@@ -60,10 +60,15 @@ public sealed partial class @this
         catch (System.OperationCanceledException) { return context.Error(Ended()); }
         catch (global::app.error.AppException ex) when (ex.Error is Refusal) { return context.Error(ex.Error); }
         catch (System.Exception ex) when (ex is global::app.error.AppException or IOException or InvalidDataException
-            or System.Text.Json.JsonException or System.InvalidOperationException)
+            or System.Text.Json.JsonException or System.InvalidOperationException or System.NotSupportedException)
         {
             return context.Error(new Refusal("what the request sends doesn't read as what it says it is")
                 { Exception = ex, list = [global::app.error.@this.FromException(ex)] });
+        }
+        // any other is the app's own trouble: an answer too, since what closes the request waits for the read
+        catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.StackOverflowException))
+        {
+            return context.Error(global::app.error.@this.FromException(ex));
         }
     }
 

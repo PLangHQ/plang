@@ -376,4 +376,57 @@ public class IncomingTests : ServerFixture
         var (status, body) = await Send(server, "POST", "/page", new StringContent("{", null, "application/json"), "Cookie: @schema=1");
         await Assert.That((status, IsNumber(body))).IsEqualTo((400, true)).Because(body);
     }
+
+    // a body that doesn't read as what it says it is, however it doesn't: a 400 with its number, which is on the channel,
+    // and what runs after the request runs
+    [Test]
+    [Arguments("text/plain; charset=utf-7", "x", 400)]
+    [Arguments("text/plain; charset=no-such", "x", 200)]
+    [Arguments("application/json", "{\"@schema\":\"data\",\"type\":\"nope\",\"value\":1}", 400)]
+    [Arguments("application/json; charset=utf-7", "{\"a\": 1}", 200)]
+    [Arguments("application/json", "{\"a\": \"\\ud800\"}", 400)]
+    [Arguments("application/json", "[1,", 400)]
+    [Arguments("application/x-www-form-urlencoded; charset=utf-7", "a=%zz&=1&%ff=%00", 200)]
+    [Arguments("multipart/form-data", "x", 400)]
+    [Arguments("multipart/form-data; boundary=b", "--b\r\nContent-Disposition: form-data; name=\"a\"", 400)]
+    [Arguments("multipart/form-data; boundary=b", "--b\r\nno header\r\n\r\nx\r\n--b--", 400)]
+    public async Task ABodyThatDoesntRead_IsTold_AndWhatRunsAfterRuns(string type, string body, int expected)
+    {
+        await Saved("Page", "output.write(Data=\"%!user.data%\")");
+        await Saved("Log", "file.save(Path=\"log.txt\", Value=\"%!event!item.status%\")");
+        var reported = Reported();
+        var server = await Serve(Route("/page", "Page", ", Method=POST, Unsigned=true"), On("after", "Log"));
+        using var content = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(body));
+        content.Headers.TryAddWithoutValidation("Content-Type", type);
+
+        var (status, answer) = await Send(server, "POST", "/page", content);
+
+        await Assert.That(status).IsEqualTo(expected).Because(answer + reported());
+        await Until(() => IsThere("log.txt"), "what runs after the request");
+        if (expected == 400) await Assert.That(IsNumber(answer) && reported().Contains(answer)).IsTrue().Because(answer + reported());
+        // what plang itself said of it is told with it
+        if (body.Contains("@schema")) await Assert.That(reported()).Contains("\"list\"");
+    }
+
+    // a body that fails in a way nobody foresaw is the app's own trouble: a 500, told, and what runs after the request runs
+    [Test]
+    public async Task ABodyThatBreaksInAnotherWay_IsA500_AndWhatRunsAfterRuns()
+    {
+        await Saved("Page", "output.write(Data=\"%!user.data%\")");
+        await Saved("Log", "file.save(Path=\"log.txt\", Value=\"%!event!item.status%\")");
+        var reported = Reported();
+        var server = await Serve(Route("/page", "Page", ", Method=POST, Unsigned=true"), On("after", "Log"));
+
+        var answer = await Asked(server, "POST", "/page", new Broken());
+
+        await Assert.That((answer.Status, IsNumber(answer.Text))).IsEqualTo((500, true)).Because(answer.Text);
+        await Assert.That(reported()).Contains(answer.Text).And.Contains("made-up-break");
+        await Assert.That(await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Dir, "log.txt"))).IsEqualTo("500");
+    }
+
+    private sealed class Broken : System.IO.MemoryStream
+    {
+        public override System.Threading.Tasks.ValueTask<int> ReadAsync(System.Memory<byte> buffer, System.Threading.CancellationToken ct = default)
+            => throw new System.ArgumentException("made-up-break");
+    }
 }

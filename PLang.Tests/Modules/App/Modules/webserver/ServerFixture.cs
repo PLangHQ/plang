@@ -79,10 +79,10 @@ public abstract class ServerFixture : variable.NeverSetFixture
     protected static int Status(string raw) => int.Parse(raw.Split(' ')[1]);
 
     /// <summary>A request answered with no port between: its status and what was written.</summary>
-    internal static async Task<Answer> Asked(Server server, string method, string target)
+    internal static async Task<Answer> Asked(Server server, string method, string target, System.IO.Stream? body = null)
     {
         var answer = new Answer();
-        await new global::app.module.webserver.type.request.@this(server, new Message(method, target), answer).Start();
+        await new global::app.module.webserver.type.request.@this(server, new Message(method, target, body), answer).Start();
         return answer;
     }
 
@@ -156,15 +156,15 @@ public abstract class ServerFixture : variable.NeverSetFixture
     /// <summary>Whether <paramref name="body"/> is an error's number and nothing else.</summary>
     protected static bool IsNumber(string body) => body.Length == 12 && body.All(char.IsAsciiHexDigitLower);
 
-    /// <summary>A request with no port between, and no body.</summary>
-    internal sealed class Message(string method, string target) : global::app.module.webserver.type.message.@this
+    /// <summary>A request with no port between, and no body unless it is given one.</summary>
+    internal sealed class Message(string method, string target, System.IO.Stream? body = null) : global::app.module.webserver.type.message.@this
     {
         public override string Method => method;
         public override string Target => target;
         public override IEnumerable<KeyValuePair<string, string>> Header => [];
         public override long? Length => null;
         public override IPAddress? Ip => IPAddress.Loopback;
-        public override System.IO.Stream Body => System.IO.Stream.Null;
+        public override System.IO.Stream Body => body ?? System.IO.Stream.Null;
     }
 
     /// <summary>An answer that keeps what it is given.</summary>
