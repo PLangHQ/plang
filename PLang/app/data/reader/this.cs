@@ -37,6 +37,15 @@ public sealed class @this : global::app.data.schema.ISchemaReader
     /// <summary>The one read — the Data is born with the reader's asker.</summary>
     public Data Read(ref global::app.type.item.kind.json.Reader reader)
     {
+        // what arrived is this record's value: a record in any field of it is read under no signature
+        var record = reader with { Arrival = null };
+        var data = Read(ref record, reader.Arrival);
+        reader.Inner = record.Inner;
+        return data;
+    }
+
+    private Data Read(ref global::app.type.item.kind.json.Reader reader, global::app.type.item.signature.@this.Arrival? arrival)
+    {
         var context = reader.Context;
         string name = "";
         global::app.type.@this? typeRef = null;
@@ -100,7 +109,7 @@ public sealed class @this : global::app.data.schema.ISchemaReader
                     // the layer somebody signed, which says the value's type itself: only right under the signature that
                     // arrived, or one that is a value. The signature's reader says so, never the view, which says nothing
                     // of who sent these bytes
-                    if (typeRef is not { IsNull: false } && reader.Arrival != null && IsSigned(reader))
+                    if (typeRef is not { IsNull: false } && arrival != null && IsSigned(reader))
                     {
                         layer = reader.Slice();
                         break;

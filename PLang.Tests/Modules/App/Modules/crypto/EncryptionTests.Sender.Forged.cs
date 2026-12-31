@@ -10,8 +10,9 @@ public partial class EncryptionTests
     private async Task<string> ChangedSinceBob()
     {
         var bobs = Encoding.UTF8.GetString(await BobsOrder());
-        await Assert.That(bobs).Contains("42");
-        return bobs.Replace("42", "99");
+        // the total alone: his time, nonce and hash may hold those digits too
+        await Assert.That(bobs.Split("\"value\":42").Length).IsEqualTo(2).Because(bobs);
+        return bobs.Replace("\"value\":42", "\"value\":99");
     }
 
     // where the layer lies, and the path to it once read as %got%
@@ -109,6 +110,27 @@ public partial class EncryptionTests
 
         await Done($"variable.set(Name=%used%, Value=\"says %{path}.total%\")");
         await Assert.That(await Read("used")).IsEqualTo("says 99");
+    }
+
+    // in a field beside the value of the record right under the signature: only its value may be a layer, signed or changed
+    [Test]
+    [Arguments("property", "got.p", false, true)]
+    [Arguments("property", "got.p", true, true)]
+    [Arguments("properties", "got!p", true, true)]
+    [Arguments("property", "got.p", false, false)]
+    [Arguments("property", "got.p", true, false)]
+    [Arguments("properties", "got!p", true, false)]
+    public async Task ALayerInAFieldOfTheTopRecord_IsRefused(string field, string path, bool stored, bool isChanged)
+    {
+        var layer = isChanged ? await ChangedSinceBob() : Encoding.UTF8.GetString(await BobsOrder());
+        var bytes = await Signed($"{Of("text", "\"x\"")[..^1]},\"{field}\":{{\"p\":{RecordStart},\"value\":{layer}}}}}}}", Eve);
+        At(Anna);
+
+        var read = await _app.type.list.Plang.Decode(bytes, Ctx, stored ? global::app.View.Store : global::app.View.Out);
+        if (!read.Success) return;
+        await Ctx.Variable.Set("got", read);
+
+        await Assert.That((await Run($"variable.set(Name=%used%, Value=\"says %{path}.total%\")")).Success).IsFalse();
     }
 
     // the layer as the body itself, and in a record that is the body
