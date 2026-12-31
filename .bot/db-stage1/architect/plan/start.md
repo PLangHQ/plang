@@ -606,6 +606,7 @@ Each is red before the code. The builder measures row 2's kind, 20 of each in bo
 
 ## Open
 
+0. How one data source is named in an event's path (208): `db.source` is an action too, so `%!db.source["shop"]%` reaches nothing by 202 as it stands. Asked of Ingi; the rest of the events is built meanwhile.
 1. What the tests of stage 3 showed: the five points marked the architect's there.
 2. The connection string, both when stage 4 comes: whether only the password in it is hidden (Ingi: "let's look at that when we come to it"), and how a server gets it when nobody is there to answer. For the llm's key that is an environment variable.
 3. The names of the actions Ingi hasn't named, none of them in stage 1. My suggestions: `db.describe` (the columns of a table, or the tables), `db.begin`, `db.end` and `db.rollback`.

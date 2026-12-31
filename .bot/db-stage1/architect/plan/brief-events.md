@@ -1,6 +1,6 @@
 # Brief: events on tables
 
-The plan is "Events on tables" in `start.md` beside this file, and decisions 70 to 87 and 201 to 207 in `summary.md`, with its table "Replaced". Read `Documentation/v0.2/events.md` too. Everything there is settled, with Ingi's yes to 202 and 207.
+The plan is "Events on tables" in `start.md` beside this file, and decisions 70 to 87 and 201 to 210 in `summary.md`, with its table "Replaced". Read `Documentation/v0.2/events.md` too. Everything there is settled but 208, with Ingi's yes to 202 and 207.
 
 The chain is coder, builder, codeanalyzer, security, tester, docs. It goes the lighter way: one review, at the end. Security is in it since a `before` event is what guards a table. Nobody merges into runtime2: the architect starts that when this is through.
 
@@ -12,6 +12,14 @@ Take `origin/runtime2` in first, if it has moved.
 
 **1. The door in the locked core** (202): in `Get` of `module/this.cs`, a name that is none of the module's own members and none of its actions, and that no item has, is looked for among the module's own nodes, by the class at `app.module.<module>.<name>.list`. That one door and nothing else in the core. If the surface golden moves, it's pinned again with 202 named. If it takes more than this, stop with the verdict `question`.
 
+**Answers to v40:**
+
+- **`%!db.source["shop"]%` waits for Ingi** (208), and so do the five tests that use it (three in C#, two in plang). Build everything else, leave those five red, and name them in the report. Don't build A, B or C before the answer stands here.
+- **Who listens is asked at each run** (209): you're right, and what this brief said was wrong. Ask it as `Moments` does for a variable (`event/list/this.cs`): each bound event's `Item.Has(table)`, and the table's list is made only when one has it. Never a check of what type the item is. With nothing bound on a table it makes nothing.
+- **An `after select` on a step that copies rows** is handed the step's own answer (210): yes.
+- **An error on the way refuses the step at build,** and a hop that finds nothing goes on being a warning. The tables a path can name at build are the ones a db step's own check knows, from the same answer.
+- **The small interface in the module `on`,** which a column answers: yes, it's the module's own.
+
 **2. The events,** until the tests are green: `EventTests` (28 cases) and the 14 plang tests in `test/plan/db/module/on/event/`, all at 59fb55f39. Two changes in them are yours:
 
 - `ADeletedRowIsOnlyInOld` was written before 207. The deleted row is read by its columns too: `%user.name%` is "Anna", as `%user!old.name%` is. Rename it for that, with its line in `test/plan/db/start.goal`.
@@ -21,7 +29,7 @@ E23 waits for a column that can hold a secret. `PreupdateTests` shows what SQLit
 
 **3. What is easy to get wrong:**
 
-- **With no event listening, a step costs what it did.** This is what matters most: Ingi, "Fast fast fast". Whether anybody listens to a table is asked for every db step in every program, so it's found once for each kept statement and actor. An item's `on` takes in by itself what is bound later (`event/list/this.cs`, `Add` and `Join`), so holding it isn't holding an old answer.
+- **With no event listening, a step costs what it did.** This is what matters most: Ingi, "Fast fast fast". Whether anybody listens to a table is asked for every db step in every program, at each run (209), so with nothing bound on a table it takes no memory and next to no time. A kept statement holds nothing of an actor's.
 - **A list for each user.** `event.list` keeps a list for each item it was asked about, as long as the actor lives. The table that is asked with is the data source as Setup writes it, and the table's name: never the values (203).
 - **Nothing is thrown inside the hook.** SQLite calls it from its own code. What goes wrong there is kept, and stops the statement when it's back.
 - **One reading of a column.** A select reads a value from the statement (`statement/column`), the hook hands over another thing to read from. The kinds of column are the same ones, so a `bool`, a date and a `real` are read in one place, whichever it comes from.
@@ -30,7 +38,7 @@ E23 waits for a column that can hold a secret. `PreupdateTests` shows what SQLit
 - **A `before` event's goal holds no connection and no turn to write** while it runs: it may write to the same database itself. One that is cancelled (`on.cancel`) cancels the step, as before any action.
 - **What a statement touches is known from its preparing** (`allow/act`), the rows that go with others too. It's never read from the step's words, nor from the `.pr`.
 - **An event that comes of a step is on the step's data source** (`source/list/this.cs`, `Event`): that is there already, and a second way to it isn't needed.
-- **The data sources have a list** (`source/list/this.cs`), and `%!db.source["shop"]%` asks that one.
+- **The data sources have a list** (`source/list/this.cs`), and what asks for one by its name asks that list.
 - A provider answers whether it can give old values. Nobody asks what kind it is.
 
 **4.** `./dev.sh full` on your last commit, its counts and its reds by name. The one red is `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`. Say in the report how much slower `delete from users` gets when it goes row by row, for a table with an event on it.
