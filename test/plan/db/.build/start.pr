@@ -892,9 +892,33 @@
     },
     {
       "index": 37,
-      "text": "call /plan/db/module/db/setup/AlreadyThereGoesOn",
+      "text": "call /plan/db/module/db/setup/AnIndexIsUsed",
       "line": {
         "number": 79,
+        "indent": 0
+      },
+      "comment": "an index Setup makes is what a select by its column uses",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/setup/AnIndexIsUsed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "text": "call /plan/db/module/db/setup/AlreadyThereGoesOn",
+      "line": {
+        "number": 81,
         "indent": 0
       },
       "comment": "what is there already doesn't stop Setup",
@@ -915,10 +939,10 @@
       ]
     },
     {
-      "index": 38,
+      "index": 39,
       "text": "call /plan/db/module/db/setup/RunsOnceInAnAppsLife",
       "line": {
-        "number": 81,
+        "number": 83,
         "indent": 0
       },
       "comment": "each step in Setup runs once in the app's life",
@@ -939,10 +963,10 @@
       ]
     },
     {
-      "index": 39,
+      "index": 40,
       "text": "call /plan/db/module/db/setup/SetupAlone",
       "line": {
-        "number": 83,
+        "number": 85,
         "indent": 0
       },
       "comment": "Setup makes a table, a row and a file once, with no other database",
@@ -963,10 +987,10 @@
       ]
     },
     {
-      "index": 40,
+      "index": 41,
       "text": "call /plan/db/module/db/setting/EachSaveWaits",
       "line": {
-        "number": 85,
+        "number": 87,
         "indent": 0
       },
       "comment": "each save can wait for the disk",
@@ -987,10 +1011,10 @@
       ]
     },
     {
-      "index": 41,
+      "index": 42,
       "text": "call /plan/db/module/db/setup/NobodyHasWritten",
       "line": {
-        "number": 87,
+        "number": 89,
         "indent": 0
       },
       "comment": "a user nobody has written for has nothing",
@@ -1011,10 +1035,10 @@
       ]
     },
     {
-      "index": 42,
+      "index": 43,
       "text": "call /plan/db/module/db/setup/AStepAddedBetween",
       "line": {
-        "number": 89,
+        "number": 91,
         "indent": 0
       },
       "comment": "a step added between others runs alone",
@@ -1035,10 +1059,10 @@
       ]
     },
     {
-      "index": 43,
+      "index": 44,
       "text": "call /plan/db/module/db/source/ASharedGoalUsesItsCallers",
       "line": {
-        "number": 91,
+        "number": 93,
         "indent": 0
       },
       "comment": "a goal two goals call works in the caller's data source",
@@ -1059,10 +1083,10 @@
       ]
     },
     {
-      "index": 44,
+      "index": 45,
       "text": "call /plan/db/module/db/remove/ItAsksFirst",
       "line": {
-        "number": 93,
+        "number": 95,
         "indent": 0
       },
       "comment": "a user's database is deleted when the answer is yes, and when it is no the step stops",
@@ -1085,5 +1109,5 @@
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "5f406b23755997f79e9e2af1a1ddc417593193f1e2a8f82ad75e4bd049018d19"
+  "hash": "ee91f6f264d60d6718c2e7e73415853f360edca582a3a7de613fadf8d4668d9e"
 }

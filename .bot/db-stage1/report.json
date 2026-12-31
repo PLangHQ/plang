@@ -5508,6 +5508,44 @@
         "health": "one known red; plang 645 pass, 1 skipped, 1 stale (the new test, for the builder)",
         "notes": "a variable or a longer name holding the data source name still counts as saying it; a language with no spaces is refused: for the architect"
       }
+    },
+    {
+      "id": "e0b223d4-dfac-4e9d-88df-6f25d4c87d46",
+      "bot": "builder",
+      "timestamp_start": "2026-12-31T04:42:30Z",
+      "timestamp_end": "2026-12-31T05:22:30Z",
+      "intent": "Run 12 of db-stage1: build AnIndexIsUsed, measure transaction steps and in-the-database",
+      "before": {
+        "assumptions": "Transactions are stage 3; a transaction step should stop the build or fail",
+        "risk": "One builds and runs with no word"
+      },
+      "plan": ".bot/db-stage1/builder/v17/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/db/.build/start.pr",
+            "test/plan/db/module/db/setup/.build/anindexisused.test.pr",
+            "test/plan/db/module/db/setup/anindexisused/.build"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Built in a scratch mirror since test/.data settings are unreadable"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/builder/v17/result.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Four phrasings ask for a transaction and build and run silently"
+        }
+      ],
+      "after": {
+        "status": "question",
+        "notes": "Architect to settle transaction steps before merge"
+      }
     }
   ]
 }

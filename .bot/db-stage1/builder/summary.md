@@ -1,28 +1,28 @@
 # db-stage1, builder
 
-**Version:** v16 (run 11, after the runtime2 merge and 058e502de). Detail in `v16/result.md`.
+**Version:** v17 (run 12). Detail in `v17/result.md`. **Verdict: `question`.**
 
 ## What this is
-The builder's last check of stage 1 before runtime2: stale builds, the refusal of a table only another data source
-has, and the llm tests live.
+Three small things before the merge: the index test built, what a transaction step builds as, and `in the database`
+under `set data source`.
 
 ## What was done
-- Nothing stale; no teaching, template or `.pr` changed.
-- The five steps: English 30/30 refused. Icelandic steps 1–4 refused. Step 5 with run 10's word `línurnar` ("lines")
-  passed as a lone `variable.set(%!data%)` in 4 of 6 failing builds; refused 6/6 once steps 1–4 name their data
-  source, and 30/30 with `raðirnar` ("rows").
-- Since run 10's "Open": the coder now holds `Source` to the step's words.
-- The 13 llm tests pass live, run as ordinary goals. `--test.setting.llm=live` needs the key in the environment, which
-  my container must not have.
+- Built `test/plan/db/module/db/setup/AnIndexIsUsed` (test, its app's two goals) and `plan/db/start.goal`.
+  `plan/db` 46/46.
+- `in the database`: 30/30 steps with no `Source`.
+- Transactions, measured only: `begin transaction` in English stops the build. `byrjaðu færslu` (`output.write`),
+  `byrjaðu færslu á data` (`db.set data`) and `insert %order% into orders, in a transaction` in both languages
+  (a plain `db.insert`) build and run with no word, 5/5 each.
 
 ## Open
+- **For the architect, before the merge:** should a step that asks for a transaction be refused until stage 3?
+- `test/.data`'s saved llm and decider settings answer `SettingsUnreadable (Signature verification failed)`, so
+  nothing builds in `test/` with the saved keys. Likely signed before the runtime2 merge; not verified.
 - For the backlog (C#): `write to %x%` alone passes the build checks when no reading action was offered.
-- A lone Icelandic `teldu línurnar í notes` builds as `file.read`/`file.list`, with an `Unsure` warning.
-- `test/.data`'s saved llm setting answers `SettingsUnreadable` (likely saved before the merge; not verified).
 
 ## Code example
 ```plang
-- veldu gagnalindina shop
-- teldu raðirnar í notes, skrifaðu í %count%    / refused: say it in the step, in data source users/%user.id%
-- teldu línurnar í notes í gagnalindinni users/%user.id%, skrifaðu í %count%   / db.select(…, Source="users/%user.id%")
+- insert %order% into orders, in a transaction   / db.insert, no word: there is no transaction
+- begin transaction                              / stops: "does not parse"
+- select * from orders in the database           / no Source: the step's set data source holds
 ```
