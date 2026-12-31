@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "4f18b958f5be59d53df59c94cfdd4d9139cdb71e", "summary": "Stage 2a round 1: all 13 fixed, but an answer's error is still wiped when a later line replaces the asker (form inside its own plang-target); errors read reversed; two silent guards untested; next coder."}
