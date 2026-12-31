@@ -247,6 +247,21 @@ public class IncomingTests : ServerFixture
         await Assert.That(await Get(server, "/page")).IsEqualTo((200, "16 kB 30s"));
     }
 
+    // a goal cut by its time ends at once, with an error or with what it had so far: whichever is seen first, its end or the
+    // time's, it is late
+    [Test]
+    [Arguments("timer.sleep(Duration=\"20s\")")]
+    [Arguments("loop.foreach(Collection=[1, 2]); timer.sleep(Duration=\"20s\")")]
+    public async Task AGoalCutByItsTime_IsAlwaysA503(string step)
+    {
+        await Saved("Page", step);
+        var server = await Serve(Route("/page", "Page", ", Timeout=\"300ms\""));
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 60).Select(_ => Get(server, "/page")));
+
+        await Assert.That(string.Join(", ", answers.GroupBy(answer => answer.Status).Select(group => $"{group.Key}: {group.Count()}"))).IsEqualTo("503: 60");
+    }
+
     // the body is the visitor's for as long as their request is answered: work that asks for it after that is told so,
     // and never gets what the connection's next request sends
     [Test]

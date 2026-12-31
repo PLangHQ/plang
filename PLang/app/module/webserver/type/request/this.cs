@@ -149,8 +149,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
         // on a thread of its own, so the time is held whatever the goal does with the one it is on
         var running = System.Threading.Tasks.Task.Run(() => Answer(given, work, context));
+        // one that its time cut ends at once, and may be seen to before the time is: it is late as it ends
+        var isLate = running.ContinueWith(_ => time.IsCancellationRequested, System.Threading.CancellationToken.None,
+            System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously, System.Threading.Tasks.TaskScheduler.Default);
         global::app.data.@this result;
-        if (await System.Threading.Tasks.Task.WhenAny(running, up.Task) == running || life.IsCancellationRequested)
+        if (await System.Threading.Tasks.Task.WhenAny(isLate, up.Task) == isLate && !await isLate || life.IsCancellationRequested)
         {
             result = await running;
             await End(() => result.Success ? _answer.End() : _answer.End(Code(result.Error!), Told(result.Error!)));
