@@ -1,23 +1,24 @@
 # codeanalyzer, plang-js
 
-**Version:** v6. **Verdict: FAIL** on `ba25a9f2f` (stage 2a, round 3); next is the coder.
+**Version:** v7. **Verdict: PASS** on `2733dd3d0` (stage 2a, round 4); next is the tester.
 
 **What this is:** review of plang.js stage 2a, the browser side that sends a page's links and forms as signed Data and
 shows what comes back (`js/plang`, against a stand-in server in the tests).
 
-**What was done:** v5's three findings are fixed: the errors are now one list, `app.screen.error`. Two things that
-worked before moved: an error that an answer's script takes off the page stays gone, and the back button no longer
-clears an error whose asker is gone. Details: `v6/report.md`.
+**What was done:** v6's two findings are fixed: an answer's errors stand again after each whole line
+(`channel/type/message/this.ts`), and who asks is an element, the page's own code too (`app.screen.script`), with back
+and forward as `Page.follow`. Details: `v7/report.md`.
 
-**Code example** (finding 1):
+**Code example:**
 
 ```ts
-this.app.screen.error.stand(message.first);
-await writer.run();
-this.app.screen.error.stand(message.first);   // missing: a script may have taken it off
+finally { this.app.screen.error.stand(this.first); }   // Message.#arrived: the one place every line passes
 ```
 
-**Open, for the architect:** an error sent as the `value` of an element call is not in the list; parts into one
-`plang-target` landing out of order; a page's `<body>` attributes; the `before` rule and `on.click`.
+**Not counted:** `screen.script` reads as a `<script>` element; `Page.land`'s earlier `stand` has no test.
 
-**Before:** v1 failed stage 1, v2 passed it, v3, v4 and v5 failed stage 2a.
+**Open, for the architect:** an `after` of a call in the answer can't take plang's error away; an element call's error
+value is not in the list; parts landing out of order in one `plang-target`; a page's `<body>` attributes; what a `before`
+answers; `on.click`.
+
+**Before:** v1 failed stage 1, v2 passed it, v3 to v6 failed stage 2a.
