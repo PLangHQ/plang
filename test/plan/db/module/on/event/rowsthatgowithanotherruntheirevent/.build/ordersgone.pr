@@ -1,0 +1,71 @@
+{
+  "name": "OrdersGone",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %count% = %orders!count%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%count%",
+              "variable": [
+                {
+                  "text": "%count%",
+                  "code": [
+                    {
+                      "variable": "count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%orders!count%",
+              "variable": [
+                {
+                  "text": "%orders!count%",
+                  "code": [
+                    {
+                      "variable": "orders"
+                    },
+                    {
+                      "property": "!count"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "OrdersGone.goal",
+  "hash": "e36a5c0c13086abc9f39b6036547cb9f4ae03eadc8d6ab84fd85785a45158823"
+}

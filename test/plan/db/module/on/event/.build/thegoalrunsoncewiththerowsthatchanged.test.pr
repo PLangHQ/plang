@@ -1,0 +1,39 @@
+{
+  "name": "TheGoalRunsOnceWithTheRowsThatChanged",
+  "comment": "the goal runs once for a step, with a table of the rows whose value changed",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/on/event/thegoalrunsoncewiththerowsthatchanged', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/on/event/thegoalrunsoncewiththerowsthatchanged"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "TheGoalRunsOnceWithTheRowsThatChanged.test.goal",
+  "hash": "a0a51750efe30fd6c65419f618517f9b0d35dd0c2323a6d93b23804ce061f494"
+}

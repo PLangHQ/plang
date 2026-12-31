@@ -1,0 +1,39 @@
+{
+  "name": "AnInsertHasNothingOld",
+  "comment": "an event on insert is handed the new rows, and nothing of how they were",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/on/event/aninserthasnothingold', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/on/event/aninserthasnothingold"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AnInsertHasNothingOld.test.goal",
+  "hash": "bddb37d8a9f2fcf44e8b7d9c0e8f74416162afd1f714cf50e9922d072905d81c"
+}

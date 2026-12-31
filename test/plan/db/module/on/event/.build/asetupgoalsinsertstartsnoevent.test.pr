@@ -1,0 +1,39 @@
+{
+  "name": "ASetupGoalsInsertStartsNoEvent",
+  "comment": "what a data source's setup goal inserts starts no event, and the step that needed the setup starts its own",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/on/event/asetupgoalsinsertstartsnoevent', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/on/event/asetupgoalsinsertstartsnoevent"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ASetupGoalsInsertStartsNoEvent.test.goal",
+  "hash": "4aeacf74b027639075caf31e3ac8433fdc6dfc8f0c4649ef6c0d5bff26ef30c4"
+}

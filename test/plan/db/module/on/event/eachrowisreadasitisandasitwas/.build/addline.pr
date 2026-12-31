@@ -1,0 +1,96 @@
+{
+  "name": "AddLine",
+  "step": [
+    {
+      "index": 0,
+      "text": "add \"%user.name% %user!old.phone% %user.phone%\" to %lines%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "list",
+          "name": "add",
+          "property": [
+            {
+              "name": "ListName",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%lines%",
+              "variable": [
+                {
+                  "text": "%lines%",
+                  "code": [
+                    {
+                      "variable": "lines"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "%user.name% %user!old.phone% %user.phone%",
+              "variable": [
+                {
+                  "text": "%user.name%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                },
+                {
+                  "text": "%user!old.phone%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    },
+                    {
+                      "property": "!old"
+                    },
+                    {
+                      "property": "phone"
+                    }
+                  ]
+                },
+                {
+                  "text": "%user.phone%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    },
+                    {
+                      "property": "phone"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "at",
+              "type": {
+                "name": "number"
+              },
+              "value": -1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AddLine.goal",
+  "hash": "fcd805559582916c17e94a965d63c83b2f168152514946f8255df48b75580d51"
+}

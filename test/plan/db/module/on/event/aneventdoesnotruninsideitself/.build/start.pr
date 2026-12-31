@@ -1,0 +1,494 @@
+{
+  "name": "Start",
+  "step": [
+    {
+      "index": 0,
+      "text": "insert into users, phone=\"111\", write to %id%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into users(id, phone) values (@id, @phone)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"phone":"111"}
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%id%",
+              "variable": [
+                {
+                  "text": "%id%",
+                  "code": [
+                    {
+                      "variable": "id"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %runs% = []",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%runs%",
+              "variable": [
+                {
+                  "text": "%runs%",
+                  "code": [
+                    {
+                      "variable": "runs"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "list"
+              },
+              "value": []
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "after phone in users is updated, call CleanPhone",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "on",
+          "name": "event",
+          "property": [
+            {
+              "name": "Event",
+              "type": {
+                "name": "on",
+                "template": "plang"
+              },
+              "value": "%!db.table[\"users\"].column[\"phone\"].on.update%",
+              "variable": [
+                {
+                  "text": "%!db.table[\"users\"].column[\"phone\"].on.update%",
+                  "code": [
+                    {
+                      "variable": "!db"
+                    },
+                    {
+                      "property": "table"
+                    },
+                    {
+                      "index": {
+                        "text": "users"
+                      }
+                    },
+                    {
+                      "property": "column"
+                    },
+                    {
+                      "index": {
+                        "text": "phone"
+                      }
+                    },
+                    {
+                      "property": "on"
+                    },
+                    {
+                      "property": "update"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "When",
+              "type": {
+                "name": "choice",
+                "kind": "when"
+              },
+              "value": "after"
+            },
+            {
+              "name": "Action",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "CleanPhone"
+                  }
+                ]
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "sub",
+              "type": {
+                "name": "choice",
+                "kind": "sub"
+              },
+              "value": "inherit"
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 2 uses on.event, which the decider was not sure of (0.95)"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "update users, set phone=\"222\" where id=%id%",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "update",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "update users set phone = @phone where id = @id",
+              "properties": {
+                "table": {"users":{"read":["id"],"update":["phone"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict",
+                "template": "plang"
+              },
+              "value": {"phone":"222","id":"%id%"},
+              "variable": [
+                {
+                  "text": "%id%",
+                  "code": [
+                    {
+                      "variable": "id"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "optional",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %runs.count% equals 1",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%runs.count%",
+              "variable": [
+                {
+                  "text": "%runs.count%",
+                  "code": [
+                    {
+                      "variable": "runs"
+                    },
+                    {
+                      "property": "count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "select phone from users where id=%id%, return 1, write to %phone%",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "select",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "select phone from users where id = @id limit 1",
+              "properties": {
+                "table": {"users":{"read":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict",
+                "template": "plang"
+              },
+              "value": {"id":"%id%"},
+              "variable": [
+                {
+                  "text": "%id%",
+                  "code": [
+                    {
+                      "variable": "id"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "One",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%phone%",
+              "variable": [
+                {
+                  "text": "%phone%",
+                  "code": [
+                    {
+                      "variable": "phone"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "assert %phone% equals \"333\"",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%phone%",
+              "variable": [
+                {
+                  "text": "%phone%",
+                  "code": [
+                    {
+                      "variable": "phone"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "333"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Start.goal",
+  "hash": "2f3ecff94c2d8a3b7e2893b76cea2ed73497b536c1c2fd5037b9710e36c0d96c"
+}

@@ -1,25 +1,28 @@
 # db-stage1, builder
 
-**Version:** v18 (the end of run 12). Detail in `v18/result.md`.
+**Version:** v19 (events on tables). Detail in `v19/result.md`.
 
 ## What this is
-Until stage 3, a step that asks for a transaction has to stop the build, not save each row by itself in silence.
+A step like `after phone in users is updated, call X` binds an event on a table or a column of the program's database.
+The C# was in (v41, v42); the builder's part is the words the llm is taught, the tests built, and the measure.
 
 ## What was done
-- `os/system/modules/db/execute.examples.md`: `begin transaction`, and a transaction beside an update.
-- `os/system/modules/db/module.notes.md`: such a step holds `db.execute(Sql="begin transaction")` first, and keeps it
-  when refused. The coder's C# refuses it: "There are no transactions yet…".
-- `pick_golden.json` re-pinned: two new example steps in the decider's first prompt.
-- Measured: five of six steps stop 5/5; 50/50 ordinary writes unaffected.
+- `os/system/modules/on/{module.description,event.description,event.notes,event.examples}.md`: table, column and data
+  source paths.
+- The 14 tests in `test/plan/db/module/on/event/` built in their words, and `plan/db/start.goal`. `plan/db` 60/60.
+- `pick_golden.json` re-pinned (stage one: the `on` line and five example steps).
+- Measured: five phrasings 5/5 in English and Icelandic; ten ordinary db steps unchanged.
 
 ## Open
-- `settu %order% inn í orders, í færslu` stops only 3/5: the decider doesn't list `db.execute` for it (point 6).
-- `test/.data`'s saved llm and decider settings answer `SettingsUnreadable (Signature verification failed)`. Likely
-  signed before the runtime2 merge; not verified.
-- For the backlog (C#): `write to %x%` alone passes the build checks when no reading action was offered.
+- Seen once: `create table orders` written as `order`, with another test's `order` schema in the prompt. Nothing in
+  code holds a new table's name to the step.
+- From v18: `settu %order% inn í orders, í færslu` stops only 3/5.
+- `test/.data`'s saved settings answered `SettingsUnreadable` in run 12; built in a scratch app since.
 
 ## Code example
 ```plang
-- begin transaction                                / stops: "There are no transactions yet…"
-- insert %order% into orders, in a transaction     / db.execute("begin transaction"); db.insert(…): stops
+- after phone in users is updated, call PhoneChanged user=%!data%
+    / on.event(Event=%!db.table["users"].column["phone"].on.update%, When=after, …)
+- eftir að sett er inn í orders í gagnalindinni shop, kallaðu á Handle
+    / on.event(Event=%!db.source["shop"].table["orders"].on.insert%, When=after, …)
 ```

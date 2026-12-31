@@ -1,0 +1,31 @@
+{
+  "name": "Setup",
+  "step": [
+    {
+      "index": 0,
+      "text": "create table users, columns: name(text)",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table users(id integer primary key, name text)"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Setup.goal",
+  "hash": "f3b8a360cba84e3296fd2df4ec218ab0e0282160d3a035c8e95078fb11f0b04e"
+}

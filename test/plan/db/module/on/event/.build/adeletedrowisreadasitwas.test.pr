@@ -1,0 +1,39 @@
+{
+  "name": "ADeletedRowIsReadAsItWas",
+  "comment": "after a delete the row is read by its columns as it was, with !old and without",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/on/event/adeletedrowisreadasitwas', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/on/event/adeletedrowisreadasitwas"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ADeletedRowIsReadAsItWas.test.goal",
+  "hash": "5e93eeca4ace04ed91f2a05532aefd80509d0623cddd493230c948ae08e35fa8"
+}

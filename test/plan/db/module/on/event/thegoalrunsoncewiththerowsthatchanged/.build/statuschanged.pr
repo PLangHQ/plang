@@ -1,0 +1,126 @@
+{
+  "name": "StatusChanged",
+  "step": [
+    {
+      "index": 0,
+      "text": "add \"run\" to %runs%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "list",
+          "name": "add",
+          "property": [
+            {
+              "name": "ListName",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%runs%",
+              "variable": [
+                {
+                  "text": "%runs%",
+                  "code": [
+                    {
+                      "variable": "runs"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "run"
+            }
+          ],
+          "default": [
+            {
+              "name": "at",
+              "type": {
+                "name": "number"
+              },
+              "value": -1
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses list.add, which the decider was not sure of (0.98)"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %changed% = %users!count%",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%changed%",
+              "variable": [
+                {
+                  "text": "%changed%",
+                  "code": [
+                    {
+                      "variable": "changed"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%users!count%",
+              "variable": [
+                {
+                  "text": "%users!count%",
+                  "code": [
+                    {
+                      "variable": "users"
+                    },
+                    {
+                      "property": "!count"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "StatusChanged.goal",
+  "hash": "7b5de47b47f4dddfbcdb424e84f12e68919ccc0c91b6a1433c5ce56af8f5aa1b"
+}

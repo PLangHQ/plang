@@ -1,0 +1,96 @@
+{
+  "name": "PhoneChanged",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %message% = \"%user.name%, your number was %user!old.phone% and is now %user.phone%\"",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%message%",
+              "variable": [
+                {
+                  "text": "%message%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "%user.name%, your number was %user!old.phone% and is now %user.phone%",
+              "variable": [
+                {
+                  "text": "%user.name%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                },
+                {
+                  "text": "%user!old.phone%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    },
+                    {
+                      "property": "!old"
+                    },
+                    {
+                      "property": "phone"
+                    }
+                  ]
+                },
+                {
+                  "text": "%user.phone%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    },
+                    {
+                      "property": "phone"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "PhoneChanged.goal",
+  "hash": "5c823c6e9978aa21aa728fd08c41096815e64e37abc31256f45a3418157a55f0"
+}

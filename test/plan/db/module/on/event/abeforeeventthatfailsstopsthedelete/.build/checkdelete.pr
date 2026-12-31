@@ -1,0 +1,47 @@
+{
+  "name": "CheckDelete",
+  "step": [
+    {
+      "index": 0,
+      "text": "throw \"not allowed\"",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "error",
+          "name": "throw",
+          "property": [
+            {
+              "name": "Message",
+              "type": {
+                "name": "text"
+              },
+              "value": "not allowed"
+            }
+          ],
+          "default": [
+            {
+              "name": "status",
+              "type": {
+                "name": "status"
+              },
+              "value": 400
+            },
+            {
+              "name": "key",
+              "type": {
+                "name": "text"
+              },
+              "value": "error"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "CheckDelete.goal",
+  "hash": "725a2a85e92ec5410b6560be74426a766d32ca7f82089698238da1c2f9bcf12d"
+}

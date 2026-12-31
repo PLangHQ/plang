@@ -1,0 +1,39 @@
+{
+  "name": "OneRowIsReadAsItIsAndAsItWas",
+  "comment": "one changed row is read by its columns, as it is and, with !old, as it was",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/on/event/onerowisreadasitisandasitwas', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/on/event/onerowisreadasitisandasitwas"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "OneRowIsReadAsItIsAndAsItWas.test.goal",
+  "hash": "3c7f39e6315788eae6897866bb5ed4fe74db781e5fcaaa92367f6ca85a2d61a3"
+}

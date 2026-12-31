@@ -1105,9 +1105,345 @@
           ]
         }
       ]
+    },
+    {
+      "index": 46,
+      "text": "call /plan/db/module/on/event/AColumnIsUpdatedOnlyWhenItsValueChanges",
+      "line": {
+        "number": 97,
+        "indent": 0
+      },
+      "comment": "an event on a column runs when its value changes, and not when it is saved as it was",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/AColumnIsUpdatedOnlyWhenItsValueChanges"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 47,
+      "text": "call /plan/db/module/on/event/TheGoalRunsOnceWithTheRowsThatChanged",
+      "line": {
+        "number": 99,
+        "indent": 0
+      },
+      "comment": "the goal of an event runs once for a step, with the rows that changed",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/TheGoalRunsOnceWithTheRowsThatChanged"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 48,
+      "text": "call /plan/db/module/on/event/OneRowIsReadAsItIsAndAsItWas",
+      "line": {
+        "number": 101,
+        "indent": 0
+      },
+      "comment": "a changed row is read as it is and as it was",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/OneRowIsReadAsItIsAndAsItWas"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 49,
+      "text": "call /plan/db/module/on/event/EachRowIsReadAsItIsAndAsItWas",
+      "line": {
+        "number": 103,
+        "indent": 0
+      },
+      "comment": "each of the changed rows has its own old and new values",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/EachRowIsReadAsItIsAndAsItWas"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 50,
+      "text": "call /plan/db/module/on/event/AnInsertHasNothingOld",
+      "line": {
+        "number": 105,
+        "indent": 0
+      },
+      "comment": "an inserted row has nothing old",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/AnInsertHasNothingOld"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 51,
+      "text": "call /plan/db/module/on/event/ADeletedRowIsReadAsItWas",
+      "line": {
+        "number": 107,
+        "indent": 0
+      },
+      "comment": "a deleted row is read as it was, with !old and without",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/ADeletedRowIsReadAsItWas"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 52,
+      "text": "call /plan/db/module/on/event/RowsThatGoWithAnotherRunTheirEvent",
+      "line": {
+        "number": 109,
+        "indent": 0
+      },
+      "comment": "rows that are deleted with another run their own table's event",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/RowsThatGoWithAnotherRunTheirEvent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 53,
+      "text": "call /plan/db/module/on/event/SelectingFromATableRunsItsEvent",
+      "line": {
+        "number": 111,
+        "indent": 0
+      },
+      "comment": "an event on a select runs when the table is read",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/SelectingFromATableRunsItsEvent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 54,
+      "text": "call /plan/db/module/on/event/SelectingAColumnRunsItsEvent",
+      "line": {
+        "number": 113,
+        "indent": 0
+      },
+      "comment": "an event on a select of a column runs when that column is read",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/SelectingAColumnRunsItsEvent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 55,
+      "text": "call /plan/db/module/on/event/ABeforeEventThatFailsStopsTheDelete",
+      "line": {
+        "number": 115,
+        "indent": 0
+      },
+      "comment": "a before event that fails stops the delete",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/ABeforeEventThatFailsStopsTheDelete"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 56,
+      "text": "call /plan/db/module/on/event/AnAfterEventThatFailsLeavesTheRowSaved",
+      "line": {
+        "number": 117,
+        "indent": 0
+      },
+      "comment": "an after event that fails leaves what was saved",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/AnAfterEventThatFailsLeavesTheRowSaved"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 57,
+      "text": "call /plan/db/module/on/event/AnEventDoesNotRunInsideItself",
+      "line": {
+        "number": 119,
+        "indent": 0
+      },
+      "comment": "an event does not run inside its own run",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/AnEventDoesNotRunInsideItself"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 58,
+      "text": "call /plan/db/module/on/event/AnEventIsForEveryDataSourceOrForOne",
+      "line": {
+        "number": 121,
+        "indent": 0
+      },
+      "comment": "an event is for every data source that has the table, or for the one it says",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/AnEventIsForEveryDataSourceOrForOne"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 59,
+      "text": "call /plan/db/module/on/event/ASetupGoalsInsertStartsNoEvent",
+      "line": {
+        "number": 123,
+        "indent": 0
+      },
+      "comment": "a setup goal's own inserts start no event",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/on/event/ASetupGoalsInsertStartsNoEvent"
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "ee91f6f264d60d6718c2e7e73415853f360edca582a3a7de613fadf8d4668d9e"
+  "hash": "68ca5b47ca0349ca7bfdd920e81757bf306711c05af3dbb511b181897d348ba6"
 }

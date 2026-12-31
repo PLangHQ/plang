@@ -1,0 +1,41 @@
+{
+  "name": "AddOrder",
+  "step": [
+    {
+      "index": 0,
+      "text": "insert into orders, product=\"hat\"",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into orders(id, product) values (@id, @product)",
+              "properties": {
+                "table": {"orders":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"product":"hat"}
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AddOrder.goal",
+  "hash": "2ba348a544fc9a9fbea2347c347ac387f67f5fa0812c49a7fb5eefffe42b8612"
+}

@@ -1,0 +1,39 @@
+{
+  "name": "ABeforeEventThatFailsStopsTheDelete",
+  "comment": "a before event on delete that throws stops the step, and the row is still there",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/on/event/abeforeeventthatfailsstopsthedelete', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/on/event/abeforeeventthatfailsstopsthedelete"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ABeforeEventThatFailsStopsTheDelete.test.goal",
+  "hash": "467931ab3b7003a7d2b4b454216206ae59b1deafb21bc6ad457cbd16b049a3ea"
+}

@@ -1,0 +1,297 @@
+{
+  "name": "Start",
+  "step": [
+    {
+      "index": 0,
+      "text": "after insert into orders, call SendReceipt orders=%!data%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "on",
+          "name": "event",
+          "property": [
+            {
+              "name": "Event",
+              "type": {
+                "name": "on",
+                "template": "plang"
+              },
+              "value": "%!db.table[\"orders\"].on.insert%",
+              "variable": [
+                {
+                  "text": "%!db.table[\"orders\"].on.insert%",
+                  "code": [
+                    {
+                      "variable": "!db"
+                    },
+                    {
+                      "property": "table"
+                    },
+                    {
+                      "index": {
+                        "text": "orders"
+                      }
+                    },
+                    {
+                      "property": "on"
+                    },
+                    {
+                      "property": "insert"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "When",
+              "type": {
+                "name": "choice",
+                "kind": "when"
+              },
+              "value": "after"
+            },
+            {
+              "name": "Action",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "SendReceipt"
+                  },
+                  {
+                    "name": "Parameter",
+                    "type": {
+                      "name": "list"
+                    },
+                    "value": [{"name":"orders","type":{"name":"item","template":"plang"},"value":"%!data%","variable":[{"text":"%!data%","code":[{"variable":"!data"}]}]}]
+                  }
+                ]
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "sub",
+              "type": {
+                "name": "choice",
+                "kind": "sub"
+              },
+              "value": "inherit"
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses on.event, which the decider was not sure of (0.95)"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %list% = [{\"product\": \"hat\"}, {\"product\": \"sock\"}, {\"product\": \"shoe\"}]",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%list%",
+              "variable": [
+                {
+                  "text": "%list%",
+                  "code": [
+                    {
+                      "variable": "list"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "list"
+              },
+              "value": [{"product":"hat"},{"product":"sock"},{"product":"shoe"}]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "insert %list% into orders, product",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into orders(id, product) values (@id, @product)",
+              "properties": {
+                "table": {"orders":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Row",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%list%",
+              "variable": [
+                {
+                  "text": "%list%",
+                  "code": [
+                    {
+                      "variable": "list"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Field",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"product":"product"}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %count% equals 3",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%count%",
+              "variable": [
+                {
+                  "text": "%count%",
+                  "code": [
+                    {
+                      "variable": "count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %old% is empty",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%old%",
+              "variable": [
+                {
+                  "text": "%old%",
+                  "code": [
+                    {
+                      "variable": "old"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isempty"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Start.goal",
+  "hash": "cc965b08c12677b6b388f212d0d35ed6918e067ef84251f620f16a6308f4a016"
+}

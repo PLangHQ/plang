@@ -1,0 +1,39 @@
+{
+  "name": "AnAfterEventThatFailsLeavesTheRowSaved",
+  "comment": "when the goal of an after event fails, its error comes up, and what the step saved stays saved",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/on/event/anaftereventthatfailsleavestherowsaved', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/on/event/anaftereventthatfailsleavestherowsaved"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AnAfterEventThatFailsLeavesTheRowSaved.test.goal",
+  "hash": "5f9bdeb0a4f8f7fb1867cba64c4e2a5e65f0d83148048e4ff2bbc5c808e8cc6c"
+}

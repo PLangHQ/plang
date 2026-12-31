@@ -1,0 +1,63 @@
+{
+  "name": "LogAccess",
+  "step": [
+    {
+      "index": 0,
+      "text": "add \"read\" to %reads%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "list",
+          "name": "add",
+          "property": [
+            {
+              "name": "ListName",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%reads%",
+              "variable": [
+                {
+                  "text": "%reads%",
+                  "code": [
+                    {
+                      "variable": "reads"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "read"
+            }
+          ],
+          "default": [
+            {
+              "name": "at",
+              "type": {
+                "name": "number"
+              },
+              "value": -1
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses list.add, which the decider was not sure of (0.99)"
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "LogAccess.goal",
+  "hash": "5e2a1dcfa6c2c37ca2774b58b703546452a50d8505991bc08a98b6d9dd9ff141"
+}

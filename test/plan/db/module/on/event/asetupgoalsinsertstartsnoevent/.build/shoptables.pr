@@ -1,0 +1,64 @@
+{
+  "name": "ShopTables",
+  "step": [
+    {
+      "index": 0,
+      "text": "create table users, columns: name(text)",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table users(id integer primary key, name text)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "insert into users, name=\"Admin\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into users(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"name":"Admin"}
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ShopTables.goal",
+  "hash": "8d089717261af510e80154dfc159898b883f06fe3b43c77a63c1a80d27bab687"
+}

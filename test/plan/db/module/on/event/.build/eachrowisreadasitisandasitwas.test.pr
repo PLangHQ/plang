@@ -1,0 +1,39 @@
+{
+  "name": "EachRowIsReadAsItIsAndAsItWas",
+  "comment": "in a foreach over the changed rows, each row has its own values, as they are and as they were",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/on/event/eachrowisreadasitisandasitwas', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/on/event/eachrowisreadasitisandasitwas"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "EachRowIsReadAsItIsAndAsItWas.test.goal",
+  "hash": "edc7ae73147a55beee383f915ff435298c6645af6e60c112e8e53ad2bfd9bc9d"
+}

@@ -1,0 +1,137 @@
+{
+  "name": "UserGone",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %gone% = %user.name%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%gone%",
+              "variable": [
+                {
+                  "text": "%gone%",
+                  "code": [
+                    {
+                      "variable": "gone"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%user.name%",
+              "variable": [
+                {
+                  "text": "%user.name%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %was% = %user!old.name%",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%was%",
+              "variable": [
+                {
+                  "text": "%was%",
+                  "code": [
+                    {
+                      "variable": "was"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%user!old.name%",
+              "variable": [
+                {
+                  "text": "%user!old.name%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    },
+                    {
+                      "property": "!old"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "UserGone.goal",
+  "hash": "d05c5978f50702f7da1fc40e6fc7934e330af503d299c46c599773948fd2d768"
+}

@@ -1,0 +1,39 @@
+{
+  "name": "AColumnIsUpdatedOnlyWhenItsValueChanges",
+  "comment": "an event on a column runs when its value changes: not for the value it had, and for a new one and an empty one",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/on/event/acolumnisupdatedonlywhenitsvaluechanges', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/on/event/acolumnisupdatedonlywhenitsvaluechanges"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AColumnIsUpdatedOnlyWhenItsValueChanges.test.goal",
+  "hash": "e481660d30949a983869e5de950feb698f890d96911d07a0edc6c8bdbcdd56e9"
+}

@@ -1,0 +1,71 @@
+{
+  "name": "Everywhere",
+  "step": [
+    {
+      "index": 0,
+      "text": "add %users.name% to %everywhere%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "list",
+          "name": "add",
+          "property": [
+            {
+              "name": "ListName",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%everywhere%",
+              "variable": [
+                {
+                  "text": "%everywhere%",
+                  "code": [
+                    {
+                      "variable": "everywhere"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%users.name%",
+              "variable": [
+                {
+                  "text": "%users.name%",
+                  "code": [
+                    {
+                      "variable": "users"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "at",
+              "type": {
+                "name": "number"
+              },
+              "value": -1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Everywhere.goal",
+  "hash": "5c2f9e8a2ab46ff589bf624d4a9160fa0550a74bff1b9bf2c70b782c6a6303f5"
+}

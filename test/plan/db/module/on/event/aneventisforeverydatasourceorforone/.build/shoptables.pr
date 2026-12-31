@@ -1,0 +1,31 @@
+{
+  "name": "ShopTables",
+  "step": [
+    {
+      "index": 0,
+      "text": "create table users, columns: name(text)",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table users(id integer primary key, name text)"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ShopTables.goal",
+  "hash": "041ce3aa7c74ccca7e452c90634a5d1e4625cb4d4e92a711bc9044422dda3cab"
+}

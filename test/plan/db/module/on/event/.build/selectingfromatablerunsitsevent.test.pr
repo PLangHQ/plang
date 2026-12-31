@@ -1,0 +1,39 @@
+{
+  "name": "SelectingFromATableRunsItsEvent",
+  "comment": "an event on a select from a table runs when a step reads it, with the rows that were read",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/on/event/selectingfromatablerunsitsevent', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/on/event/selectingfromatablerunsitsevent"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "SelectingFromATableRunsItsEvent.test.goal",
+  "hash": "95b0d31efc15bf257005dad99ec82a469c6aca37b8e66a05dd323239f28ecc7f"
+}

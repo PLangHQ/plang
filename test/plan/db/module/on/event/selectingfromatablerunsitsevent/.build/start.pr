@@ -1,0 +1,273 @@
+{
+  "name": "Start",
+  "step": [
+    {
+      "index": 0,
+      "text": "insert into salaries, name=\"Anna\", amount=500",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into salaries(id, name, amount) values (@id, @name, @amount)",
+              "properties": {
+                "table": {"salaries":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"name":"Anna","amount":500}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "after select from salaries, call LogAccess rows=%!data%",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "on",
+          "name": "event",
+          "property": [
+            {
+              "name": "Event",
+              "type": {
+                "name": "on",
+                "template": "plang"
+              },
+              "value": "%!db.table[\"salaries\"].on.select%",
+              "variable": [
+                {
+                  "text": "%!db.table[\"salaries\"].on.select%",
+                  "code": [
+                    {
+                      "variable": "!db"
+                    },
+                    {
+                      "property": "table"
+                    },
+                    {
+                      "index": {
+                        "text": "salaries"
+                      }
+                    },
+                    {
+                      "property": "on"
+                    },
+                    {
+                      "property": "select"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "When",
+              "type": {
+                "name": "choice",
+                "kind": "when"
+              },
+              "value": "after"
+            },
+            {
+              "name": "Action",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "LogAccess"
+                  },
+                  {
+                    "name": "Parameter",
+                    "type": {
+                      "name": "list"
+                    },
+                    "value": [{"name":"rows","type":{"name":"item","template":"plang"},"value":"%!data%","variable":[{"text":"%!data%","code":[{"variable":"!data"}]}]}]
+                  }
+                ]
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "sub",
+              "type": {
+                "name": "choice",
+                "kind": "sub"
+              },
+              "value": "inherit"
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 1 uses on.event, which the decider was not sure of (0.93)"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "select * from salaries, write to %salaries%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "select",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "select * from salaries",
+              "properties": {
+                "table": {"salaries":{"read":["*"]}}
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "one",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%salaries%",
+              "variable": [
+                {
+                  "text": "%salaries%",
+                  "code": [
+                    {
+                      "variable": "salaries"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %read% equals 1",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%read%",
+              "variable": [
+                {
+                  "text": "%read%",
+                  "code": [
+                    {
+                      "variable": "read"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Start.goal",
+  "hash": "f37b3c88c2c4afbe3780dc190f01141a09f18bd483ecbe65569ca1b79d7b597b"
+}

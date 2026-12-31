@@ -52,5 +52,20 @@ Formal: `on.event(Event=%!app.type.action.on.error%, When="before", Action=on.er
 Step text: `on error key 'PermissionDenied' in action permission.check, request permission for %!error%, then retry`
 Formal: `on.event(Event=%!app.module.permission.check.on.error%, When="before", Action=on.error(Key="PermissionDenied", RetryCount=1, Order="GoalFirst", Recovery=[permission.request(Error=%!error%)]))` — "in action <module>.<action>" binds that one action's error, `%!app.module.<module>.<action>.on.error%`; "in any action" is `%!app.type.action.on.error%`.
 
+Step text: `after insert into invoices, call PostInvoice invoice=%!data%`
+Formal: `on.event(Event=%!db.table["invoices"].on.insert%, When="after", Action=goal.call(Name="PostInvoice", Parameter=[{invoice: %!data%}]))` — what happens to a table's rows is that table's event; no row is inserted by this step.
+
+Step text: `before delete from customers, call AskFirst`
+Formal: `on.event(Event=%!db.table["customers"].on.delete%, When="before", Action=goal.call(Name="AskFirst"))`
+
+Step text: `after email in customers is updated, call Verify customer=%!data%`
+Formal: `on.event(Event=%!db.table["customers"].column["email"].on.update%, When="after", Action=goal.call(Name="Verify", Parameter=[{customer: %!data%}]))`
+
+Step text: `after select from payroll, call NoteAccess`
+Formal: `on.event(Event=%!db.table["payroll"].on.select%, When="after", Action=goal.call(Name="NoteAccess"))`
+
+Step text: `after update of products in data source archive, call Reindex`
+Formal: `on.event(Event=%!db.source["archive"].table["products"].on.update%, When="after", Action=goal.call(Name="Reindex"))`
+
 Step text: `on click on #window.bot, call ShowClaude`
 Formal: `on.event(Event=%!screen.element["#window.bot"].on.click%, When="after", Action=goal.call(Name="ShowClaude"))` — `#…` in a step is an element of the screen in play, `%!screen.element["#…"]%`: a window's own part (`#window.bot` is its ☰, `#window.save` its save tool) or a page's id. The call reads `%!event!item%` (the element) and `%!event!data%` (the click: its window, where).

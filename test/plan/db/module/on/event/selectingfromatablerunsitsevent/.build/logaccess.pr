@@ -1,0 +1,71 @@
+{
+  "name": "LogAccess",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %read% = %rows!count%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%read%",
+              "variable": [
+                {
+                  "text": "%read%",
+                  "code": [
+                    {
+                      "variable": "read"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%rows!count%",
+              "variable": [
+                {
+                  "text": "%rows!count%",
+                  "code": [
+                    {
+                      "variable": "rows"
+                    },
+                    {
+                      "property": "!count"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "LogAccess.goal",
+  "hash": "f9439246a223e250346a3d949759ff1ec47596dbd4cc96106d5d451f1b748b5f"
+}

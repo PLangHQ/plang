@@ -5921,6 +5921,44 @@
         "notes": "The 14 plang tests have no .pr until the builder builds them."
       },
       "timestamp_end": "2026-12-31T12:25:30Z"
+    },
+    {
+      "id": "1c746fce-b43a-4fe0-8db6-98f36223d5c7",
+      "bot": "builder",
+      "timestamp_start": "2026-12-31T12:03:54Z",
+      "timestamp_end": "2026-12-31T12:48:54Z",
+      "intent": "Events on tables: teach on.event, build the 14 tests, measure",
+      "before": {
+        "assumptions": "C# is in; on.event teaching names no tables",
+        "risk": "A table event built as an event on the db action"
+      },
+      "plan": ".bot/db-stage1/builder/v19/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "os/system/modules/on"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "Table, column and data source paths"
+        },
+        {
+          "paths": [
+            "test/plan/db/module/on/event",
+            "test/plan/db/.build/start.pr",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "14 tests built, plan/db 60/60, pin re-pinned"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "50/50 event phrasings, 50/50 ordinary steps"
+      }
     }
   ]
 }

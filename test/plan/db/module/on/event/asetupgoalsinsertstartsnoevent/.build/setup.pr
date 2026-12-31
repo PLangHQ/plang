@@ -1,0 +1,47 @@
+{
+  "name": "Setup",
+  "step": [
+    {
+      "index": 0,
+      "text": "create data source shop, setup goal ShopTables",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "source",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "db.name"
+              },
+              "value": "shop"
+            },
+            {
+              "name": "Setup",
+              "type": {
+                "name": "goal"
+              },
+              "value": "ShopTables"
+            }
+          ],
+          "default": [
+            {
+              "name": "kind",
+              "type": {
+                "name": "text"
+              },
+              "value": "sqlite"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Setup.goal",
+  "hash": "6c88d1fca3c44c9a99fc3d2163e202bea981f78a285cc180103f20556475fd5c"
+}

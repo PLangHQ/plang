@@ -1,0 +1,34 @@
+{
+  "name": "RemoveUsers",
+  "step": [
+    {
+      "index": 0,
+      "text": "delete from users where id>0",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "delete from users where id > 0",
+              "properties": {
+                "table": {"users":{"read":["id"],"delete":["*"]}}
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "RemoveUsers.goal",
+  "hash": "7df61eefbeefe692899d22dea7d3f86fca73e1af0f3181739a62ceb51f4ac95d"
+}

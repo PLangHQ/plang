@@ -1,0 +1,39 @@
+{
+  "name": "SelectingAColumnRunsItsEvent",
+  "comment": "an event on a select of a column runs when the column is read, by name, by * or in a where, and not when it isn't",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/on/event/selectingacolumnrunsitsevent', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/on/event/selectingacolumnrunsitsevent"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "SelectingAColumnRunsItsEvent.test.goal",
+  "hash": "cd11ad9e6322ef6574fdc487e1a8df7b58b92abf7561d6e97a645da74d8ad959"
+}

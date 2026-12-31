@@ -1,0 +1,71 @@
+{
+  "name": "Added",
+  "step": [
+    {
+      "index": 0,
+      "text": "add %users.name% to %added%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "list",
+          "name": "add",
+          "property": [
+            {
+              "name": "ListName",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%added%",
+              "variable": [
+                {
+                  "text": "%added%",
+                  "code": [
+                    {
+                      "variable": "added"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%users.name%",
+              "variable": [
+                {
+                  "text": "%users.name%",
+                  "code": [
+                    {
+                      "variable": "users"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "at",
+              "type": {
+                "name": "number"
+              },
+              "value": -1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Added.goal",
+  "hash": "eb56d1a73c53b77166351a8cd2147181d2b585dd2c3509f4ff78f7ca8cbe8553"
+}

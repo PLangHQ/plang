@@ -1,0 +1,47 @@
+{
+  "name": "SendReceipt",
+  "step": [
+    {
+      "index": 0,
+      "text": "throw \"no mail server\"",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "error",
+          "name": "throw",
+          "property": [
+            {
+              "name": "Message",
+              "type": {
+                "name": "text"
+              },
+              "value": "no mail server"
+            }
+          ],
+          "default": [
+            {
+              "name": "status",
+              "type": {
+                "name": "status"
+              },
+              "value": 400
+            },
+            {
+              "name": "key",
+              "type": {
+                "name": "text"
+              },
+              "value": "error"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "SendReceipt.goal",
+  "hash": "e98def373d277403eae0c60af2b762fa1bc6d1f48977e74af6173c1285065a45"
+}

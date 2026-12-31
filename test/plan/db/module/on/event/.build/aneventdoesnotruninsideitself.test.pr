@@ -1,0 +1,39 @@
+{
+  "name": "AnEventDoesNotRunInsideItself",
+  "comment": "the goal of an event updates the column the event is on, and the event does not run again inside its own run",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/on/event/aneventdoesnotruninsideitself', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/on/event/aneventdoesnotruninsideitself"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AnEventDoesNotRunInsideItself.test.goal",
+  "hash": "aa4852a7dfdfa74b4e8bdbc68a14e23cbf6be7b9d571ee91eb23b69e52eb9773"
+}

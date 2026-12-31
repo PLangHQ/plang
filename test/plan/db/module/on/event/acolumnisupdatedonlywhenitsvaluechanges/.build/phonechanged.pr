@@ -1,0 +1,77 @@
+{
+  "name": "PhoneChanged",
+  "step": [
+    {
+      "index": 0,
+      "text": "add %user.phone% to %phones%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "list",
+          "name": "add",
+          "property": [
+            {
+              "name": "ListName",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%phones%",
+              "variable": [
+                {
+                  "text": "%phones%",
+                  "code": [
+                    {
+                      "variable": "phones"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%user.phone%",
+              "variable": [
+                {
+                  "text": "%user.phone%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    },
+                    {
+                      "property": "phone"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "at",
+              "type": {
+                "name": "number"
+              },
+              "value": -1
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses list.add, which the decider was not sure of (0.99)"
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "PhoneChanged.goal",
+  "hash": "6f189ae4589b6a6ddc4a3b403a2a6f28041413a8c3cb1eb3e37846ca9d5c8ac0"
+}

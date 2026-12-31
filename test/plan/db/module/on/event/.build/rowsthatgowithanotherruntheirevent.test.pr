@@ -1,0 +1,39 @@
+{
+  "name": "RowsThatGoWithAnotherRunTheirEvent",
+  "comment": "rows deleted because the row they belong to is deleted run their own table's event",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/on/event/rowsthatgowithanotherruntheirevent', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/on/event/rowsthatgowithanotherruntheirevent"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "RowsThatGoWithAnotherRunTheirEvent.test.goal",
+  "hash": "0187c0860c997fa1ef9d0ac7e43eba425ca7ef1ffd827108b1f634c4a8634398"
+}
