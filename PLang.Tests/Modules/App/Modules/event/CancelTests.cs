@@ -403,7 +403,7 @@ public class CancelTests : PLang.Tests.App.Modules.webserver.ServerFixture
     public async Task AReturnThatEndsInsideTheEvent_CancelsNothing()
     {
         await Goal("Target", Mark("happened"));
-        await Goal("Refuse", "goal.return(Data=\"no\", Depth=1)", Mark("refuse"));
+        await Goal("Refuse", "goal.return(Data=\"no\", Level=1)", Mark("refuse"));
         await Goal("Guard", "goal.call(Name=\"Refuse\")", Mark("guard"));
 
         var result = await Run(Bound(Target, "Guard"), "goal.call(Name=\"Target\")", Mark("wentOn"));
@@ -429,12 +429,12 @@ public class CancelTests : PLang.Tests.App.Modules.webserver.ServerFixture
     [Arguments("before an error is answered", "app.type.action.on.error", "error.throw(Message=\"no\")")]
     public async Task AReturnThatPassesTheEvent_Cancels_AndGoesOnUp(string before, string path, string action)
     {
-        for (var depth = 1; depth <= 2; depth++)
+        for (var level = 1; level <= 2; level++)
         {
             await using var each = new CancelTests();
             each.Listen();
             await each.Ctx.Variable.Set("list", new List<object?> { 1 });
-            var stops = $"goal.return(Data=\"instead\", Depth={depth})";
+            var stops = $"goal.return(Data=\"instead\", Level={level})";
             await each.Goal("Guard", before != "before a step" ? stops
                 : $"condition.if(Left=%!event!item.text%, Operator=\"contains\", Right=\"math.add\") {{ {stops} }}");
             await each.Goal("Target", $"{action}; {Mark("happened")}", Mark("target"));
@@ -447,7 +447,7 @@ public class CancelTests : PLang.Tests.App.Modules.webserver.ServerFixture
             await Assert.That(await each.IsSet("list")).IsTrue();
             await Assert.That(each.Output).IsEqualTo("");
             // one level up is the goal the event came before, or what it came before is in; the second the one that called it
-            await Assert.That(await each.IsSet("middle")).IsEqualTo(depth == 1).Because($"{depth} levels up");
+            await Assert.That(await each.IsSet("middle")).IsEqualTo(level == 1).Because($"{level} levels up");
             await Assert.That(await each.Held("wentOn")).IsEqualTo("yes");
         }
     }
@@ -457,7 +457,7 @@ public class CancelTests : PLang.Tests.App.Modules.webserver.ServerFixture
     public async Task AReturnThatPassesAnAfterEvent_GoesOnUp()
     {
         await Goal("Target", Mark("happened"));
-        await Goal("Guard", "goal.return(Data=\"instead\", Depth=1)", Mark("guard"));
+        await Goal("Guard", "goal.return(Data=\"instead\", Level=1)", Mark("guard"));
         await Goal("Middle", "goal.call(Name=\"Target\")", Mark("middle"));
 
         var result = await Run(Bound(Target, "Guard", "after"), "goal.call(Name=\"Middle\"); variable.set(Name=%answer%, Value=%!data%)", Mark("wentOn"));

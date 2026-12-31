@@ -102,7 +102,7 @@ public class ErrorTests : ServerFixture
     [Arguments("; on.error(Ignore=true)", false)]
     public async Task AFailedStep_IsOnTheChannel_WhenAnEventAfterItReturnsOut(string clause, bool isTold)
     {
-        await Saved("Out", "goal.return(Depth=1)");
+        await Saved("Out", "goal.return(Level=1)");
         await Saved("Page", "file.read(Path=\"nothing.txt\")" + clause, "output.write(Data=\"page\")");
         var reported = Reported();
         var server = await Serve(Route("/page", "Page"), "on.event(Event=%!app.module.file.read.on.start%, When=after, Action=goal.call(Name=\"Out\"))");

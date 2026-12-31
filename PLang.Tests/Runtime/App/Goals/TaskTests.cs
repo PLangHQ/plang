@@ -248,11 +248,33 @@ public class TaskTests
         await Assert.That(calls).IsEquivalentTo(new[] { "goal.call" });
     }
 
+    // a .pr built when return counted its goals in Depth: the 1 it froze for a plain return ends the step's own goal alone,
+    // as built, and one the step wrote is refused, since it counted otherwise
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AReturnBuiltWithDepth_EndsItsOwnGoal_OrIsRefused(bool written)
+    {
+        var plain = Make.Action(Ctx, "goal", "return", written ? [("Depth", 2L)] : []);
+        if (!written) plain.Default.Add(new global::app.type.property.@this
+            { Name = "depth", Type = Ctx.App.type.list["number"], Value = (global::app.type.item.number.@this)1 });
+        await Load("C", Make.Step("return", plain), Make.Step("set %c% = after", Set("c", "after")));
+        await Load("B", Make.Step("call C", Make.Action(Ctx, "goal", "call", ("Name", "C"))),
+            Make.Step("set %b% = after", Set("b", "after")));
+        var a = await Load("A", Make.Step("call B", Make.Action(Ctx, "goal", "call", ("Name", "B"))));
+
+        var answer = await a.Start(Ctx);
+
+        await Assert.That(answer.Error?.Key).IsEqualTo(written ? "UnknownProperty" : null);
+        await Assert.That((await Ctx.Variable.Get("c")).IsInitialized).IsFalse();
+        await Assert.That((await Ctx.Variable.Get("b")).IsInitialized).IsEqualTo(!written);
+    }
+
     // a return one level up from C ends C and B; A goes on with the value
     [Test]
     public async Task AReturnOneLevelUp_EndsItsGoalAndItsCaller_TheNextGoesOnWithTheValue()
     {
-        await Load("C", Make.Step("return false, 1 level up", Make.Action(Ctx, "goal", "return", ("Data", false), ("Depth", 1L))),
+        await Load("C", Make.Step("return false, 1 level up", Make.Action(Ctx, "goal", "return", ("Data", false), ("Level", 1L))),
             Make.Step("set %c% = after", Set("c", "after")));
         await Load("B", Make.Step("call C", Make.Action(Ctx, "goal", "call", ("Name", "C"))),
             Make.Step("set %b% = after", Set("b", "after")));

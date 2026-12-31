@@ -759,8 +759,8 @@ public class FormalReaderTests : System.IAsyncDisposable
     [Test]
     public async Task AFrozenDefault_IsTheActionsDefault_WrittenBackWithQuestionEquals()
     {
-        var read = await Read("goal.return(Depth: number ?= 1)", out _);
+        var read = await Read("goal.return(Level: number ?= 0)", out _);
         await Assert.That(read.Success).IsTrue();
-        await Assert.That(await Written(read)).IsEqualTo("goal.return(Depth: number ?= 1)");
+        await Assert.That(await Written(read)).IsEqualTo("goal.return(Level: number ?= 0)");
     }
 }
