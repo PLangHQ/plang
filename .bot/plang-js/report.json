@@ -944,6 +944,55 @@
         "health": "two findings, one blocking",
         "notes": "Next: coder"
       }
+    },
+    {
+      "id": "5f196b14-6345-45fe-9e0a-eee2d176c62a",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T03:00:28Z",
+      "timestamp_end": "2026-12-31T03:10:54Z",
+      "intent": "Fix codeanalyzer's round 4 findings on plang.js stage 2a",
+      "before": {
+        "assumptions": "Only the review and a bench row came since ba25a9f2f",
+        "risk": "The review's fix covers scripts, not an event of a call in the answer"
+      },
+      "plan": ".bot/plang-js/coder/v8/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/channel/type/message/this.ts",
+            "js/plang/app/screen/error/list/this.ts"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "errors stand again after each whole line, one place for scripts and events; the lost ones before a new one"
+        },
+        {
+          "paths": [
+            "js/plang/app/screen/element/script/this.ts",
+            "js/plang/app/goal/this.ts",
+            "js/plang/app/screen"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the page's own code is an asker of its own; back and forward is the person's, Page.follow"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang/FailureTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "five cases more, red on the old scripts"
+        }
+      ],
+      "after": {
+        "status": "fixed",
+        "health": "dev.sh full on e730b8d13: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
+        "notes": "the entry was written at the end of the session, not at its start"
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 # coder, plang-js
 
-**Version:** v7
+**Version:** v8
 
 **What this is:** plang.js, the browser side of plang 2. Stage 1 reads, holds, writes and signs a Data in plang's own format. Stage 2a puts it on the page: links and forms are sent as signed Data, and the answers are shown. The server is still a stand-in, in the tests.
 
@@ -19,13 +19,17 @@ No C# production code changed. Details, choices, and what in the plan didn't hol
 
 **The second and third rounds (v6, v7):** an answer's errors could still be lost, come back, or pile up, each time at another place. The screen now holds its errors in one list, `app.screen.error`: each with what it is shown as, who asked, and the answer it is part of. Details: `v7/result.md`.
 
-**Code example:** an ask clears by the list, not by what stands beside it on the page.
+**The fourth round (v8):** an error a script of the answer took away was not put back, and back was taken for the page's own code. Errors stand again after each whole line, and the page's own code is an asker of its own (`app.screen.script`). Details: `v8/result.md`.
+
+**Code example:** who asks is said, never read from what is missing.
 
 ```ts
-// before: the next siblings, as long as nothing was written between
-for (let e = this.neighbor; e?.classList.contains(Error.shown); e = e.nextElementSibling) …
-// after: ErrorList.clear
-this.#error = this.#error.filter(error => !asker.covers(error.asker));
+// before: back and the page's own code looked the same
+call(raw?: unknown, asker?: Element, …) { if (!asker) page.clear(); … }
+// after: each asker starts the goal itself
+link.follow()   →  this.clear(); new Goal(address, app).start(this)
+page.follow()   →  this.clear(); new Goal(location.href, app).start(this)     // back and forward
+goal.call(raw)  →  script.clear(); this.start(script, raw)                    // the page's own code
 ```
 
 **Before (stage 1, v1 to v3):** built, and passed after a round each from codeanalyzer and the auditor (`v2/result.md`, `v3/result.md`). `StoreUnavailable` stays; a large number written as text is stage 3's.
