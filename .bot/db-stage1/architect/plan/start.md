@@ -131,7 +131,7 @@ CheckAdmin
 - **`Setup.goal` is the data source `data`, with nothing said, and `data` is the default** (Ingi, 2026-12-28). A simple app never names one. It lies at `/Setup.goal` or `/setup/Setup.goal` (Ingi, 2026-12-29); when both are there the build stops (the architect's).
 - **`create data source` says what a data source is, `set data source` picks one** (Ingi, 2026-12-29: "Setting the data source. Creating is another thing"). What it is: its name as written, its path when one is given, its kind and its setup goal. It moves no step to the new database: the rest of `Setup` stays on `data`. The kind is said there and nowhere else (`create data source shop, sqlserver`), and SQLite is the default, as in v0.1 (the architect's, told to Ingi).
 - **The app's data sources are kept in the system database,** the app's own store (`.data/setting/data.sqlite`), a row for each (Ingi, 2026-12-29: "We need to have a list of data sources somewhere stored in systemdb"). A row is the data source itself, written by its own tags. `create data source` writes it, once, as every step in `Setup` runs once. A changed step is a new one, so it runs and its row takes the old one's place.
-- **Which one a step uses:** the one it names; else the one set nearest to it on the call stack; else `data`. In v0.1 a step that named none got whichever the builder had decided, which its own docs warn about.
+- **Which one a step uses:** the one it names; else the one set nearest to it on the call stack; else `data`. The build refuses a name the step doesn't say (188), since a write to another database would say nothing. In v0.1 a step that named none got whichever the builder had decided, which its own docs warn about.
 - **`set data source …` holds for the rest of its goal and for every goal it calls, in whatever file, and all they call. When its goal ends, its caller is back on what it had** (Ingi, 2026-12-29: "It's all about the call stack of the execution"). It lies on its goal's frame, and a step looks outward through the frames.
   - **In a loop it holds for that item's turn,** and after the loop the goal is on what it had (155). An item of a loop, and a call in parallel, has a frame of its own, and it lies there: otherwise two items side by side would share it, and one user's rows would go into the other's database.
   - As a step of `Setup` it's refused (158): `Setup` is on `data`, and a step there that wants another database names it.
@@ -258,7 +258,7 @@ CheckAdmin
 - **A database's error is plang's own,** by the database's code for it (a value that is there already, one that is missing), since some databases put the row's values in their text. The database's own words go to debug.
 - A value that goes into a database leaves the program, so it asks `View.Send` as any other does (`Documentation/v0.2/sensitive.md`). It comes back as plain text; a column of the type secret comes later.
 
-**Stage 1 is built in ten runs** (92, 101, 109, 111, 153, 175, 182), each reviewed before the next one stands on it:
+**Stage 1 is built in eleven runs** (92, 101, 109, 111, 153, 175, 182, 192), each reviewed before the next one stands on it:
 
 1. The `table` type, and SQLite opened with its list of what a statement may do. Done 2026-12-29 (029762a96).
 2. SQLite gives rows, fast: values in and out, statements that are kept, rows read when they're asked for, and the bench. No action yet, all of it in C#. Done 2026-12-30 (1255de5a5).
@@ -269,7 +269,8 @@ CheckAdmin
 7. Data sources in a running program. Done 2026-12-30 (1e0bf3532).
 8. Row ids, how many databases are open, and `delete data source`. Done 2026-12-30 (810b25ad1; its last production code is 329460e34).
 9. The build knows the data sources: its checks and warnings, all in C#. Done 2026-12-30 (ef35572cb; its last production code is 9eab2335b).
-10. The words: what the llm is taught of data sources, `starts with` and the like, and the plang tests (`brief-run-10.md`).
+10. The words: what the llm is taught of data sources, `starts with` and the like, and the plang tests. Done 2026-12-31 (01eb36896; its last production code is b95ff7bc4).
+11. runtime2 merged in, a data source the step doesn't say refused at build, the auditor and the page for developers (`brief-run-11.md`).
 
 ## Events on tables, built right after stage 1
 

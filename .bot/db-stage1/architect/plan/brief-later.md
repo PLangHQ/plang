@@ -1,6 +1,6 @@
-# What the runs after run 10 must not forget
+# What the runs still to come must not forget
 
-Notes for the briefs, not a brief. What was here for run 10 is in `brief-run-10.md`.
+Notes for the briefs, not a brief. Run 11's is `brief-run-11.md`; its docs step takes the two parts for docs from here.
 
 **For docs, from run 7:**
 
@@ -19,9 +19,9 @@ Notes for the briefs, not a brief. What was here for run 10 is in `brief-run-10.
 
 **A place for throwaway apps:** `/workspace/plang/scratch/`, which git leaves out and where a bot may delete what it made (Ingi, 2026-12-30, through `host`). It's on planghost since the same day; nobody has tried a delete there yet. **Stand outside a folder when you delete it:** Claude Code asks for a yes when the shell stands in it, and in a chain nobody is there to give one. That is what stopped the delete of `scratchdb/` in run 6 (`host`), and no rule of ours. `scratchdb/` goes the same way if it's still there: Ingi has said yes to that. `NoBuiltGoalIsRefused` calls every `.pr` outside `os/` and `test/` an error, so `scratch` goes in its list, `Apart` in `BuiltGoalWalkTests`; until that is merged, a built app there is deleted before the full test run.
 
-**After run 10** stage 1 is done: the auditor, docs and the merge into runtime2.
+**After run 11** stage 1 is done, and the architect starts the merge into runtime2.
 
-**For docs, the db module's page for developers** (`os/system/modules/db/start.md`, which isn't there yet). Besides each "the docs say so" in `start.md` beside this file, a part with what surprises people, and first in it (Ingi, 2026-12-30: "just one of those gotchas that we need to write down for the developer"):
+**For docs, the page for developers** (`doc/databases.md`). Besides each "the docs say so" in `start.md` beside this file, a part with what surprises people, and first in it (Ingi, 2026-12-30: "just one of those gotchas that we need to write down for the developer"):
 
 > **Upper and lower case.** `contains`, `starts with`, `ends with` and `like` find `Apple` and `apple` alike, but only for the English letters, a to z. In every other language, and for a letter such as `é`, `ö`, `ñ` or `Ж`, upper and lower case are two different letters to SQLite: `contains josé` doesn't find `JOSÉ`. `=` tells `Apple` from `apple` too. To find a text whatever its letters, keep a copy of it in lower case and search in that:
 >
