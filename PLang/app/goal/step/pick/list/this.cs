@@ -286,6 +286,8 @@ public sealed class @this
             foreach (var (_, action) in a.Action)
             {
                 var place = a is global::app.goal.step.action.clause.@this ? Place.Recovery : Place.Inside;
+                // `before …, cancel it`: an event's cancel is the event's own, as the goal call it holds is
+                if (a is { Module.Name: "on", Name: "event" } && action is { Module.Name: "on", Name: "cancel" }) continue;
                 yield return ($"{action.Module.Name}.{action.Name}", place);
                 foreach (var child in action.Child.Items())
                     foreach (var name in child.Code.Own) yield return (name, place);

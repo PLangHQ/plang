@@ -9,13 +9,13 @@ namespace app.module.on;
 public partial class OnCancel : IContext
 {
     /// <summary>The result in place of what the event would have made. Omitted: an empty success.</summary>
-    public partial data.@this Value { get; init; }
+    public partial data.@this? Value { get; init; }
 
     public async Task<data.@this> Start()
     {
-        var value = await Value.Value();
+        var value = Value == null ? null : await Value.Value();
         // a result that can't be read cancels nothing
-        if (!Value.Success) return Value;
+        if (Value is { Success: false }) return Value;
         if (Depth() is not { } depth)
             return Context.Error(new global::app.error.@this(
                 "there is nothing to cancel: no event is running here. `cancel it` stands in a goal an event calls (`before …, call X`), " +

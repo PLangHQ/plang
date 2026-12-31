@@ -11,7 +11,7 @@ Step text: `end goal`
 Formal: `goal.return()` — the goal ends here; its remaining steps don't run.
 
 Step text: `end goal and previous`
-Formal: `goal.return(Depth=2)` — this goal and the one that called it both end.
+Formal: `goal.return(Depth=1)` — this goal and the one above it, which called it, both end.
 
 Step text: `if %items% is empty, return`
 Formal: `goal.return()` — a return that names no value; the body of the if: `condition.if(Left=%items%, Operator="isempty") { goal.return() }`.

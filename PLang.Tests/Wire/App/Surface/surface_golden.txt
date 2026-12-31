@@ -4641,7 +4641,7 @@ action on.cache
   Key : text
 
 action on.cancel
-  Value : item required
+  Value : item
 
 action on.error
   Status : status

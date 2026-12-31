@@ -244,8 +244,13 @@ public partial class @this
                 ?? data;
 
         // what was answered in the place of something in here (a set, a failure) is this action's answer, and cancels nothing
-        // further out: only a return on its way goes on as it is
-        if (data is { Handled: true, Returned: false }) data.Handled = false;
+        // further out: only a return on its way goes on as it is. It lies on the frame this action stands in, where a set
+        // after it reads that this is what an event gave, and none of the action's own (variable.set)
+        if (data is { Handled: true, Returned: false })
+        {
+            data.Handled = false;
+            call.Caller?.SetItem(data);
+        }
 
         // the actor's after events last, on the result as it stands
         data = await on.after.Start(this, data, context);
@@ -280,6 +285,7 @@ public partial class @this
             frame.SetItem(new global::app.goal.step.action.attempt.@this(this));
         var answer = on.before.Count == 0 ? null
             : await on.before.Start(this, context, new global::app.data.@this("", new option(this, context), context: context));
+        var isCancelled = answer is { Handled: true, Returned: false };
         if (answer is not ({ Success: false } or { Handled: true }))
             answer = await Clauses.before.Start(this, context, answer) ?? answer;
         // none when no clause was given
@@ -289,10 +295,10 @@ public partial class @this
         global::app.data.@this data;
         if (answer is { Handled: true })
         {
-            // Cancelled: a before's answer is this attempt's result. Handled is cleared so the step loop goes on to the
-            // next action on this result.
+            // a before's answer is this attempt's result. A clause's (a cache hit, the action's own answer) and a return on
+            // its way are taken here; what an event gave is Start's to take
             data = answer;
-            data.Handled = false;
+            data.Handled = isCancelled;
         }
         else if (answer is { Success: false })
             data = answer;

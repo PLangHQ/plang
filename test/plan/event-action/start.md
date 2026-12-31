@@ -80,7 +80,7 @@ Each test goes red without its stage's change.
 4. The debug watch, the test runner's timing, coverage and a mock each still run, and none is in a snapshot.
 5. The os's `Hello.goal` event fires in an app, and not with `event.setting.system=skip`; an app's own `system/event/Hello.goal` replaces it.
 6. An event bound with `Sub=none` doesn't run in a sub app; one without does; a snapshot keeps `Sub`.
-7. `return false, 2 levels` ends two goals; a parent app's goal call goes up the link with its parameters.
+7. `return false, 1 level up` ends two goals; a parent app's goal call goes up the link with its parameters.
 8. A platform's `before each goal, call Meter`, where Meter calls `Record`, runs the platform's Record inside an uploaded sub app that has its own `Record.goal`; an app's own `system/…/Record.goal` still replaces the os's for an os goal's call; a sub app's `system/event/Hello.goal` replaces only the inherited Hello.
 
 Boy scout pins: unbinding the last event on an item leaves no entry; two events from one step both run after a resume.

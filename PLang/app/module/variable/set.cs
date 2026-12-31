@@ -186,6 +186,11 @@ public partial class Set : IContext, IScope, IKeep
         var typeValue = await Type.Value();
         if (typeValue == null) return await name.Set(Binding(name, value), Context);
 
+        // What an event gave in the place of the action before this one is kept as it is: the type is the one that action's
+        // own answer has. It lies on the frame both stand in.
+        if (__action.IsAnswer && Context.call.Current?.Caller?.GetItem<data.@this>() is { } given && ReferenceEquals(given.Peek(), value.Peek()))
+            return await name.Set(Binding(name, value), Context);
+
         // Forced type via [Type]: the type makes the value. Conversion failure surfaces as Data.Error (Success=false) —
         // nothing is written in that case, so the binding stays whatever it was. For primitives this is straight coercion
         // ("42" → 42); for json, the string parses into a dict, which is what enables `convert %json% from json` followed

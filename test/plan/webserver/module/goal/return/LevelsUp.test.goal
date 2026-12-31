@@ -10,12 +10,14 @@ LevelsUp
 - call PreviousMiddle
 - assert %bottomWentOn% equals "no"
 - assert %middleWentOn% equals "no"
-/ return with a value, two levels up
+/ return with a value, two levels up: its own goal and the two above it end
 - set %middleWentOn% = "no"
-- call ValueMiddle, write to %given%
+- set %topWentOn% = "no"
+- call ValueTop, write to %given%
 - assert %given% equals "from the bottom"
 - assert %bottomWentOn% equals "no"
 - assert %middleWentOn% equals "no"
+- assert %topWentOn% equals "no"
 
 OwnMiddle
 - call OwnBottom
@@ -32,6 +34,10 @@ PreviousMiddle
 PreviousBottom
 - end goal and previous
 - set %bottomWentOn% = "yes"
+
+ValueTop
+- call ValueMiddle
+- set %topWentOn% = "yes"
 
 ValueMiddle
 - call ValueBottom

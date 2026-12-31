@@ -180,6 +180,23 @@ public class MatchTests
         await Assert.That(result.Error.Message).DoesNotContain("goal.call");
     }
 
+    // `before …, cancel it`: the cancel an event holds is the event's own, so the decider needn't list it; held by anything
+    // else it is refused as any other is
+    [Test]
+    [Arguments("[0] on.event(Event=%!webserver.request[\"/admin/**\"].on.start%, When=before, Action=on.cancel())", "on.event", true)]
+    [Arguments("[0] on.input(Action=on.cancel())", "on.input", false)]
+    public async Task ACancelAnEventHolds_Stands(string answer, string listed, bool stands)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("before request \"/admin/**\", cancel it"));
+        await Picked(goal, app.actor.list.System.Context, (0, listed));
+
+        var result = await Match(goal, answer, app.actor.list.System.Context);
+
+        await Assert.That(goal.Step[0].Code.Count).IsEqualTo(stands ? 1 : 0).Because(result.Error?.Message ?? "");
+        if (!stands) await Assert.That(result.Error!.Message).Contains($"on.cancel isn't one of step 0's actions ({listed})");
+    }
+
     // one in a condition's body is asked about in its place, a body in that body too: a sure yes lets it stand, a no
     // refuses it
     [Test]

@@ -248,11 +248,11 @@ public class TaskTests
         await Assert.That(calls).IsEquivalentTo(new[] { "goal.call" });
     }
 
-    // a return of two levels from C ends C and B; A goes on with the value
+    // a return one level up from C ends C and B; A goes on with the value
     [Test]
-    public async Task AReturnOfTwoLevels_EndsItsGoalAndItsCaller_TheNextGoesOnWithTheValue()
+    public async Task AReturnOneLevelUp_EndsItsGoalAndItsCaller_TheNextGoesOnWithTheValue()
     {
-        await Load("C", Make.Step("return false, 2 levels", Make.Action(Ctx, "goal", "return", ("Data", false), ("Depth", 2L))),
+        await Load("C", Make.Step("return false, 1 level up", Make.Action(Ctx, "goal", "return", ("Data", false), ("Depth", 1L))),
             Make.Step("set %c% = after", Set("c", "after")));
         await Load("B", Make.Step("call C", Make.Action(Ctx, "goal", "call", ("Name", "C"))),
             Make.Step("set %b% = after", Set("b", "after")));

@@ -72,8 +72,8 @@ Stage6
 / SavedBindingsTests.ASnapshot_KeepsSub_AndTheResumedEventAnswersTheSame
 
 Stage7
-/ "return false, 2 levels" ends two goals, and the caller of the second goes on — C#
-/ TaskTests.AReturnOfTwoLevels_EndsItsGoalAndItsCaller_TheNextGoesOnWithTheValue
+/ "return false, 1 level up" ends two goals, and the caller of the second goes on — C#
+/ TaskTests.AReturnOneLevelUp_EndsItsGoalAndItsCaller_TheNextGoesOnWithTheValue
 / a parent app's goal call goes up the link with its parameters — C#
 / TaskTests.AParentGoalsCall_SendsItsParametersUp, TaskTests.AParentGoal_RunsNoneOfTheCallersGoalEvents_ItsGoalCallStillRunsThem
 

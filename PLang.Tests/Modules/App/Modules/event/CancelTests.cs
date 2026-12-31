@@ -197,6 +197,43 @@ public class CancelTests : PLang.Tests.App.Modules.webserver.ServerFixture
         await Assert.That(await Held("wentOn")).IsEqualTo("yes");
     }
 
+    // what it gives is stored as it is: the type a `write to` was built with is the one the action's own answer would have had
+    [Test]
+    [Arguments("app.module.file.read.on.start", "{0}", "\"instead\"", "instead", "text")]
+    [Arguments("app.module.file.read.on.start", "{0}", "5", "5", "number")]
+    [Arguments("app.module.file.read.on.start", "condition.if(Left=true) {{ {0} }}", "\"instead\"", "instead", "text")]
+    [Arguments("app.module.file.read.on.error", "{0}", "\"instead\"", "instead", "text")]
+    public async Task WhatACancelGives_IsStoredAsItIs(string path, string step, string value, string held, string type)
+    {
+        await Goal("Guard", $"on.cancel(Value={value})");
+
+        var result = await Run(Bound(path, "Guard"),
+            string.Format(step, "file.read(Path=\"none.txt\"); variable.set(Name=%content%, Value=%!data%, Type=\"file\")"), Mark("wentOn"));
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("content")).IsEqualTo(held);
+        await Assert.That((await Ctx.Variable.Get("content")).Type!.Name).IsEqualTo(type);
+        await Assert.That(await Held("wentOn")).IsEqualTo("yes");
+    }
+
+    // only there: what the action itself answers, a cached answer, and another step's set are made as the type they say
+    [Test]
+    public async Task ASetThatKeepsNoCancelledAnswer_MakesItsType()
+    {
+        await Goal("Guard", "on.cancel(Value=\"5\")");
+        const string cached = "math.add(A=1, B=2); on.cache(Duration=\"1m\"); variable.set(Name=%sum%, Value=%!data%, Type=\"text\")";
+
+        var result = await Run(cached, cached, Bound("app.module.file.read.on.start", "Guard"),
+            "file.read(Path=\"none.txt\"); variable.set(Name=%given%, Value=%!data%); variable.set(Name=%same%, Value=%given%, Type=\"number\")",
+            "variable.set(Name=%next%, Value=%given%, Type=\"number\")");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That((await Ctx.Variable.Get("sum")).Type!.Name).IsEqualTo("text");
+        await Assert.That((await Ctx.Variable.Get("given")).Type!.Name).IsEqualTo("text");
+        await Assert.That((await Ctx.Variable.Get("same")).Type!.Name).IsEqualTo("number");
+        await Assert.That((await Ctx.Variable.Get("next")).Type!.Name).IsEqualTo("number");
+    }
+
     // any other action bound with no goal is refused where the event comes, one a variable holds too: only a goal call is
     // held to the goals its step may call
     [Test]
@@ -366,7 +403,7 @@ public class CancelTests : PLang.Tests.App.Modules.webserver.ServerFixture
     public async Task AReturnThatEndsInsideTheEvent_CancelsNothing()
     {
         await Goal("Target", Mark("happened"));
-        await Goal("Refuse", "goal.return(Data=\"no\", Depth=2)", Mark("refuse"));
+        await Goal("Refuse", "goal.return(Data=\"no\", Depth=1)", Mark("refuse"));
         await Goal("Guard", "goal.call(Name=\"Refuse\")", Mark("guard"));
 
         var result = await Run(Bound(Target, "Guard"), "goal.call(Name=\"Target\")", Mark("wentOn"));
@@ -392,8 +429,7 @@ public class CancelTests : PLang.Tests.App.Modules.webserver.ServerFixture
     [Arguments("before an error is answered", "app.type.action.on.error", "error.throw(Message=\"no\")")]
     public async Task AReturnThatPassesTheEvent_Cancels_AndGoesOnUp(string before, string path, string action)
     {
-        // the guard's own goal is the first level
-        for (var depth = 2; depth <= 3; depth++)
+        for (var depth = 1; depth <= 2; depth++)
         {
             await using var each = new CancelTests();
             each.Listen();
@@ -410,8 +446,8 @@ public class CancelTests : PLang.Tests.App.Modules.webserver.ServerFixture
             await each.None("happened", "target", "x");
             await Assert.That(await each.IsSet("list")).IsTrue();
             await Assert.That(each.Output).IsEqualTo("");
-            // two levels end the goal the event came before, or what it came before is in; the third the one that called it
-            await Assert.That(await each.IsSet("middle")).IsEqualTo(depth == 2).Because($"{depth} levels");
+            // one level up is the goal the event came before, or what it came before is in; the second the one that called it
+            await Assert.That(await each.IsSet("middle")).IsEqualTo(depth == 1).Because($"{depth} levels up");
             await Assert.That(await each.Held("wentOn")).IsEqualTo("yes");
         }
     }
@@ -421,7 +457,7 @@ public class CancelTests : PLang.Tests.App.Modules.webserver.ServerFixture
     public async Task AReturnThatPassesAnAfterEvent_GoesOnUp()
     {
         await Goal("Target", Mark("happened"));
-        await Goal("Guard", "goal.return(Data=\"instead\", Depth=2)", Mark("guard"));
+        await Goal("Guard", "goal.return(Data=\"instead\", Depth=1)", Mark("guard"));
         await Goal("Middle", "goal.call(Name=\"Target\")", Mark("middle"));
 
         var result = await Run(Bound(Target, "Guard", "after"), "goal.call(Name=\"Middle\"); variable.set(Name=%answer%, Value=%!data%)", Mark("wentOn"));
