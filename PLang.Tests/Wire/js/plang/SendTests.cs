@@ -1,0 +1,176 @@
+using System.Text.Json;
+
+namespace PLang.Tests.Js;
+
+/// <summary>A page's forms, links and goals send signed Data; the links and clicks that are the browser's stay its.
+/// </summary>
+[ParallelLimiter<Browsers>]
+public class SendTests
+{
+    private const string Out = """<div id="out"></div>""";
+
+    [Test]
+    public async Task AForm_SendsItsInputs_AsTypedData_Signed_InTheBody()
+    {
+        await using var site = new Site().Page("/", """
+            <form id="f" action="/order/create" method="post" plang-target="#out">
+              <input name="name" value="Jón"><input type="number" name="qty" value="3">
+              <input type="checkbox" name="gift" checked><button>Order</button>
+            </form>
+            """ + Out);
+        site.Answer("/order/create", await site.Text("ordered"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#f button");
+        var request = await site.Request();
+
+        await Assert.That(request.Method + " " + request.Path).IsEqualTo("POST /order/create");
+        await Assert.That(request["content-type"]).StartsWith("application/plang");
+        await Assert.That(request["accept"]).Contains("application/plang");
+        await Assert.That(request["x-signature"]).IsNull();
+        await Assert.That(request.Signed.GetProperty("@schema").GetString()).IsEqualTo("signature");
+        await Assert.That(request.Signed.GetProperty("signature").GetString()).IsNotEmpty();
+        await Assert.That(request.Signed.GetProperty("value").GetProperty("type").GetProperty("name").GetString()).IsEqualTo("dict");
+        await Assert.That(request.Entry("name")).IsEqualTo("text|Jón");
+        await Assert.That(request.Entry("qty")).IsEqualTo("number|3");
+        await Assert.That(request.Entry("gift")).IsEqualTo("bool|true");
+        await Assert.That(await page.Until("return document.querySelector('#out').textContent", "ordered")).IsEqualTo("ordered");
+    }
+
+    [Test]
+    [Arguments("""<a id="go" href="/search?q=chairs" plang-target="#out">go</a>""")]
+    [Arguments("""<form action="/search" plang-target="#out"><input name="q" value="chairs"><button id="go">go</button></form>""")]
+    public async Task ALink_AndAGetForm_SendTheSignatureInTheHeader_AndLoadNoPage(string html)
+    {
+        await using var site = new Site().Page("/", html + Out);
+        site.Answer("/search", await site.Text("found"));
+        await using var page = await Page.Open(site);
+        await page.Evaluate("window.marker = 'same page'");
+
+        await page.Click("#go");
+        var request = await site.Request();
+
+        await Assert.That(request.Method + " " + request.PathAndQuery).IsEqualTo("GET /search?q=chairs");
+        await Assert.That(request.Body).IsEmpty();
+        await Assert.That(request["accept"]).Contains("application/plang");
+        await Assert.That(request["x-signature"]).IsNotNull();
+        await Assert.That(request.Signed.GetProperty("@schema").GetString()).IsEqualTo("signature");
+        // it holds nothing
+        var record = request.Signed.GetProperty("value");
+        await Assert.That(!record.TryGetProperty("value", out var held) || held.ValueKind == JsonValueKind.Null).IsTrue();
+        await Assert.That(await page.Until("return document.querySelector('#out').textContent", "found")).IsEqualTo("found");
+        await Assert.That(await page.Text("return String(window.marker)")).IsEqualTo("same page");
+    }
+
+    [Test]
+    public async Task TheSignaturesContract_SaysTheMethod_AndTheWholeAddress()
+    {
+        await using var site = new Site().Page("/", """
+            <a id="a" href="/product?page=2" plang-target="#out">next</a>
+            <form action="/order/create" method="post" plang-target="#out"><button id="b">go</button></form>
+            """ + Out);
+        site.Answer("/product", await site.Text("page two"));
+        site.Answer("/order/create", await site.Text("ordered"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#a");
+        var link = await site.Request(1);
+        await page.Click("#b");
+        var form = await site.Request(2);
+
+        await Assert.That(link.Contract).IsEqualTo($"plang request GET {page.At("/product?page=2")}");
+        await Assert.That(form.Contract).IsEqualTo($"plang request POST {page.At("/order/create")}");
+    }
+
+    // a signature is kept with the record it signed, so a send that reused one would send what was, to where it was
+    [Test]
+    public async Task EachSend_SignsACopy_OfTheDataAsItIs()
+    {
+        await using var site = new Site().Page("/", Out);
+        site.Answer("/order/create");
+        site.Answer("/order/save");
+        await using var page = await Page.Open(site);
+
+        var kept = await page.Text("""
+            const user = app.actor.user;
+            const data = user.context.ok({ id: 5 });
+            await app.goal['/order/create'].call(data);
+            await app.goal['/order/create'].call(data);
+            const signed = await user.identity.sign(user.context.ok({ id: 6 }));
+            const before = signed.signature;
+            await app.goal['/order/save'].call(signed);
+            return (data.signature === null) + '|' + (signed.signature === before);
+            """);
+        var first = await site.Request(1);
+        var second = await site.Request(2);
+        var third = await site.Request(3);
+
+        await Assert.That(kept).IsEqualTo("true|true");
+        await Assert.That(second.Signed.GetProperty("nonce").GetString())
+            .IsNotEqualTo(first.Signed.GetProperty("nonce").GetString());
+        await Assert.That(third.Contract).IsEqualTo(third.Expected);
+        await Assert.That(third.Entry("id")).IsEqualTo("number|6");
+    }
+
+    // a plain link is taken (the control); each of the others is left for the browser
+    [Test]
+    public async Task WhatIsTheBrowsers_StaysTheBrowsers()
+    {
+        await using var site = new Site().Page("/", """
+            <a id="plain" href="/a">plain</a>
+            <a id="external" rel="external" href="/terms.pdf">terms</a>
+            <a id="blank" target="_blank" href="/a">blank</a>
+            <a id="download" download href="/a">download</a>
+            <a id="section" href="#reviews">reviews</a>
+            <a id="elsewhere" href="http://example.invalid/x">elsewhere</a>
+            """);
+        site.Answer("/a");
+        await using var page = await Page.Open(site);
+
+        var taken = await page.Text("""
+            // after plang.js's own listeners: what it took is prevented already; nothing else is let go anywhere
+            let taken;
+            for (const type of ['click', 'auxclick'])
+                window.addEventListener(type, e => { taken = e.defaultPrevented; e.preventDefault(); });
+            const tried = [
+                ['plain', '#plain'], ['external', '#external'], ['blank', '#blank'], ['download', '#download'],
+                ['section', '#section'], ['elsewhere', '#elsewhere'],
+                ['ctrl', '#plain', { ctrlKey: true }], ['meta', '#plain', { metaKey: true }],
+                ['shift', '#plain', { shiftKey: true }], ['middle', '#plain', { button: 1 }, 'auxclick'],
+            ];
+            const answers = [];
+            for (const [name, selector, init = {}, type = 'click'] of tried) {
+                taken = false;
+                document.querySelector(selector).dispatchEvent(
+                    new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init }));
+                if (taken) answers.push(name);
+            }
+            return answers.join();
+            """);
+
+        await Assert.That(taken).IsEqualTo("plain");
+    }
+
+    [Test]
+    public async Task ABeforeSubmit_AnsweringFalse_SendsNothing()
+    {
+        await using var site = new Site().Page("/", """
+            <form id="a" action="/a" method="post"><input name="x" value="1"></form>
+            <form id="b" action="/b" method="post"><input name="x" value="2"></form>
+            """);
+        site.Answer("/a");
+        site.Answer("/b");
+        await using var page = await Page.Open(site);
+
+        await page.Evaluate("""
+            app.screen.element['#a'].on.submit.before(() => false);
+            document.querySelector('#a').requestSubmit();
+            await new Promise(done => setTimeout(done, 300));
+            document.querySelector('#b').requestSubmit();
+            """);
+        await site.Request();
+        await Task.Delay(300);
+
+        await Assert.That(string.Join(",", site.Requests.Select(r => r.Path))).IsEqualTo("/b");
+    }
+}

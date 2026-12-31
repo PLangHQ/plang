@@ -554,6 +554,47 @@
         "health": "good",
         "notes": "next: docs"
       }
+    },
+    {
+      "id": "879b418c-93fc-4540-836c-27bad458f471",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-31T00:14:41Z",
+      "intent": "Tests for plang.js stage 2a (on the page, against a stand-in server), red today.",
+      "before": {
+        "assumptions": "Stage 1 is built; the harness in PLang.Tests/Wire/js/plang serves it to Chromium.",
+        "risk": "The wire shape of a call and the shown form of html are not settled in the plan."
+      },
+      "plan": ".bot/plang-js/test-designer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang/Site.cs",
+            "PLang.Tests/Wire/js/plang/Page.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "a stand-in server on stage 1's harness; proven with a throwaway start.js in bin, deleted after"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang/SendTests.cs",
+            "PLang.Tests/Wire/js/plang/ShowTests.cs",
+            "PLang.Tests/Wire/js/plang/GoalTests.cs",
+            "PLang.Tests/Wire/js/plang/FailureTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "28 cases, one per coverage row; names the plan didn't give are listed in summary.md"
+        }
+      ],
+      "after": {
+        "status": "tests written, all 28 red",
+        "health": "stage 1: 72 pass, 4 skipped",
+        "notes": "size cap and contract text are not settled in the plan"
+      },
+      "timestamp_end": "2026-12-31T00:31:26Z"
     }
   ]
 }

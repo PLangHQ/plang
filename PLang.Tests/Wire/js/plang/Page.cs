@@ -10,7 +10,8 @@ namespace PLang.Tests.Js;
 
 /// <summary>
 /// plang.js in a real Chromium: the built modules (<c>js/plang/</c> beside the test binary) and a test page served on
-/// 127.0.0.1, the page asked over DevTools. <see cref="Contract"/> is every plang.js name the tests stand on.
+/// 127.0.0.1, the page asked over DevTools. <see cref="Contract"/> is every plang.js name the tests of the Data stand
+/// on; <see cref="Site"/> is a page with plang.js on it, and the names the tests of that stand on.
 /// </summary>
 public sealed class Page : IAsyncDisposable
 {
@@ -79,6 +80,7 @@ public sealed class Page : IAsyncDisposable
     private readonly global::app.@this _app;
     private Program? _chromium;
     private Session? _page;
+    private Site? _site;
 
     private Page(string root, HttpListener listener, Uri address, global::app.@this app)
     {
@@ -92,16 +94,24 @@ public sealed class Page : IAsyncDisposable
     public static string Built => Path.Combine(AppContext.BaseDirectory, "js", "plang");
 
     /// <summary>A Chromium showing the test page, plang.js loaded.</summary>
-    public static async Task<Page> Open(bool withoutEd25519 = false)
+    public static Task<Page> Open(bool withoutEd25519 = false) => Open(withoutEd25519, null, "/");
+
+    /// <summary>A Chromium showing <paramref name="site"/>'s page at <paramref name="path"/>, plang.js on it.</summary>
+    public static Task<Page> Open(Site site, string path = "/") => Open(false, site, path);
+
+    private static async Task<Page> Open(bool withoutEd25519, Site? site, string path)
     {
         var root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "plang_js_" + Guid.NewGuid().ToString("N"))).FullName;
         var (listener, address) = Listen();
         var page = new Page(root, listener, address, global::PLang.Tests.Parent.App("/").Testing());
+        page._site = site;
         try
         {
             _ = page.Serve();
             await page.Start();
-            await page.Load(withoutEd25519);
+            if (site == null) await page.Load(withoutEd25519);
+            // a site's page is ready when its script has made the app
+            else await page.Load(path.TrimStart('/'), "window.app && document.readyState === 'complete'");
             return page;
         }
         catch
@@ -112,13 +122,15 @@ public sealed class Page : IAsyncDisposable
     }
 
     /// <summary>Loads the test page (again: the same origin and profile, so what was kept is there).</summary>
-    public async Task Load(bool withoutEd25519 = false)
+    public Task Load(bool withoutEd25519 = false) => Load(withoutEd25519 ? "?noed25519" : "", "window.ready");
+
+    private async Task Load(string path, string ready)
     {
-        await Ask("Page.navigate", new JsonObject { ["url"] = _address + (withoutEd25519 ? "?noed25519" : "") });
+        await Ask("Page.navigate", new JsonObject { ["url"] = _address + path });
         for (var tries = 0; tries < 100; tries++)
         {
             await Task.Delay(100);
-            var state = await Evaluate("return window.ready ? 'ready' : window.failed || ''");
+            var state = await Evaluate($"return ({ready}) ? 'ready' : window.failed || ''");
             var said = state.GetString();
             if (said == "ready") return;
             if (!string.IsNullOrEmpty(said)) throw new InvalidOperationException($"plang.js didn't load: {said} (built into {Built})");
@@ -150,6 +162,26 @@ public sealed class Page : IAsyncDisposable
 
     public async Task<bool> Holds(string body, params object?[] arguments)
         => (await Evaluate(body, arguments)).GetBoolean();
+
+    /// <summary>The address of <paramref name="path"/> on the page's own site.</summary>
+    public string At(string path) => _address + path.TrimStart('/');
+
+    /// <summary>What <paramref name="body"/> returns, once it returns <paramref name="expected"/>, else what it last
+    /// returned after five seconds.</summary>
+    public async Task<string> Until(string body, string expected)
+    {
+        var said = "";
+        for (var tries = 0; tries < 100; tries++)
+        {
+            said = await Text(body);
+            if (said == expected) break;
+            await Task.Delay(50);
+        }
+        return said;
+    }
+
+    /// <summary>Clicks the element <paramref name="selector"/> names.</summary>
+    public Task Click(string selector) => Evaluate("document.querySelector(a0).click()", selector);
 
     private Task<JsonElement> Ask(string method, JsonObject parameters)
         => _page!.Ask(method, parameters, TimeSpan.FromSeconds(20));
@@ -232,25 +264,72 @@ public sealed class Page : IAsyncDisposable
             HttpListenerContext context;
             try { context = await _listener.GetContextAsync(); }
             catch { return; }   // stopped
-            var path = context.Request.Url!.AbsolutePath;
-            var (body, type) = path switch
-            {
-                "/" => (Encoding.UTF8.GetBytes(Html), "text/html; charset=utf-8"),
-                "/page.js" => (Encoding.UTF8.GetBytes(Contract), "text/javascript; charset=utf-8"),
-                _ when path.StartsWith("/js/plang/") && File.Exists(Path.Combine(AppContext.BaseDirectory, path[1..]))
-                    => (File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, path[1..])), "text/javascript; charset=utf-8"),
-                _ => (Array.Empty<byte>(), ""),
-            };
-            try
-            {
-                if (type.Length == 0) context.Response.StatusCode = 404;
-                else context.Response.ContentType = type;
-                context.Response.ContentLength64 = body.Length;
-                await context.Response.OutputStream.WriteAsync(body);
-                context.Response.Close();
-            }
-            catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or IOException) { }
+            _ = Handle(context);   // an answer that waits holds no other back
         }
+    }
+
+    private async Task Handle(HttpListenerContext context)
+    {
+        try
+        {
+            var path = context.Request.Url!.AbsolutePath;
+            if (path.StartsWith("/js/plang/") && File.Exists(Path.Combine(AppContext.BaseDirectory, path[1..])))
+                await Send(context, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, path[1..])), "text/javascript; charset=utf-8");
+            else if (_site != null) await Answer(context, _site);
+            else if (path == "/") await Send(context, Encoding.UTF8.GetBytes(Html), "text/html; charset=utf-8");
+            else if (path == "/page.js") await Send(context, Encoding.UTF8.GetBytes(Contract), "text/javascript; charset=utf-8");
+            else await Send(context, [], "", 404);
+        }
+        catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or IOException) { }
+    }
+
+    private static async Task Send(HttpListenerContext context, byte[] body, string type, int status = 200)
+    {
+        context.Response.StatusCode = status;
+        if (type.Length > 0) context.Response.ContentType = type;
+        context.Response.ContentLength64 = body.Length;
+        await context.Response.OutputStream.WriteAsync(body);
+        context.Response.Close();
+    }
+
+    // the browser's own load of a page gets the page; everything else is plang.js's, or a form the browser sent itself
+    private static async Task Answer(HttpListenerContext context, Site site)
+    {
+        var arrived = context.Request;
+        var path = arrived.Url!.AbsolutePath;
+        var plang = arrived.Headers["Accept"]?.Contains("application/plang") == true;
+        if (!plang && arrived.HttpMethod == "GET")
+        {
+            if (site.Load(path) is { } page) await Send(context, page.body, page.type);
+            else await Send(context, [], "", 404);
+            return;
+        }
+
+        using var reader = new StreamReader(arrived.InputStream, Encoding.UTF8);
+        var header = arrived.Headers.AllKeys.ToDictionary(k => k!.ToLowerInvariant(), k => arrived.Headers[k]!);
+        var reply = site.Take(new Request(arrived.HttpMethod, arrived.Url, header, await reader.ReadToEndAsync()));
+        if (reply.Dropped)
+        {
+            // an answer cut off before it is whole: the browser's read of it fails
+            context.Response.ContentType = "application/plang; charset=utf-8";
+            context.Response.ContentLength64 = 1000;
+            await context.Response.OutputStream.WriteAsync("{"u8.ToArray());
+            await context.Response.OutputStream.FlushAsync();
+            context.Response.Abort();
+            return;
+        }
+
+        context.Response.StatusCode = reply.Status;
+        context.Response.ContentType = "application/plang; charset=utf-8";
+        context.Response.SendChunked = true;
+        var output = context.Response.OutputStream;
+        for (var line = 0; line < reply.Lines.Count; line++)
+        {
+            if (line == 1 && reply.Rest != null) await reply.Rest;
+            await output.WriteAsync(Encoding.UTF8.GetBytes(reply.Lines[line] + "\n"));
+            await output.FlushAsync();
+        }
+        context.Response.Close();
     }
 
     public async ValueTask DisposeAsync()

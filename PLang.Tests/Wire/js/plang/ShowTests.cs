@@ -1,0 +1,128 @@
+namespace PLang.Tests.Js;
+
+/// <summary>Where an answer lands, and how it is shown.</summary>
+[ParallelLimiter<Browsers>]
+public class ShowTests
+{
+    private const string Out = """<div id="out"></div>""";
+
+    [Test]
+    public async Task AnAnswerNamingNoElement_LandsInPlangTarget_OneOrMany()
+    {
+        await using var site = new Site().Page("/", """
+            <a id="one" href="/one" plang-target="#list">one</a><a id="many" href="/many" plang-target=".cart, #total">many</a>
+            <div id="list"></div><div class="cart"></div><div class="cart"></div><div id="total"></div>
+            """);
+        site.Answer("/one", await site.Text("chairs"));
+        site.Answer("/many", await site.Text("3"));
+        await using var page = await Page.Open(site);
+        const string said = "return [...document.querySelectorAll('#list, .cart, #total')].map(e => e.textContent).join()";
+
+        await page.Click("#one");
+        await Assert.That(await page.Until(said, "chairs,,,")).IsEqualTo("chairs,,,");
+        await page.Click("#many");
+        await Assert.That(await page.Until(said, "chairs,3,3,3")).IsEqualTo("chairs,3,3,3");
+        await Assert.That(await page.Text("return location.pathname")).IsEqualTo("/");
+    }
+
+    [Test]
+    public async Task WithNoTarget_ItIsThePage_TheAddressChanges_AndBackAndForwardAskAgain()
+    {
+        await using var site = new Site().Page("/", """<a id="about" href="/about">about</a>""", "Home");
+        site.Answer("/about", await site.Html("<html><head><title>About</title></head><body><h1>About us</h1></body></html>"));
+        site.Answer("/", await site.Html("<html><head><title>Home again</title></head><body><h1>Welcome back</h1></body></html>"));
+        await using var page = await Page.Open(site);
+        const string shown = "return [document.title, document.querySelector('h1')?.textContent, location.pathname].join('|')";
+
+        await page.Click("#about");
+        await Assert.That(await page.Until(shown, "About|About us|/about")).IsEqualTo("About|About us|/about");
+
+        await page.Evaluate("history.back()");
+        await Assert.That(await page.Until(shown, "Home again|Welcome back|/")).IsEqualTo("Home again|Welcome back|/");
+
+        await page.Evaluate("history.forward()");
+        await Assert.That(await page.Until(shown, "About|About us|/about")).IsEqualTo("About|About us|/about");
+        await Assert.That(string.Join(",", site.Requests.Select(r => r.Path))).IsEqualTo("/about,/,/about");
+    }
+
+    // the call names its element and its way; a part leaves the address
+    [Test]
+    [Arguments("replace", """<ul id="list"><li>new</li></ul>""")]
+    [Arguments("append", """<ul id="list"><li>old</li><li>new</li></ul>""")]
+    [Arguments("prepend", """<ul id="list"><li>new</li><li>old</li></ul>""")]
+    [Arguments("before", """<li>new</li><ul id="list"><li>old</li></ul>""")]
+    [Arguments("after", """<ul id="list"><li>old</li></ul><li>new</li>""")]
+    public async Task AWrite_LandsItsWay_AndTheAddressStays(string verb, string expected)
+    {
+        await using var site = new Site().Page("/",
+            """<a id="go" href="/add">go</a><div id="wrap"><ul id="list"><li>old</li></ul></div>""");
+        site.Answer("/add", await site.Call(verb, "#list", await site.Html("<li>new</li>")));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        await Assert.That(await page.Until("return document.querySelector('#wrap').innerHTML", expected)).IsEqualTo(expected);
+        await Assert.That(await page.Text("return location.pathname")).IsEqualTo("/");
+    }
+
+    [Test]
+    public async Task AnAppendedElement_WhoseIdIsThere_ReplacesItWhereItStands()
+    {
+        await using var site = new Site().Page("/",
+            """<a id="go" href="/add">go</a><ul id="list"><li id="a">1</li><li id="b">2</li></ul>""");
+        site.Answer("/add", await site.Call("append", "#list", await site.Html("""<li id="a">3</li>""")));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        const string expected = """<li id="a">3</li><li id="b">2</li>""";
+        await Assert.That(await page.Until("return document.querySelector('#list').innerHTML", expected)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task EachLine_IsShownAsItArrives()
+    {
+        var rest = new TaskCompletionSource();
+        await using var site = new Site().Page("/", """<a id="go" href="/count">go</a><ul id="list"></ul>""");
+        var one = await site.Call("append", "#list", await site.Html("<li>one</li>"));
+        var two = await site.Call("append", "#list", await site.Html("<li>two</li>"));
+        site.Answer("/count", _ => new Reply(one, two) { Rest = rest.Task });
+        await using var page = await Page.Open(site);
+        const string said = "return document.querySelector('#list').textContent";
+
+        await page.Click("#go");
+        var first = await page.Until(said, "one");
+        rest.SetResult();
+
+        await Assert.That(first).IsEqualTo("one");
+        await Assert.That(await page.Until(said, "onetwo")).IsEqualTo("onetwo");
+    }
+
+    [Test]
+    public async Task ScriptsInHtml_Run()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/part" plang-target="#out">go</a>""" + Out);
+        site.Answer("/part", await site.Html("<p>part</p><script>window.ran = (window.ran || 0) + 1</script>"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        await Assert.That(await page.Until("return String(window.ran)", "1")).IsEqualTo("1");
+    }
+
+    [Test]
+    public async Task AText_IsShownAsItsCharacters_NeverAsHtml()
+    {
+        const string text = "<b>bold</b><img src=x onerror=\"window.ran = 1\"><script>window.ran = 1</script>";
+        await using var site = new Site().Page("/", """<a id="go" href="/said" plang-target="#out">go</a>""" + Out);
+        site.Answer("/said", await site.Text(text));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        await Assert.That(await page.Until("return document.querySelector('#out').textContent", text)).IsEqualTo(text);
+        await Task.Delay(200);
+        await Assert.That(await page.Text("return document.querySelector('#out').children.length + '|' + String(window.ran)"))
+            .IsEqualTo("0|undefined");
+    }
+}
