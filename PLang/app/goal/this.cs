@@ -175,9 +175,12 @@ public partial class @this
     [Store, Out, Debug]
     public string? BuilderVersion { get; internal set; }
 
-    /// <summary>A setup goal — named Setup, or in the app's <c>/setup/</c>: it runs only through setup.</summary>
+    /// <summary>The app's Setup — the goal of <c>/Setup.goal</c> or <c>/setup/Setup.goal</c>: it runs as the app starts, and
+    /// no call reaches it. Any other goal in <c>/setup/</c>, and one under it in its file, is as any goal is.</summary>
     [Debug]
-    public bool IsSetup => Name.Equals("Setup", StringComparison.OrdinalIgnoreCase) || Under("setup");
+    public bool IsSetup => Parent == null && !IsLocation
+        && (Where.Equals("Setup.goal", StringComparison.OrdinalIgnoreCase)
+            || Under("setup") && Where["setup/".Length..].Equals("Setup.goal", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>A system goal — under <c>/system/</c>: the app's own copy or the os's, wherever it was loaded from
     /// (an os goal's plang path is <c>/system/…</c>).</summary>
@@ -195,10 +198,13 @@ public partial class @this
     // made (a step's events ask IsSystem each time it starts).
     private ReadOnlySpan<char> Where => (Path?.Raw ?? "").AsSpan().TrimStart("/\\");
 
-    // Whether it lives in the app's top folder named so, either separator after it. A path that starts with two separators
-    // is a location (//system/x: the machine's folder of that name), never in a folder of the app's.
+    // A path that starts with two separators is a location (//system/x: the machine's folder of that name), never in a
+    // folder of the app's.
+    private bool IsLocation => Path?.Raw is ['/' or '\\', '/' or '\\', ..];
+
+    // Whether it lives in the app's top folder named so, either separator after it.
     private bool Under(string folder)
-        => !(Path?.Raw is [ '/' or '\\', '/' or '\\', .. ]) && Where.StartsWith(folder, StringComparison.OrdinalIgnoreCase) && Where.Length > folder.Length
+        => !IsLocation && Where.StartsWith(folder, StringComparison.OrdinalIgnoreCase) && Where.Length > folder.Length
            && Where[folder.Length] is '/' or '\\';
 
     /// <summary>The goal's tags — a build-birth fact stamped by <c>test.tag</c>'s Build hook (skip,
@@ -292,28 +298,14 @@ public partial class @this
     [global::app.LlmBuilder]
     public @this? Cache { get; private set; }
 
-    /// <summary>The goal is cached: its source is the one its <see cref="Cache"/> was built from (every
-    /// step as written, in order, and the same sub-goals), every step is cached (none reopened), and so
-    /// is every sub-goal. A cached goal isn't built again — its cache stands.</summary>
-    [JsonIgnore, LlmBuilder]
-    public bool IsCached => Cache != null && Cache.Hash == Hash && Cache.Child.CountRaw == Child.CountRaw
-        && Step.IsCached && Child.Items().All(g => g.IsCached);
-
-    /// <summary>The first step whose saved code no longer holds against today's catalogue — this goal's, then its
-    /// sub-goals' — or null when all hold: whether a built goal is still the one its words would build.</summary>
-    internal async Task<global::app.error.@this?> Invalid(actor.context.@this context)
-    {
-        foreach (var step in Step.Items())
-            if (await step.Validate(context) is { } invalid) return invalid;
-        foreach (var subGoal in Child.Items())
-            if (await subGoal.Invalid(context) is { } invalid) return invalid;
-        return null;
-    }
-
-    /// <summary>A cached step whose saved code no longer holds against today's catalogue (an action gone
-    /// or renamed, a check it now fails) is opened again — its code cleared — and rebuilt, with a
-    /// warning saying why. The step's own judgement decides; sub-goals are judged the same way.</summary>
-    public async Task Reopen(actor.context.@this context)
+    /// <summary>Whether the goal is cached: its source is the one its <see cref="Cache"/> was built from (every
+    /// step as written, in order, and the same sub-goals), every step is cached, and so is every sub-goal. A
+    /// cached goal isn't built again — its cache stands. A build asks as the goal's turn comes, and the saved
+    /// steps are judged then, against what it has made by now: one whose code no longer holds (an action gone or
+    /// renamed, a check it now fails) is opened again — its code cleared — and rebuilt, with a warning saying
+    /// why. The step's own judgement decides; sub-goals are judged the same way.</summary>
+    [LlmBuilder]
+    public async Task<bool> IsCached(actor.context.@this context)
     {
         foreach (var step in Step.Items().Where(s => s.IsCached).ToList())
         {
@@ -325,7 +317,21 @@ public partial class @this
                 Message = $"step {step.Index}'s saved code no longer holds — rebuilt: {invalid.Message}",
             });
         }
-        foreach (var subGoal in Child.Items()) await subGoal.Reopen(context);
+        var isCached = Cache != null && Cache.Hash == Hash && Cache.Child.CountRaw == Child.CountRaw && Step.IsCached;
+        // every sub-goal is asked, whatever the answer is by then: each opens its own steps
+        foreach (var subGoal in Child.Items()) isCached &= await subGoal.IsCached(context);
+        return isCached;
+    }
+
+    /// <summary>The first step whose saved code no longer holds against today's catalogue — this goal's, then its
+    /// sub-goals' — or null when all hold: whether a built goal is still the one its words would build.</summary>
+    internal async Task<global::app.error.@this?> Invalid(actor.context.@this context)
+    {
+        foreach (var step in Step.Items())
+            if (await step.Validate(context) is { } invalid) return invalid;
+        foreach (var subGoal in Child.Items())
+            if (await subGoal.Invalid(context) is { } invalid) return invalid;
+        return null;
     }
 
     /// <summary>
@@ -348,7 +354,11 @@ public partial class @this
 
     /// <summary>Starts this goal with its frame born with <paramref name="parameters"/> — a goal call's: they are this
     /// run's variables, for as long as it runs.</summary>
-    public virtual async Task<data.@this> Start(actor.context.@this context, IEnumerable<data.@this>? parameters)
+    public virtual Task<data.@this> Start(actor.context.@this context, IEnumerable<data.@this>? parameters) => Start(context, parameters, null);
+
+    /// <summary>Starts this goal as the app's Setup, when <paramref name="setup"/> is its run: its steps are the ones that
+    /// haven't run, and the run lies on the goal's frame, where its steps find it.</summary>
+    internal async Task<data.@this> Start(actor.context.@this context, IEnumerable<data.@this>? parameters, global::app.goal.setup.run.@this? setup)
     {
         if (context.CancellationToken.IsCancellationRequested)
             return context.Error(new global::app.error.@this("Operation was cancelled", "Cancelled", 499));
@@ -369,6 +379,7 @@ public partial class @this
             return context.Error(context.call.Overflow(ex, this, null));
         }
         await using var _frame = frame;
+        if (setup != null) frame.SetItem(setup);
 
         // its moments, the actor's events loaded first: a load that fails is this start's answer, a wait cancelled too
         global::app.@event.on.@this on;
@@ -380,7 +391,8 @@ public partial class @this
             (parameters ?? []).Aggregate(new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]),
                 (properties, parameter) => properties.Set(parameter))));
         // its steps, a return made in them ending as the frame counts it down
-        var result = answer is { Success: false } or { Handled: true } ? answer : frame.Leave(await Step.Start(context));
+        var result = answer is { Success: false } or { Handled: true } ? answer
+            : frame.Leave(setup == null ? await Step.Start(context) : await setup.Start(Step, context));
         return await on.after.Start(this, result, context);
     }
 

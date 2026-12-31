@@ -1,0 +1,13 @@
+/ a new column set in one row of a table is a column of the table, the last, and empty in the other rows
+SetInATablesRow
+- save "name,price\nLamp,20\nMug,8\n" to 'setinatablesrow.csv'
+- read 'setinatablesrow.csv', write to %products%
+- set %before% = %products%
+- set %products[0].total% = 5
+- assert %products[0].total% equals 5
+- if %products[1].total% is empty, set %isEmpty% = true
+- assert %isEmpty% is true
+- set %columns% = %products!column.list%
+- assert %columns[2].name% equals "total"
+- set %columnsBefore% = %before!column.list%
+- assert %columnsBefore.count% equals 2

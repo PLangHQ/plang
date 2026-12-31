@@ -1,0 +1,5 @@
+Again
+- read 'note.txt', write to %note%
+- assert %note% equals "changed by hand"
+- select * from users, write to %users%
+- assert %users!count% equals 1

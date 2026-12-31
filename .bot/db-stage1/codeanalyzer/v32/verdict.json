@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "bfdca5d9f54f103f9b7666da870355e0a7fd04bd", "summary": "Run 9 round 2: v31's order fault and four small ones are fixed. One small one carried: the build finds a setup goal that is a sub-goal of another file, which the run doesn't."}

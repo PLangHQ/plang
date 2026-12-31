@@ -1,0 +1,71 @@
+{
+  "name": "KeepKey",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %key% = %!error.Key%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%key%",
+              "variable": [
+                {
+                  "text": "%key%",
+                  "code": [
+                    {
+                      "variable": "key"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!error.Key%",
+              "variable": [
+                {
+                  "text": "%!error.Key%",
+                  "code": [
+                    {
+                      "variable": "!error"
+                    },
+                    {
+                      "property": "Key"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "KeepKey.goal",
+  "hash": "ba6a08aa58a63f216e7351766a21f9a3ad2d135325bf2bb007d18ef3c7451dda"
+}

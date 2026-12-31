@@ -1,0 +1,14 @@
+Start
+- set %other% = 1
+- call SetsAnother
+- insert into log, line="after, with none set"
+- select * from log in data source data, write to %main%
+- assert %main!count% equals 1
+- assert %main.line% equals "after, with none set"
+- set %user% = {"id": 2}
+- set data source users/%user.id%
+- call SetsAnother
+- insert into log, line="after, with its own"
+- select * from log, write to %own%
+- assert %own!count% equals 1
+- assert %own.line% equals "after, with its own"

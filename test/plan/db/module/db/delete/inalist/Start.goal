@@ -1,0 +1,14 @@
+Start
+- insert into users, name="Anna", write to %anna%
+- insert into users, name="Bjorn", write to %bjorn%
+- insert into users, name="Carl"
+- set %ids% = []
+- delete from users where id in %ids%, write to %none%
+- assert %none% equals 0
+- add %anna% to %ids%
+- add %bjorn% to %ids%
+- delete from users where id in %ids%, write to %taken%
+- assert %taken% equals 2
+- select * from users, write to %users%
+- assert %users!count% equals 1
+- assert %users.name% equals "Carl"

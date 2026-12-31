@@ -1,0 +1,39 @@
+{
+  "name": "NotInWords",
+  "comment": "\"does not contain\", \"does not start with\" and \"does not end with\" answer the other rows, and one with no name each time",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/select/notinwords', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/select/notinwords"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "NotInWords.test.goal",
+  "hash": "02afbe70a28299379abfc13d238f50ab296c0c94e9ae9170cef128630e5819ac"
+}

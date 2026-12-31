@@ -1,0 +1,3 @@
+/ a delete answers how many rows; one that takes none answers 0 and goes on
+RowsTaken
+- run app '/plan/db/module/db/delete/rowstaken', goal=Start

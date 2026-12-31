@@ -1,0 +1,39 @@
+{
+  "name": "TheTablesOwn",
+  "comment": "!first, !last and !random are each a row, !all is every row, and !column.list is the columns, each its name and type",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/app/type/table/thetablesown', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/app/type/table/thetablesown"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "TheTablesOwn.test.goal",
+  "hash": "a492b0fdf85098ebc7d194d0842e6771901c19a03502ca4b0b06645113de6cc5"
+}

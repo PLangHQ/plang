@@ -1,0 +1,3 @@
+/ an update answers how many rows; one that changes none stops with NoRowsAffected, unless the step says that's fine
+RowsChanged
+- run app '/plan/db/module/db/update/rowschanged', goal=Start

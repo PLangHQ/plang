@@ -1,0 +1,99 @@
+{
+  "name": "RunsOnceInAnAppsLife",
+  "comment": "Setup's steps have run before Start the first time the app is started, and none of them runs the second time",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/setup/runsonceinanappslife', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/setup/runsonceinanappslife"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "save \"changed by hand\" to '/plan/db/module/db/setup/runsonceinanappslife/config.txt'",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "save",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/setup/runsonceinanappslife/config.txt"
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "changed by hand"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "run app '/plan/db/module/db/setup/runsonceinanappslife', goal=Again",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/setup/runsonceinanappslife"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Again"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "RunsOnceInAnAppsLife.test.goal",
+  "hash": "25dde9fd418d738df485079e1cf7b5299dd5aa21076f1d96844b95bbcd264aee"
+}

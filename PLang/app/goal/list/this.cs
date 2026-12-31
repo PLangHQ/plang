@@ -238,9 +238,7 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         if (caller?.App is { } home && home != App) return await home.goal.list.Find(name, caller, cancellationToken);
         var context = App.actor.list.System.Context;
         if (string.IsNullOrEmpty(name)) return data.@this<goal.@this>.From(context.NotFound(name));
-        // A name never climbs out of the folder it is written for: whoever writes the name (an input, an llm's
-        // answer) can't pick a goal outside it. Refused before anything is resolved, which would fold the `..` away.
-        if (name.Split('/', '\\').Contains(".."))
+        if (Climbs(name))
             return context.Error<goal.@this>(new Error(
                 $"'{name}' climbs out of its folder ('..'): a goal is called by its name from where it is written, never above it",
                 "GoalNameClimbs", 400));
@@ -252,14 +250,7 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         if (!address && Chain(caller).FirstOrDefault(g => string.Equals(g.Name, written, StringComparison.OrdinalIgnoreCase)) is { } near)
             return context.Ok(near);
 
-        // the folder the name is written for: the app root's for an address (`/orders/Foo`), else the caller's (the app
-        // root for a goal no goal called); a name's own folders (`orders/Foo`) are under it
-        var leaf = written.TrimStart('/');
-        if (leaf.EndsWith(".goal", StringComparison.OrdinalIgnoreCase)) leaf = leaf[..^5];
-        var from = (address ? null : caller?.Folder) ?? global::app.type.item.path.@this.Resolve("/", context);
-        var cut = leaf.LastIndexOf('/');
-        var folder = cut < 0 ? from : global::app.type.item.path.@this.Resolve(from.Combine(leaf[..cut]).Raw, context);
-        var stem = leaf[(cut + 1)..];
+        var (folder, stem) = Place(written, caller);
 
         // the goal in that folder, in each place it names (a /system/ one the app's own, then the os's): one already read
         // there, then one there on disk. One already read goes through its load, unless the disk was asked about it just
@@ -280,7 +271,7 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         }
         return context.Error<goal.@this>(new Error(
             $"goal '{stem}' was not found in {folder.Raw.TrimEnd('/')}/" + (address ? ""
-                : $": a name without a leading '/' is the calling goal's folder's; '/{leaf}' is the app root's"),
+                : $": a name without a leading '/' is the calling goal's folder's; '/{written}' is the app root's"),
             "GoalNotFound", 404));
 
         // The .goal file at `at`, else the one in its folder of the same name spelled another way; null when none answers
@@ -291,6 +282,35 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
             var listed = await at.Parent.List("*.goal", recursive: false, context);
             return listed.Success && await listed.Value() is { } files ? files.Items().FirstOrDefault(file => file.Stem.Equals(at.Stem)) : null;
         }
+    }
+
+    /// <summary>The one of <paramref name="among"/> that <paramref name="name"/> names, as seen from <paramref name="caller"/>:
+    /// found as a call finds it; null when it is none of them, and for a name a call refuses.</summary>
+    internal goal.@this? Find(string name, goal.@this caller, IEnumerable<goal.@this> among)
+    {
+        if (Climbs(name)) return null;
+        var written = name.Replace('\\', '/');
+        if (!written.StartsWith('/') && Chain(caller).FirstOrDefault(g => string.Equals(g.Name, written, StringComparison.OrdinalIgnoreCase)) is { } near)
+            return near;
+        var (folder, goal) = Place(written, caller);
+        return Goal(goal, [.. among.Where(each => folder.Equals(each.Folder))]);
+    }
+
+    // Whether `name` climbs out of the folder it is written for: whoever writes the name (an input, an llm's answer) can't
+    // pick a goal outside it. Asked before anything is resolved, which would fold the `..` away.
+    private bool Climbs(string name) => name.Split('/', '\\').Contains("..");
+
+    // The folder `name`, a call's in `caller`, is written for, and the goal's own name: the app root's for an address
+    // (`/orders/Foo`), else the caller's (the app root for a goal no goal called); a name's own folders (`orders/Foo`) are
+    // under it.
+    private (global::app.type.item.path.@this Folder, string Goal) Place(string name, goal.@this? caller)
+    {
+        var context = App.actor.list.System.Context;
+        var leaf = name.TrimStart('/');
+        if (leaf.EndsWith(".goal", StringComparison.OrdinalIgnoreCase)) leaf = leaf[..^5];
+        var from = (name.StartsWith('/') ? null : caller?.Folder) ?? global::app.type.item.path.@this.Resolve("/", context);
+        var cut = leaf.LastIndexOf('/');
+        return (cut < 0 ? from : global::app.type.item.path.@this.Resolve(from.Combine(leaf[..cut]).Raw, context), leaf[(cut + 1)..]);
     }
 
     // The goals a name may be, as this list holds them now: made at the first find after a goal comes in or goes (Add and

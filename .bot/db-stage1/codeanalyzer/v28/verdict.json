@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "eb74a2ebf5e6bc45ab4a2f827cdec6f18d113a7e", "summary": "Tests only since v27: tester v27's two findings are closed, and each new test goes red when its line is broken. 41 of 41 and 47 of 47 in three runs."}

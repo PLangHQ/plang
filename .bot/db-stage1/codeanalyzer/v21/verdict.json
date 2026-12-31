@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "hash": "24be3a3cbdfe267ccc9549e5428fda98c0d8c7ee",
+  "summary": "A before-event resolves a step's data source before the step runs, so a step that sets the variable writes into the earlier user's database, with success (run). v20's two bugs are fixed. Architect to pick what a before-event is on; also: retry keeps the first database, a Setup step with a variable name runs once per app, +24 KB per root request unexplained."
+}

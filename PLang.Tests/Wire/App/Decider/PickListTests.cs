@@ -202,6 +202,36 @@ public class PickListTests
         await Assert.That(string.Join("\n", differ)).IsEqualTo("");
     }
 
+    // What holds for every action of a module (module.notes.md) reaches the writer by this template alone: all of it, once
+    // for two of its actions, before the first of them.
+    [Test]
+    public async Task AModulesNotes_ReachTheWriter_Once()
+    {
+        await using var os = Os();
+        var context = os.actor.list.User.Context;
+        var goal = Make.Goal(context, "Users", "/Users.goal", Make.Step("select * from users", 0), Make.Step("delete from users, id=1", 0));
+        var answer = Answer(System.Text.Json.JsonDocument.Parse("""
+            {
+              "s0_@module": {"type": "choice", "choice": "db", "confidence": 1, "probabilities": {"db": 1}},
+              "s0_db": {"type": "choice", "choice": "select", "confidence": 1, "probabilities": {"select": 1}},
+              "s1_@module": {"type": "choice", "choice": "db", "confidence": 1, "probabilities": {"db": 1}},
+              "s1_db": {"type": "choice", "choice": "delete", "confidence": 1, "probabilities": {"delete": 1}}
+            }
+            """).RootElement, context);
+        for (var stage = 0; stage < 2; stage++)
+            foreach (var step in goal.Step.Items()) await step.Pick.Take(answer, Popular(), context);
+
+        var message = await Rendered("properties.template", goal, context);
+
+        var notes = (await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Fixture.Root(), "os", "system", "modules", "db", "module.notes.md"))).Trim();
+        var part = message.Split("\n\n## Every db action\n");
+        await Assert.That(part.Length).IsEqualTo(2);
+        await Assert.That(part[1]).StartsWith(notes);
+        await Assert.That(part[0]).DoesNotContain("## db.");
+        await Assert.That(part[1]).Contains("\n## db.select(");
+        await Assert.That(part[1]).Contains("\n## db.delete(");
+    }
+
     [Test]
     public async Task ThePromptCSettingsAndKeys_AreThePinnedOnes()
     {

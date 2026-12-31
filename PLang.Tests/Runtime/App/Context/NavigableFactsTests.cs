@@ -29,6 +29,7 @@ public class NavigableFactsTests
         "app.type.item.list.this.Random",
         // a dict's keys, born per ask from its key names: nothing kept, the dict untouched
         "app.type.item.dict.key.this.list",
+        "app.type.table.column.this.list",
         "app.type.item.input.modifier.list.this.list",
         // a signature past its expiry by the asker's clock: the clock read, nothing changed
         "app.type.item.signature.this.Expired",
@@ -49,6 +50,9 @@ public class NavigableFactsTests
         "app.type.property.this.Note",
         // an error's callback: its run's state taken once, as the app takes it, and kept on the error — nothing else changed
         "app.error.this.Callback",
+        // whether a goal is cached: a build that asks has the saved steps that no longer hold opened, so that they are built
+        // again. That is the one effect here, and only a goal being built has saved steps: in a program that runs, nothing
+        "app.goal.this.IsCached",
         // gated reads: the asker is asked (an http path sends a HEAD); a refusal is the answer
         "app.type.item.path.this.Exists",
         "app.type.item.path.file.this.Exists",

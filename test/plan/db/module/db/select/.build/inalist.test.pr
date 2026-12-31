@@ -1,0 +1,39 @@
+{
+  "name": "InAList",
+  "comment": "where id in a list finds those rows, and in an empty list finds nothing",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/select/inalist', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/select/inalist"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "InAList.test.goal",
+  "hash": "02051f6f006cfcdcc8498ce53c663f5813c902e75f5fd226aeb19c7fd62c6887"
+}

@@ -1,0 +1,7 @@
+{
+  "status": "pass",
+  "hash": "28e1a7f834564d302090aafa50cce9486950943a",
+  "summary": "Stage 1 holds as a whole; 3 minor findings, none needs production code. plang plan/db 45/45. No llm build by the auditor (no key).",
+  "next_bot": "docs",
+  "next_scope": "brief-run-11 points 9-12, with auditor/v36/report.md 'For docs': list/dict columns read back as text, no begin transaction or get columns, return 1 in templates, no save to .csv"
+}

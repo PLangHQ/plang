@@ -58,12 +58,12 @@ Module folder names are lowercase and match `PLang/app/module/<module>/`.
 
 ### Module-wide vs per-action
 
-Module-wide teaching (`module.description.md`, `module.notes.md`) and per-action teaching
-render in **different places**, not concatenated: the module's description and notes appear
-once in the decider's State (in that module's listing); each action's description, notes,
-and examples appear under that action's signature in the writer's user message, and only for
-the actions a step's `Pick` listed. So put a rule that applies to every action of a module
-in `module.notes.md` once — don't repeat it per action.
+Module-wide teaching and per-action teaching render in **different places**. The module's
+description appears in the decider's State (in that module's listing). The module's notes
+appear once in the writer's user message, under `## Every <module> action`, when a step's
+`Pick` listed an action of the module. Each action's description, notes, and examples appear
+under that action's signature there, only for the listed actions. So put a rule that applies
+to every action of a module in `module.notes.md` once — don't repeat it per action.
 
 Empty or missing files are fine — an absent file is simply falsy (existence truthiness), so
 the slot contributes nothing and `{% if action.Examples %}` guards presence without reading.
@@ -105,7 +105,7 @@ things not visible from the signature and not general enough for `Properties.llm
   routing channel" beats "use channels carefully" — the explicit bad-shape framing is what
   the model picks up.
 - **Live at the right layer.** Family rule → `module.notes.md` (it renders once in the
-  decider's module listing); one-action rule → `<action>.notes.md` (it renders under that
+  writer's message); one-action rule → `<action>.notes.md` (it renders under that
   action in the writer's message). Don't restate a family rule on every action.
 
 ## Writing good Examples

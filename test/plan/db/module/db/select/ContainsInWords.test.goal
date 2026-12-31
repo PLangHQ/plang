@@ -1,0 +1,3 @@
+/ "contains" in words finds the text inside another, and a % in what is looked for is only a %
+ContainsInWords
+- run app '/plan/db/module/db/select/containsinwords', goal=Start

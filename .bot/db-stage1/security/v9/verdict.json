@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "50ffd8f04f02f71fd36fbc9420ebaeeaa737e2e0",
+  "summary": "Run 5 passes: plang_setup, other verbs' writes and sent rows held. Low and open: 2, 5, 6 (update or replace deletes and cascades unseen), 7 (a sender chooses form or list)."
+}

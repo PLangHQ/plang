@@ -1,0 +1,3 @@
+Setup
+- create table users, columns: name(text)
+- create table archive, columns: name(text)

@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace app.type.table.serializer;
 
 /// <summary>
@@ -17,86 +19,90 @@ public static class csv
         // the text type (it owns bytes→string), then parse.
         if (raw is not (string or byte[])) return raw;
         string text = new global::app.type.item.text.@this(raw, context.App.type.list[typeof(global::app.type.item.text.@this)]).ToString();
-        // csv is how the characters were read; what they are is a table
-        var type = context.App.type.list["table"];
-        if (string.IsNullOrEmpty(text)) return new global::app.type.table.@this(System.Array.Empty<string>(),
-            System.Array.Empty<IReadOnlyDictionary<string, object?>>(), type);
 
-        List<List<string>> records = Parse(text);
-        if (records.Count == 0) return new global::app.type.table.@this(System.Array.Empty<string>(),
-            System.Array.Empty<IReadOnlyDictionary<string, object?>>(), type);
+        var record = new record(text);
+        List<string> headers = [];
+        if (record.Next())
+            while (record.Field() is { } header) headers.Add(header);
+        // a csv says nothing of what is in a column, so every one is text
+        var column = new column.list.@this(headers.Select(header
+            => new global::app.type.property.@this { Name = header, Type = context.App.type.list["text"] }), context.App.type.list["row"]);
+        // two headers of one name are one column, which has the last one's field
+        int[] place = [.. headers.Select(header => column.At(header)!.Value)];
 
-        List<string> headers = records[0];
-        var rows = new List<IReadOnlyDictionary<string, object?>>(records.Count - 1);
-        for (int r = 1; r < records.Count; r++)
+        var rows = ImmutableList.CreateBuilder<object?>();
+        while (record.Next())
         {
-            List<string> cells = records[r];
-            var row = new Dictionary<string, object?>(headers.Count, System.StringComparer.OrdinalIgnoreCase);
-            for (int c = 0; c < headers.Count; c++)
-                row[headers[c]] = c < cells.Count ? cells[c] : null;
+            var row = new object?[column.Count];
+            // a field past the last header is nowhere to be read by
+            for (int c = 0; record.Field() is { } field; c++)
+                if (c < place.Length) row[place[c]] = field;
             rows.Add(row);
         }
-        return new global::app.type.table.@this(headers, rows, type);
+        // csv is how the characters were read; what they are is a table
+        return new global::app.type.table.@this(column, rows.ToImmutable(), context.App.type.list["table"]);
     }
 
-    // RFC-4180 record/field split. A field is quoted when it opens with '"';
-    // inside a quoted field a doubled '"' is a literal quote and commas/newlines
-    // are data. Unquoted fields end at the next comma or line break.
-    private static List<List<string>> Parse(string text)
+    // The records of a csv, and the fields of each, one after another as they are asked for. RFC-4180: a field is quoted
+    // when it opens with '"'; inside a quoted field a doubled '"' is a literal quote and commas/newlines are data.
+    // Unquoted fields end at the next comma or line break.
+    private ref struct record(string text)
     {
-        var records = new List<List<string>>();
-        var field = new System.Text.StringBuilder();
-        var record = new List<string>();
-        bool inQuotes = false;
-        bool fieldStarted = false;
+        private readonly System.Text.StringBuilder _field = new();
+        private int _at;
+        private bool _isOpen;
 
-        for (int i = 0; i < text.Length; i++)
+        /// <summary>To the next record; false when there is none (half a line break is none).</summary>
+        public bool Next() => _isOpen = !text.AsSpan(_at).TrimStart('\r').IsEmpty;
+
+        /// <summary>The record's next field; null when it has no more.</summary>
+        public string? Field()
         {
-            char ch = text[i];
-            if (inQuotes)
+            if (!_isOpen) return null;
+
+            // a field with no quote in it, and no line break to leave out, is as it stands in the text
+            var rest = text.AsSpan(_at);
+            var end = rest.IndexOfAny(",\"\r\n");
+            if (end >= 0 && rest[end] is ',' or '\n') return Ended(rest[..end].ToString(), _at + end);
+
+            _field.Clear();
+            bool isQuoted = false;
+            for (int i = _at; i < text.Length; i++)
             {
-                if (ch == '"')
+                char ch = text[i];
+                if (isQuoted)
                 {
-                    if (i + 1 < text.Length && text[i + 1] == '"') { field.Append('"'); i++; }
-                    else inQuotes = false;
+                    if (ch != '"') _field.Append(ch);
+                    else if (i + 1 < text.Length && text[i + 1] == '"') { _field.Append('"'); i++; }
+                    else isQuoted = false;
+                    continue;
                 }
-                else field.Append(ch);
-                continue;
+                switch (ch)
+                {
+                    case '"' when _field.Length == 0:
+                        isQuoted = true;
+                        break;
+                    case ',' or '\n':
+                        return Ended(_field.ToString(), i);
+                    case '\r':
+                        break; // swallow; the '\n' closes the record
+                    default:
+                        _field.Append(ch);
+                        break;
+                }
             }
-
-            switch (ch)
-            {
-                case '"' when !fieldStarted || field.Length == 0:
-                    inQuotes = true;
-                    fieldStarted = true;
-                    break;
-                case ',':
-                    record.Add(field.ToString());
-                    field.Clear();
-                    fieldStarted = false;
-                    break;
-                case '\r':
-                    break; // swallow; the '\n' closes the record
-                case '\n':
-                    record.Add(field.ToString());
-                    field.Clear();
-                    fieldStarted = false;
-                    records.Add(record);
-                    record = new List<string>();
-                    break;
-                default:
-                    field.Append(ch);
-                    fieldStarted = true;
-                    break;
-            }
+            // the last field, with no line break after it
+            _at = text.Length;
+            _isOpen = false;
+            return _field.ToString();
         }
 
-        // Trailing field/record (no terminating newline).
-        if (field.Length > 0 || fieldStarted || record.Count > 0)
+        // `field`, which the comma or the line break at `end` closes: a line break closes its record too
+        private string Ended(string field, int end)
         {
-            record.Add(field.ToString());
-            records.Add(record);
+            _isOpen = text[end] == ',';
+            _at = end + 1;
+            return field;
         }
-        return records;
     }
 }

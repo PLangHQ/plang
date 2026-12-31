@@ -1,0 +1,39 @@
+{
+  "name": "AStatementInAValue",
+  "comment": "a value that reads like SQL is a value: it is saved and read back as it was, and the table is still there",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/insert/astatementinavalue', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/insert/astatementinavalue"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AStatementInAValue.test.goal",
+  "hash": "2a862f0e75ba56c12153ff385cd9e303ef049d04b98afa1b5c6f87830b595692"
+}

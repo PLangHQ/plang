@@ -1,0 +1,4 @@
+Setup
+- create table users, columns: name(text), email(text)
+- insert into users, name="Anna", email="anna@example.com"
+- create index on users, email

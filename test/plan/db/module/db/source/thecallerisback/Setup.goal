@@ -1,0 +1,3 @@
+Setup
+- create table log, columns: line(text)
+- create data source users/%user.id%, setup goal UserTables

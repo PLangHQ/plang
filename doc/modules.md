@@ -10,7 +10,7 @@ Each module's teaching is in `os/system/modules/<module>/`:
 
 - `module.description.md` says what the module is for.
 - `<action>.description.md`, `<action>.examples.md` and `<action>.notes.md` say what one action does, with step texts and the properties they build to.
-- Four modules also have a generated page, `start.md`: [condition](../os/system/modules/condition/start.md), [file](../os/system/modules/file/start.md), [loop](../os/system/modules/loop/start.md) and [screen](../os/system/modules/screen/start.md). For every other module, read the action's `description.md`.
+- Four modules also have a generated page, `start.md`: [condition](../os/system/modules/condition/start.md), [file](../os/system/modules/file/start.md), [loop](../os/system/modules/loop/start.md) and [screen](../os/system/modules/screen/start.md). `db` has a short `start.md` that leads to [databases](databases.md). For every other module, read the action's `description.md`.
 - `os/system/modules/catalog.md` explains how this teaching reaches the builder.
 
 ## The modules
@@ -29,6 +29,7 @@ These are the folders of `PLang/app/module/`, each with what it is for and the p
 | `code` | the registry of providers (signing, crypto, …) | |
 | `condition` | ask whether something holds; branch with if / elseif / else | [conditions](conditions.md) |
 | `crypto` | hashing and hash verification | [identity and signing](identity-and-signing.md) |
+| `db` | the program's database: tables, rows, a database for each user | [databases](databases.md) |
 | `debug` | write tag metadata onto the current call frame | |
 | `error` | throw an error from a step | [errors](errors.md) |
 | `file` | read, write, add to the end of, copy, move, delete, list, check existence | [first goal](first-goal.md), [reading a file line by line](reading-a-file-line-by-line.md), [files and permissions](files-and-permissions.md) |
@@ -55,7 +56,7 @@ These are the folders of `PLang/app/module/`, each with what it is for and the p
 | `variable` | read, write and inspect variables | [variables](variables.md) |
 | `window` | a page in a window of its own | |
 
-`os/system/modules/` also holds folders that are not folders of `PLang/app/module/`: `ai`, `db`, `install`, `plang`. Their content is prompt files (`llm`) and templates, not action teaching. There is no database module; see [databases](databases.md).
+`os/system/modules/` also holds folders that are not folders of `PLang/app/module/`: `ai`, `install`, `plang`. Their content is prompt files (`llm`) and templates, not action teaching.
 
 ## Finding the action for a step
 

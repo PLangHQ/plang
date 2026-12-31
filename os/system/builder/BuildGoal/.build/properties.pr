@@ -4,7 +4,7 @@
   "step": [
     {
       "index": 0,
-      "text": "file.list(Path=\"/\", Pattern=\"*.schema.json\", Recursive=true); variable.set(Name=%schemaFiles%, Value=%!data%); ui.render(Template=\"/system/builder/llm/templates/properties.template\"); variable.set(Name=%propertiesUserMsg%, Value=%!data%)",
+      "text": "file.list(Path=\"/\", Pattern=\"*.schema.json\", Recursive=true); variable.set(Name=%schemaFiles%, Value=%!data%); build.table(Goal=%goal%); variable.set(Name=%tables%, Value=%!data%); ui.render(Template=\"/system/builder/llm/templates/properties.template\"); variable.set(Name=%propertiesUserMsg%, Value=%!data%)",
       "line": {
         "number": 12,
         "indent": 0
@@ -53,6 +53,80 @@
                   "code": [
                     {
                       "variable": "schemaFiles"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "build",
+          "name": "table",
+          "property": [
+            {
+              "name": "Goal",
+              "type": {
+                "name": "goal",
+                "template": "plang"
+              },
+              "value": "%goal%",
+              "variable": [
+                {
+                  "text": "%goal%",
+                  "code": [
+                    {
+                      "variable": "goal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%tables%",
+              "variable": [
+                {
+                  "text": "%tables%",
+                  "code": [
+                    {
+                      "variable": "tables"
                     }
                   ]
                 }
@@ -470,5 +544,5 @@
   ],
   "visibility": "Public",
   "file": "Properties.goal",
-  "hash": "9eae98c6c34f4e2e39be34dbf4d799d947acfc4b0a96a4bd9428bc2585d13ac3"
+  "hash": "725acf2decb37cb6369d73625a9b220ccb0d971e42e86b86424b20727b6737e4"
 }

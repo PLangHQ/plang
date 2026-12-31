@@ -1,0 +1,4 @@
+Setup
+- create table users, columns: name(text, not null), created(datetime, default now)
+- insert into users, name="Admin"
+- save "made by setup" to 'note.txt'

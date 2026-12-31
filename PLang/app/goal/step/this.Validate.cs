@@ -17,6 +17,8 @@ public sealed partial class @this
         // — the goal that holds it does not start — rather than the whole goal refused at save.
         if (Error != null) return null;
         var invalid = await Code.Validate(context);
+        // what no action of it can say: whether it may be a step of its goal, when that sets up a data source
+        if (invalid == null && await context.App.goal.list.Setup.source.Build(this) is { } build) invalid = await build.Validate(this);
         if (invalid == null) return null;
         var causes = new List<global::app.error.@this> { invalid };
         var first = causes[0];
@@ -124,14 +126,21 @@ public sealed partial class @this
                 if (await Meant(Formal(m.Groups[2].Value), context) is { } s) literals.Add(s);
             }
         // A text with variables in it is judged by what stands between them, since they are checked above; one that holds
-        // none is judged whole, a plain % in it as the step writes one.
-        foreach (var (text, isTemplate) in (await Texts(Code.Items(), context)).Distinct())
+        // none is judged whole, a plain % in it as the step writes one. A name is judged whole, and as words of its own: the
+        // step's `database` doesn't say `data`.
+        foreach (var (text, isTemplate, isName) in (await Texts(Code.Items(), context)).Distinct())
             foreach (var t in (isTemplate ? Between(text) : [text]).Distinct())
-                if (t.Length > 0 && !Text.Contains(t, System.StringComparison.OrdinalIgnoreCase)
+                if (t.Length > 0 && (isName ? !Names(t) : !Text.Contains(t, System.StringComparison.OrdinalIgnoreCase)
                     && (isTemplate || !Text.Contains(t.Replace("%", "\\%"), System.StringComparison.OrdinalIgnoreCase))
-                    && !literals.Any(l => l.Contains(t, System.StringComparison.OrdinalIgnoreCase)))
+                    && !literals.Any(l => l.Contains(t, System.StringComparison.OrdinalIgnoreCase))))
                     problems.Add($"step {Index}: your answer writes \"{t}\"{(t == text ? "" : $" in \"{text}\"")}, which the step doesn't — leave out what the step doesn't give");
         return problems;
+
+        // Whether the step's words have `name` as a name of its own. A letter, digit or _ of any language beside it makes it a
+        // piece of another word, a / a piece of a longer name (shop/main), and a % a piece of a variable (%data%).
+        bool Names(string name) => System.Text.RegularExpressions.Regex.IsMatch(Text,
+            $@"(?<![\w/%]){System.Text.RegularExpressions.Regex.Escape(name)}(?![\w/%])",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant, Timeout);
 
         // the pieces of `text` before, between and after its variables; all of it when it has none
         IEnumerable<string> Between(string text)
@@ -237,21 +246,23 @@ public sealed partial class @this
     }
 
     // Every text property value the code writes, as written (its own Store writer — a template is not
-    // rendered): the actions (their clauses among them), the actions they hold (a callback, a recovery), their
-    // bodies. One a step may give in other words (property.IsImplied) is left out: it is no invention.
-    private async System.Threading.Tasks.Task<List<(string Text, bool IsTemplate)>> Texts(
+    // rendered), and every name it writes (a data source's; a variable is checked by itself): the actions (their clauses
+    // among them), the actions they hold (a callback, a recovery), their bodies. One a step may give in other words
+    // (property.IsImplied) is left out: it is no invention.
+    private async System.Threading.Tasks.Task<List<(string Text, bool IsTemplate, bool IsName)>> Texts(
         IEnumerable<global::app.goal.step.action.@this> actions, global::app.actor.context.@this context)
     {
-        var texts = new List<(string, bool)>();
+        var texts = new List<(string, bool, bool)>();
         foreach (var a in actions)
         {
             texts.AddRange(await Texts(a.Action.Select(held => held.Action), context));
             foreach (var p in a.Property)
             {
-                if (p.Type?.Name != "text" || p.Value is null || a.Module[a.Name]?.Property[p.Name] is { IsImplied: true }) continue;
+                var isName = p.Value is global::app.type.item.variable.IName and not global::app.type.item.variable.@this;
+                if (p.Type?.Name != "text" && !isName || p.Value is null || a.Module[a.Name]?.Property[p.Name] is { IsImplied: true }) continue;
                 var writer = new global::app.goal.step.action.formal.Writer(context);
                 await p.Value.Output(writer);
-                if (await Meant(writer.ToString(), context) is { } s) texts.Add((s, p.Value.HasVariable));
+                if (await Meant(writer.ToString(), context) is { } s) texts.Add((s, p.Value.HasVariable, isName));
             }
             foreach (var child in a.Child.Items()) texts.AddRange(await Texts(child.Code.Items(), context));
         }

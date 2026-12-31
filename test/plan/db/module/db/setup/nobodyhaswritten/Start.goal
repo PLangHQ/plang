@@ -1,0 +1,7 @@
+Start
+- set %user% = {"id": 9}
+- set data source users/%user.id%
+- select count(*) from orders, return 1, write to %count%
+- assert %count% equals 0
+- select * from orders, write to %orders%
+- assert %orders!count% equals 0

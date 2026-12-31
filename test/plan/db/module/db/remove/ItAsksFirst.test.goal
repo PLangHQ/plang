@@ -1,0 +1,3 @@
+/ a user's database is deleted when the answer is yes, and the next insert makes a new one; when it is no, the step stops and nothing is gone
+ItAsksFirst
+- run app '/plan/db/module/db/remove/itasksfirst', goal=Start

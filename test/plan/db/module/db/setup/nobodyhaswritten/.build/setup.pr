@@ -1,0 +1,47 @@
+{
+  "name": "Setup",
+  "step": [
+    {
+      "index": 0,
+      "text": "create data source users/%user.id%, setup goal UserTables",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "source",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "db.name"
+              },
+              "value": "users/%user.id%"
+            },
+            {
+              "name": "Setup",
+              "type": {
+                "name": "goal"
+              },
+              "value": "UserTables"
+            }
+          ],
+          "default": [
+            {
+              "name": "kind",
+              "type": {
+                "name": "text"
+              },
+              "value": "sqlite"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Setup.goal",
+  "hash": "a12ae583a8d57b629d56b8f6950314c30319a2bf9722faac33a1337ec0410411"
+}

@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "46e1d35fd44856400a0a0034edcac484a533fcc8",
+  "summary": "Nothing for the builder in codeanalyzer v11: two C# renames since, no teaching, goal or .pr change. The coder's gate on a3566b988 has plang at 559 pass, 0 fail, so nothing was rebuilt or rerun."
+}

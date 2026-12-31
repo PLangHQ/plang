@@ -1,0 +1,18 @@
+Start
+- insert into products, name="Apple juice", price=1
+- insert into products, name="Red apple", price=2
+- insert into products, name="Banana", price=3
+- insert into products, price=4
+- select * from products where name does not contain apple, order by price, write to %without%
+- assert %without!count% equals 2
+- assert %without.price% equals 3
+- assert %without[1].price% equals 4
+- select * from products where name does not start with apple, order by price, write to %start%
+- assert %start!count% equals 3
+- assert %start.price% equals 2
+- assert %start[2].price% equals 4
+- select * from products where name does not end with apple, order by price, write to %end%
+- assert %end!count% equals 3
+- assert %end.price% equals 1
+- assert %end[1].price% equals 3
+- assert %end[2].price% equals 4

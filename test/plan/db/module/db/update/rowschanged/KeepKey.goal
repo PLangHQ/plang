@@ -1,0 +1,2 @@
+KeepKey
+- set %key% = %!error.Key%

@@ -48,6 +48,15 @@ The row is kept in the app's `.data/setting/data.sqlite`. A saved key is kept th
 
 The actions: `os/system/modules/setting/save.description.md` and `remove.description.md`.
 
+## The database's settings
+
+`%!db.setting%` holds how a [database](databases.md#settings) is used:
+
+| Setting | Default | What it is |
+|---|---|---|
+| `%!db.setting.synchronous%` | `normal` | `normal` or `full`: whether each save waits for the disk |
+| `%!db.setting.open.max%` | not set | the most databases that are open at once, a whole number of 1 or more |
+
 ## From the command line
 
 A flag is a path on the app: `--<path>=<value>` writes it for that run, as `set %!app.<path>% = <value>` would. A module's setting is reached through `module`:

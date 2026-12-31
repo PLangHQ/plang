@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "hash": "d927ab1cef7913bd38a6b39f7046998374bf8a8f",
+  "summary": "Builder part of run 6 done and green (40/40 measured steps right at the first answer, 49 goals rebuilt, plang 573 pass, 0 fail). One coder point is unmet: 22, a db.drop gets \"table\": {\"old_users\": {\"delete\": [\"*\"]}} in its .pr, written by module/db/source/this.Build.cs Build, which should write none for create, alter and drop."
+}

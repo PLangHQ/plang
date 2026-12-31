@@ -1,0 +1,3 @@
+Second
+- insert into log, line="from the called goal"
+- call Third

@@ -1,0 +1,16 @@
+Start
+- set %user% = {"id": 5}
+- set data source users/%user.id%
+- insert into log, line="first"
+- insert into log, line="second"
+- insert into log in data source data, line="third"
+- call Second
+- select * from log order by id, write to %mine%
+- assert %mine!count% equals 4
+- assert %mine.line% equals "first"
+- assert %mine[1].line% equals "second"
+- assert %mine[2].line% equals "from the called goal"
+- assert %mine[3].line% equals "from the goal it calls"
+- select * from log in data source data, write to %main%
+- assert %main!count% equals 1
+- assert %main.line% equals "third"

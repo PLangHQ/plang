@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "2e22711a3",
+  "summary": "The database's bench runs (~40 s) with its first rows and noise bands in Tools/Bench/record.md. A root app's +48 KB is run 4's 3 actions (~10 KB each) and 87 types. Found, older than the branch: held memory grows ~1.3 KB per request app outside test mode until the sqlite pool timer frees it."
+}

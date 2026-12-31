@@ -1,0 +1,3 @@
+/ set data source holds for the steps after it and for every goal they call, in whatever file; a step that names data is in the main database
+CalledGoalsAreOnIt
+- run app '/plan/db/module/db/source/calledgoalsareonit', goal=Start

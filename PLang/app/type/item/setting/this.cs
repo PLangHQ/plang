@@ -200,12 +200,13 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         var with = await With(key, value, context);
         if (!with.Success) return with;
         var raw = value is global::app.data.@this given ? await given.Value() : value;
-        if (Nested(key, raw, context) is not { } members) await Write(key, value, context);
-        else
+        // a setting of its own takes its options itself, and may refuse one
+        if (raw is global::app.type.item.dict.@this && Property(key) is { } option && IsSetting(option.PropertyType))
         {
-            var leaves = Leaves($"{Path}.{key}", members, new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]));
-            foreach (var leaf in leaves.Entries(context)) context.Setting.Set(leaf.Name, leaf);
+            var written = await ((@this)(option.GetValue(this) ?? Construct(option.PropertyType, context))).Set(raw, context);
+            return written.Success ? context.Ok(this) : written;
         }
+        await Write(key, value, context);
         return context.Ok(this);
     }
 
@@ -222,12 +223,13 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         return applied.Success ? context.Ok(setting) : context.Error(applied.Error!);
     }
 
-    // An option that holds members (debug's length, a setting of its own) takes a dict as them: the convert walk reads
-    // them as the CLR shape it descends, and each is kept at its own address; a dict option (an environment) is a value,
-    // and so is any other — null.
+    // Whether an option of the class `option` is a setting of its own (debug's length), which holds members.
+    private bool IsSetting(System.Type? option) => typeof(@this).IsAssignableFrom(option);
+
+    // An option that is a setting takes a dict as its members: the convert walk reads them as the CLR shape it descends; a
+    // dict option (an environment) is a value, and so is any other — null.
     private IDictionary<string, object?>? Nested(string key, object? raw, global::app.actor.context.@this context)
-        => Property(key)?.PropertyType is { } type && (IsComposite(type) || typeof(@this).IsAssignableFrom(type))
-           && raw is global::app.type.item.dict.@this nested
+        => raw is global::app.type.item.dict.@this nested && IsSetting(Property(key)?.PropertyType)
             ? nested.Clr(typeof(object), context) as IDictionary<string, object?>
             : null;
 
@@ -298,21 +300,18 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
                 return context.Error(node is @this setting ? setting.Unknown(kvp.Key, context) : new global::app.error.@this(
                     $"setting '{context.App.type.list[node.GetType()].Name}' has no option '{kvp.Key}'", "SettingUnknown", 400));
 
-            if (kvp.Value is IDictionary<string, object?> sub && IsComposite(prop.PropertyType))
+            if (IsSetting(prop.PropertyType))
             {
-                var child = prop.GetValue(node) ?? Construct(prop.PropertyType, context);
-                var r = Apply(child, sub, context);
-                if (!r.Success) return r;
-                prop.SetValue(node, child);
-            }
-            else if (typeof(@this).IsAssignableFrom(prop.PropertyType))
-            {
-                // a setting node takes a bool — whether it is on — or its members; anything else is refused
-                if (global::app.type.item.@this.Create(kvp.Value, context) is not global::app.type.item.@bool.@this on)
-                    return context.Error(new global::app.error.@this(
-                        $"setting '{kvp.Key}' is a switch: write true or false, or set its members", "TypeConversionFailed", 400));
+                // a setting node takes its members, or a bool — whether it is on; anything else is refused
                 var child = (@this)(prop.GetValue(node) ?? Construct(prop.PropertyType, context));
-                child.Enabled = on;
+                if (kvp.Value is IDictionary<string, object?> sub)
+                {
+                    var r = Apply(child, sub, context);
+                    if (!r.Success) return r;
+                }
+                else if (global::app.type.item.@this.Create(kvp.Value, context) is global::app.type.item.@bool.@this on) child.Enabled = on;
+                else return context.Error(new global::app.error.@this(
+                    $"setting '{kvp.Key}' is a switch: write true or false, or set its members", "TypeConversionFailed", 400));
                 prop.SetValue(node, child);
             }
             else
@@ -383,20 +382,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         return context.Ok();
     }
 
-    // A class with public setters that isn't a plang leaf (string/primitive/enum/collection) — the walk
-    // descends into it.
-    private bool IsComposite(System.Type t)
-    {
-        var u = System.Nullable.GetUnderlyingType(t) ?? t;
-        if (u.IsPrimitive || u.IsEnum || u == typeof(string) || u == typeof(decimal)) return false;
-        if (typeof(System.Collections.IEnumerable).IsAssignableFrom(u)) return false;
-        if (!u.IsClass) return false;
-        foreach (var p in u.GetProperties())
-            if (p.SetMethod?.IsPublic == true) return true;
-        return false;
-    }
-
-    // A composite the walk found null, born holding the app's type for its class.
+    // An option that is a setting and isn't there yet: a new one of its class, given the app's type for it.
     private object Construct(System.Type t, global::app.actor.context.@this context)
         => System.Activator.CreateInstance(t, context.App.type.list[t])!;
 
@@ -408,14 +394,6 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// <summary>The paths this setting goes by — its class's (<see cref="global::app.type.list.@this.Class.Paths"/>): its
     /// own, it without <c>app.</c>, and a module's by its module's name alone.</summary>
     public IEnumerable<string> Paths => Type.Facts(GetType()).Paths;
-
-    // values with each leaf of options, at its address under address (diff.deep → app.call.setting.diff.deep).
-    private global::app.type.item.dict.@this Leaves(string address, IDictionary<string, object?> options, global::app.type.item.dict.@this values)
-    {
-        foreach (var (key, value) in options)
-            values = value is IDictionary<string, object?> nested ? Leaves($"{address}.{key}", nested, values) : values.Set($"{address}.{key}", value);
-        return values;
-    }
 
     /// <summary>A copy of this setting, its own to change: every option as it is, an owned setting (a composite —
     /// debug's <c>length</c>, math's <c>equal</c>) copied too, so nothing is shared with this one. What the settings

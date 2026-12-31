@@ -1,0 +1,16 @@
+/ a csv file is a table as a select's answer is: a dot is a column, and count, first, last, all and the columns are read with !
+ACsvToo
+- save "product,count\napple,5\npear,7\nplum,9\nfig,11\n" to 'orders.csv'
+- read 'orders.csv', write to %order%
+- assert %order.count% equals "5"
+- assert %order[2].count% equals "9"
+- assert %order!count% equals 4
+- set %first% = %order!first%
+- assert %first.product% equals "apple"
+- set %last% = %order!last%
+- assert %last.product% equals "fig"
+- set %all% = %order!all%
+- assert %all!count% equals 4
+- set %columns% = %order!column.list%
+- assert %columns[0].name% equals "product"
+- assert %columns[1].name% equals "count"

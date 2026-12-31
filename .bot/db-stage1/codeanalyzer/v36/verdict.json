@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "7497355402f13c7cab796f9aa7c16d761239dadf",
+  "summary": "Run 11: the merge's choices are sound, both new refusals go red when broken. Notes only. db costs a no-database root app ~115 KB at birth, ~135 KB and ~1 ms per request; sub/server requests pay nothing. --test.setting.llm=live did not run (builder had no key)."
+}

@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "18e6dc1b65b590c0a66c25db1d8d37e7793c8652", "summary": "Run 6: the brief's points go red when broken (9 is SQLite's own, 26 can't be seen); no new red. Four minor gaps, none a bug today: the Properties.goal handoff of the tables, the changed-Setup warning under cache=skip, a unique expression index, a column type with a line break."}

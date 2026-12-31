@@ -1,0 +1,3 @@
+/ a column kept in small letters finds a name in any language, however it is written; SQLite alone knows the capitals of a to z
+CapitalsOfAnyLanguage
+- run app '/plan/db/module/db/select/capitalsofanylanguage', goal=Start

@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "18bffa671db5db7e256585cc598dbf60c176aa74", "fix": "coder", "summary": "v10's two wrong results are fixed; what is left is two one-line renames (sqlite/this.cs:82 `row` holds the id; setup/this.cs:56 `name` holds a path). No behaviour, nothing for the builder."}

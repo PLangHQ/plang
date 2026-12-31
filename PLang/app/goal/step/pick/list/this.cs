@@ -150,19 +150,6 @@ public sealed class @this
     /// (<see cref="global::app.goal.step.question.variable.@this"/>).</summary>
     internal void Keep() => _keeps = true;
 
-    // Every action in the code, wherever it sits: the step's actions, the actions they hold, their
-    // clauses' recovery, their bodies.
-    private IEnumerable<global::app.goal.step.action.@this> Every(IEnumerable<global::app.goal.step.action.@this> actions)
-    {
-        foreach (var a in actions)
-        {
-            yield return a;
-            foreach (var h in Every(a.Action.Select(held => held.Action))) yield return h;
-            foreach (var child in a.Child.Items())
-                foreach (var c in Every(child.Code.Items())) yield return c;
-        }
-    }
-
     /// <summary>The variable a <c>%x% = …</c> on a step that tests no condition writes (there `=`
     /// compares). Null when the words say none. A <c>write to %x%</c> is not read here — the decider
     /// offers variable.set and the writer fills its Name from the step like any other property.</summary>
@@ -224,7 +211,7 @@ public sealed class @this
         var i = _step.Index;
         var used = code.Own.Distinct().ToList();
         // a certain action may sit anywhere in the step — `on error set %x% = …` sets inside the recovery
-        var every = Every(code.Items()).ToList();
+        var every = code.Every.ToList();
         var anywhere = every.Select(a => $"{a.Module.Name}.{a.Name}").Concat(used).ToHashSet();
         var refused = new List<string>();
         var question = new List<global::app.goal.step.question.@this>();

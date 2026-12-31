@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "hash": "c036bf41e2ffa65b36467348f46e537184bf759b",
+  "summary": "Run 9: no production fault, 61 of 74 breaks go red. One false green (the .pr's union over two data sources) and one unguarded build refusal (a create of Setup on another data source); five smaller tests. All written out in tester/v32/result.md."
+}

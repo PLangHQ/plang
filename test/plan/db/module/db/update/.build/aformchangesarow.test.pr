@@ -1,0 +1,39 @@
+{
+  "name": "AFormChangesARow",
+  "comment": "a form changes a row by the fields the step names, each to its own column, and a field nobody named goes nowhere",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/update/aformchangesarow', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/update/aformchangesarow"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AFormChangesARow.test.goal",
+  "hash": "4c73fc8631d46a957269c14694e1e278b157c15a3e9c3c55f129dbbddefc0a74"
+}

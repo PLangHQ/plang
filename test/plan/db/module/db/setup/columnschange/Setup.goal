@@ -1,0 +1,8 @@
+Setup
+- create table users, columns: name(text), phone(text), fax(text)
+- create table old_users, columns: name(text)
+- insert into users, name="Anna", phone="555", fax="556"
+- add column city to users
+- rename column phone in users to mobile
+- drop column fax in users
+- drop table old_users

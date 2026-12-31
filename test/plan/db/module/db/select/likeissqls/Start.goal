@@ -1,0 +1,11 @@
+Start
+- insert into products, name="Apple juice"
+- insert into products, name="Red apple"
+- insert into products, name="Banana"
+- select * from products where name like '\%apple\%' order by name, write to %both%
+- assert %both!count% equals 2
+- assert %both.name% equals "Apple juice"
+- assert %both[1].name% equals "Red apple"
+- select * from products where name like 'apple%', write to %begins%
+- assert %begins!count% equals 1
+- assert %begins.name% equals "Apple juice"

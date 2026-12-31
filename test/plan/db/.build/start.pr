@@ -1,0 +1,1113 @@
+{
+  "name": "Start",
+  "comment": "db: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is\n.bot/db-stage1/architect/plan/start.md. What plang can't say (the refusals, the files on disk, the pool) is C#.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call /plan/db/module/db/insert/TheIdAndTheRowComeBack",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "comment": "an insert answers the new row's id, and a select by it gives the row",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/insert/TheIdAndTheRowComeBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call /plan/db/module/db/select/WordsBecomeSql",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "comment": "a select said in words finds what the words mean, in English and in Icelandic",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/select/WordsBecomeSql"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call /plan/db/module/db/select/CountIsANumber",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "comment": "a count is a number",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/select/CountIsANumber"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "call /plan/db/module/db/select/NoRowIsEmpty",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "comment": "return 1 where no row is, is empty",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/select/NoRowIsEmpty"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "call /plan/db/module/db/update/RowsChanged",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "comment": "an update that changes no row stops, unless the step says that's fine",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/update/RowsChanged"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "call /plan/db/module/db/update/AFormChangesARow",
+      "line": {
+        "number": 15,
+        "indent": 0
+      },
+      "comment": "a form changes a row by the fields the step names",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/update/AFormChangesARow"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "call /plan/db/module/db/delete/RowsTaken",
+      "line": {
+        "number": 17,
+        "indent": 0
+      },
+      "comment": "a delete that takes no row goes on",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/delete/RowsTaken"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "call /plan/db/module/db/delete/InAList",
+      "line": {
+        "number": 19,
+        "indent": 0
+      },
+      "comment": "a delete where id in a list takes those rows",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/delete/InAList"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "call /plan/db/module/db/upsert/SameIdBothTimes",
+      "line": {
+        "number": 21,
+        "indent": 0
+      },
+      "comment": "insert or update keeps the row's id",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/upsert/SameIdBothTimes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "call /plan/db/module/db/insert/ListAndForm",
+      "line": {
+        "number": 23,
+        "indent": 0
+      },
+      "comment": "a list and a form are inserted by the columns the step names",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/insert/ListAndForm"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "text": "call /plan/db/module/db/select/ContainsInWords",
+      "line": {
+        "number": 25,
+        "indent": 0
+      },
+      "comment": "contains in words, and a % is only a %",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/select/ContainsInWords"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "text": "call /plan/db/module/db/select/StartsAndEnds",
+      "line": {
+        "number": 27,
+        "indent": 0
+      },
+      "comment": "starts with and ends with in words, and a % is only a %",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/select/StartsAndEnds"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "text": "call /plan/db/module/db/select/NotInWords",
+      "line": {
+        "number": 29,
+        "indent": 0
+      },
+      "comment": "does not contain, start with or end with answers the others, and a row with no name",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/select/NotInWords"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "text": "call /plan/db/module/db/select/LikeIsSqls",
+      "line": {
+        "number": 31,
+        "indent": 0
+      },
+      "comment": "like is SQL's own",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/select/LikeIsSqls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "text": "call /plan/db/module/db/select/CapitalsOfAnyLanguage",
+      "line": {
+        "number": 33,
+        "indent": 0
+      },
+      "comment": "a column in small letters finds a name in any language",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/select/CapitalsOfAnyLanguage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "text": "call /plan/db/module/db/select/InAList",
+      "line": {
+        "number": 35,
+        "indent": 0
+      },
+      "comment": "in a list, also an empty one",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/select/InAList"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "text": "call /plan/db/module/db/insert/AStatementInAValue",
+      "line": {
+        "number": 37,
+        "indent": 0
+      },
+      "comment": "a value never becomes SQL",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/insert/AStatementInAValue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "text": "call /plan/db/module/db/insert/TypesComeBack",
+      "line": {
+        "number": 39,
+        "indent": 0
+      },
+      "comment": "each value comes back as its type",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/insert/TypesComeBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "text": "call /plan/db/app/type/table/ADotIsAColumn",
+      "line": {
+        "number": 41,
+        "indent": 0
+      },
+      "comment": "a dot is a column, also one called count",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/app/type/table/ADotIsAColumn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "text": "call /plan/db/app/type/table/TheTablesOwn",
+      "line": {
+        "number": 43,
+        "indent": 0
+      },
+      "comment": "the table's own are read with !",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/app/type/table/TheTablesOwn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "text": "call /plan/db/app/type/table/ListStepsTakeIt",
+      "line": {
+        "number": 45,
+        "indent": 0
+      },
+      "comment": "every list step takes a table",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/app/type/table/ListStepsTakeIt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "text": "call /plan/db/app/type/table/ACsvToo",
+      "line": {
+        "number": 47,
+        "indent": 0
+      },
+      "comment": "a csv file is the same table",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/app/type/table/ACsvToo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "text": "call /plan/db/app/type/table/row/ACountIsAColumn",
+      "line": {
+        "number": 49,
+        "indent": 0
+      },
+      "comment": "a dot on a row is a column, also one called count",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/app/type/table/row/ACountIsAColumn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "text": "call /plan/db/app/type/table/row/NoCountIsAnError",
+      "line": {
+        "number": 51,
+        "indent": 0
+      },
+      "comment": "count on a row with no such column is an error",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/app/type/table/row/NoCountIsAnError"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "text": "call /plan/db/app/type/table/row/SetInARow",
+      "line": {
+        "number": 53,
+        "indent": 0
+      },
+      "comment": "a new column set in a row is in that row alone",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/app/type/table/row/SetInARow"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "text": "call /plan/db/app/type/table/row/SetInATablesRow",
+      "line": {
+        "number": 55,
+        "indent": 0
+      },
+      "comment": "a new column set in a table's row is the table's, empty in the others",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/app/type/table/row/SetInATablesRow"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "text": "call /plan/db/app/type/table/row/AddWithNewColumns",
+      "line": {
+        "number": 57,
+        "indent": 0
+      },
+      "comment": "a dict with new names added to a table brings its columns",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/app/type/table/row/AddWithNewColumns"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "text": "call /plan/db/app/type/table/row/AMissingColumnIsAnError",
+      "line": {
+        "number": 59,
+        "indent": 0
+      },
+      "comment": "reading a column that isn't there is an error",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/app/type/table/row/AMissingColumnIsAnError"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "text": "call /plan/db/app/type/table/row/ItIsNoDict",
+      "line": {
+        "number": 61,
+        "indent": 0
+      },
+      "comment": "a row is a row, not a dict",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/app/type/table/row/ItIsNoDict"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 29,
+      "text": "call /plan/db/app/type/table/row/SetOnATableIsRefused",
+      "line": {
+        "number": 63,
+        "indent": 0
+      },
+      "comment": "a column can't be set on the table itself",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/app/type/table/row/SetOnATableIsRefused"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 30,
+      "text": "call /plan/db/module/db/source/EachUserReadsItsOwn",
+      "line": {
+        "number": 65,
+        "indent": 0
+      },
+      "comment": "a data source per user: each reads its own",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/source/EachUserReadsItsOwn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 31,
+      "text": "call /plan/db/module/db/source/CalledGoalsAreOnIt",
+      "line": {
+        "number": 67,
+        "indent": 0
+      },
+      "comment": "set data source holds for every goal called after it",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/source/CalledGoalsAreOnIt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 32,
+      "text": "call /plan/db/module/db/source/TheCallerIsBack",
+      "line": {
+        "number": 69,
+        "indent": 0
+      },
+      "comment": "the caller is back on what it had",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/source/TheCallerIsBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 33,
+      "text": "call /plan/db/module/db/source/ACalledGoalNamesData",
+      "line": {
+        "number": 71,
+        "indent": 0
+      },
+      "comment": "a called goal that names data reads data",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/source/ACalledGoalNamesData"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 34,
+      "text": "call /plan/db/module/db/query/OtherSql",
+      "line": {
+        "number": 73,
+        "indent": 0
+      },
+      "comment": "query and execute take other SQL",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/query/OtherSql"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 35,
+      "text": "call /plan/db/module/db/execute/EachRowItsOwnId",
+      "line": {
+        "number": 75,
+        "indent": 0
+      },
+      "comment": "rows copied into another table each get an id of their own",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/execute/EachRowItsOwnId"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 36,
+      "text": "call /plan/db/module/db/setup/ColumnsChange",
+      "line": {
+        "number": 77,
+        "indent": 0
+      },
+      "comment": "Setup adds, renames and drops a column, and drops a table",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/setup/ColumnsChange"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 37,
+      "text": "call /plan/db/module/db/setup/AnIndexIsUsed",
+      "line": {
+        "number": 79,
+        "indent": 0
+      },
+      "comment": "an index Setup makes is what a select by its column uses",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/setup/AnIndexIsUsed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "text": "call /plan/db/module/db/setup/AlreadyThereGoesOn",
+      "line": {
+        "number": 81,
+        "indent": 0
+      },
+      "comment": "what is there already doesn't stop Setup",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/setup/AlreadyThereGoesOn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 39,
+      "text": "call /plan/db/module/db/setup/RunsOnceInAnAppsLife",
+      "line": {
+        "number": 83,
+        "indent": 0
+      },
+      "comment": "each step in Setup runs once in the app's life",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/setup/RunsOnceInAnAppsLife"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 40,
+      "text": "call /plan/db/module/db/setup/SetupAlone",
+      "line": {
+        "number": 85,
+        "indent": 0
+      },
+      "comment": "Setup makes a table, a row and a file once, with no other database",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/setup/SetupAlone"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 41,
+      "text": "call /plan/db/module/db/setting/EachSaveWaits",
+      "line": {
+        "number": 87,
+        "indent": 0
+      },
+      "comment": "each save can wait for the disk",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/setting/EachSaveWaits"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 42,
+      "text": "call /plan/db/module/db/setup/NobodyHasWritten",
+      "line": {
+        "number": 89,
+        "indent": 0
+      },
+      "comment": "a user nobody has written for has nothing",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/setup/NobodyHasWritten"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 43,
+      "text": "call /plan/db/module/db/setup/AStepAddedBetween",
+      "line": {
+        "number": 91,
+        "indent": 0
+      },
+      "comment": "a step added between others runs alone",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/setup/AStepAddedBetween"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 44,
+      "text": "call /plan/db/module/db/source/ASharedGoalUsesItsCallers",
+      "line": {
+        "number": 93,
+        "indent": 0
+      },
+      "comment": "a goal two goals call works in the caller's data source",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/source/ASharedGoalUsesItsCallers"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 45,
+      "text": "call /plan/db/module/db/remove/ItAsksFirst",
+      "line": {
+        "number": 95,
+        "indent": 0
+      },
+      "comment": "a user's database is deleted when the answer is yes, and when it is no the step stops",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/db/module/db/remove/ItAsksFirst"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "ee91f6f264d60d6718c2e7e73415853f360edca582a3a7de613fadf8d4668d9e"
+}

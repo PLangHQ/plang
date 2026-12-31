@@ -92,10 +92,11 @@ public class HeldClauseAttemptTests : NeverSetFixture
         await Assert.That(Ctx.CancellationToken).IsEqualTo(token);
     }
 
-    // %slow.next%: a value whose read takes 300 ms and takes no notice of a deadline
+    // %slow.next%: a value whose read is done only once the deadline it is read under has passed, however late a busy
+    // machine lets it pass, and which takes no notice of it
     private async Task Slow()
         => await Ctx.Variable.Set(new global::app.data.@this("slow",
-            new Counted(App.type.list["item"], () => { System.Threading.Thread.Sleep(300); return "late"; }), context: Ctx));
+            new Counted(App.type.list["item"], () => { Ctx.CancellationToken.WaitHandle.WaitOne(System.TimeSpan.FromSeconds(30)); return "late"; }), context: Ctx));
 
     // the first clause written is outermost: a cache inside a deadline keeps the work that came late, one around it keeps
     // nothing, as what it is around failed

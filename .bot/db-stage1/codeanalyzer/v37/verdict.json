@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "bda72a6113b00843a17a648d1acc5046dd67c4f0", "summary": "Run 12 and its end hold: a transaction is refused as what plang doesn't have yet, a / or % beside a data source's name makes it another, tests go red with each fix broken. Three notes for the architect, none blocking."}

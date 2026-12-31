@@ -1,0 +1,39 @@
+{
+  "name": "InAList",
+  "comment": "a delete where id in a list takes those rows and no other, and an empty list takes none",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/delete/inalist', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/delete/inalist"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "InAList.test.goal",
+  "hash": "9602b16497781a0e8a162ee84817a9f94ec990f72607a8f7215da371b1b5c052"
+}

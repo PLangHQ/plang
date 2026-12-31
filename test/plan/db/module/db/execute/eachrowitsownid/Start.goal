@@ -1,0 +1,11 @@
+Start
+- insert into users, name="Anna", write to %anna%
+- insert into users, name="Bjorn"
+- copy the name of all rows in the table users into the table archive, write to %copied%
+- assert %copied% equals 2
+- select * from archive order by name, write to %archive%
+- assert %archive!count% equals 2
+- assert %archive[0].name% equals "Anna"
+- assert %archive[1].name% equals "Bjorn"
+- assert %archive[0].id% not equals %archive[1].id%
+- assert %archive[0].id% not equals %anna%

@@ -309,4 +309,13 @@ public static class Make
             d = d.Set(e.Key.ToString()!, e.Value);
         return d;
     }
+
+    /// <summary>A table with the columns <paramref name="names"/>, each of a text, and <paramref name="rows"/>, each its
+    /// values where the columns stand.</summary>
+    public static global::app.type.table.@this Table(global::app.actor.context.@this context, string[] names, params object?[][] rows)
+    {
+        var type = context.App.type.list;
+        return new(new(names.Select(name => new global::app.type.property.@this { Name = name, Type = type["text"] }), type["row"]),
+            System.Collections.Immutable.ImmutableList.CreateRange<object?>(rows), type["table"]);
+    }
 }

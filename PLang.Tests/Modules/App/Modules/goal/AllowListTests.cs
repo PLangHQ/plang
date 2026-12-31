@@ -400,7 +400,7 @@ public class AllowListTests : variable.NeverSetFixture
             "app.module.identity.setting", "app.module.key.setting", "app.module.crypto.setting", "app.module.crypto.setting.argon2id",
             "app.module.crypto.setting.encryption", "app.module.debug.setting","app.module.debug.setting.llm",
             "app.module.debug.setting.length", "app.module.build.setting", "app.module.archive.setting",
-            "app.goal.list.setting", "app.event.setting", "app.channel.setting", "app.call.setting",
+            "app.module.db.setting", "app.module.db.setting.open", "app.goal.list.setting", "app.event.setting", "app.channel.setting", "app.call.setting",
             "app.call.setting.frame", "app.call.setting.diff", "app.module.llm.decider.setting", "app.setting",
             "app.module.webserver.setting", "app.module.webserver.setting.stop", "app.module.webserver.setting.request",
         ]),
@@ -411,7 +411,7 @@ public class AllowListTests : variable.NeverSetFixture
             "app.event.list", "app.event.inherited", "app.event.code", "app.event.clause", "app.event.call", "on",
             "app.call", "app.call.step", "app.call.list", "app.call.isolated", "app.call.goal", "app.call.composed", "app.call.clause",
             "app.call.binding", "app.call.action", "app.actor.context.trace", "app.channel.list", "channel", "format",
-            "app.module.debug", "app.module.build", "code.dll", "code.dll.loaded", "code.dll.added",
+            "app.module.debug", "app.module.build", "code.dll", "code.dll.loaded", "code.dll.added", "db.source", "db.set",
         ]),
         ("made only by the module that owns it, from what it is talking to (a window, a screen, a browser, a process, an llm)",
         [
@@ -426,7 +426,7 @@ public class AllowListTests : variable.NeverSetFixture
         ("an abstract or internal type, with no value of its own",
         [
             "app.type.item.prose", "app.type.item.property.list", "app.type.item.note", "app.type.item.note.line",
-            "content", "key", "item", "table", "warning", "wire", "app.error.validation",
+            "content", "key", "column", "item", "table", "row", "warning", "wire", "app.error.validation",
         ]),
     ];
 

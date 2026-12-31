@@ -2,7 +2,8 @@ namespace app.type.item.variable;
 
 /// <summary>
 /// A value of this type IS a name — it refers to a variable/slot by name, not by
-/// carrying a rendered value: a <see cref="@this"/>, and a route's address, whose names are a request's.
+/// carrying a rendered value: a variable (<see cref="@this"/>), the name of a data source, or a route's address, whose
+/// names are a request's.
 ///
 /// <para>
 /// The one declaration of the fact. Runtime code asks it through the type's static

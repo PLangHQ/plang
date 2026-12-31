@@ -1,0 +1,7 @@
+/ count on a row with no such column is an error that names the columns, never how many it has
+NoCountIsAnError
+- save "name,price\nLamp,20\n" to 'nocountisanerror.csv'
+- read 'nocountisanerror.csv', write to %products%
+- set %row% = %products[0]%
+- write out %row.count%, on error set %why% = %!error.message%
+- assert %why% contains "name, price"

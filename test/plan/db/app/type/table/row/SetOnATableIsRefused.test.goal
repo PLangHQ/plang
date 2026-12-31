@@ -1,0 +1,8 @@
+/ a column is set in one of the table's rows, never on the table itself
+SetOnATableIsRefused
+- save "name,price\nLamp,20\n" to 'setonatable.csv'
+- read 'setonatable.csv', write to %products%
+- set %products.total% = 5, on error set %key% = %!error.key%
+- assert %key% equals "CannotSetChild"
+- set %columns% = %products!column.list%
+- assert %columns.count% equals 2

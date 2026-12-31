@@ -1,0 +1,3 @@
+/ a table is a list: foreach takes each row, first takes the first, and a sort or a filter answers a table of its rows
+ListStepsTakeIt
+- run app '/plan/db/app/type/table/liststepstakeit', goal=Start

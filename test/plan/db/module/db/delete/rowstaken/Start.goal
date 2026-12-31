@@ -1,0 +1,6 @@
+Start
+- insert into users, name="Anna", write to %id%
+- delete from users where id=%id%, write to %taken%
+- assert %taken% equals 1
+- delete from users where id=%id%, write to %again%
+- assert %again% equals 0
