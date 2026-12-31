@@ -1,28 +1,25 @@
 # db-stage1, builder
 
-**Version:** v17 (run 12). Detail in `v17/result.md`. **Verdict: `question`.**
+**Version:** v18 (the end of run 12). Detail in `v18/result.md`.
 
 ## What this is
-Three small things before the merge: the index test built, what a transaction step builds as, and `in the database`
-under `set data source`.
+Until stage 3, a step that asks for a transaction has to stop the build, not save each row by itself in silence.
 
 ## What was done
-- Built `test/plan/db/module/db/setup/AnIndexIsUsed` (test, its app's two goals) and `plan/db/start.goal`.
-  `plan/db` 46/46.
-- `in the database`: 30/30 steps with no `Source`.
-- Transactions, measured only: `begin transaction` in English stops the build. `byrjaðu færslu` (`output.write`),
-  `byrjaðu færslu á data` (`db.set data`) and `insert %order% into orders, in a transaction` in both languages
-  (a plain `db.insert`) build and run with no word, 5/5 each.
+- `os/system/modules/db/execute.examples.md`: `begin transaction`, and a transaction beside an update.
+- `os/system/modules/db/module.notes.md`: such a step holds `db.execute(Sql="begin transaction")` first, and keeps it
+  when refused. The coder's C# refuses it: "There are no transactions yet…".
+- `pick_golden.json` re-pinned: two new example steps in the decider's first prompt.
+- Measured: five of six steps stop 5/5; 50/50 ordinary writes unaffected.
 
 ## Open
-- **For the architect, before the merge:** should a step that asks for a transaction be refused until stage 3?
-- `test/.data`'s saved llm and decider settings answer `SettingsUnreadable (Signature verification failed)`, so
-  nothing builds in `test/` with the saved keys. Likely signed before the runtime2 merge; not verified.
+- `settu %order% inn í orders, í færslu` stops only 3/5: the decider doesn't list `db.execute` for it (point 6).
+- `test/.data`'s saved llm and decider settings answer `SettingsUnreadable (Signature verification failed)`. Likely
+  signed before the runtime2 merge; not verified.
 - For the backlog (C#): `write to %x%` alone passes the build checks when no reading action was offered.
 
 ## Code example
 ```plang
-- insert %order% into orders, in a transaction   / db.insert, no word: there is no transaction
-- begin transaction                              / stops: "does not parse"
-- select * from orders in the database           / no Source: the step's set data source holds
+- begin transaction                                / stops: "There are no transactions yet…"
+- insert %order% into orders, in a transaction     / db.execute("begin transaction"); db.insert(…): stops
 ```

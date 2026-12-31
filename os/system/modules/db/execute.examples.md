@@ -6,3 +6,9 @@ Formal: `db.execute(Sql="insert into archive(id, name, email) select snowflake()
 
 Step text: `execute sql "delete from log where day < '2026-01-01'"`
 Formal: `db.execute(Sql="delete from log where day < '2026-01-01'")`
+
+Step text: `begin transaction`
+Formal: `db.execute(Sql="begin transaction")` — plang has no transactions yet: the build tells the programmer so.
+
+Step text: `update stock, set count=0 where id=%id%, in a transaction`
+Formal: `db.execute(Sql="begin transaction"); db.update(Sql="update stock set count = @count where id = @id", Value={"count": 0, "id": "%id%"})` — the words that ask for a transaction come first, whatever else the step does.

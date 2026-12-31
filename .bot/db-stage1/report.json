@@ -5597,6 +5597,35 @@
         "health": "one known red; plang 646 pass, 1 skipped, 0 stale",
         "notes": "the llm reads the refusal too, which says to take the transaction out: the builder teaching has to keep the answer as it was"
       }
+    },
+    {
+      "id": "726490cc-097e-485b-b85a-ffaff8f6dba6",
+      "bot": "builder",
+      "timestamp_start": "2026-12-31T05:29:16Z",
+      "timestamp_end": "2026-12-31T06:24:16Z",
+      "intent": "End of run 12 of db-stage1: a step that asks for a transaction stops the build",
+      "before": {
+        "assumptions": "Refusal in C# is in; only teaching is mine",
+        "risk": "The decider may not list db.execute for a mixed step"
+      },
+      "plan": ".bot/db-stage1/builder/v18/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "os/system/modules/db/execute.examples.md",
+            "os/system/modules/db/module.notes.md",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "medium",
+          "context": "One Icelandic phrasing stops only 3/5"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "28/30 transaction builds stopped, 50/50 ordinary writes unaffected"
+      }
     }
   ]
 }
