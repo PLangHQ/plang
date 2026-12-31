@@ -1,18 +1,18 @@
 # webserver, builder
 
-**Version:** v7, stage 6: on the internet (`architect/plan/brief-stage-6.md`, "Builder"). Stage 4 is v5 and v6,
-stage 2 is v2 to v4.
+**Version:** v8, stage 7: long running (`architect/plan/brief-stage-7.md`, "Builder"). Stage 6 is v7, stage 4 is v5
+and v6, stage 2 is v2 to v4.
 
-**What this is.** Plang answers on the web, and can now stand on the internet: https, one address, proxies, other
-websites' pages, safety headers. The builder's part is the `.pr` files of the stage's four plang tests and
-measuring the new sentences.
+**What this is.** A server that stays up: it counts what it answered and how long it took, and limits how many
+requests run at once. The builder's part is the `.pr` files of the stage's three plang tests and measuring the four
+new sentences.
 
-**What was done** (`v7/result.md`)
+**What was done** (`v8/result.md`)
 
-- The four tests built, right on the first pass.
-- The `start webserver` with host, certificate and key, and the `proxy`, `origin` and `http.port` settings:
-  3 of 3, live.
-- The plan's tests: 43 of 43. No teaching changed.
+- The three tests built on the first pass and copied into `test/plan/webserver/module/webserver/{metric,setting}/`.
+- The four sentences: 3 of 3 each, live. `%!webserver.route["/product/%id%"]…` builds and runs: the `%id%` is the
+  route's name, not the step's variable.
+- The plan's tests: 46 of 46, three runs. No teaching changed.
 
 **Open**
 
@@ -22,11 +22,8 @@ measuring the new sentences.
 **Example**
 
 ```plang
-- set %!webserver.setting.proxy% = ["10.0.0.1", "10.0.0.0/8"]
-→ variable.set(Name=%!webserver.setting.proxy%, Value=["10.0.0.1", "10.0.0.0/8"])
+- set %count% = %!webserver.route["/product/%id%"].metric.day.count%
+→ variable.set(Name=%count%, Value=%!webserver.route["/product/%id%"].metric.day.count%)
 ```
 
-**After codeanalyzer v14** (FAIL on `54298e8e9`, fixed by the coder in `5c23a0868`): nothing for the builder; C# only.
-The coder's gate on `5c23a0868` has plang 689 pass, 1 skipped, none stale.
-
-**Next:** codeanalyzer again, then security.
+**Next:** codeanalyzer.
