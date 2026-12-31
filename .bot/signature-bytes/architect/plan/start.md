@@ -51,7 +51,7 @@ The bytes live on the signature that is next to the data (2). So one thing decid
 **Whoever puts another value in a Data drops its signature** (9). This is the one mistake the design makes silent: today a value that changed under its signature fails at the next hash, and with the bytes the old content would be sent, and a row would say that Bob signed a value he didn't. Two places keep the signature today:
 
 - `data<T>.Settle` makes the value into the slot's type with `Declare` (`data/this.cs:894`). `Declare` drops the signature when the type makes another value than the one it was given. One that is already of the type stays, and so does its signature.
-- `As<T>(answer)` (`data/this.cs:634`) has no caller. It goes.
+- `As<T>(answer)` (`data/this.cs:634`) is called only by tests: 43 calls in 7 files by `architect`'s grep. It goes. The test designer turns them to what production asks (`await data.Value<T>()`), and one that tests nothing else goes with it, in a commit of its own before the bytes, so its reds aren't mixed with theirs.
 
 What a read answers, kept in place of the unread value (`data.Keep`), is the same content, and keeps the signature.
 
@@ -150,7 +150,7 @@ Then: a signature is born with its record's bytes, by signing or by a read; the 
 |---|---|
 | `signature.Covers(bearer, view, …)` in two views, and its callers in `identity.Signed` and `signature.list.Reuse` | the bytes say what was signed; no view is asked |
 | `signature.Over(bearer)` | a signature is over its bytes, and those don't change under it |
-| `Data.As<T>(answer)` | no caller |
+| `Data.As<T>(answer)` | only tests call it |
 | in the docs: the known fault and `SignedFormNotKept` (`Documentation/v0.2/encryption.md`, its release note there too) | neither is so any more |
 | `signature.Digest`'s and `ToSigningBytes`' json | the words after their lengths (stage 3) |
 | `Data.Digest` | its askers are the check, the signing and the compare of two signatures: all have bytes |
@@ -179,6 +179,8 @@ Then: a signature is born with its record's bytes, by signing or by a read; the 
 |---|---|
 | a `signature` field in the record plang keeps for itself | the store's shape. Never in a message or a `.plang` file |
 | `Raw` that takes bytes, beside the one that takes text | the json writer and plang's writer. Through text the bytes would be held three times, and ones that aren't valid utf-8 would change |
+
+What goes from it: `Data.Digest`, `Data.As<T>(answer)`, `View.Arrived` and `View.Signed`. All four are internal, so no program sees a difference.
 
 Everything else is inside: `Write(plang.Writer)` is a door every value has already.
 

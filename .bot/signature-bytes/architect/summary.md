@@ -26,7 +26,7 @@ The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` 
 | 6 | A signature made for a row of the store never leaves it: what is sent of that row is signed anew. Today it goes along when both forms are the same | mine |
 | 7 | Nothing reads an old signature: stores and `.plang` files made between the two merges start fresh, as `encryption` asked | mine, by the standing rule that nothing is kept for old versions. Ingi is told |
 | 8 | plang learns to check P-384, by the name in the signature; it signs with Ed25519 itself. On a branch of its own after this one, since it adds and changes nothing | Ingi (`plang-js` 17); the branch of its own is `architect`'s, and I agree |
-| 9 | Whoever puts another value in a Data drops its signature: `Declare` when it makes another value; `As<T>(answer)` has no caller and goes | `architect`'s finding |
+| 9 | Whoever puts another value in a Data drops its signature: `Declare` when it makes another value; `As<T>(answer)` is called only by tests, and goes | `architect`'s finding |
 | 10 | A name inside what somebody signed goes on in the bytes that are sent on. Nobody reads it, here or further on | **asked of Ingi**: "no name from outside" is Ingi's rule |
 
 ## Weighed and left
