@@ -36,7 +36,7 @@ Fine
 - write out "fine"
 
 Broken
-- throw "made to fail"
+- throw "made to fail", status 500
 
 Failed
 - set %status% = %!error.status.code%

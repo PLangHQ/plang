@@ -153,12 +153,15 @@ public class ConcurrentTests : ServerFixture
             await Assert.That(server.Metric.Hour.Count.ToInt32()).IsEqualTo(2);
             return;
         }
+        var reported = Reported();
         var stopped = Run("webserver.stop(Webserver=%server%)");
         await Assert.That((await waits.WaitAsync(System.TimeSpan.FromSeconds(10))).Status).IsEqualTo(503);
         await Assert.That(runs.IsCompleted).IsFalse();
         Go("a");
         await Assert.That((await runs).Status).IsEqualTo(200);
         await (await stopped).IsSuccess();
+        // a server that stops is no trouble of the app's
+        await Assert.That(reported()).IsEqualTo("");
         await Assert.That(Ran).IsEquivalentTo(["a"]);
     }
 

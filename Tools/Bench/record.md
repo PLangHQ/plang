@@ -349,6 +349,34 @@ before it is compared by its bytes only with that in mind.
 | 2026-12-29 | db-stage1 | 9f70f37c4 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, run 1's code again with the longer warm-up: what run 2 is compared with) | 1.81 | 4.4 us, 1.0 KB / 2.1 us, 64 B | 4.7 us, 1.3 KB / 1.2 us, 264 B | 44.4 ms, 10.0 MB / 21.1 ms, 625.3 KB | 9.9 ms, 1.3 KB / 1.0 us, 256 B | 9.9 ms, 1.3 KB / 91.0 ms, 27.2 MB | - / 26.2 MB | 21.6 ms, 9.7 MB | 27.6 ms, 24.5 MB |
 | 2026-12-29 | db-stage1 | 6e53fd5b3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, run 1's code: prepared each time, the rows stepped over and not given) | 2.61 | 7.6 us, 1.0 KB / 2.8 us, 64 B | 7.9 us, 1.3 KB / 1.8 us, 264 B | 54.1 ms, 10.0 MB / 23.9 ms, 625.3 KB | 13.9 ms, 1.3 KB / 1.4 us, 256 B | 13.9 ms, 1.3 KB / 105.4 ms, 27.2 MB | - / 26.2 MB | 22.5 ms, 9.7 MB | 32.9 ms, 24.5 MB |
 
+## Rows, web
+
+A web server under load (`mode/web`), by `BENCH_WEB=1 Tools/Bench/run.sh`, which runs nothing else (~2 min). The server is
+a program in a process of its own, with its goals read from their `.pr`, not in test mode; another process on **the same
+machine** asks it, so the two share its cpus: a real server, asked from elsewhere, answers more. Each visitor has one
+connection that stays open and asks again as soon as it has its answer.
+
+- *text*: a goal that writes a text. *page*: one that reads a json file of 20 products and renders a page with them. *post*:
+  10 kb of json, read, and one field written back. *file*: 10 kb, sent by a static route: no goal runs.
+- A cell is **answers a second / p50 / p95 / p99** in ms **/ the server's highest memory** in MB (its whole process, since
+  the cell began) **/ how many weren't a 200**. At 64 and 256 at a time the server runs `request.concurrent` of them at once,
+  the setting's own default, and the others wait for their turn: their wait is in the times.
+- *Silent*: **opened / still open 3 s later / seconds to open them / KB each holds** in the server's own heap **/ KB each**
+  of its whole process **/ the status of a page asked beside them / its ms**. With the one that asks they are 10,000, all
+  `connection.concurrent` takes.
+
+### Asked
+
+| Date | Branch | Commit | Load | Asked | http, 1 | 16 | 64 | 256 | https, 1 | 16 | 64 | 256 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+<!-- web asked -->
+
+### Silent connections
+
+| Date | Branch | Commit | Load | http | https | Seconds, the whole part |
+|---|---|---|---|---|---|---|
+<!-- web silent -->
+
 ## Rows
 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |

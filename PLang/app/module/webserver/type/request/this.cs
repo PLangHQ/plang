@@ -332,19 +332,19 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         await Settle(app, after.Token);
     }
 
-    // Tells the visitor to come again, and the app that its turns were all taken. One who has left is told nothing, and
-    // counted nowhere.
+    // Tells the visitor to come again, and the app that its turns were all taken; that the server stops is no trouble of the
+    // app's. One who has left is told nothing, and counted nowhere.
     private async System.Threading.Tasks.Task Late()
     {
         if (_answer.IsGone) { await End(503); return; }
         var user = Setup.App.actor.list.User;
         var result = user.Context.Error(new global::app.error.@this(
-            $"{this} got no turn within {_wait.TotalSeconds:0.###}s: the server runs as many at once as webserver.setting.request.concurrent says, or it is stopping",
+            $"{this} got no turn within {_wait.TotalSeconds:0.###}s: the server runs as many at once as webserver.setting.request.concurrent says",
             "RequestWaited", 503));
         _answer.Header.Add("Retry-After", "1");
         await End(() => _answer.End(503, result.Error!.Id));
         Count(503);
-        await user.Channel.Report(result);
+        if (!Webserver.HasEnded) await user.Channel.Report(result);
     }
 
     // What the request's goal answers: its address's values set, what runs before it run, then the work, unless one of those

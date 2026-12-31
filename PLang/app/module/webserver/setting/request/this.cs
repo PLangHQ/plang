@@ -4,7 +4,7 @@ namespace app.module.webserver.setting.request;
 /// (<c>max 20 mb</c>, <c>timeout 5 min</c>) is held to that.</summary>
 public sealed class @this : global::app.type.item.setting.@this
 {
-    private global::app.type.item.number.@this _concurrent = 100;
+    private global::app.type.item.number.@this _concurrent = 16;
 
     /// <summary>Born holding its type — the app's list hands it its own class.</summary>
     public @this(global::app.type.@this type) : base(type)
@@ -20,7 +20,9 @@ public sealed class @this : global::app.type.item.setting.@this
     [Out, Store] public global::app.type.item.duration.@this Timeout { get; set; } = System.TimeSpan.FromSeconds(30);
 
     /// <summary>How many requests run a goal at once; the next waits until one has ended —
-    /// <c>%!webserver.setting.request.concurrent%</c>. Read once the goal that sets the server up has run.</summary>
+    /// <c>%!webserver.setting.request.concurrent%</c>. 16: on 8 cpus more at once give no more answers a second, and each takes
+    /// longer (<c>Tools/Bench/record.md</c>, web). An app whose goals mostly wait for others, an llm or another server, sets
+    /// it higher. Read once the goal that sets the server up has run.</summary>
     [Out, Store] public global::app.type.item.number.@this Concurrent
     {
         get => _concurrent;

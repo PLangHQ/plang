@@ -21,6 +21,8 @@ internal static class @this
         "copy" => new copy.@this(setting),
         "closure" => new closure.@this(setting),
         "db" => new db.@this(setting),
+        "web" => new web.@this(setting),
+        "webserver" => new web.server.@this(setting),
         _ => null,
     };
 }

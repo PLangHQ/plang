@@ -18,6 +18,9 @@
 //   copy       what data.Copy costs for a value with no bag, an empty bag, and a property
 //   closure    which classes hold the compiler closure BENCH_CLOSURE names, and what each captures
 //   db         a database's inserts and selects, each beside the same work done by SQLite alone; a csv, and a where on it
+//   web        a web server in a process of its own (the mode `webserver`), asked over http and https by so many at a time:
+//              answers a second, p50, p95, p99, its highest memory; then the connections that say nothing (mode/web says
+//              its own env)
 //
 // Env: BENCH_ROOT (the folder of the app; default <repo>/test), BENCH_N, BENCH_REST (seconds to rest before the
 // last heap count; 0 = none), BENCH_MAKER (bindings the maker holds), BENCH_NOTEST, BENCH_LOAD, BENCH_TICKS. One line
@@ -28,7 +31,7 @@
 var setting = new Bench.setting.@this(args);
 if (Bench.mode.list.@this.Find(setting) is not { } mode)
 {
-    Console.Error.WriteLine("usage: Bench <birth|request|steps|index|events|alloc|phases|cold|loadtypes|repeat|resolve|jit|copy|closure|db> <root|child>");
+    Console.Error.WriteLine("usage: Bench <birth|request|steps|index|events|alloc|phases|cold|loadtypes|repeat|resolve|jit|copy|closure|db|web> <root|child>");
     return 2;
 }
 return await mode.Run();

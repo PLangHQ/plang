@@ -27,6 +27,8 @@
 #            `where` and sort, an update step, and a list of 10,000 rows in one step (with and without foreign keys);
 #            and a database for each user: a step on one that is open, a new user's first, and what one open holds. Its rows are in tables of their own in record.md. BENCH_REST adds a rest before the last
 #            held count here too (the settings store's pools go on a timer)
+#   web      BENCH_WEB=1 only, and then nothing else runs: a web server under load (mode/web; ~2 min): a text, a page, a post
+#            and a file over http and https by 1, 16, 64 and 256 at a time, then 9,999 connections that say nothing
 #
 # The row's numbers are read against the noise bands at the top of record.md. The tree is left as found: the
 # incremental build touches a file's time, not its text.
@@ -38,6 +40,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 cd "$repo"
 skip=" ${BENCH_SKIP:-} "
+[ -n "${BENCH_WEB:-}" ] && skip=" build sweep ptest birth request db "
 rest="${BENCH_REST:-0}"
 work="$here/results"; mkdir -p "$work"
 want() { [[ "$skip" != *" $1 "* ]]; }
@@ -81,7 +84,7 @@ fi
 
 # the tool, built Release once (after the build above: the Debug build is what the sweep and plang --test run)
 bench="$here/bin/Release/net10.0/PLang.Tests.Bench"
-if want birth || want request || want db; then
+if want birth || want request || want db || [ -n "${BENCH_WEB:-}" ]; then
   dotnet build "$here/Bench.csproj" -c Release -v:q -nologo > "$work/last-bench-build.log" 2>&1 || { echo "Bench did not build — $work/last-bench-build.log"; exit 1; }
 fi
 export BENCH_ROOT="$repo/test"
@@ -120,6 +123,12 @@ cells() {
   echo "$row"
 }
 
+w_load=""
+if [ -n "${BENCH_WEB:-}" ]; then
+  calm; w_load=$load
+  d_out=$("$bench" web 2>"$work/last-web.err" < /dev/null) || echo "web FAILED — $work/last-web.err"
+fi
+
 p_test="-"
 if want ptest; then
   calm; t=$(now)
@@ -157,6 +166,12 @@ if [ -n "$d_load" ]; then
   under "db table"    "$who | $d_load |$(cells csv where sort seconds)"
   under "db lists"    "$who | $d_load |$(cells update listed keyed)"
   under "db sources"  "$who | $d_load |$(cells userinsert userone deep firstread firstwrite open again)"
+fi
+if [ -n "$w_load" ]; then
+  for ask in text page post file; do
+    under "web asked" "$who | $w_load | $ask |$(cells ${ask}_http_1 ${ask}_http_16 ${ask}_http_64 ${ask}_http_256 ${ask}_https_1 ${ask}_https_16 ${ask}_https_64 ${ask}_https_256)"
+  done
+  under "web silent" "$who | $w_load |$(cells silent_http silent_https seconds)"
 fi
 if want birth || want request || want ptest || want sweep || want build; then
   under rows "$who | $maxload | $b_sub | $b_root | $r_sub | $r_root | $h_sub | $h_root | $p_test | $s_sweep | $row_build_clean | $row_build_incr |"
