@@ -1,3 +1,28 @@
+# db-stage1, coder: v41 (events on tables)
+
+**What this is.** A goal can run when a step inserts, updates, deletes or selects rows of a table, or changes or reads a column. It gets the rows, as they are and
+as they were. The plan is `../architect/plan/brief-events.md`.
+
+```plang
+- after phone in users is updated, call PhoneChanged users=%!data%
+
+PhoneChanged
+- write out "%users.name%: %users!old.phone% is now %users.phone%"
+```
+
+**What was done** (c9a4a33c1, cffba38cd).
+
+- **The path:** `%!db.table["users"].column["phone"].on.update%`. `db/table/` has the nodes, found by the one door in `module/this.cs` (202).
+- **The events of a step:** `db/event/this.cs`. It is made only when somebody listens (209), and is what a database is handed; null when nobody does.
+- **The rows:** `db/code/sqlite/hook/`, SQLite's preupdate hook, set only around a statement that something listens to.
+- **As they were:** `!old` on `table` and on its rows (`type/table/`, internal members only).
+- **At build:** an error on the way of an event's path refuses the step, and names the tables or columns there are.
+
+**What is not done.** `%!db.source["shop"].table[…]%` waits for Ingi (208). Five tests use it and are red. The builder has the teaching of `on.event` and the 14 plang
+tests, which have no `.pr` yet (`builder-handoff.md`).
+
+**To know.** What it costs, and what may surprise: `v41/result.md`. The gate: `v41/gate-tests.md`.
+
 # db-stage1, coder: v40 (events on tables: stopped on a question)
 
 **What this is.** The run that builds events on tables (`../architect/plan/brief-events.md`): `after phone in users is updated, call PhoneChanged`.

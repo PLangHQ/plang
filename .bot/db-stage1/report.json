@@ -5794,6 +5794,81 @@
         "health": "No code changed",
         "notes": "timestamp_start is when the entry was written; the session began earlier. No baseline was run, since nothing was built."
       }
+    },
+    {
+      "id": "00b46814-d42b-4cbc-832b-e2afdf029244",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T10:56:27Z",
+      "intent": "db-stage1 v41: events on tables, but for one data source named in the path (208)",
+      "before": {
+        "assumptions": "runtime2 taken in; EventTests red before the code; the gate has one known red",
+        "risk": "the listening is asked on every db step; plang code runs inside SQLite hook"
+      },
+      "plan": ".bot/db-stage1/coder/v41/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/this.cs",
+            "PLang/app/module/db/table",
+            "PLang/app/module/on/event.cs",
+            "PLang/app/module/on/IRefusing.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The path to a table and a column: the door of 202, internal types (203), refused at build when a hop answers an error."
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/event/this.cs",
+            "PLang/app/module/db/source/list/this.cs",
+            "PLang/app/module/db/code/IDatabase.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "The events one step starts; made only when somebody listens (209), and handed to the database."
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/hook",
+            "PLang/app/module/db/code/sqlite/this.cs",
+            "PLang/app/module/db/code/sqlite/connection",
+            "PLang/app/module/db/code/sqlite/statement"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "medium",
+          "context": "Rows from the preupdate hook, read by the same kinds of column as a select's; looked at again when the tables were changed meanwhile."
+        },
+        {
+          "paths": [
+            "PLang/app/type/table"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "!old on a table and its rows, internal members only."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db",
+            "PLang.Tests/Shared/Make.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt",
+            "test/plan/db"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "E16b and seven edges added, PreupdateTests removed since steps show it, ADeletedRowIsOnlyInOld renamed, the surface pinned again (202, 203)."
+        }
+      ],
+      "after": {
+        "status": "done but for 208",
+        "health": "see .bot/db-stage1/coder/v41/gate-tests.md",
+        "notes": "Five tests wait for 208; the 14 plang tests have no .pr until the builder builds them."
+      },
+      "timestamp_end": "2026-12-31T11:51:11Z"
     }
   ]
 }
