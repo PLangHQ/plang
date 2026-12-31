@@ -546,7 +546,8 @@ public sealed class Default : IHttp
         request.Options.TryGetValue(new HttpRequestOptionsKey<Dictionary<string, string>>(ShownHeaders), out var shown);
         var reqHeaders = new Dictionary<string, object?>();
         foreach (var h in request.Headers)
-            reqHeaders[h.Key] = shown != null && shown.TryGetValue(h.Key, out var header) ? header : string.Join(", ", h.Value);
+            reqHeaders[h.Key] = IsCredential(h.Key) ? "****"
+                : shown != null && shown.TryGetValue(h.Key, out var header) ? header : string.Join(", ", h.Value);
         props["RequestHeaders"] = reqHeaders;
 
         if (request.Content != null)
@@ -561,7 +562,7 @@ public sealed class Default : IHttp
 
         var respHeaders = new Dictionary<string, object?>();
         foreach (var h in response.Headers)
-            respHeaders[h.Key] = string.Join(", ", h.Value);
+            respHeaders[h.Key] = IsCredential(h.Key) ? "****" : string.Join(", ", h.Value);
         props["Headers"] = respHeaders;
 
         var contentHeaders = new Dictionary<string, object?>();
@@ -571,6 +572,12 @@ public sealed class Default : IHttp
 
         if (response.Content.Headers.ContentType?.CharSet != null)
             props["Charset"] = response.Content.Headers.ContentType.CharSet;
+
+        // whoever holds what these say is let in as somebody: what is kept of an exchange says only that they were there
+        bool IsCredential(string name) => name.Equals("Set-Cookie", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("Cookie", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("Authorization", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("Proxy-Authorization", StringComparison.OrdinalIgnoreCase);
     }
 
     // --- Streaming ---
