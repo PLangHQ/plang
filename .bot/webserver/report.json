@@ -2202,15 +2202,87 @@
       "id": "1d7abece-bf9e-4ba2-901f-df9ab0c71fd6",
       "bot": "coder",
       "timestamp_start": "2026-12-31T08:49:12Z",
-      "timestamp_end": "",
+      "timestamp_end": "2026-12-31T09:23:39Z",
       "intent": "Stage 6 of webserver: https, the plain port, names, proxy, origin, safety headers, connections",
       "before": {
         "assumptions": "Gate on 0e0b9a8b1: one red, older than the branch",
         "risk": "What comes from outside; Kestrel's https without a host"
       },
       "plan": ".bot/webserver/coder/v15/plan.md",
-      "actions": [],
-      "after": {}
+      "actions": [
+        {
+          "paths": [
+            "PLang",
+            "os",
+            "test"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "runtime2 (7df3d8fa0) merged in: 460e1f79a"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/answer/this.cs",
+            "PLang/app/module/webserver/type/request/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "What stage 4 left: an ended answer is never cut off; one whose end stands still is let go. Its two tests were not run against the old code"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "Certificate, plain port, name, proxy, origin, safety headers, connections: d7dfd2294"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/setting/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Locked core, behaviour only: an option setter may refuse a value, and the step fails with its error"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/proxy/this.cs",
+            "PLang/app/module/webserver/type/origin/this.cs"
+          ],
+          "type": "decision",
+          "category": "code",
+          "confidence": "high",
+          "context": "One value that reads a text or a list, not list<T>: a typed list makes its rows when read, so a bad one would not fail the step"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "112 stub cases written, the five later rulings and three more added. Rows 81, 83, 89, 90, 92, 93, 98 seen red by breaking the code. Three cases of row 89 are a 400 from Kestrel over HTTP/1.1"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Re-pinned with the webserver's own settings and %server.http% (120, 123, 124, 126): 5236b924c"
+        }
+      ],
+      "after": {
+        "status": "done: handed to the builder",
+        "health": "the gate on 5236b924c: one red, older than the branch; four plang tests stale",
+        "notes": "Four plang tests are stale until the builder builds them. HSTS on localhost is the architect's to say. Not run on Windows or macOS"
+      }
     }
   ]
 }
