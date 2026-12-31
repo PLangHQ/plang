@@ -10,7 +10,7 @@ public class BuildTemplateStampTests
 {
     private static global::app.data.@this Row(global::app.@this app, string json)
         => new global::app.data.reader.@this().Read(System.Text.Encoding.UTF8.GetBytes(json),
-            global::app.View.Out, app.actor.list.User.Context);
+            global::app.View.Store, app.actor.list.User.Context);
 
     [Test]
     public async Task MarkedRow_ReadsAsTemplatePlang()
