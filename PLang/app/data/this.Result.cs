@@ -50,7 +50,7 @@ public partial class @this
 
     /// <summary>The door-failure seam — the failing TYPE authors its own error
     /// and reports it here (the blessed binding surface for door/Create
-    /// implementations, beside As&lt;T&gt;(answer)/CloneError). An option an action was given stops the read here
+    /// implementations). An option an action was given stops the read here
     /// (<see cref="option{T}"/>).</summary>
     public virtual void Fail(global::app.error.@this error)
     {

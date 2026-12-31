@@ -17,8 +17,8 @@ public sealed class option<T> : @this<T>
         Path = given.Path;
         Attachment = given.Attachment;
         IsInitialized = given.IsInitialized;
+        Item = given.Item;
         Take(given);
-        _item = given.Item!;
     }
 
     /// <summary>Keeps why it can't be read, and stops the read with it.</summary>

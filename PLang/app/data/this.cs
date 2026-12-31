@@ -28,7 +28,7 @@ public partial class @this
     // consumer ever null-checks the value slot. What a value needs beside
     // itself (raw source form, descriptor) lives ON the instance: a file holds
     // its own bytes, a source its declared {type, kind}.
-    private protected global::app.type.item.@this _item;
+    private global::app.type.item.@this _item;
     private protected actor.context.@this _context;
 
     /// <summary>What a Data holds when nothing is in it — its app's null, as its context's types make it; what a
@@ -351,18 +351,19 @@ public partial class @this
     /// <summary>
     /// Makes what this Data holds into <paramref name="type"/>, by the type's own birth door
     /// (<see cref="type.Make(object?, actor.context.@this, item.path.@this?)"/>): what settles into a typed slot is that type's
-    /// (<see cref="Settle"/>). A type that says nothing of its value (null, or a polymorphic one) leaves it as it is.
+    /// (<see cref="Settle"/>). A type that says nothing of its value (null, or a polymorphic one) leaves it as it is, and a
+    /// value already of the type stays, with who signed it; one made into it is a value nobody signed.
     /// </summary>
     internal void Declare(type type, global::app.actor.context.@this? ctx = null)
     {
-        if (type is not { IsNull: false } || type.Polymorphic) return;
-        // The same door as the constructor's: the type makes itself from the value held — a value already of the type
-        // stays (re-kinded if needed), one of another type is re-typed, a %ref%/variable leaf is left for its own
-        // resolution.
+        if (type is not { IsNull: false } || type.Polymorphic || _item.Type.Is(type)) return;
+        // The same door as the constructor's: the type makes itself from the value held — one of another type is re-typed,
+        // a %ref%/variable leaf is left for its own resolution.
         // A program-structure Data (an action's param, read context-free) carries no context of
         // its own — the ASK supplies it (the build normalization is the ask). Context travels with
         // the ask: prefer the Data's own, else the caller's.
-        _item = type.Make(_item, _context ?? ctx);
+        var item = type.Make(_item, _context ?? ctx);
+        if (!ReferenceEquals(item, _item)) Item = item;
     }
 
     /// <summary>
@@ -391,7 +392,8 @@ public partial class @this
     }
 
     // What a read answered, kept as this binding's value when the read succeeded and the item allows (a parse kept, a
-    // render never) — one rule, whether the read was this binding's own or a use's over it
+    // render never) — one rule, whether the read was this binding's own or a use's over it. It is the same content, so
+    // who signed it stays: the one value set beside `Item`
     private void Keep(global::app.type.item.@this? answer)
     {
         if (Success && answer != null && !ReferenceEquals(answer, _item) && _item.Cacheable) _item = answer;
@@ -401,8 +403,20 @@ public partial class @this
     /// The typed instance — THE value. Internal: for type-internal seams (a
     /// file reading itself through the channel) and the wire writer. Couriers
     /// move the whole Data and never reach here.
+    /// <para>Another value put in its place is one nobody signed, so setting it drops the signatures; one that was the
+    /// closed value itself says no more what it came encrypted with. A Data made over another's value takes the value first
+    /// and its signatures after.</para>
     /// </summary>
-    internal global::app.type.item.@this? Item => _item;
+    internal global::app.type.item.@this Item
+    {
+        get => _item;
+        private protected set
+        {
+            Changed();
+            if (IsClosed) _encryption = null;
+            _item = value;
+        }
+    }
 
     /// <summary>
     /// Value door with a fallback for when the resolved value is null — absent slot
@@ -421,9 +435,7 @@ public partial class @this
     /// </summary>
     public virtual void SetValue(object? value)
     {
-        Changed();
-        if (IsClosed) _encryption = null;
-        _item = global::app.type.item.@this.Create(_context.Json.Parse(value), _context);
+        Item = global::app.type.item.@this.Create(_context.Json.Parse(value), _context);
         Updated = System.DateTime.UtcNow;
         IsInitialized = true;
     }
@@ -504,7 +516,7 @@ public partial class @this
                 "A bare Data may not be stored as a value (SetValueDirect) — it would ride a clr carrier "
                 + "and reflect recursively on the wire. Pass the inner value, not the Data wrapper.\n"
                 + System.Environment.StackTrace);
-        _item = value is null ? Empty
+        Item = value is null ? Empty
             : value as global::app.type.item.@this
             ?? new Clr(value, _context);
         Updated = System.DateTime.UtcNow;
@@ -624,26 +636,6 @@ public partial class @this
     }
 
     /// <summary>
-    /// Forms the typed slot binding from this resolved Data and an already-built
-    /// answer instance — a <c>Data&lt;T&gt;</c> view under THIS binding's identity
-    /// (Name, Context; Properties aliased by reference). The
-    /// answer is the instance the typed ask produced; a null answer carries this
-    /// binding's failure across (the typed ask's decline landed it here via
-    /// <c>Fail</c>), so the formed slot's <c>Success</c> mirrors the source.
-    /// </summary>
-    internal @this<T> As<T>(T? answer) where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
-    {
-        // the same binding: what it carries is shared, and its result (the signature it arrived in too: verify
-        // re-hashes what it holds) is the typed view's
-        var clone = new @this<T>(Name, default, context: _context) { Path = Path, Attachment = Attachment };
-        clone.Take(this);
-        clone._item = answer ?? Empty;
-        // A declined ask lands its reason on this binding (asking.Fail) and answers null: the typed view holds no value
-        if (answer == null && Error != null) clone.IsInitialized = false;
-        return clone;
-    }
-
-    /// <summary>
     /// The typed FACE of this binding — a <see cref="@this{T}"/> over the SAME value, with
     /// NO resolution and NO clone of the value. Shares <c>_item</c>, Context and Properties by
     /// reference: this binding and the view are two handles on one variable.
@@ -664,8 +656,8 @@ public partial class @this
     {
         // the same binding: what it carries is shared, and its result (the signature it arrived in too) is the face's
         var view = new @this<T>(Name, default, context: context ?? _context) { Path = Path, Attachment = Attachment, IsInitialized = IsInitialized };
+        view.Item = _item;
         view.Take(this);
-        view._item = _item;
         return view;
     }
 
@@ -968,14 +960,13 @@ public class @this<T> : @this
         // context-less). Constructed value-less so the ctor runs no Build/Create;
         // the instance is then held AS-IS below.
         var copy = new @this<T>(source.Name, context: source.Context) { Attachment = source.Attachment };
-        copy.Take(source);
         // Hold the source's instance whole — no re-Build. A re-Build would re-resolve
         // a %ref%/variable value (breaking variable.set's store-as-is) and would
         // re-run type work on an already-built value. This also carries the
         // sentinel/courier passthrough: an errored or suspended source whose value
         // isn't T rides whole so its own type and exit semantics survive the boundary.
-        if (source.Item != null)
-            copy.SetValueDirect(source.Item);
+        copy.SetValueDirect(source.Item);
+        copy.Take(source);
         // a miss retyped is still a miss, never a present null
         copy.IsInitialized = source.IsInitialized;
         return copy;
