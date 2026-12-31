@@ -641,6 +641,53 @@
         "health": "dev.sh full on 711bf55d4: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
         "notes": "timestamp_start is approximate: the entry was written at the end of the session, not at its start"
       }
+    },
+    {
+      "id": "df1061bf-27c7-40ec-876c-abaf8a6f6b4b",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T00:45:00Z",
+      "timestamp_end": "2026-12-31T01:00:00Z",
+      "intent": "Review plang.js stage 2a",
+      "before": {
+        "assumptions": "the stage's tests are green on d067359e8",
+        "risk": "behaviour the tests don't reach"
+      },
+      "plan": ".bot/plang-js/codeanalyzer/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "passes 1-5; Chromium probe and guard-removal mutation, both reverted"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "one bench row: ptest and sweep"
+        },
+        {
+          "paths": [
+            ".bot/plang-js/codeanalyzer/v3/report.md",
+            ".bot/plang-js/codeanalyzer/v3/verdict.json"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "FAIL, next coder"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "tests green, seven behaviours fail",
+        "notes": "next: coder"
+      }
     }
   ]
 }

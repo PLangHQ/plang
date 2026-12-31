@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "d067359e87afb74e435c749f0734d214fe08778e", "summary": "Stage 2a: href=\"#\" replaces the page, a bad selector binding breaks every form, scripts run out of order, a server goal call wipes the shown error, a form= file input and a __proto__ input are lost silently, a link with * is refused; next coder."}
