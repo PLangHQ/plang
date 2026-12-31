@@ -1,5 +1,15 @@
 # encryption: the architect's log
 
+## 2026-12-31: done, ready to merge
+
+A value can be encrypted for the app itself, for a friend and with a password, and it opens by itself where it is read. With it came what the plan calls 2b: who signed the data (`%x!signature.list%`) and who sent it (`%x!sender%`) are two things, what is about a value (`%x!note%`) stays in the app, and an identity's name no longer goes out. The last two rules are mine: what is closed with the app's own key is signed over the form it reads back in (64), and a value a step wrote is opened before the app signs it (65), which mended a number that couldn't be read back.
+
+Every stage is done. The gates on 11a630bdb: C# 12,970 with the standing root one red, plang 600 of 601 with one skipped, the llm tests live 13 of 13; codeanalyzer v15 and security v30 PASS; the docs, the release notes and the teaching are in, and the plan's tests are moved to the concept tree.
+
+Known and left: json an api answered, sent on unread, can't be read back from the file it is saved in. runtime2 does the same. It goes with the signature over the bytes as sent (62), the next branch, whose first red rows are in `.bot/encryption/coder/json-rows.md`.
+
+For Ingi, none of it in the way: whether `append` to a `.plang` file should stop the step (my suggestion is yes); a `.plang` file read twice in a run; what `!` in a `.plang` file should do (60, to look at later); quantum-safe signatures (undecided, in the backlog).
+
 ## 2026-12-30, later: `!encryption` (Ingi, decision 18)
 
 A value that came encrypted opens where it is read, from a file too, holds `!encryption` beside `!signature`, and is encrypted again when it's saved as `.plang`. It replaces the file half of decision 16. Security read it (v6): PASS with rules 21 and 28 to 32. Its rule 28 bound the file's path in; Ingi said no (decision 19): the signature over it must be the app's own, with a setting. That rule let a taken value in through a field of what somebody sends, so rule 33 is new, and both are with security (v7). Ingi said go before going to sleep (decision 20): stage 0 and stage 1 start now, stage 2 waits for v7.
