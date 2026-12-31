@@ -1,19 +1,7 @@
 namespace PLang.Tests.App.DataTests;
 
-// Phase 2b contract — As<T> preserves identity. The architect's anchor: every
-// plang variable IS Data; cross-type views are LIVE windows into the same
-// variable, sharing Properties by reference. Only Type
-// and the converted .Value differ between a source and its typed view.
-//
-// Identity rules (architect/v1/plan.md §Phase 2):
-//   1. Same-type fast path → source returned as-is, no allocation.
-//   2. Variance fast path (U:T) → new global::app.data.@this<T> wrapping, .Value cast-only ref-share, state aliased.
-//   3. Cross-type with conversion → new global::app.data.@this<T>, .Value converted, state aliased.
-//   4. Plain Data target → no As<T> at all; canonical (live var or param Data) returned as-is.
-//
-// Reference-equality is the contract — tests assert ref-share where the architect
-// requires it and ref-distinct where a fresh wrapper is required. Not asserting
-// "exactly N allocations" so the implementation has flexibility on the inside.
+// What a typed ask answers: a value of the type already is that value, one that can't be declines on the asking
+// Data, and a plain Data followed is the variable's own Data.
 
 public class AsTIdentityTests
 {
@@ -25,10 +13,6 @@ public class AsTIdentityTests
     [After(Test)]
     public async Task TearDown() { await _app.DisposeAsync(); }
 
-    // Rule 1 — same-type fast path. As<int>() on Data<global::app.type.item.number.@this> returns the source
-    // instance. ReferenceEquals is the only check that proves zero allocation
-    // and full identity (Properties, Name, Type, everything is
-    // trivially shared because it's the same object).
     // Same-type ask is pure pass-through: the typed ask answers the source's own
     // value instance, no conversion and no allocation.
     [Test]
@@ -37,67 +21,6 @@ public class AsTIdentityTests
         var source = new global::app.data.@this<global::app.type.item.number.@this>("count", 42, context: _app.actor.list.User.Context);
         var result = await source.Value<global::app.type.item.number.@this>();
         await Assert.That(ReferenceEquals(source.Peek(), result)).IsTrue();
-    }
-
-    // Trivial corollary of the same-type fast path: Properties is the same ref
-    // because the instance is the same. Pinned separately to make the contract
-    // explicit — a future "always wrap" optimization would break this test
-    // even if it kept value equality.
-    [Test]
-    public async Task AsT_SameType_PreservesProperties()
-    {
-        var source = new global::app.data.@this<global::app.type.item.number.@this>("count", 42, context: _app.actor.list.User.Context);
-        source.Properties.Set("meta", "abc");
-        var result = source.As<global::app.type.item.number.@this>(await source.Value<global::app.type.item.number.@this>());
-        await Assert.That(ReferenceEquals(source.Properties, result.Properties)).IsTrue();
-        await Assert.That(((await result.Opened("meta")))?.ToString()).IsEqualTo("abc");
-    }
-
-    // Rule 2 — variance fast path. Data<number>.Value<item>() (to the base item type) produces
-    // a new Data<item> instance (Type changes), but .Value is the SAME number.@this reference
-    // — cast-only, no copy. (A native list/dict value is a walkable container, so As<T> walks
-    // it for nested-var resolution and returns a fresh list — the cast-only ref-share applies
-    // to leaf values, which are the ones that never need walking.)
-    [Test]
-    public async Task AsT_Variance_ScalarToItem_ValueRefShared()
-    {
-        var inner = (global::app.type.item.number.@this)42;
-        var source = new global::app.data.@this<global::app.type.item.number.@this>("n", inner, context: _app.actor.list.User.Context);
-        var wrapped = source.As<global::app.type.item.@this>(await source.Value<global::app.type.item.@this>());
-        await Assert.That(ReferenceEquals(source, wrapped)).IsFalse();
-        await Assert.That(ReferenceEquals((await wrapped.Value()), inner)).IsTrue();
-    }
-
-    // Variance fast path aliases Properties from source onto the wrapped Data.
-    // ref-equal: Adding to source.Properties is visible via wrapped.Properties
-    // because they ARE the same Properties bag.
-    [Test]
-    public async Task AsT_Variance_PropertiesAliased()
-    {
-        var inner = new global::app.type.item.list.@this<global::app.type.item.number.@this>(new[] { _app.Data("", 1), _app.Data("", 2) }, _app.type.list[typeof(global::app.type.item.list.@this<global::app.type.item.number.@this>)]);
-        var source = new global::app.data.@this<global::app.type.item.list.@this<global::app.type.item.number.@this>>("nums", inner, context: _app.actor.list.User.Context);
-        var wrapped = source.As<global::app.type.item.list.@this>(await source.Value<global::app.type.item.list.@this>());
-        await Assert.That(ReferenceEquals(source.Properties, wrapped.Properties)).IsTrue();
-        source.Properties.Set("annot", "via-source");
-        await Assert.That(((await wrapped.Opened("annot")))?.ToString()).IsEqualTo("via-source");
-    }
-
-
-
-    // Rule 3 — cross-type with conversion. Data<global::app.type.item.number.@this>(42).Value<global::app.type.item.text.@this>() produces
-    // a NEW Data<global::app.type.item.text.@this> with converted .Value ("42"), but Properties
-    // alias from source. The .Value is a fresh converted object —
-    // ref-DISTINCT from source.Value (42 boxed) — but the metadata bag is shared.
-    [Test]
-    public async Task AsT_CrossType_ConversionWraps_PropertiesAliased()
-    {
-        var source = new global::app.data.@this<global::app.type.item.number.@this>("count", 42, context: _app.actor.list.User.Context);
-        source.Properties.Set("note", "hello");
-        var wrapped = source.As<global::app.type.item.text.@this>(await source.Value<global::app.type.item.text.@this>());
-        await Assert.That(ReferenceEquals(source, wrapped)).IsFalse();
-        await Assert.That((await wrapped.Value())?.ToString()).IsEqualTo("42");
-        await Assert.That(ReferenceEquals(source.Properties, wrapped.Properties)).IsTrue();
-        await Assert.That(((await wrapped.Opened("note")))?.ToString()).IsEqualTo("hello");
     }
 
     // Conversion failure path. The typed ask on a value that can't convert to T
@@ -123,7 +46,6 @@ public class AsTIdentityTests
         source.Fail(new global::app.error.@this("refused", "Refused"));
 
         await Assert.That(source.As<global::app.type.item.text.@this>().Handled).IsTrue();
-        await Assert.That(source.As<global::app.type.item.text.@this>(null).Handled).IsTrue();
     }
 
     [Test]

@@ -24,12 +24,12 @@ public class DataResolutionTests
         var data = PLang.Tests.Shared.Make.Built(_app.actor.list.User.Context, "v", "%x%");
 
         await _app.actor.list.User.Context.Variable.Set("x", "first");
-        var first = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
+        var first = await data.Value<global::app.type.item.text.@this>();
         await _app.actor.list.User.Context.Variable.Set("x", "second");
-        var second = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
+        var second = await data.Value<global::app.type.item.text.@this>();
 
-        await Assert.That((await first.Value())?.ToString()).IsEqualTo("first");
-        await Assert.That((await second.Value())?.ToString()).IsEqualTo("second");
+        await Assert.That(first?.ToString()).IsEqualTo("first");
+        await Assert.That(second?.ToString()).IsEqualTo("second");
     }
 
     // Loop iteration scenario: action runs N times, %i% changes each iteration → property reads N distinct values.
@@ -57,17 +57,17 @@ public class DataResolutionTests
     {
         var data = PLang.Tests.Shared.Make.Built(_app.actor.list.User.Context, "v", "%scope%");
         await _app.actor.list.User.Context.Variable.Set("scope", "parent");
-        var parentView = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
+        var parentView = await data.Value<global::app.type.item.text.@this>();
 
         await using var subApp = global::PLang.Tests.Parent.App("/sub").Testing();
         await subApp.actor.list.User.Context.Variable.Set("scope", "sub");
         // A Data resolves its template against its own Context — the sub scope reads a copy
         // born in it, the way a goal call hands the value to the sub-goal.
         var inSub = data.Copy(subApp.actor.list.User.Context);
-        var subView = inSub.As<global::app.type.item.text.@this>(await inSub.Value<global::app.type.item.text.@this>());
+        var subView = await inSub.Value<global::app.type.item.text.@this>();
 
-        await Assert.That((await parentView.Value())?.ToString()).IsEqualTo("parent");
-        await Assert.That((await subView.Value())?.ToString()).IsEqualTo("sub");
+        await Assert.That(parentView?.ToString()).IsEqualTo("parent");
+        await Assert.That(subView?.ToString()).IsEqualTo("sub");
         // The source form is untouched (Peek never renders); Value() on a
         // stamped template renders live by design.
         await Assert.That(data.Peek()?.ToString()).IsEqualTo("%scope%");
@@ -80,8 +80,8 @@ public class DataResolutionTests
         await _app.actor.list.User.Context.Variable.Set("count", 42);
         var data = PLang.Tests.Shared.Make.Built(_app.actor.list.User.Context, "c", "%count%");
 
-        var result = data.As<global::app.type.item.number.@this>(await data.Value<global::app.type.item.number.@this>());
-        await Assert.That((await result.Value())?.ToString()).IsEqualTo("42");
+        var result = await data.Value<global::app.type.item.number.@this>();
+        await Assert.That(result?.ToString()).IsEqualTo("42");
     }
 
     // List<LlmMessage> with nested %comment% → first call resolves to "value1", set %comment%="value2", second call resolves to "value2".
@@ -95,12 +95,12 @@ public class DataResolutionTests
         var data = TemplateStamp.Container("messages", raw, _app.actor.list.User.Context);
 
         await _app.actor.list.User.Context.Variable.Set("comment", "value1");
-        var first = data.As<global::app.type.item.list.@this<global::app.module.llm.type.message.@this>>(await data.Value<global::app.type.item.list.@this<global::app.module.llm.type.message.@this>>());
-        await Assert.That(first.GetValue<List<global::app.module.llm.type.message.@this>>()![0].Content).IsEqualTo("value1");
+        var first = await data.Value<global::app.type.item.list.@this<global::app.module.llm.type.message.@this>>();
+        await Assert.That(first!.Clr<List<global::app.module.llm.type.message.@this>>()![0].Content).IsEqualTo("value1");
 
         await _app.actor.list.User.Context.Variable.Set("comment", "value2");
-        var second = data.As<global::app.type.item.list.@this<global::app.module.llm.type.message.@this>>(await data.Value<global::app.type.item.list.@this<global::app.module.llm.type.message.@this>>());
-        await Assert.That(second.GetValue<List<global::app.module.llm.type.message.@this>>()![0].Content).IsEqualTo("value2");
+        var second = await data.Value<global::app.type.item.list.@this<global::app.module.llm.type.message.@this>>();
+        await Assert.That(second!.Clr<List<global::app.module.llm.type.message.@this>>()![0].Content).IsEqualTo("value2");
     }
 
     // Concurrent As<T> calls on the same parameter Data → no race, two valid (independent) results.
@@ -114,8 +114,8 @@ public class DataResolutionTests
         {
             for (int i = 0; i < 100; i++)
             {
-                var r = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
-                if (r.Peek()?.ToString() != "value") return false;
+                var r = await data.Value<global::app.type.item.text.@this>();
+                if (r?.ToString() != "value") return false;
             }
             return true;
         })).ToArray();

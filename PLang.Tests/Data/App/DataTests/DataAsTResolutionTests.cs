@@ -1,8 +1,7 @@
 namespace PLang.Tests.App.DataTests;
 
-// Contract tests for Data.Value<T>() — the new resolution entry point in v4 Phase 2.
-// v4 contract: As<T> walks _value, substitutes %var% via context.Variable.Get/Resolve, converts to T via TypeMapping,
-//   and returns a fresh Data<T>. Every call resolves freshly. Data is stateless w.r.t. resolution.
+// Contract tests for Data.Value<T>(): the value behind a Data as the type asked, %var% resolved through the Data's
+// context. Every ask resolves anew; a Data keeps no resolved value of a template.
 
 public class DataAsTResolutionTests
 {
@@ -14,55 +13,52 @@ public class DataAsTResolutionTests
     [After(Test)]
     public async Task TearDown() { await _app.DisposeAsync(); }
 
-    // Value is T already (boxed) but Data is not typed → As<T> wraps in fresh Data<T>.
+    // Value is T already (boxed) but Data is not typed: answered as it is.
     [Test]
     public async Task AsT_ValueAlreadyT_FastPathWrap()
     {
         var data = new Data("count", 42, context: _app.actor.list.User.Context);
-        var result = data.As<global::app.type.item.number.@this>(await data.Value<global::app.type.item.number.@this>());
-        await Assert.That(result).IsTypeOf<global::app.data.@this<global::app.type.item.number.@this>>();
-        await Assert.That((await result.Value())?.ToString()).IsEqualTo("42");
+        var result = await data.Value<global::app.type.item.number.@this>();
+        await Assert.That(result?.ToString()).IsEqualTo("42");
     }
 
-    // Value is "%name%" (full match), (await Variables.Get("name")).Value is T → returns Data<T> with that value.
+    // Value is "%name%" (full match), the variable's value is T: that value.
     [Test]
     public async Task AsT_FullVarMatch_ReturnsVariableValue()
     {
         await _app.actor.list.User.Context.Variable.Set("path", "/tmp/x.txt");
         var data = PLang.Tests.Shared.Make.Built(_app.actor.list.User.Context, "p", "%path%");
 
-        var result = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
+        var result = await data.Value<global::app.type.item.text.@this>();
 
-        await result.IsSuccess();
-        await Assert.That((await result.Value())?.ToString()).IsEqualTo("/tmp/x.txt");
+        await data.IsSuccess();
+        await Assert.That(result?.ToString()).IsEqualTo("/tmp/x.txt");
     }
 
-    // Value is "%name%" but Variables doesn't have "name" → returns null/NotFound, not exception.
+    // Value is "%name%" but no variable "name": no value, not an exception.
     [Test]
     public async Task AsT_FullVarMatch_MissingVariable_ReturnsErrorOrNotFound()
     {
         var data = PLang.Tests.Shared.Make.Built(_app.actor.list.User.Context, "p", "%missing%");
 
-        var result = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
+        var result = await data.Value<global::app.type.item.text.@this>();
 
-        // Either Data.FromError (Success=false) or empty value — both are valid contract responses.
-        await Assert.That(result).IsNotNull();
-        await Assert.That((await result.Value())).IsNull();
+        await Assert.That(result).IsNull();
     }
 
-    // Value is "Hello %name%" (partial) → Variables.Resolve invoked, result cast to T.
+    // Value is "Hello %name%" (partial): interpolated.
     [Test]
     public async Task AsT_Interpolation_CallsResolve()
     {
         await _app.actor.list.User.Context.Variable.Set("name", "world");
         var data = PLang.Tests.Shared.Make.Built(_app.actor.list.User.Context, "greeting", "Hello %name%");
 
-        var result = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
+        var result = await data.Value<global::app.type.item.text.@this>();
 
-        await Assert.That((await result.Value())?.ToString()).IsEqualTo("Hello world");
+        await Assert.That(result?.ToString()).IsEqualTo("Hello world");
     }
 
-    // Value is List<object?> with nested %var% strings → walks list, substitutes, converts to List<T>.
+    // A list with nested %var% strings: walked, substituted, typed.
     [Test]
     public async Task AsT_ListWithNestedVars_DeepResolvesAndTypes()
     {
@@ -70,15 +66,15 @@ public class DataAsTResolutionTests
         var raw = new List<object?> { "%greeting%", "world" };
         var data = TemplateStamp.Container("list", raw, _app.actor.list.User.Context);
 
-        var result = data.As<global::app.type.item.list.@this<global::app.type.item.text.@this>>(await data.Value<global::app.type.item.list.@this<global::app.type.item.text.@this>>());
+        var result = await data.Value<global::app.type.item.list.@this<global::app.type.item.text.@this>>();
 
-        await Assert.That((await result.Value())).IsNotNull();
-        var items = result.GetValue<List<string>>()!;
+        await Assert.That(result).IsNotNull();
+        var items = result!.Clr<List<string>>()!;
         await Assert.That((items[0])?.ToString()).IsEqualTo("hello");
         await Assert.That((items[1])?.ToString()).IsEqualTo("world");
     }
 
-    // Value is Dictionary<string, object?> with %var% in values → walks, substitutes, converts.
+    // A dict with %var% in its values: walked, substituted.
     [Test]
     public async Task AsT_DictWithNestedVars_DeepResolvesAndTypes()
     {
@@ -86,65 +82,64 @@ public class DataAsTResolutionTests
         var raw = new Dictionary<string, object?> { ["role"] = "system", ["content"] = "%prompt%" };
         var data = TemplateStamp.Container("dict", raw, _app.actor.list.User.Context);
 
-        var result = data.As<global::app.type.item.dict.@this>(await data.Value<global::app.type.item.dict.@this>());
+        var result = await data.Value<global::app.type.item.dict.@this>();
 
-        await Assert.That((await result.Value())).IsNotNull();
-        var dict = result.GetValue<Dictionary<string, object?>>()!;
+        await Assert.That(result).IsNotNull();
+        var dict = result!.Clr<Dictionary<string, object?>>()!;
         await Assert.That((dict["content"])?.ToString()).IsEqualTo("You are a compiler");
     }
 
-    // T has static Resolve(string, Context) (e.g., FileSystem.path) → As<T> dispatches to it for string Values.
+    // A text asked as a path: a path.
     [Test]
     public async Task AsT_TypeWithStaticResolve_StringValue_DispatchesToResolve()
     {
         var data = new Data("file", "subdir/file.txt", context: _app.actor.list.User.Context);
 
-        var result = data.As<global::app.type.item.path.@this>(await data.Value<global::app.type.item.path.@this>());
+        var result = await data.Value<global::app.type.item.path.@this>();
 
-        // FileSystem.path.Resolve returned a Path instance — Value should be one.
-        await Assert.That((await result.Value())).IsNotNull();
-        await Assert.That((await result.Value()) is global::app.type.item.path.@this).IsTrue();
+        await Assert.That(result).IsNotNull();
     }
 
-    // TypeMapping conversion failure → Data.FromError with structured error.
+    // A value that can't be the type: no value, and the asked Data holds the error.
     [Test]
     public async Task AsT_ConversionFailure_ReturnsFromError()
     {
         var data = new Data("count", "not-a-number", context: _app.actor.list.User.Context);
 
-        var result = data.As<global::app.type.item.number.@this>(await data.Value<global::app.type.item.number.@this>());
+        var result = await data.Value<global::app.type.item.number.@this>();
 
-        await result.IsFailure();
-        await Assert.That(result.Error).IsNotNull();
+        await Assert.That(result).IsNull();
+        await data.IsFailure();
+        await Assert.That(data.Error).IsNotNull();
     }
 
-    // Two consecutive As<T> calls with the same context → walk runs twice, two fresh Data<T> instances.
+    // Two asks with the variable changed between: resolved each time.
     [Test]
     public async Task AsT_CalledTwice_FreshResolutionEachCall()
     {
         await _app.actor.list.User.Context.Variable.Set("x", "first");
         var data = PLang.Tests.Shared.Make.Built(_app.actor.list.User.Context, "v", "%x%");
 
-        var first = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
-        await Assert.That((await first.Value())?.ToString()).IsEqualTo("first");
+        var first = await data.Value<global::app.type.item.text.@this>();
+        await Assert.That(first?.ToString()).IsEqualTo("first");
 
         await _app.actor.list.User.Context.Variable.Set("x", "second");
-        var second = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
-        await Assert.That((await second.Value())?.ToString()).IsEqualTo("second");
+        var second = await data.Value<global::app.type.item.text.@this>();
+        await Assert.That(second?.ToString()).IsEqualTo("second");
 
         // Two distinct instances — neither is a cache.
         await Assert.That(ReferenceEquals(first, second)).IsFalse();
     }
 
-    // After first As<T>, original Data._value is unchanged (raw preserved).
+    // After the ask, the Data's own value is unchanged (raw preserved).
     [Test]
     public async Task AsT_DoesNotMutateOriginalDataValue()
     {
         await _app.actor.list.User.Context.Variable.Set("x", "resolved");
         var data = PLang.Tests.Shared.Make.Built(_app.actor.list.User.Context, "v", "%x%");
 
-        var resolved = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
-        await Assert.That((await resolved.Value())?.ToString()).IsEqualTo("resolved");
+        var resolved = await data.Value<global::app.type.item.text.@this>();
+        await Assert.That(resolved?.ToString()).IsEqualTo("resolved");
 
         // The original is not mutated — the source form is intact (Peek never
         // renders). Value() on a stamped template renders live by design.
@@ -162,10 +157,10 @@ public class DataAsTResolutionTests
         await _app.actor.list.User.Context.Variable.Set("b", "%a%");
         var data = PLang.Tests.Shared.Make.Built(_app.actor.list.User.Context, "ref", "%a%");
 
-        var result = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
+        var result = await data.Value<global::app.type.item.text.@this>();
 
-        await result.IsSuccess();
-        await Assert.That((await result.Value())?.ToString()).IsEqualTo("%b%");
+        await data.IsSuccess();
+        await Assert.That(result?.ToString()).IsEqualTo("%b%");
     }
 
     // Self-referencing stored value — same rule. %x% holds the bytes "%x%"; reading
@@ -178,10 +173,10 @@ public class DataAsTResolutionTests
         await _app.actor.list.User.Context.Variable.Set("x", "%x%");
         var data = PLang.Tests.Shared.Make.Built(_app.actor.list.User.Context, "ref", "%x%");
 
-        var result = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
+        var result = await data.Value<global::app.type.item.text.@this>();
 
-        await result.IsSuccess();
-        await Assert.That((await result.Value())?.ToString()).IsEqualTo("%x%");
+        await data.IsSuccess();
+        await Assert.That(result?.ToString()).IsEqualTo("%x%");
     }
 
     // Partial-match interpolation fires once over the slot's literal text, then stops.
@@ -194,10 +189,10 @@ public class DataAsTResolutionTests
         await _app.actor.list.User.Context.Variable.Set("x", "%x%");
         var data = PLang.Tests.Shared.Make.Built(_app.actor.list.User.Context, "greeting", "hello %x%");
 
-        var result = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
+        var result = await data.Value<global::app.type.item.text.@this>();
 
-        await result.IsSuccess();
-        await Assert.That((await result.Value())?.ToString()).IsEqualTo("hello %x%");
+        await data.IsSuccess();
+        await Assert.That(result?.ToString()).IsEqualTo("hello %x%");
     }
 
     // Stored value is "X-%b%" — a string with embedded %var% text. The read returns it
@@ -212,10 +207,10 @@ public class DataAsTResolutionTests
         await _app.actor.list.User.Context.Variable.Set("b", "Y-%a%");
         var data = PLang.Tests.Shared.Make.Built(_app.actor.list.User.Context, "ref", "%a%");
 
-        var result = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
+        var result = await data.Value<global::app.type.item.text.@this>();
 
-        await result.IsSuccess();
-        await Assert.That((await result.Value())?.ToString()).IsEqualTo("X-%b%");
+        await data.IsSuccess();
+        await Assert.That(result?.ToString()).IsEqualTo("X-%b%");
     }
 
     // Chains of stored %var% references do NOT transitively resolve. Reading %a% returns
@@ -232,10 +227,10 @@ public class DataAsTResolutionTests
         await _app.actor.list.User.Context.Variable.Set("e", "leaf-value");
         var data = PLang.Tests.Shared.Make.Built(_app.actor.list.User.Context, "chain", "%a%");
 
-        var result = data.As<global::app.type.item.text.@this>(await data.Value<global::app.type.item.text.@this>());
+        var result = await data.Value<global::app.type.item.text.@this>();
 
-        await result.IsSuccess();
-        await Assert.That((await result.Value())?.ToString()).IsEqualTo("%b%");
+        await data.IsSuccess();
+        await Assert.That(result?.ToString()).IsEqualTo("%b%");
     }
 
     // Reproduces the LlmFixer 280k-prompt explosion. A typed slot reading a stored container
@@ -267,10 +262,10 @@ public class DataAsTResolutionTests
         await context.Variable.Set(new global::app.data.@this<global::app.type.item.list.@this<global::app.type.item.@this>>("messages", new global::app.type.item.list.@this<global::app.type.item.@this>(System.Linq.Enumerable.Select(stored, d => _app.Data("", d)), _app.type.list[typeof(global::app.type.item.list.@this<global::app.type.item.@this>)]), context: context));
 
         var paramData = PLang.Tests.Shared.Make.Built(context, "Messages", "%messages%");
-        var result = paramData.As<global::app.type.item.list.@this<global::app.type.item.dict.@this>>(await paramData.Value<global::app.type.item.list.@this<global::app.type.item.dict.@this>>());
+        var result = await paramData.Value<global::app.type.item.list.@this<global::app.type.item.dict.@this>>();
 
-        await result.IsSuccess();
-        var content = (string)result.GetValue<List<Dictionary<string, object?>>>()![0]["Content"]!;
+        await paramData.IsSuccess();
+        var content = (string)result!.Clr<List<Dictionary<string, object?>>>()![0]["Content"]!;
         await Assert.That(content).IsEqualTo("literal text with %x% and %y% inside");
         // Negative assertion — the bug substituted these:
         await Assert.That(content).DoesNotContain("BUILDER-X");
@@ -303,10 +298,10 @@ public class DataAsTResolutionTests
 
         // Mirrors how llm.query reads %fixerMessages% — typed slot is List<LlmMessage>.
         var paramData = PLang.Tests.Shared.Make.Built(context, "Messages", "%fixerMessages%");
-        var result = paramData.As<global::app.type.item.list.@this<global::app.module.llm.type.message.@this>>(await paramData.Value<global::app.type.item.list.@this<global::app.module.llm.type.message.@this>>());
+        var result = await paramData.Value<global::app.type.item.list.@this<global::app.module.llm.type.message.@this>>();
 
-        await result.IsSuccess();
-        var content = result.GetValue<List<global::app.module.llm.type.message.@this>>()![0].Content!;
+        await paramData.IsSuccess();
+        var content = result!.Clr<List<global::app.module.llm.type.message.@this>>()![0].Content!;
         await Assert.That(content).IsEqualTo("literal text with %goal.Name% and %buildStart% inside");
         // Negative assertion — the bug substituted these:
         await Assert.That(content).DoesNotContain("BuildGoal");

@@ -25,15 +25,15 @@ public class ErrorBuryingReproTest : System.IAsyncDisposable
         { Exception = nre };
 
         var d = new global::app.data.@this("!error", rootError, context: app.actor.list.User.Context);
-        var resolved = d.As<global::app.type.item.text.@this>(await d.Value<global::app.type.item.text.@this>());
+        await d.Value<global::app.type.item.text.@this>();
 
-        await resolved.IsFailure();
+        await d.IsFailure();
         // The primary error is the original global::app.error.@this, not the conversion wrapper.
-        await Assert.That(resolved.Error!.Key).IsEqualTo("NullReferenceException");
+        await Assert.That(d.Error!.Key).IsEqualTo("NullReferenceException");
         // The conversion failure rides on the chain — visible but demoted. (Born-native: text
         // is a wrapper type, not a CLR primitive, so the failure surfaces as TypeMismatch.)
-        await Assert.That(resolved.Error.list.Count).IsEqualTo(1);
-        await Assert.That(resolved.Error.list[0].Key).IsEqualTo("TypeMismatch");
+        await Assert.That(d.Error.list.Count).IsEqualTo(1);
+        await Assert.That(d.Error.list[0].Key).IsEqualTo("TypeMismatch");
 
     }
 
@@ -54,11 +54,11 @@ public class ErrorBuryingReproTest : System.IAsyncDisposable
         var rootError = new global::app.error.ServiceError("the build failed", "BuildFailed", 500);
 
         var d = new global::app.data.@this("!error", rootError, context: app.actor.list.User.Context);
-        var resolved = d.As<global::app.type.item.number.@this>(await d.Value<global::app.type.item.number.@this>());
+        await d.Value<global::app.type.item.number.@this>();
 
-        await resolved.IsFailure();
-        await Assert.That(resolved.Error!.Key).IsEqualTo("BuildFailed");
-        await Assert.That(resolved.Error.list.Count).IsEqualTo(1);
-        await Assert.That(resolved.Error.list[0].Key).IsEqualTo("TypeMismatch");
+        await d.IsFailure();
+        await Assert.That(d.Error!.Key).IsEqualTo("BuildFailed");
+        await Assert.That(d.Error.list.Count).IsEqualTo(1);
+        await Assert.That(d.Error.list[0].Key).IsEqualTo("TypeMismatch");
     }
 }

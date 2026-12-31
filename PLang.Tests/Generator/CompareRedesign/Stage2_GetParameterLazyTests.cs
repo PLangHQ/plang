@@ -64,9 +64,9 @@ public class Stage2_GetParameterLazyTests
         await using var app = global::PLang.Tests.Root.App("/app").Testing();
         var context = app.actor.list.User.Context;
         var slot = new Data("path", "s3://bucket/key", context: context);
-        var failedPath = slot.As<global::app.type.item.path.@this>(await slot.Value<global::app.type.item.path.@this>());
-        await failedPath.IsFailure();
-        await Assert.That(failedPath.Error!.Key).IsEqualTo("SchemeNotRegistered");
+        await slot.Value<global::app.type.item.path.@this>();
+        await slot.IsFailure();
+        await Assert.That(slot.Error!.Key).IsEqualTo("SchemeNotRegistered");
     }
 
     [Test]
@@ -77,7 +77,8 @@ public class Stage2_GetParameterLazyTests
         await using var app = global::PLang.Tests.Root.App("/app").Testing();
         var context = app.actor.list.User.Context;
         var slot = new Data("path", "s3://bucket/key", context: context);
-        var failedPath = slot.As<global::app.type.item.path.@this>(await slot.Value<global::app.type.item.path.@this>());
+        await slot.Value<global::app.type.item.path.@this>();
+        var failedPath = slot.As<global::app.type.item.path.@this>();
         var ran = false;
 
         var answer = await failedPath.Use(_ => { ran = true; return Task.FromResult(context.Ok()); });
@@ -92,8 +93,8 @@ public class Stage2_GetParameterLazyTests
     {
         await using var app = global::PLang.Tests.Root.App("/app").Testing();
         var context = app.actor.list.User.Context;
-        var slot = new Data("path", "/tmp/x.txt", context: context);
-        var carrier = slot.As<global::app.type.item.path.@this>(await slot.Value<global::app.type.item.path.@this>());
+        var carrier = new global::app.data.@this<global::app.type.item.path.@this>("path",
+            global::app.type.item.path.@this.Resolve("/tmp/x.txt", context), context: context);
         global::app.type.item.path.@this? handed = null;
 
         var answer = await carrier.Use(p => { handed = p; return Task.FromResult(context.Ok()); });
