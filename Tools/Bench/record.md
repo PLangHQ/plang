@@ -74,6 +74,7 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-31 | plang-js | 1ac194996 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus) | 2.65 | - | - | - | - | - | - | 7.0 s (587 pass, 0 fail) | 145.7 s (red: Modules) | - | - |
 | 2026-12-31 | plang-js | cb018a5b8 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer-v8) | 2.93 | - | - | - | - | - | - | 7.2 s (587 pass, 0 fail) | 130.0 s (red: Modules) | - | - |
 | 2026-12-31 | plang-js | 2733dd3d0 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus) | 2.56 | - | - | - | - | - | - | - | 109.7 s (red: Modules) | - | - |
 | 2026-12-31 | plang-js | 2733dd3d0 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus) | 2.87 | - | - | - | - | - | - | 4.5 s (553 pass, 0 fail) | 132.5 s (red: Modules) | - | - |

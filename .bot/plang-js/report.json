@@ -1262,6 +1262,60 @@
         "health": "gate on b4d32e67c: one red, known (ATeachingFileThatCantBeRead...)",
         "notes": "the entry was written at the end of the session, not at its start"
       }
+    },
+    {
+      "id": "401a5223-c68d-4726-a1c3-af2bca9983ad",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T05:26:17Z",
+      "intent": "Review plang.js stage 2a, the coder's round on codeanalyzer v8",
+      "before": {
+        "assumptions": "v8's two findings and the nit are addressed in b4d32e67c; no C# production change",
+        "risk": "one answer to 'this site?' must still refuse data:, blob: and other sites before signing"
+      },
+      "plan": ".bot/plang-js/codeanalyzer/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/goal/this.ts",
+            "js/plang/app/screen/element/this.ts",
+            "js/plang/app/screen/element/link/this.ts",
+            "js/plang/app/channel/type/message/this.ts",
+            "js/plang/app/type/item/signature/this.ts",
+            "PLang.Tests/Wire/js/plang/SendTests.cs",
+            "PLang.Tests/Wire/js/plang/ReadTests.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "v8's findings fixed, no new one; the protocol half of isThisSites removed as an announced mutation: SendTests and GoalTests blob rows red; reverted"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "low",
+          "context": "sweep and plang --test row; taken at load ~40, the sweep time is not trustworthy"
+        },
+        {
+          "paths": [
+            ".bot/plang-js/codeanalyzer/v9/report.md",
+            ".bot/plang-js/codeanalyzer/v9/verdict.json",
+            ".bot/plang-js/codeanalyzer/summary.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "PASS; next: tester"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "no new finding",
+        "notes": "next: tester"
+      },
+      "timestamp_end": "2026-12-31T05:36:00Z"
     }
   ]
 }

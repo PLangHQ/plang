@@ -1,0 +1,1 @@
+{ "status": "pass", "hash": "1ac19499696b274f4bd5f4ddfc91e446c51ef980", "summary": "plang.js stage 2a: v8's two findings and the nit are fixed, the new test row goes red without the fix, no new finding" }
