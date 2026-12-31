@@ -1980,6 +1980,46 @@
         "status": "done",
         "notes": "nothing built or run"
       }
+    },
+    {
+      "id": "c7d3789c-1ad2-42e2-8e5f-bcee58135c4c",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T08:13:00Z",
+      "timestamp_end": "2026-12-31T08:17:30Z",
+      "intent": "Judge webserver stage 4 after security's F19 fix (e262f45ec)",
+      "before": {
+        "assumptions": "v11 passed 036c9c614; only the F19 fix is new code",
+        "risk": "the new check is tested on a fake disk only"
+      },
+      "plan": ".bot/webserver/codeanalyzer/v12/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/route/static/file/this.cs",
+            "PLang.Tests/Modules/App/Modules/webserver/SpellingTests.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "two findings, both run with a throwaway probe, deleted after"
+        },
+        {
+          "paths": [
+            ".bot/webserver/codeanalyzer/v12/report.md",
+            ".bot/webserver/codeanalyzer/v12/verdict.json",
+            ".bot/webserver/codeanalyzer/summary.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "FAIL, fix: coder"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "webserver test classes green",
+        "notes": "next: coder. No bench: static files are no part of run.sh"
+      }
     }
   ]
 }

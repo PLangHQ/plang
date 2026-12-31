@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "hash": "4daf2a6e1dad028bb1de8c499971fa13c0c7f9ad",
+  "fix": "coder",
+  "summary": "Stage 4 round 3 (F19 fix): refuses what it should, but 404s another case on a case-blind disk under Linux (the test's fake disk ignores case and hides it), and a request for nothing can list a whole folder (25 MB, 59 ms at 20,000 files)."
+}

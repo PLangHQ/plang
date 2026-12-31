@@ -1,15 +1,21 @@
 # codeanalyzer: webserver
 
-**Version:** v11. **Verdict: PASS. Next: tester.** Judged 036c9c614.
+**Version:** v12. **Verdict: FAIL. Next: coder** (nothing for the builder). Judged 4daf2a6e1.
 
-**What this is:** stage 4 of webserver, files: `route.static`, one place that sends a file (static route and
-`write out file`), events on a file's address, and what stage 2 left.
+**What this is:** stage 4 of webserver, files: `route.static`, one place that sends a file, events on a file's address.
+v10 failed it, v11 passed, security then found F19 (a guard passed by another spelling of a name) and e262f45ec fixes it
+by sending a static file only when the address spells each name as the disk does.
 
-**Done:** v10 failed it (a `:` in a name served a goal; the request's time not given back; two kinds of file in one
-type; a file made ready in two places). fa6d3453f closes all four. Bench flat against the runtime2 merge.
+**Done:** v12 judged that fix. It refuses the other spellings, but (1) on a case-blind disk mounted on Linux another case
+is now a 404, since the folder is listed by a pattern Linux matches as written, and `SpellingTests`' fake disk ignores
+case; (2) a name with no ASCII letter lists its folder even when nothing is there (`/big/é` among 20,000 files: 25 MB,
+59 ms).
 
-**Example of the pattern:** `type/route/static/file` overrides what differs (`IsTimed`, `IsWhole`, `Allowed`, `Head`,
-`Has`, `Fits`); `request.Send(file, context)` takes no flag.
+**Example of the fix for (1):**
 
-**Left (small, next stage's coder):** `answer.Cut` aborts an answer already ended; `request` has two `Send`s.
-Details in `v11/report.md`.
+```csharp
+// pattern for the listing: any letter, then the exact compare that is there
+var pattern = string.Concat(name.Select(c => char.IsAsciiLetter(c) ? '?' : c));
+```
+
+**Left:** details in `v12/report.md`. Small: a failed listing is a silent 404; `answer.Cut`; two `Send`s on `request`.
