@@ -385,7 +385,7 @@ public partial class EncryptionTests
         await Assert.That(inner["@schema"]?.GetValue<string>()).IsEqualTo("signature").Because("the one under Eve's");
         if (damaged == "the data")
         {
-            var text = forged.ToJsonString().Replace("42", "43");
+            var text = forged.ToJsonString().Replace("\"value\":42}", "\"value\":43}");
             await Assert.That(text).IsNotEqualTo(forged.ToJsonString());
             forged = JsonNode.Parse(text)!;
         }

@@ -64,7 +64,9 @@ public partial class EncryptionTests
         await SignedBy(2);
         var message = await Wire("order");
         At(Carol);
-        var damaged = System.Text.Encoding.UTF8.GetBytes(System.Text.Encoding.UTF8.GetString(message).Replace("42", "43"));
+        var text = System.Text.Encoding.UTF8.GetString(message);
+        await Assert.That(text).Contains("\"value\":42}");
+        var damaged = System.Text.Encoding.UTF8.GetBytes(text.Replace("\"value\":42}", "\"value\":43}"));
 
         var read = await _app.type.list.Plang.Decode(damaged, Ctx, global::app.View.Out);
 

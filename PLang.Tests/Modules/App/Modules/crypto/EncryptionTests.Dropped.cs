@@ -77,7 +77,8 @@ public partial class EncryptionTests
         System.IO.File.WriteAllText(File("kept.plang"), message);
         await Load("kept.plang", "kept");
         await Assert.That(await Read("kept!signature.identity")).IsEqualTo(bob);
-        System.IO.File.WriteAllText(File("kept.plang"), message.Replace("42", "43"));
+        await Assert.That(message).Contains("\"value\":42}");
+        System.IO.File.WriteAllText(File("kept.plang"), message.Replace("\"value\":42}", "\"value\":43}"));
 
         var look = await Run("variable.set(Name=%look%, Value=%kept.total%)");
 
