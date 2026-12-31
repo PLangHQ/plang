@@ -1,6 +1,6 @@
 # For the test designer: stage 5 of webserver, pages
 
-Branch `webserver`. Ingi's answers of 2026-12-31 (decisions 158 to 162 in `../summary.md`), and 25, 29, 63, 65, 75, 94, 105 from before. Your rows go on from stage 8's (`brief-tests-8.md`, which ends at 167), so write that one first.
+Branch `webserver`. Ingi's answers of 2026-12-31 (decisions 158 to 161 in `../summary.md`), and 25, 29, 63, 65, 75, 94, 105 from before. Your rows go on from stage 8's (`brief-tests-8.md`, which ends at 167), so write that one first.
 
 **The design of the pages is made:** `error-pages/project/*.dc.html` here (four pages; Ingi: "Error page is fine"). They say what is on each page. Their markup is not the template's.
 
