@@ -78,10 +78,12 @@ public abstract class ServerFixture : variable.NeverSetFixture
 
     protected static int Status(string raw) => int.Parse(raw.Split(' ')[1]);
 
-    /// <summary>A request answered with no port between: its status and what was written.</summary>
-    internal static async Task<Answer> Asked(Server server, string method, string target, System.IO.Stream? body = null)
+    /// <summary>A request answered with no port between: its status and what was written. <paramref name="sending"/> runs
+    /// before anything of it is sent.</summary>
+    internal static async Task<Answer> Asked(Server server, string method, string target, System.IO.Stream? body = null,
+        System.Func<Task>? sending = null)
     {
-        var answer = new Answer();
+        var answer = new Answer(sending);
         await new global::app.module.webserver.type.request.@this(server, new Message(method, target, body), answer).Start();
         return answer;
     }
@@ -212,14 +214,14 @@ public abstract class ServerFixture : variable.NeverSetFixture
     {
         public override string Method => method;
         public override string Target => target;
-        public override IEnumerable<KeyValuePair<string, string>> Header => [];
+        public override global::app.module.webserver.type.header.list.@this Header { get; } = new([]);
         public override long? Length => null;
         public override IPAddress? Ip => IPAddress.Loopback;
         public override System.IO.Stream Body => body ?? System.IO.Stream.Null;
     }
 
-    /// <summary>An answer that keeps what it is given.</summary>
-    internal sealed class Answer : global::app.module.webserver.type.answer.@this
+    /// <summary>An answer that keeps what it is given, each time <paramref name="sending"/> has run.</summary>
+    internal sealed class Answer(System.Func<Task>? sending = null) : global::app.module.webserver.type.answer.@this
     {
         private readonly System.IO.MemoryStream _bytes = new();
         private IReadOnlyList<KeyValuePair<string, string>> _header = [];
@@ -236,7 +238,11 @@ public abstract class ServerFixture : variable.NeverSetFixture
             return Task.CompletedTask;
         }
 
-        protected override async Task Send(System.ReadOnlyMemory<byte> bytes, System.Threading.CancellationToken ct) => await _bytes.WriteAsync(bytes, ct);
+        protected override async Task Send(System.ReadOnlyMemory<byte> bytes, System.Threading.CancellationToken ct)
+        {
+            if (sending != null) await sending();
+            await _bytes.WriteAsync(bytes, ct);
+        }
 
         protected override bool IsGone => false;
 

@@ -19,11 +19,11 @@ public sealed partial class @this
     {
         var context = user.Context;
         var types = context.App.type.list;
-        var header = _message.Header.ToList();
+        var header = Message.Header;
         var fields = types[typeof(global::app.type.item.dict.@this)].Kinded("text");
 
         Add("path", Path!);
-        Add("ip", new ip.@this(_message.Ip, types[typeof(ip.@this)]));
+        Add("ip", new ip.@this(Message.Ip, types[typeof(ip.@this)]));
         Add("header", new part.@this(fields, () => Read(() => System.Threading.Tasks.Task.FromResult<global::app.type.item.@this>(Header(header, types)), context)));
         Add("cookie", new part.@this(fields, () => Read(() => System.Threading.Tasks.Task.FromResult<global::app.type.item.@this>(Cookie(header, types)), context)));
         Add("data", new part.@this(types[typeof(global::app.type.item.@this)], () =>
@@ -73,7 +73,7 @@ public sealed partial class @this
     }
 
     // The headers by their names; one sent several times is one, its values after each other, as http has it.
-    private global::app.type.item.dict.@this Header(IReadOnlyList<KeyValuePair<string, string>> header, global::app.type.list.@this types)
+    private global::app.type.item.dict.@this Header(header.list.@this header, global::app.type.list.@this types)
     {
         var fields = new field.list.@this(types);
         foreach (var named in header.GroupBy(each => each.Key, System.StringComparer.OrdinalIgnoreCase))
@@ -82,10 +82,10 @@ public sealed partial class @this
     }
 
     // The cookies by their names. The browser sends the one that fits the address best first: that one is it.
-    private global::app.type.item.dict.@this Cookie(IReadOnlyList<KeyValuePair<string, string>> header, global::app.type.list.@this types)
+    private global::app.type.item.dict.@this Cookie(header.list.@this header, global::app.type.list.@this types)
     {
         var fields = new field.list.@this(types);
-        foreach (var pair in Values(header, HeaderNames.Cookie).SelectMany(value => value.Split(';')))
+        foreach (var pair in header[HeaderNames.Cookie].SelectMany(value => value.Split(';')))
         {
             var at = pair.IndexOf('=');
             if (at <= 0 || pair[..at].Trim() is not { Length: > 0 } name || fields.Has(name)) continue;
@@ -96,17 +96,17 @@ public sealed partial class @this
 
     // The body, read whole within its size and read as what it says it is: a form's fields, what the json is, a text; any
     // other is its bytes. With no body it is what stands after the ? of the address.
-    private async System.Threading.Tasks.Task<global::app.type.item.@this> Body(IReadOnlyList<KeyValuePair<string, string>> header,
+    private async System.Threading.Tasks.Task<global::app.type.item.@this> Body(header.list.@this header,
         global::app.actor.context.@this context)
     {
         var types = context.App.type.list;
         using var bytes = new System.IO.MemoryStream();
-        await using (var body = new body.@this(_message.Body, _size).Unpacked(string.Join(", ", Values(header, HeaderNames.ContentEncoding))))
+        await using (var body = new body.@this(Message.Body, _size).Unpacked(string.Join(", ", header[HeaderNames.ContentEncoding])))
             await body.CopyToAsync(bytes, _open.Token);
         if (bytes.Length == 0) return Path!.Query;
         bytes.Position = 0;
 
-        MediaTypeHeaderValue.TryParse(string.Join(", ", Values(header, HeaderNames.ContentType)), out var content);
+        MediaTypeHeaderValue.TryParse(string.Join(", ", header[HeaderNames.ContentType]), out var content);
         if (content is null) return new global::app.type.item.binary.@this(bytes.ToArray(), types[typeof(global::app.type.item.binary.@this)]);
         if (content.MediaType.Equals("application/x-www-form-urlencoded", System.StringComparison.OrdinalIgnoreCase)) return await Form(bytes, types);
         if (content.MediaType.Equals("multipart/form-data", System.StringComparison.OrdinalIgnoreCase)) return await Parts(bytes, content, types);
@@ -150,7 +150,4 @@ public sealed partial class @this
         }
         return fields.Dict();
     }
-
-    private IEnumerable<string> Values(IReadOnlyList<KeyValuePair<string, string>> header, string name)
-        => header.Where(each => string.Equals(each.Key, name, System.StringComparison.OrdinalIgnoreCase)).Select(each => each.Value);
 }

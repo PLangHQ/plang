@@ -1748,6 +1748,20 @@
         "health": "goal files with ':' in the name are served on Linux",
         "notes": "next: coder; builder's part is fine"
       }
+    },
+    {
+      "id": "276507bd-0295-4559-a93a-1f5cee6db93c",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T07:43:11Z",
+      "timestamp_end": null,
+      "intent": "webserver stage 4, round 2: the codeanalyzer's findings on files (v12)",
+      "before": {
+        "assumptions": "The four findings hold as written; none needs a member on the locked core.",
+        "risk": "The request's time and the split of file into two kinds touch every request that sends a file."
+      },
+      "plan": ".bot/webserver/coder/v12/plan.md",
+      "actions": [],
+      "after": {}
     }
   ]
 }

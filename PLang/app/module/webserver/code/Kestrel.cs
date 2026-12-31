@@ -94,8 +94,9 @@ public sealed class Kestrel : IWebserver
         public override string Method => _request.Method;
         public override string Target => _request.RawTarget;
 
-        public override IEnumerable<KeyValuePair<string, string>> Header
-            => _request.Headers.SelectMany(header => header.Value, (header, value) => new KeyValuePair<string, string>(header.Key, value ?? ""));
+        public override type.header.list.@this Header => _header
+            ??= new(_request.Headers.SelectMany(header => header.Value, (header, value) => new KeyValuePair<string, string>(header.Key, value ?? "")));
+        private type.header.list.@this? _header;
 
         public override long? Length => _request.Headers.ContentLength;
         public override IPAddress? Ip => features.Get<IHttpConnectionFeature>()?.RemoteIpAddress;

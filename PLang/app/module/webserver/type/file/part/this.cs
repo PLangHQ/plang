@@ -17,7 +17,7 @@ internal sealed class @this : System.IAsyncDisposable
 
     /// <summary>The next <paramref name="length"/> bytes of <paramref name="file"/> (null sends none), packed as
     /// <paramref name="encoding"/> names it, unless that is null.</summary>
-    internal @this(int status, IReadOnlyList<KeyValuePair<string, string>> header, bool isEnd,
+    internal @this(int status, header.list.@this header, bool isEnd,
         System.IO.Stream? file = null, long length = 0, string? encoding = null)
         => (Status, Header, IsEnd, _file, _length, _encoding) = (status, header, isEnd, file, length, encoding);
 
@@ -25,7 +25,7 @@ internal sealed class @this : System.IAsyncDisposable
     internal int Status { get; }
 
     /// <summary>Its headers, but for its content's type.</summary>
-    internal IReadOnlyList<KeyValuePair<string, string>> Header { get; }
+    internal header.list.@this Header { get; }
 
     /// <summary>Whether the answer ends with it.</summary>
     internal bool IsEnd { get; }

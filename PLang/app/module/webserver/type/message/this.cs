@@ -13,7 +13,7 @@ public abstract class @this
     public abstract string Target { get; }
 
     /// <summary>Its headers, each name with its value; one sent twice is here twice.</summary>
-    public abstract IEnumerable<KeyValuePair<string, string>> Header { get; }
+    public abstract header.list.@this Header { get; }
 
     /// <summary>How many bytes it says its body is; null when it doesn't say.</summary>
     public abstract long? Length { get; }

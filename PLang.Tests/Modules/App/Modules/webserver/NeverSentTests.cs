@@ -34,6 +34,9 @@ public class NeverSentTests : ServerFixture
     [Arguments("/.data/note.txt")]
     [Arguments("/.env")]
     [Arguments("/img/.hidden/a.png")]
+    [Arguments("/a:b.goal")]
+    [Arguments("/a:b.goal:c")]
+    [Arguments("/x:y.pr")]
     public async Task AGoalAPrOrADotName_Is404(string target)
     {
         Put(target, Words);

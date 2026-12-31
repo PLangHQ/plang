@@ -1,5 +1,4 @@
 using Disk = global::app.type.item.path.file.@this;
-using Verb = global::app.type.item.path.verb;
 
 namespace app.module.webserver.channel;
 
@@ -32,7 +31,7 @@ internal sealed class @this : global::app.channel.type.message.@this
             // sent, and a template is what it renders
             if (settled.Peek() is global::app.type.item.file.@this { IsLoaded: false, Type.Template: null, Path: Disk path }
                 && path.Kind(types).kind is not global::app.type.item.wire.kind.plang.@this)
-                return await Send(path, context);
+                return await type.request.@this.Use(context, request => request.Send(new(path, request.Message, context), context));
             if (await settled.Peek().Open(context) is { } unopened) return context.Error(unopened);
             // read, it says what it is: one still as it was written is a text of it
             var value = await settled.Value();
@@ -40,19 +39,6 @@ internal sealed class @this : global::app.channel.type.message.@this
             return await _answer.Write(Kind(value, types), (format, stream) => format.Encode(stream, settled, context, encoding: ResolveEncoding(), ct: ct), context, ct);
         }
         catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
-    }
-
-    // Sends the file at `path`, once the gate says the app may read it.
-    private async System.Threading.Tasks.Task<global::app.data.@this> Send(Disk path, global::app.actor.context.@this context)
-    {
-        var allowed = await path.Authorize(Verb.read, context);
-        if (!allowed.Success) return allowed;
-        // a question about it has nobody here to answer it
-        if (allowed.Exits) return context.Error(new global::app.error.PermissionDenied(path, Verb.read));
-        var stat = await path.Stat(context);
-        if (!stat.Success || await stat.Value() is not { } found) return stat;
-        if (found.IsFile != true) return context.Error(new global::app.error.ServiceError($"File not found: {path}", "NotFound", 404));
-        return await type.request.@this.Use(context, request => request.Send(message => new(path, allowed, found, message, context), context, isTimed: true));
     }
 
     // The format a value goes out in: its own (a pdf's, a picture's), the one a text is written in (a page's html), else

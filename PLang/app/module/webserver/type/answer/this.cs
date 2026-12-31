@@ -9,7 +9,7 @@ public abstract class @this
 {
     // one thing leaves at a time, and none once it has ended
     private readonly System.Threading.SemaphoreSlim _leaving = new(1, 1);
-    private readonly List<KeyValuePair<string, string>> _header = new();
+    private readonly header.list.@this _header = new([]);
     private int _status = 200;
     private global::app.type.kind.@this? _kind;
     private volatile bool _ended;
@@ -56,10 +56,10 @@ public abstract class @this
             if (Refused(name, value) is { } refused) return refused;
 
         _status = status ?? _status;
-        foreach (var each in header)
+        foreach (var (name, value) in header)
         {
-            if (!IsNamed(each, "Set-Cookie")) _header.RemoveAll(said => IsNamed(said, each.Key));
-            _header.Add(each);
+            if (!string.Equals(name, "Set-Cookie", System.StringComparison.OrdinalIgnoreCase)) _header.Remove(name);
+            _header.Add(name, value);
         }
         return null;
     }
@@ -141,7 +141,7 @@ public abstract class @this
     // Says a header nobody has said, for what is sent. What an answer varies by is said beside what was said of it.
     private void Add(string name, string value)
     {
-        if (name == "Vary" || !_header.Any(each => IsNamed(each, name))) _header.Add(new(name, value));
+        if (name == "Vary" || !_header[name].Any()) _header.Add(name, value);
     }
 
     /// <summary>Ends it as it was said: where the writing is, or its head alone when nothing was written.</summary>
@@ -166,8 +166,8 @@ public abstract class @this
                 // a header or a cookie said for the page that failed is not the error's
                 _status = status;
                 _header.Clear();
-                if (allow != null) _header.Add(new("Allow", allow));
-                if (text != null) _header.Add(new("Content-Type", "text/plain; charset=utf-8"));
+                if (allow != null) _header.Add("Allow", allow);
+                if (text != null) _header.Add("Content-Type", "text/plain; charset=utf-8");
             }
             await Ended(_kind == null ? text : null);
         }
@@ -198,9 +198,6 @@ public abstract class @this
         if (text != null) await Send(System.Text.Encoding.UTF8.GetBytes(text), default);
         await Close();
     }
-
-    private bool IsNamed(KeyValuePair<string, string> header, string name)
-        => string.Equals(header.Key, name, System.StringComparison.OrdinalIgnoreCase);
 
     // Why no header is sent with this name and value, null when it is: a name or a value that ends its own line would be a
     // header of whoever wrote it, and how the answer is sent is the server's to say. The value is never told: it may be a

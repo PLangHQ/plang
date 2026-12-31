@@ -198,6 +198,32 @@ public class FileEventTests : ServerFixture
         await Assert.That(log[1]).Matches("^[1-9][0-9.]* ?s").Because(log[1]);
     }
 
+    // the file's sending throws, or takes longer than all the time there is: what the guard started on its own has what was
+    // left of the request's time when the sending began, no less and no more
+    [Test]
+    [Arguments("throws")]
+    [Arguments("is slow")]
+    public async Task WhatTheGuardStarted_HasWhatIsLeftOfTheTime_HoweverTheSendingEnds(string sending)
+    {
+        Put("video/film.mp4", "the film");
+        await Saved("Work", "timer.sleep(Duration=\"4s\")", "file.save(Path=\"within.txt\", Value=\"x\")", "timer.sleep(Duration=\"2s\")", "file.save(Path=\"over.txt\", Value=\"x\")");
+        await Saved("Guard", "goal.call(Name=\"Work\", Parallel=true)", "timer.sleep(Duration=\"2s\")");
+        var server = await Serve("variable.set(Name=%!webserver.setting.request.timeout%, Value=\"3s\")", Static("/video/*"), On("before", "Guard", "/video/**"));
+
+        // two of the three seconds are the guard's: the work is cut at 3 when the sending takes no time, at 5 when it takes 2
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        await Asked(server, "GET", "/video/film.mp4", sending: async () =>
+        {
+            if (sending == "throws") throw new System.IO.IOException("made up");
+            await Task.Delay(2000);
+        });
+
+        await Assert.That(clock.Elapsed).IsLessThan(System.TimeSpan.FromSeconds(sending == "throws" ? 3.9 : 5.9));
+        await Assert.That(IsThere("within.txt")).IsEqualTo(sending == "is slow");
+        await Task.Delay(1500);
+        await Assert.That(IsThere("over.txt")).IsFalse();
+    }
+
     // a goal writes out a big file: not held in memory
     [Test, NotInParallel]
     public async Task ABigFileAGoalWritesOut_IsNotHeld()

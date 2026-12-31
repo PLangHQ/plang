@@ -18,7 +18,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // how long what is cut gets to end by itself, before it is waited for no more
     private static readonly System.TimeSpan Grace = System.TimeSpan.FromSeconds(5);
 
-    private readonly message.@this _message;
     private readonly answer.@this _answer;
     private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
     private readonly System.Threading.Tasks.TaskCompletionSource _answered = new(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
@@ -27,14 +26,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     private global::app.type.item.size.@this _size = null!;
     private System.TimeSpan _timeout;
 
-    // cuts it when its time is up; null when it makes no app
-    private System.Threading.CancellationTokenSource? _time;
+    // its time; null when it makes no app
+    private time.@this? _time;
 
     /// <summary>The request <paramref name="message"/> is, made to <paramref name="webserver"/> and answered through
     /// <paramref name="answer"/>.</summary>
     internal @this(webserver.@this webserver, message.@this message, answer.@this answer) : base(webserver.App.type.list[typeof(@this)])
     {
-        (Webserver, _message, _answer) = (webserver, message, answer);
+        (Webserver, Message, _answer) = (webserver, message, answer);
         Method = message.Method;
     }
 
@@ -46,6 +45,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>The server it came to.</summary>
     internal webserver.@this Webserver { get; }
+
+    /// <summary>What the visitor sent, as it came.</summary>
+    internal message.@this Message { get; }
 
     /// <summary>The address it asked for; null for one that is no path, which nothing of the app's sees.</summary>
     [global::app.LlmBuilder, Out] public path.@this? Path { get; private set; }
@@ -98,16 +100,16 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         return user.@event.Items().Any(each => each.Item is pattern.@this { IsNamed: true } pattern && pattern.Has(this));
     }
 
-    /// <summary>Sends its answer the file <paramref name="make"/> makes for what the visitor sent, in
-    /// <paramref name="context"/>. One that isn't <paramref name="isTimed"/> takes as long as the visitor takes to get it:
-    /// the request's time stands still meanwhile, and goes on for what its events started.</summary>
-    internal async System.Threading.Tasks.Task<global::app.data.@this> Send(System.Func<message.@this, file.@this> make,
-        global::app.actor.context.@this context, bool isTimed)
+    /// <summary>Sends its answer <paramref name="file"/>, in <paramref name="context"/>; or answers why it can't be sent. The
+    /// request's time stands still while one that isn't timed is sent, and goes on with what was left for what its events
+    /// started.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Send(file.@this file, global::app.actor.context.@this context)
     {
-        if (!isTimed) _time?.CancelAfter(System.Threading.Timeout.InfiniteTimeSpan);
-        var sent = await _answer.Send(make(_message), context, context.CancellationToken);
-        if (!isTimed) _time?.CancelAfter(_timeout);
-        return sent;
+        // before the answer is held: what the gate asks may write to it too
+        var found = await file.Found();
+        if (!found.Success) return found;
+        using var still = file.IsTimed ? null : _time?.Stand();
+        return await _answer.Send(file, context, context.CancellationToken);
     }
 
     /// <summary>Answers that there is nothing at its address, and says no more.</summary>
@@ -134,7 +136,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     private async System.Threading.Tasks.Task Respond()
     {
         var context = Webserver.App.actor.list.User.Context;
-        try { Path = new path.@this(_message.Target, Webserver.Address, Webserver.App.type.list[typeof(path.@this)]); }
+        try { Path = new path.@this(Message.Target, Webserver.Address, Webserver.App.type.list[typeof(path.@this)]); }
         catch (global::app.error.AppException) { await Refuse(400); return; }
 
         var routes = Webserver.Route.At(Path, context);
@@ -152,7 +154,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         var setting = (await context.Setting.Get<setting.@this>()).Request;
         _size = route.Size ?? setting.Size;
         _timeout = System.TimeSpan.FromMilliseconds(System.Math.Clamp((route.Timeout ?? setting.Timeout).Value.TotalMilliseconds, 0, int.MaxValue));
-        if (_message.Length > _size.Value) { await Refuse(413); return; }
+        if (Message.Length > _size.Value) { await Refuse(413); return; }
         await route.Start(this, given);
     }
 
@@ -181,17 +183,15 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         Send(app.actor.list.User);
 
         var life = context.CancellationToken;
-        using var time = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(life);
+        using var time = _time = new time.@this(_timeout, life);
         var timeout = new System.Threading.Tasks.TaskCompletionSource(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = time.Token.Register(() => { Cut(app); timeout.TrySetResult(); });
-        time.CancelAfter(_timeout);
-        _time = time;
-        context.PushCancellation(time);
+        context.PushCancellation(time.Source);
 
         // on a thread of its own, so the time is held whatever the goal does with the one it is on
         var running = System.Threading.Tasks.Task.Run(() => Answer(given, work, context));
         // one that its time cut ends at once, and may be seen to before the time is: it is late as it ends
-        var isLate = running.ContinueWith(_ => time.IsCancellationRequested, System.Threading.CancellationToken.None,
+        var isLate = running.ContinueWith(_ => time.Source.IsCancellationRequested, System.Threading.CancellationToken.None,
             System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously, System.Threading.Tasks.TaskScheduler.Default);
         global::app.data.@this result;
         if (await System.Threading.Tasks.Task.WhenAny(isLate, timeout.Task) == isLate && !await isLate || life.IsCancellationRequested)
@@ -212,9 +212,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
         var on = await context.Actor!.@event.On(this, life);
         if (on.after.Count == 0) { await Settle(app, time.Token); return; }
-        using var after = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(life);
-        after.CancelAfter(_timeout);
-        context.PushCancellation(after);
+        using var after = new time.@this(_timeout, life);
+        context.PushCancellation(after.Source);
         var answer = await Answer(() => on.after.Start(this, result, context).AsTask(), context);
         if (!answer.Success && !ReferenceEquals(answer.Error, result.Error)) await context.Actor.Channel.Report(answer);
         await Settle(app, after.Token);
