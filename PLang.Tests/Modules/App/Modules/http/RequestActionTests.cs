@@ -358,6 +358,44 @@ public class RequestActionTests
         await HoldsNothingOfTheAnswer(System.IO.File.ReadAllText(System.IO.Path.Combine(_tempDir, "page.plang")));
     }
 
+    // what `!` says of an answer, as a step reads it
+    private async Task<string> Said(string path)
+    {
+        await Step($"variable.set(Name=%said%, Value=\"says: {path}\")");
+        return (await (await Ctx.Variable.Get("said")).Value())!.ToString()!;
+    }
+
+    // a credential in what is said about an answer is ****, by its name
+    [Test]
+    public async Task TheCookieAnAnswerSets_IsMaskedInItsHeaders()
+    {
+        _handler.Handler = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("ok") });
+        await Fetched();
+
+        var headers = await Said("%page!headers%");
+
+        await Assert.That(headers).Contains("Set-Cookie").And.Contains("****");
+        await Assert.That(headers).DoesNotContain("abc123");
+    }
+
+    // the request is sent with the credential as said; only what is kept of it is masked
+    [Test]
+    [Arguments("Authorization")]
+    [Arguments("authorization")]
+    [Arguments("Proxy-Authorization")]
+    [Arguments("Cookie")]
+    public async Task ACredentialOfTheRequest_IsSentAsSaid_AndMaskedInWhatIsSaidOfIt(string name)
+    {
+        _handler.Handler = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("ok") });
+
+        await Ctx.Variable.Set("page", await Step($"http.request(Url=\"https://bob.example/order\", Header={{\"{name}\": \"Bearer made-up-123\", \"X-Trace\": \"trace-9\"}})"));
+
+        await Assert.That(string.Join(",", _handler.LastRequest!.Headers.GetValues(name))).Contains("made-up-123");
+        var headers = await Said("%page!requestHeaders%");
+        await Assert.That(headers).Contains("****").And.Contains("trace-9");
+        await Assert.That(headers).DoesNotContain("made-up-123");
+    }
+
     // A signed answer is checked where it arrives, without parsing it: a value the program never uses stays unparsed.
     [Test]
     public async Task ASignedResponse_NeverUsed_StaysUnparsed()
