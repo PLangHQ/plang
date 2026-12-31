@@ -201,6 +201,6 @@ A signature's word `contracts` is now `contract`, and nothing reads an old signa
 
 The new binary changes nothing old: the stores and the files stay as they were.
 
-Also new: an identity's name no longer goes out and none is taken in, the only identity or key in use can't be archived, and `%x!note%` stays in the app.
+Also new: an identity's name no longer goes out and none is taken in, the only identity or key in use can't be archived, and `%x!note%` stays in the app. A [variable that comes from outside](../../doc/variables.md#a-variable-that-comes-from-outside) is never read.
 
 One known fault comes with it: [json sent on unread](#what-is-encrypted-and-when) can't be read back from the file it is saved in.
