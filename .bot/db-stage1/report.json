@@ -5168,7 +5168,7 @@
       "id": "39bf1433-01d7-409c-bc07-db56850d67b3",
       "bot": "coder",
       "timestamp_start": "2026-12-31T02:30:34Z",
-      "timestamp_end": null,
+      "timestamp_end": "2026-12-31T02:47:10Z",
       "intent": "Run 11: merge runtime2, refuse a data source name the step does not say, and say how the database takes what is new on runtime2",
       "before": {
         "assumptions": "14 files conflict; a data source name is of its own type, so the build check of invented texts misses it",
@@ -5221,7 +5221,11 @@
           "context": "seen red first; two stage 3 stubs out"
         }
       ],
-      "after": null
+      "after": {
+        "status": "done",
+        "health": "the one red is runtime2 own (ATeachingFileThatCantBeRead, the container is root); plang 645 pass, 1 skipped, 0 stale",
+        "notes": "an encrypted value and a picture were saved as the name of a C# class; the first stops the step now, the second is saved as its bytes. View.Text has the same fault for a url, a header and an argument, by reading: backlog"
+      }
     }
   ]
 }

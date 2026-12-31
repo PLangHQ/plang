@@ -1,4 +1,16 @@
-# db-stage1, runs 7 to 10: for the builder (run 10)
+# db-stage1, runs 7 to 11: for the builder (run 11)
+
+## New in run 11
+
+- **`NotCovered` now refuses a data source's name the step doesn't say,** in `Source` of any db action and in `Name` of `create`, `set` and
+  `delete data source`: `your answer writes "shop", which the step doesn't — leave out what the step doesn't give`. A `Source=data` added after
+  `DataSourceUnfit`, as in run 10's five steps, stops here (point 7).
+- A name is judged whole, in any case: a step's `users/%user.id%` is answered as it's written.
+- After the merge no plang test was stale (point 6; the count is in `v36/gate-tests.md`).
+- `pick_golden.json` is made again with the merge. The answers recorded in it are the same on both sides.
+- No teaching was changed.
+
+## The words
 
 | Words | Action |
 |---|---|
@@ -13,7 +25,7 @@
   is written before it.
 - The three actions have a `.description.md`, one line each, and no notes or examples.
 
-## What the build does now
+## What the build does
 
 - **The writer is shown every data source's tables,** under `in data source X:`, X as Setup writes it. With `data` alone the message is as it
   was. One with no setup goal says `its tables aren't known here`.
@@ -21,6 +33,7 @@
 
 | Key | When |
 |---|---|
+| `NotCovered` | a data source's name, or any other text, that the step doesn't say |
 | `DataSourceUnfit` | the SQL doesn't fit the data source the step is surely on, and fits another |
 | `DataSourceNotFound` | there is no such data source |
 | `DataSourceNameRefused` | a name that can't be one, or a name with a variable and a path |
@@ -31,27 +44,5 @@
 | `LikeVariable` | `like '%apple%'` in the step's own words: the programmer's to mend, so the llm isn't asked |
 
 - **It warns:** `DataSourceUnsaid` (the SQL fits more than one, and the step says none), `DataSourceUnchecked` (its tables aren't known).
-- Worth teaching: a join is written with `on`; `in data source X` becomes `Source`.
-
 - `SetupChanged` for a changed `create data source` says that the data source is as the step says from the next start, and never to write a
   new step.
-
-## The new plang tests (run 10)
-
-Stale until they are built, beside the 8 that were. Each has its line in `test/plan/db/start.goal`, which is to be built too.
-
-| Test | What to look for in the `.pr` |
-|---|---|
-| `select/StartsAndEnds` | `instr(…) = 1`, and `substr(…) = lower(@part)`. `50%` is in the variable `%name%`, and stays one |
-| `select/NotInWords` | `(…) is not true`. With `not (…)` the row with no name is left out, and the counts are wrong |
-| `select/LikeIsSqls` | `like '%apple%'`: the `\` of the step's `\%` is plang's, and is gone in the SQL. And `like 'apple%'` |
-| `select/CapitalsOfAnyLanguage` | `%name.ToLower()%` and `%word.ToLower()%` go as values, in `Value`. `lower(…)` in the SQL alone finds none of them |
-| `remove/ItAsksFirst` | `db.remove`, and no `ask` before it. `set input channel as Yes` is `channel.set(Name="input", …)`: the goals `Yes` and `No` answer the question. After `on error`, the `set` is in `Recovery` |
-
-I ran the steps of all five with this code given by hand, and they hold.
-
-## Old `.pr` files
-
-Five hold a default for an option that is gone, and want building: `test/module/on/event/basic`, `test/module/on/event/override`, and
-`HandlePermissionDenied` under `test/plan/permission-gate/module/permission/give/{day,once,run}/A`. When they are built, `Old` in
-`BuiltGoalWalkTests` goes.
