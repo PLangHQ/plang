@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "7e54efc2fe9012956f3db6584bc5fb58b8de143e",
+  "summary": "Stage 7: no critical or high; F22-F24 closed as ruled. New F25 (medium, architect: 16 slow uploads on a route with a larger max hold every turn) and F26-F28 (low). Nothing for the coder or the builder to fix."
+}

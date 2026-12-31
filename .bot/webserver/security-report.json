@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "webserver",
-  "timestamp": "2026-12-31T10:12:00Z",
+  "timestamp": "2026-12-31T14:36:00Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -414,7 +414,8 @@
       ],
       "exploit_sketch": "Open 10,000 sockets to port 80, send nothing, reopen as they close. With concurrent=3 a silent http connection was closed after 131 s (run). Over https the handshake limit is shorter (not measured)",
       "proposed_fix": "Architect's, with the stage 7 load test: a short wait for the first byte, and a share of the count per address (not for a named proxy)",
-      "status": "open"
+      "status": "fixed",
+      "closed": "Stage 7, as ruled (133): silent, half a head and after an answer closed at 31 s (probed); the plain port closes with the answer (read). One machine can still open many: left out on purpose (35)"
     },
     {
       "id": 23,
@@ -428,7 +429,8 @@
       ],
       "exploit_sketch": "https server with key keys/tls.txt, a second server with static /**: GET /keys/tls.txt is 200 with the key (run); the first server answers 404",
       "proposed_fix": "IsSent asks every running server of the app, not only its own",
-      "status": "open"
+      "status": "fixed",
+      "closed": "Stage 7 (135): IsKey asks every listening server of the app"
     },
     {
       "id": 24,
@@ -442,8 +444,68 @@
       ],
       "exploit_sketch": "static /**, GET /old/privkey.pem.bak, /old/key.pem~, /old/key.pem.old: 200 with the key (run); privkey1.PEM: 404",
       "proposed_fix": "Architect's (decision 127): keep back a name with a key's ending anywhere in it, and one ending in ~",
+      "status": "fixed",
+      "closed": "Stage 7 (134): backup endings are taken off before the name is judged"
+    },
+    {
+      "id": 25,
+      "severity": "medium",
+      "category": "resource-exhaustion",
+      "vector": "On a route whose size is larger than request.size, a visitor sends a little over request.size and then nothing: the turn is taken after the read-ahead, the goal reads the rest and waits, and the turn is held for request.timeout",
+      "preconditions": "A route with its own larger max (or a larger setting) that takes an unsigned request and whose goal reads %!user.data%: an upload or a large form",
+      "impact": "request.concurrent connections (16) sending 17 kb each per 30 s hold every turn; all pages answer 503",
+      "affected_files": [
+        "PLang/app/module/webserver/type/request/this.cs",
+        "PLang/app/module/webserver/type/request/body/this.cs"
+      ],
+      "exploit_sketch": "concurrent 1, POST route Unsigned, Size 1mb; headers with Content-Length 500000 and 17000 bytes; GET another page: 503 until the timeout (8 s in the probe)",
+      "proposed_fix": "Architect: a minimum data rate while a body is read under a turn (responses already have Kestrel's 240 b/s), or give the turn back while waiting for the visitor's bytes, or cap how many turns arriving bodies may hold",
+      "status": "open"
+    },
+    {
+      "id": 26,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "A visitor asks for a large page and reads nothing: the write stands still and holds the turn until request.timeout (the brief's case left open on purpose)",
+      "preconditions": "A goal that writes a page larger than what Kestrel and the socket take: on this loopback 1 MB was taken at once, 3 MB held",
+      "impact": "As F25, for apps with such a page; each is also counted and reported as a 503 error. Over a real network the threshold is not measured",
+      "affected_files": [
+        "PLang/app/module/webserver/type/answer/this.cs",
+        "PLang/app/module/webserver/type/request/this.cs"
+      ],
+      "exploit_sketch": "ReceiveBufferSize 4096, GET a 3 MB page, never read; the next page is 503 for request.timeout",
+      "proposed_fix": "Accept, and say it in the docs",
+      "status": "open"
+    },
+    {
+      "id": 27,
+      "severity": "low",
+      "category": "injection",
+      "vector": "A goal route's time runs while the visitor sends (under request.size too) and while they read, so a stranger moves p50 to max up to request.timeout; a slow reader also adds 503s to error",
+      "preconditions": "An unsigned route with a body, or a large page",
+      "impact": "The app's numbers can be skewed; an app that acts on p95 or error acts on a stranger's say",
+      "affected_files": [
+        "PLang/app/module/webserver/type/request/this.cs"
+      ],
+      "exploit_sketch": "POST with Content-Length 3, send 2 bytes, wait 3 s, send 1: metric.hour.max is 3004 ms for a goal that takes ms",
+      "proposed_fix": "Architect (150 says this of files only): leave the read-ahead and the flush out of a route's time",
+      "status": "open"
+    },
+    {
+      "id": 28,
+      "severity": "low",
+      "category": "code-execution",
+      "vector": "A changed goal is read at once, a changed setup one request later: the first request after a change (and all until the new setup is ready) has new goals and old events. A build writes .pr files one by one, and a setup taken between them is a mix",
+      "preconditions": "A guard added or moved between goal files on a running server",
+      "impact": "A short window where a page the change meant to guard answers unguarded",
+      "affected_files": [
+        "PLang/app/module/webserver/type/webserver/this.cs",
+        "PLang/app/module/webserver/type/setup/this.cs"
+      ],
+      "exploit_sketch": "By reading, not probed. Follows rulings 138 and 148",
+      "proposed_fix": "Docs: stop the server, or add the guard before the page",
       "status": "open"
     }
   ],
-  "summary": "Stage 6 passes: no critical or high. A visitor doesn't get the key from its own server, is believed about address, https and name only as ruled, is redirected to the server's own name only, and another website's page can't post or read. F14 closed; new F22 (medium), F23, F24 (low). F20 and F15 wait for Ingi."
+  "summary": "Stage 7 passes: no critical or high. No way past a guard between two setups within one request. F22 to F24 closed. New: F25 medium (a slow upload holds a turn), F26 to F28 low. F15 and F20 wait for Ingi."
 }
