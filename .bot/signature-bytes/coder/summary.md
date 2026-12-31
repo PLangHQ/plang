@@ -1,10 +1,22 @@
 # signature-bytes: coder's summary
 
-**Version:** stage 2 of `../architect/plan/start.md` (what plang keeps). Stage 1 (the bytes) passed its reviews. Stage 2 is whole.
+**Version:** stage 3 of `../architect/plan/start.md` (the signer's words), built. Stages 1 (the bytes) and 2 (what plang keeps) passed their reviews.
 
 ## What this is
 
-A signature was checked by writing the value again and hashing that, so it held only when the reader wrote the value byte for byte as the signer did. Stage 1: the signed record is written once, and those bytes are hashed, sent, and hashed again where they arrive. Stage 2: what plang keeps (a store row, a closed value, a `.plang` file) holds those same bytes, and the app's own record around them says what is about the value (`!`).
+A signature was checked by writing the value again and hashing that, so it held only when the reader wrote the value byte for byte as the signer did. Stage 1: the signed record is written once, and those bytes are hashed, sent, and hashed again where they arrive. Stage 2: what plang keeps (a store row, a closed value, a `.plang` file) holds those same bytes, and the app's own record around them says what is about the value (`!`). Stage 3: what the key signs is the signer's words, each after its length, so another language agrees without copying C#'s json writer.
+
+## What was done in stage 3 (`ec3c1ef76a`)
+
+- `signature.ToSigningBytes` (`type/item/signature/this.Wire.cs`): the form `plang signature 1`, then type, nonce, created, expires, identity, the hash's kind and digest, and each contract, as their characters were sent.
+- `signature.Word` holds the four of them a signature otherwise holds as what they mean (two dates, a kind, a digest). They are read off the layer, signed, and written again as they came, so `…10:00:00.000Z` goes on as that.
+- One over another signs that one's words and its signature's raw 64 bytes (`signature.Digest`).
+- `crypto/type/bound` moved up from `encryption` and serves both.
+- Tests: `SigningBytesTests` with `signing/vectors/` (the test designer's, written by node), `PassedOnWordsTests` (mine: passed on, kept and read back).
+
+```csharp
+new bound("plang signature 1", type, nonce, created, expires, identity, hash kind, digest, ..contract).Bytes
+```
 
 ## What was done in stage 2
 
@@ -31,13 +43,13 @@ A signature was checked by writing the value again and hashing that, so it held 
 
 ## What to know
 
-- **Old stores and `.plang` files are refused**, and people start fresh (decision 7). A checkout's own `.data/setting` made before `abc6948b3f` has to be moved aside, or every step that needs an identity fails.
+- **Old stores and `.plang` files are refused**, and people start fresh (decision 7). A checkout's own `.data/setting` made before `ec3c1ef76a` has to be moved aside, or every step that needs an identity fails.
 - A nameless record with nothing to say, closed with the app's own key, is always written. The plan (17) leaves it out.
 - `Documentation/v0.2/encryption.md` still names `SignedFormNotKept` (lines 79 to 81, 190): the docs bot's.
 
 ## What is left
 
 - Two small ones of codeanalyzer's fifth finding: how deep a json writer goes is worked out both in `signature.list.Depth` and in `identity.Signed`, and a file's save walks the value's rows twice.
-- Stage 3.
+- The reviews of stage 3. P-384 is a branch of its own after this one.
 
 Not done, on purpose: security (v6) asked that `!` is believed only under the app's own signature in the store's view too (`wire/kind/plang/this.cs`). No row of ours would lose anything, but the settings are read in that view, and whose signature is the app's is itself a setting: one planted row in the settings' store then fails the whole load of the settings. Today it loads.
