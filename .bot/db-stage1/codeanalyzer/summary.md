@@ -1,6 +1,6 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v41 (coder v45, builder v22). **Status: FAIL → coder.** Code `e5a29fb2b`. Report: `v41/report.md`.
+**Version:** v42 (coder v46, builder v23). **Status: PASS → security** (the brief's chain). Code `62d4ddc51`. Report: `v42/report.md`.
 
 ## What this is
 
@@ -9,17 +9,18 @@ select, handed the rows.
 
 ## What was done
 
-v40's finding is fixed: a step on `users/%user.id%` or `%name%` builds from words. But v45 counts every variable inside
-an answer's paths as the step's own, so a dropped one passes (`set %seen[%i%]% = %i%` answered `Value=true`). Open, for
-the coder: that (a one-line fix, tried, is in the report), and `Written` moves onto `variable`. The builder has nothing.
+v41's finding is fixed: a variable inside a path the step writes no longer counts as the one the step writes on its own.
+The new test goes red without the fix. The build-only diff leaves v40's bench rows standing.
+
+Open, not blocking: `held` in `variable.Change` (older creative name), the parsers named `step` and `code` in `Cover`, a
+timing-sensitive timeout test (backlog), and the two notes for architect and security at the end of the report.
 
 ## Code example
 
 ```csharp
-var answered = code.Variable.Concat(code.Variable.Where(a => !step.Variable.Contains(a)).SelectMany(Written)).Distinct().ToList();
+var answered = code.Variable.Concat(code.Variable.Where(a => !step.Variable.Contains(a)).SelectMany(a => a.Inside)).Distinct().ToList();
 ```
 
 ## For v2+ after review
 
-v40 asked for variables inside a path to count. v44/v45 did that, one step too wide: also inside paths the step writes
-itself, where nothing was missing.
+v41: `set %seen[%i%]% = %i%` answered `Value=true` was accepted. Now refused (`this.Validate.cs:57-58`).

@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "62d4ddc51c55a92f0c0ee19e4c93e22fc7c777c2", "summary": "v41's finding is fixed and its test goes red without the fix; no new fault. Two older naming nits in touched files, not blocking."}
