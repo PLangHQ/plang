@@ -1,26 +1,27 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v36 (run 11). **Status: PASS → security.** Code `749735540`. Report: `v36/report.md`.
+**Version:** v37 (run 12 and its end). **Status: PASS → architect.** Code `bda72a611`. Report: `v37/report.md`.
 
 ## What this is
 
-The last run of stage 1 (a SQLite database for plang programs): runtime2 merged in, a build that refuses a data source's
-name the step doesn't say, and a database step that refuses a value it could never give back.
+The end of stage 1 (a SQLite database for plang programs): a data source's name counts as said only as a name of its
+own, and a step that asks for a transaction stops the build, since plang has none yet.
 
 ## What was done
 
-Read the merge's own choices and the two changes, saw the coder's new tests go red with each fix broken, probed what a
-database gets of other values, and benched birth and request A B A B against runtime2. Nothing for the coder or builder.
+Read the two C# changes, the teaching and the new tests, ran the touched test classes, saw the tests go red with each fix
+broken, and probed what the name check still lets through. Nothing for the coder or builder.
 
 ## Code example
 
 ```csharp
-// a data source's name is judged with the texts: what the step doesn't say, the answer may not write
-var isName = p.Value is IName and not variable.@this;
-if (p.Type?.Name != "text" && !isName || ...) continue;
+// the act says why it's refused, so the build and the run say the same
+internal string Refusal(allow.@this allow) => Code is raw.SQLITE_TRANSACTION or raw.SQLITE_SAVEPOINT
+    ? "There are no transactions yet: each step is saved by itself. Take the transaction out of the step."
+    : $"The SQL would {this}, and {allow.Name} may not do that.{allow.Written}";
 ```
 
 ## For v2+ after review
 
-For the architect, not blocking: `--test.setting.llm=live` did not run; a root app's request is about 1 ms and 135 KB
-dearer than runtime2's; decision 189's 67 KB is only part of the 115 KB. Four small notes in the report.
+For the architect, not blocking: `shop-old`, `shop.old` and `%order.data.id%` still say `shop`/`data`; one dead
+`ToString` arm; `í færslu` stops only 3 of 5 (the brief's point 6).
