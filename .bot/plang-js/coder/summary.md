@@ -1,6 +1,6 @@
 # coder, plang-js
 
-**Version:** v9
+**Version:** v10
 
 **What this is:** plang.js, the browser side of plang 2. Stage 1 reads, holds, writes and signs a Data in plang's own format. Stage 2a puts it on the page: links and forms are sent as signed Data, and the answers are shown. The server is still a stand-in, in the tests.
 
@@ -22,6 +22,8 @@ No C# production code changed. Details, choices, and what in the plan didn't hol
 **The fourth round (v8):** an error a script of the answer took away was not put back, and back was taken for the page's own code. Errors stand again after each whole line, and the page's own code is an asker of its own (`app.screen.script`). Details: `v8/result.md`.
 
 **After the auditor (v9):** an input's name can no longer stand in for a form's own member, an address that isn't this site's is refused before anything is signed, and a goal call with no input is a GET. Then runtime2 (encryption) was merged and its wire followed: `contract`, a signature over another, and the signed bytes escaped as plang's. plang accepts the browser's Ed25519 signature. Left: P-384 in plang, and the signature over the bytes as sent (`signature-bytes`). Details: `v9/result.md`.
+
+**codeanalyzer's round on v9 (v10):** whether an address is this site's was answered in two places that differed, so a link to a file the page's own code made was taken and then refused. The goal answers it now (`goal.isThisSites`). `Signature.under`, read by a test alone, is gone. Details: `v10/result.md`.
 
 **Code example:** who asks is said, never read from what is missing.
 

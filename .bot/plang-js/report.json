@@ -1229,6 +1229,39 @@
         "notes": "plang --test 4.4 to 7.2 s, from the runtime2 merge's tests"
       },
       "timestamp_end": "2026-12-31T05:14:00Z"
+    },
+    {
+      "id": "a6e04fc0-9ad5-43d2-a32a-dc1afe9071b7",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T05:13:54Z",
+      "timestamp_end": "2026-12-31T05:25:23Z",
+      "intent": "codeanalyzer's two findings on stage 2a after the auditor",
+      "before": {
+        "assumptions": "both findings are as reported",
+        "risk": "a goal of another site must still be refused before signing"
+      },
+      "plan": ".bot/plang-js/coder/v10/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/goal/this.ts",
+            "js/plang/app/screen/element/this.ts",
+            "js/plang/app/screen/element/link/this.ts",
+            "js/plang/app/channel/type/message/this.ts",
+            "js/plang/app/type/item/signature/this.ts",
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "one answer on the goal; Signature.under removed; the blob: row seen red first; commit b4d32e67c"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate on b4d32e67c: one red, known (ATeachingFileThatCantBeRead...)",
+        "notes": "the entry was written at the end of the session, not at its start"
+      }
     }
   ]
 }
