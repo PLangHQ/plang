@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "dedf2d91dd4373ec05051a1d8b595f84e664f0a7", "summary": "The guard holds. Two small fixes: IsReplaced runs for every deleted row of a watched table (56 B a row, +14% on a 20,000-row delete with an after-delete event), and statement.Table is a naked dictionary filled from connection.Look."}

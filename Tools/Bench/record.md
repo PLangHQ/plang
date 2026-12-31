@@ -135,6 +135,7 @@ slope above *Bare*'s, or a count after the rest that stays up.
 | Date | Branch | Commit | Load | Insert: step / connection / SQLite | No `Value` | Written | One by id: step / connection / SQLite | Loop, 10,000 | Insert, normal | Insert, full |
 |---|---|---|---|---|---|---|---|---|---|---|
 <!-- db steps -->
+| 2026-12-31 | db-stage1 | dedf2d91dd (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v43) | 2.99 | 89.1 us, 38.8 KB / 11.7 us, 1.2 KB / 5.8 us, 3 B | 23.0 us, 5.3 KB | 63.8 us, 20.2 KB | 38.5 us, 14.8 KB / 4.3 us, 2.0 KB / 2.1 us, 267 B | 979.3 ms, 401.6 MB / 92.8 ms, 264 B | 95.1 us / 6.0 us | 454.4 us / 296.9 us |
 | 2026-12-31 | db-stage1 | a5b5755430 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v40) | 2.76 | 90.1 us, 38.8 KB / 12.0 us, 1.2 KB / 5.5 us, 3 B | 22.9 us, 5.3 KB | 57.1 us, 20.2 KB | 39.0 us, 14.8 KB / 4.9 us, 2.0 KB / 2.1 us, 267 B | 983.7 ms, 401.6 MB / 91.8 ms, 264 B | 94.3 us / 5.9 us | 482.0 us / 330.2 us |
 | 2026-12-31 | db-stage1 | 80730ae0da (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v39) | 2.95 | 90.5 us, 38.8 KB / 11.2 us, 1.2 KB / 5.6 us, 3 B | 22.7 us, 5.3 KB | 64.2 us, 20.2 KB | 45.5 us, 14.8 KB / 4.5 us, 2.0 KB / 2.1 us, 267 B | 986.0 ms, 401.6 MB / 94.1 ms, 264 B | 95.1 us / 5.9 us | 454.9 us / 282.8 us |
 | 2026-12-31 | db-stage1 | 9413053d70 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v38 B again) | 2.47 | 90.1 us, 38.8 KB / 11.2 us, 1.2 KB / 5.8 us, 3 B | 23.4 us, 5.3 KB | 64.1 us, 20.2 KB | 39.0 us, 14.8 KB / 4.4 us, 2.0 KB / 2.0 us, 267 B | 966.3 ms, 401.6 MB / 95.2 ms, 264 B | 94.3 us / 5.9 us | 446.2 us / 301.7 us |
@@ -169,6 +170,7 @@ slope above *Bare*'s, or a count after the rest that stays up.
 | Date | Branch | Commit | Load | First row | Goal that reads the first | All | Weigh |
 |---|---|---|---|---|---|---|---|
 <!-- db select -->
+| 2026-12-31 | db-stage1 | dedf2d91dd (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v43) | 2.99 | 242.2 us, 16.4 KB / 2.1 us, 520 B | 113.6 ms, 21.9 MB | 1315.7 ms, 748.2 MB / 103.8 ms, 27.2 MB | 20.6 MB / 26.2 MB |
 | 2026-12-31 | db-stage1 | a5b5755430 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v40) | 2.76 | 243.5 us, 16.4 KB / 2.3 us, 520 B | 112.8 ms, 21.9 MB | 1319.5 ms, 748.2 MB / 96.8 ms, 27.2 MB | 20.5 MB / 26.2 MB |
 | 2026-12-31 | db-stage1 | 80730ae0da (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v39) | 2.95 | 239.9 us, 16.4 KB / 2.2 us, 520 B | 114.9 ms, 21.9 MB | 1315.8 ms, 748.2 MB / 103.5 ms, 27.2 MB | 20.5 MB / 26.2 MB |
 | 2026-12-31 | db-stage1 | 9413053d70 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v38 B again) | 2.47 | 232.8 us, 16.4 KB / 2.1 us, 520 B | 124.2 ms, 21.9 MB | 1290.9 ms, 748.2 MB / 100.9 ms, 27.2 MB | 20.5 MB / 26.2 MB |
@@ -203,6 +205,7 @@ slope above *Bare*'s, or a count after the rest that stays up.
 | Date | Branch | Commit | Load | Request | Bare | Held (MB) | Held, bare | At once | At once, bare |
 |---|---|---|---|---|---|---|---|---|---|
 <!-- db requests -->
+| 2026-12-31 | db-stage1 | dedf2d91dd (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v43) | 2.99 | 711.3 us, 209.5 KB / 11.4 us, 263 B | 519.6 us, 184.8 KB | 3.2 → 4.5 → 5.8 → 7.0 | 7.2 → 8.6 → 9.8 → 11.1 | 3719 a second, p99 12.3 ms, 0 failed / 39763 a second, p99 1.8 ms, 0 failed | 4492 a second, p99 4.0 ms, 0 failed |
 | 2026-12-31 | db-stage1 | a5b5755430 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v40) | 2.76 | 712.3 us, 209.8 KB / 11.8 us, 263 B | 518.5 us, 182.5 KB | 3.2 → 4.5 → 5.8 → 7.0 | 7.2 → 8.6 → 9.8 → 11.1 | 3684 a second, p99 13.5 ms, 0 failed / 40098 a second, p99 2.1 ms, 0 failed | 4663 a second, p99 3.2 ms, 0 failed |
 | 2026-12-31 | db-stage1 | 80730ae0da (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v39) | 2.95 | 711.2 us, 209.8 KB / 12.4 us, 263 B | 516.6 us, 182.5 KB | 3.2 → 4.5 → 5.8 → 7.0 | 7.2 → 8.6 → 9.8 → 11.1 | 3745 a second, p99 9.3 ms, 0 failed / 40096 a second, p99 1.8 ms, 0 failed | 4575 a second, p99 3.3 ms, 0 failed |
 | 2026-12-31 | db-stage1 | 9413053d70 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v38 B again) | 2.47 | 713.8 us, 209.8 KB / 19.2 us, 263 B | 516.6 us, 182.5 KB | 3.2 → 4.5 → 5.8 → 7.0 | 7.3 → 8.6 → 9.8 → 11.1 | 3154 a second, p99 27.4 ms, 0 failed / 36495 a second, p99 10.8 ms, 0 failed | 4340 a second, p99 13.1 ms, 0 failed |
@@ -237,6 +240,7 @@ slope above *Bare*'s, or a count after the rest that stays up.
 | Date | Branch | Commit | Load | Setup, first | Setup, after | No Setup, first | No Setup, after |
 |---|---|---|---|---|---|---|---|
 <!-- db starts -->
+| 2026-12-31 | db-stage1 | dedf2d91dd (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v43) | 2.99 | 39.3 ms, 4.6 MB / 4.0 ms, 18.8 KB | 18.6 ms, 3.1 MB / 171.7 us, 1.8 KB | 20.6 ms, 2.6 MB | 18.2 ms, 3.3 MB |
 | 2026-12-31 | db-stage1 | a5b5755430 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v40) | 2.76 | 37.6 ms, 4.6 MB / 4.0 ms, 18.8 KB | 19.3 ms, 3.1 MB / 173.4 us, 1.8 KB | 20.8 ms, 2.6 MB | 18.4 ms, 2.8 MB |
 | 2026-12-31 | db-stage1 | 80730ae0da (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v39) | 2.95 | 42.4 ms, 4.6 MB / 4.0 ms, 18.8 KB | 17.0 ms, 3.0 MB / 171.5 us, 1.8 KB | 20.4 ms, 3.6 MB | 17.1 ms, 2.7 MB |
 | 2026-12-31 | db-stage1 | 9413053d70 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v38 B again) | 2.47 | 37.6 ms, 3.6 MB / 3.9 ms, 18.8 KB | 19.4 ms, 3.2 MB / 175.3 us, 1.8 KB | 21.4 ms, 3.1 MB | 14.0 ms, 2.6 MB |
@@ -271,6 +275,7 @@ slope above *Bare*'s, or a count after the rest that stays up.
 | Date | Branch | Commit | Load | csv, 20,000 rows | `where` on it | sort | The part's seconds |
 |---|---|---|---|---|---|---|---|
 <!-- db table -->
+| 2026-12-31 | db-stage1 | dedf2d91dd (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v43) | 2.99 | 6.5 ms, 4.3 MB | 18.8 ms, 18.7 MB | 53.0 ms, 18.6 MB | 52 |
 | 2026-12-31 | db-stage1 | a5b5755430 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v40) | 2.76 | 6.3 ms, 4.3 MB | 18.0 ms, 18.7 MB | 53.0 ms, 18.6 MB | 52 |
 | 2026-12-31 | db-stage1 | 80730ae0da (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v39) | 2.95 | 4.9 ms, 4.3 MB | 17.7 ms, 18.7 MB | 53.1 ms, 18.6 MB | 52 |
 | 2026-12-31 | db-stage1 | 9413053d70 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v38 B again) | 2.47 | 5.2 ms, 4.3 MB | 19.4 ms, 18.7 MB | 55.8 ms, 18.6 MB | 53 |
@@ -307,6 +312,7 @@ Each number is plang's / SQLite's alone. `Update` is one step; the lists are 10,
 | Date | Branch | Commit | Load | Update step | List of 10,000 | List into two foreign keys |
 |---|---|---|---|---|---|---|
 <!-- db lists -->
+| 2026-12-31 | db-stage1 | dedf2d91dd (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v43) | 2.99 | 57.1 us, 22.4 KB / 2.3 us, 3 B | 74.2 ms, 40.4 MB / 8.0 ms, 616 B | 105.2 ms, 60.2 MB / 9.3 ms, 648 B |
 | 2026-12-31 | db-stage1 | a5b5755430 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v40) | 2.76 | 58.9 us, 22.4 KB / 2.3 us, 3 B | 77.3 ms, 40.4 MB / 7.2 ms, 616 B | 106.9 ms, 60.2 MB / 9.1 ms, 648 B |
 | 2026-12-31 | db-stage1 | 80730ae0da (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v39) | 2.95 | 57.6 us, 22.4 KB / 2.3 us, 3 B | 74.1 ms, 40.4 MB / 7.1 ms, 616 B | 105.6 ms, 60.2 MB / 9.0 ms, 648 B |
 | 2026-12-31 | db-stage1 | 9413053d70 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v38 B again) | 2.47 | 57.1 us, 22.4 KB / 2.3 us, 3 B | 76.7 ms, 40.4 MB / 8.0 ms, 616 B | 109.7 ms, 60.2 MB / 9.0 ms, 648 B |
@@ -338,6 +344,7 @@ open, said in the step / set above it / the program's own beside them. Deep: a s
 | Date | Branch | Commit | Load | Insert | Select one | Deep | First read, new user | First write, new user | One open holds | A step on one that was closed |
 |---|---|---|---|---|---|---|---|---|---|---|
 <!-- db sources -->
+| 2026-12-31 | db-stage1 | dedf2d91dd (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v43) | 2.99 | 56.9 us, 15.6 KB / 53.2 us, 14.4 KB / 51.5 us, 14.2 KB | 33.6 us, 11.2 KB / 30.0 us, 9.9 KB / 28.6 us, 9.7 KB | 29.8 us, 10.3 KB / 28.4 us, 9.7 KB | 1.4 ms, 240.7 KB | 4.8 ms, 403.8 KB | 17.6 KB / 192.4 KB / 4.0 files | 138.8 us, 33.0 KB |
 | 2026-12-31 | db-stage1 | a5b5755430 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v40) | 2.76 | 57.2 us, 15.6 KB / 53.1 us, 14.4 KB / 51.5 us, 14.2 KB | 34.7 us, 11.2 KB / 30.8 us, 9.9 KB / 28.9 us, 9.7 KB | 30.7 us, 10.3 KB / 29.4 us, 9.7 KB | 1.4 ms, 240.7 KB | 4.8 ms, 403.8 KB | 17.6 KB / 192.4 KB / 4.0 files | 131.5 us, 33.0 KB |
 | 2026-12-31 | db-stage1 | 80730ae0da (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v39) | 2.95 | 56.2 us, 15.6 KB / 51.7 us, 14.4 KB / 53.9 us, 14.2 KB | 34.1 us, 11.2 KB / 30.1 us, 9.9 KB / 28.5 us, 9.7 KB | 30.2 us, 10.3 KB / 28.4 us, 9.7 KB | 1.4 ms, 240.7 KB | 4.9 ms, 403.8 KB | 17.6 KB / 192.4 KB / 4.0 files | 130.0 us, 33.0 KB |
 | 2026-12-31 | db-stage1 | 9413053d70 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v38 B again) | 2.47 | 55.4 us, 15.6 KB / 51.8 us, 14.4 KB / 50.5 us, 14.2 KB | 34.2 us, 11.2 KB / 29.4 us, 9.9 KB / 28.0 us, 9.7 KB | 29.3 us, 10.3 KB / 28.1 us, 9.7 KB | 1.4 ms, 241.7 KB | 4.8 ms, 406.1 KB | 18.1 KB / 192.4 KB / 4.0 files | 131.1 us, 33.0 KB |
