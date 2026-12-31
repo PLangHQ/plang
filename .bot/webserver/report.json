@@ -2025,15 +2025,39 @@
       "id": "7a4a7214-04cd-4b18-8fe0-26911175d7ca",
       "bot": "coder",
       "timestamp_start": "2026-12-31T08:18:34Z",
-      "timestamp_end": null,
+      "timestamp_end": "2026-12-31T08:23:49Z",
       "intent": "webserver stage 4: the spelling check of v13 refuses another case under Linux and reads folders for nothing (codeanalyzer v12, v14)",
       "before": {
         "assumptions": "Both findings hold as written, and are closed without a member on the disk.",
         "risk": "Loosening the pattern or the order must not let another spelling through."
       },
       "plan": ".bot/webserver/coder/v14/plan.md",
-      "actions": [],
-      "after": {}
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver/SpellingTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "The made-up disk lists with .NET's own matching; seven cases seen red before the fix."
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/file/this.cs",
+            "PLang/app/module/webserver/type/route/static/file/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The spelling is asked last, of a file that is there, with a pattern wider than the name; a folder that can't be read says why."
+        }
+      ],
+      "after": {
+        "status": "done: codeanalyzer v12 fixed in 0e0b9a8b1",
+        "health": "gate: one red, which the baseline has too; plang tests 639 pass, 1 skipped",
+        "notes": "A name with no plain letter in it still lists its folder at each request; the way out is a member on the disk, the architect's to say."
+      }
     }
   ]
 }

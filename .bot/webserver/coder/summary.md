@@ -1,6 +1,6 @@
 # webserver, coder
 
-**Version:** v13, stage 4: files, after security's review. The details are in `v11/result.md`, `v12/result.md` (the codeanalyzer's review) and `v13/result.md`; stage 2 is v3 to v10.
+**Version:** v14, stage 4: files, after three reviews. The details are in the `result.md` of v11 to v14; stage 2 is v3 to v10.
 
 **What this is.** Plang answers on the web. Until now only a goal could answer an address. Now the app's own files can, and a goal can guard them:
 
@@ -29,11 +29,13 @@ A picture is sent with no app made for it. A film runs `Guard` first, each time,
 
 **What stage 2 left, done first:** a pattern with `%id%` in it covers what its route does (F16); values are escaped in every xml template (F17); a rendered svg is its characters, sent or saved (F18); `action.IsParallel` answers for `webserver.start` and `event/call`.
 
-**What security found in v12, and what changed (F19):** some disks open a file by other letters than its name's (`/video./film.mp4` on Windows, `ss` for `ß` on macOS), and the guard on `/video/**` doesn't know it by those. A static file is now sent only when the address spells each name as the disk does, in any case (`IsSpelled`); any other is a 404:
+**What security found in v12, and what changed (F19):** some disks open a file by other letters than its name's (`/video./film.mp4` on Windows, `ss` for `ß` on macOS), and the guard on `/video/**` doesn't know it by those. A static file is now sent only when the address spells each name as the disk does, in any case; any other is a 404.
+
+**What the codeanalyzer found in that, and what changed (v14):** on a Windows disk mounted on Linux another case was a 404 too, and an address that is nothing (`/é`) made the server list a whole folder. The spelling is now asked last, of a file that is there, and in any case on every disk:
 
 ```csharp
-// route/static/file: the gate said yes, it is none of what is never sent, and it is asked for by its name
-allowed.Peek() is Place place && IsSent(place) && await IsSpelled() ? allowed : Context.Error(Absent)
+// type/file, once the disk said it is a file: a static route's kind refuses another spelling
+return await Refused() ?? Context.Ok<path>(place);
 ```
 
 It is tested on a made-up disk that takes such spellings. Nobody has run it on Windows or macOS.
@@ -58,11 +60,11 @@ return await _answer.Send(file, context, context.CancellationToken);
 - `.ico`, `.mjs`, `.wasm` and `.vtt` go as `application/octet-stream`: formats are locked (backlog).
 - A pipe or a device can't be told from a file; one is never opened, and goes out as empty.
 
-**The gate:** `./dev.sh full` on `e262f45ec` (what follows it is only reports).
+**The gate:** `./dev.sh full` on `0e0b9a8b1` (what follows it is only reports).
 
 | Suite | Total | Red |
 |---|---|---|
-| Modules | 8333 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
+| Modules | 8342 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
 | Types, Wire, Data, Generator, Runtime | 1452, 721, 987, 207, 1691 | 0 |
 | plang --test | 640 | 0 (639 pass, 1 skipped, 0 stale) |
 
@@ -70,6 +72,6 @@ return await _answer.Send(file, context, context.CancellationToken);
 
 **What's left:**
 
-- The reviews read v13. The builder has nothing to do.
-- Nothing is run on Windows or macOS. There each static file asks for a list of its folders, whose cost isn't measured.
+- The reviews read v14. The builder has nothing to do.
+- Nothing is run on Windows or macOS. There each static file asks for a list of its folders, whose cost isn't measured. On Linux only a name with no letter a to z in it does: 52 ms and 25 MB for `é` among 20,000 files, at each request. The way out is a member on the disk, the architect's to say.
 - F20 (a guard that only sets 403 sends the film) is the architect's, F14 waits for stage 6, F15 for Ingi. The codeanalyzer's two small ones (its v11) are the next stage's. This isn't merged into runtime2.
