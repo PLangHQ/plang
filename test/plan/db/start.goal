@@ -75,6 +75,8 @@ Start
 - call /plan/db/module/db/execute/EachRowItsOwnId
 / Setup adds, renames and drops a column, and drops a table
 - call /plan/db/module/db/setup/ColumnsChange
+/ an index Setup makes is what a select by its column uses
+- call /plan/db/module/db/setup/AnIndexIsUsed
 / what is there already doesn't stop Setup
 - call /plan/db/module/db/setup/AlreadyThereGoesOn
 / each step in Setup runs once in the app's life

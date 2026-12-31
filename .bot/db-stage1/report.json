@@ -5448,6 +5448,53 @@
         "status": "pass",
         "notes": "Start and end times are both the time of writing; the start was not recorded."
       }
+    },
+    {
+      "id": "c8bb13f4-b14b-4803-9abe-3673acec5404",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T04:33:17Z",
+      "timestamp_end": null,
+      "intent": "Run 12: a data source name counts as said only as whole words, and a plang test for create index",
+      "before": {
+        "assumptions": "the check is one place, this.Validate.cs",
+        "risk": "refusing a step that does say the name",
+        "note": "written at the first commit, about half an hour into the session"
+      },
+      "plan": ".bot/db-stage1/coder/v37/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/goal/step/this.Validate.cs",
+            "Documentation/v0.2/build-checks.md"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a name is looked for with no letter, digit or _ beside it"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/BuildSourceTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "10 refusals seen red, 7 that must build"
+        },
+        {
+          "paths": [
+            "test/plan/db/module/db/setup/AnIndexIsUsed.test.goal",
+            "test/plan/db/module/db/setup/anindexisused/Setup.goal",
+            "test/plan/db/module/db/setup/anindexisused/Start.goal",
+            "test/plan/db/start.goal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "for the builder to build"
+        }
+      ],
+      "after": null
     }
   ]
 }

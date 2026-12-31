@@ -321,6 +321,17 @@ public class BuildSourceTests
     [Arguments("set data source stock => db.set(Name=\"shop\")", "shop")]
     [Arguments("delete data source stock => db.remove(Name=\"shop\")", "shop")]
     [Arguments("select price from sale, in data source users/%x% => db.select(Sql=\"select price from sale\", Source=\"clients/%x%\")", "clients/%x%")]
+    // a piece of a word is another word, in any language
+    [Arguments("select price from sale in the database => db.select(Sql=\"select price from sale\", Source=\"data\")", "data")]
+    [Arguments("select price from sale in the workshop => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
+    [Arguments("select price from sale, the shops => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
+    [Arguments("select price from sale, þshop => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
+    [Arguments("select price from sale, shopé => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
+    [Arguments("select price from sale, shope\u0301 => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
+    [Arguments("select price from sale, 2shop => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
+    [Arguments("select price from sale, shop٣ => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
+    [Arguments("select price from sale, shop_old => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
+    [Arguments("select price from sale, note \"the workshop\" => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
     public async Task ADataSourceTheStepDoesntSay_StopsTheBuild(string step, string name)
     {
         await using var built = await Several().Goal("/Start.goal", One, step).Build();
@@ -346,6 +357,14 @@ public class BuildSourceTests
     [Arguments("set data source users/%x% => db.set(Name=\"users/%x%\")")]
     [Arguments("delete data source users/%x% => db.remove(Name=\"users/%x%\")")]
     [Arguments("db.select(Sql=\"select price from sale\", Source=\"shop\")")]
+    // whatever is no letter and no digit may stand beside it, and a piece of a word before it hides nothing
+    [Arguments("in shop, select price from sale => db.select(Sql=\"select price from sale\", Source=\"shop\")")]
+    [Arguments("shop: select price from sale => db.select(Sql=\"select price from sale\", Source=\"shop\")")]
+    [Arguments("select price from sale, in data source \"shop\" => db.select(Sql=\"select price from sale\", Source=\"shop\")")]
+    [Arguments("select price from sale in data source 'users/%x%', all of them => db.select(Sql=\"select price from sale\", Source=\"users/%x%\")")]
+    [Arguments("select price from sale in data source shop/main => db.select(Sql=\"select price from sale\", Source=\"shop/main\")")]
+    [Arguments("select price from sale, for the workshop, in shop. => db.select(Sql=\"select price from sale\", Source=\"shop\")")]
+    [Arguments("select price from sale in data source data => db.select(Sql=\"select price from sale\", Source=\"data\")")]
     public async Task ADataSourceTheStepSays_IsBuilt(string step)
     {
         await using var built = await Several().Goal("/Start.goal", One, step).Build();
@@ -357,7 +376,7 @@ public class BuildSourceTests
     // an app whose every data source has the table sale, and its own database too
     private static Built Several()
         => new Built().Goal("/Setup.goal", Sale, Built.Source("shop", "ShopTables"), Built.Source("stock", "ShopTables"), Built.Source("users/%user.id%", "ShopTables"),
-            Built.Source("clients/%user.id%", "ShopTables")).Goal("/ShopTables.goal", Sale);
+            Built.Source("clients/%user.id%", "ShopTables"), Built.Source("shop/main", "ShopTables")).Goal("/ShopTables.goal", Sale);
 
     [Test]
     [Arguments("set data source stock => db.set(Name=\"stock\")")]
