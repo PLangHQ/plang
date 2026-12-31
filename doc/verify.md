@@ -139,9 +139,10 @@ Scratch apps `s1` and `s2`, built with the key from stdin, run with `plang`. Loc
 | 103 | caching | `test/module/on/cache` 2/2 pass; recovery is never cached | test run | pass (by test) |
 | 104 | caching | key and sliding forms | `os/system/modules/on/cache.examples.md`; `test/module/on/cache/basic/ReadWithKey.goal` exists | pass (text); sliding not run |
 | 105 | caching | expiry; cache across runs | not tried | unverified |
-| 106 | databases | no `db` module exists | `ls PLang/app/module`: no `db`; `os/system/modules/db/` holds only `Builder/llm` | pass |
-| 107 | databases | settings live in `.data/setting/data.sqlite` | `ls -R .data` in a scratch app | pass |
-| 108 | databases | a goal can or cannot query that file | not tried | unverified |
+| 106 | databases | the goals on the page (tables, insert, select, update, delete, lists and forms, data sources, delete data source, words in a where, upper and lower case, Setup once) | the built goal tests in `test/plan/db/`, run 45 of 45. The page's own blocks were not built as programs | pass (by test) |
+| 107 | databases | error keys, data source names, the files, the question before a delete, the open-database setting, secret and encrypted values, a database in memory in a test | C# tests in `PLang.Tests/Modules/App/Modules/db/`, read | pass (by test) |
+| 108 | databases | a list or dict column reads back as text; a column on a whole table renders as nothing in a template; a table saved to `.csv` reads back empty | run once in throwaway probes, no committed test | pass (not guarded) |
+| 108b | databases | a data source can't be renamed; copying over an open database; what a database somebody gave you can do | from security's and code analysis runs and the source | unverified by a committed test |
 
 ## Cold reader, run 2 (a fresh agent given only doc/, slices 2 and 3)
 
@@ -239,8 +240,8 @@ Scratch apps `ts1` (tests) and `st1` (settings), built with the key from stdin. 
 | 175 | settings | precedence of a flag over a saved row | the run that tried it ran a build instead | unverified |
 | 176 | modules | `PLang/app/module/` holds the 34 folders listed (and the table has 34 rows) | `ls PLang/app/module` | pass |
 | 177 | modules | each listed module but `cache` has `os/system/modules/<m>/module.description.md` | looped over them | pass |
-| 178 | modules | only condition, file, loop, screen have `start.md` | `ls os/system/modules/*/start.md` | pass |
-| 179 | modules | `ai`, `db`, `install`, `plang` hold prompt files and templates only | `ls` of each | pass |
+| 178 | modules | condition, file, loop, screen have a generated `start.md`, `db` a short one by hand | `ls os/system/modules/*/start.md` | pass |
+| 179 | modules | `ai`, `install`, `plang` hold prompt files and templates only | `ls` of each | pass |
 | 180 | modules | the one-line purposes | the first sentence of each `module.description.md` | pass |
 
 ## Cold reader, run 4 (a fresh agent given only doc/, testing, settings, modules)

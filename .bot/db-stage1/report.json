@@ -5380,14 +5380,20 @@
       "plan": ".bot/db-stage1/auditor/v36/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db", "PLang/app/type/table"],
+          "paths": [
+            "PLang/app/module/db",
+            "PLang/app/type/table"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "medium",
           "context": "Throwaway C# probes across modules, deleted; 45/45 plan/db plang tests. No llm build (no key grant)."
         },
         {
-          "paths": [".bot/db-stage1/auditor/v36/report.md", ".bot/db-stage1/auditor/v36/verdict.json"],
+          "paths": [
+            ".bot/db-stage1/auditor/v36/report.md",
+            ".bot/db-stage1/auditor/v36/verdict.json"
+          ],
           "type": "create",
           "category": "doc",
           "context": "PASS, three minor findings, next docs"
@@ -5397,6 +5403,50 @@
         "status": "pass",
         "health": "good",
         "notes": "Session entry written at the end, not at the start."
+      }
+    },
+    {
+      "id": "92efcd0d-9b4a-4561-b424-ca1c42519462",
+      "bot": "docs",
+      "timestamp_start": "2026-12-31T04:25:42Z",
+      "timestamp_end": "2026-12-31T04:25:42Z",
+      "intent": "Document stage 1 of the db module (brief run 11, points 9 to 12).",
+      "before": {
+        "assumptions": "auditor passed; no merge by docs",
+        "risk": "a page that claims what no test has shown"
+      },
+      "plan": ".bot/db-stage1/docs/v36/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "doc/databases.md",
+            "Documentation/v0.2/database.md",
+            "os/system/modules/db/start.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "From built goal tests and C# tests; examples not built as programs."
+        },
+        {
+          "paths": [
+            "doc/files-and-permissions.md",
+            "doc/caching.md",
+            "doc/settings.md",
+            "doc/modules.md",
+            "doc/start.md",
+            "doc/verify.md",
+            "docs/modules/list.md",
+            "Documentation/v0.2/good_to_know.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "Start and end times are both the time of writing; the start was not recorded."
       }
     }
   ]

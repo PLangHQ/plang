@@ -20,6 +20,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - [`schema.md`](schema.md) — a schema: what a step says, what a missing field answers, the words a file may use
 - [`io-channels.md`](io-channels.md) — channels, their formats and the console
 - [`cli-changes.md`](cli-changes.md) — command-line flags are setting paths
+- [`database.md`](database.md) — the `db` module: where its parts are, and the rules a change keeps
 
 ## Section → doc
 - Folder Structure & Namespaces → `conventions.md`
