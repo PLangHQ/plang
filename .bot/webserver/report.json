@@ -931,6 +931,71 @@
         "health": "Gate on d27b8e6e2: 3 red of 12325 C# tests, two known and one red once; plang 0 red, 17 stale for the builder",
         "notes": "What was settled is in v6/result.md"
       }
+    },
+    {
+      "id": "056538d6-6970-4665-b8cd-986604ffa12b",
+      "bot": "builder",
+      "timestamp_start": "2026-12-31T01:45:38Z",
+      "timestamp_end": "2026-12-31T02:37:57Z",
+      "intent": "Build stage 2 run 2 plang tests and measure the new web words",
+      "before": {
+        "assumptions": "coder gate d27b8e6e2 stands; 16 tests have no .pr",
+        "risk": "teaching for response.cookie unmeasured"
+      },
+      "plan": ".bot/webserver/builder/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/webserver"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "17 .pr written by the builder in a throwaway app, copied unedited"
+        },
+        {
+          "paths": [
+            "os/system/builder/llm/decider.json",
+            "os/system/modules/file/read.description.md",
+            "os/system/modules/file/save.description.md",
+            "os/system/modules/output/write.examples.md",
+            "os/system/modules/variable/set.notes.md"
+          ],
+          "type": "modify",
+          "category": "config",
+          "context": "write out file, and a length of time in words"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/App/Decider/pick_golden.json",
+            "Documentation/v0.2/module-reference-generation.md"
+          ],
+          "type": "modify",
+          "category": "test",
+          "context": "pins moved by the teaching"
+        },
+        {
+          "paths": [
+            "test/plan/webserver/module/on/event/AfterRequest.test.goal",
+            "test/plan/webserver/app/actor/user/QueryAndBody.test.goal"
+          ],
+          "type": "modify",
+          "category": "test",
+          "context": "built right, failed when run; reworded"
+        },
+        {
+          "paths": [
+            ".bot/webserver/builder/v3/verdict.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "context": "question: error.id not readable; contains on code<html>"
+        }
+      ],
+      "after": {
+        "status": "question",
+        "health": "plan tests 29/31, both reds C#",
+        "notes": "no dev.sh full: teaching and tests only"
+      }
     }
   ]
 }

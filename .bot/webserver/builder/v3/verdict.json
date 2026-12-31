@@ -1,0 +1,6 @@
+{
+  "status": "question",
+  "hash": "1e58366a1621a2de284de438fd3407897c2bff66",
+  "summary": "Stage 2 run 2: 17 tests built, the brief's steps measured 3 of 3, two wrong builds taught. The plan's tests are 29 of 31; both reds are C#.",
+  "question": "Two things a developer sees differ from the plan. (1) OnlyANumber: %failure.id% isn't readable in plang ('%failure% (a error) has no id'), though the plan says the visitor's number is the error's own id (94). Should error.id be readable? It is a new plang-visible member, so it may need Ingi's yes. (2) AsWhatItIs: a received html page is code<html>, and `assert %page% contains \"made-up page\"` answers false with no error. Should code contain text (a coder fix), or should the test ask it another way?"
+}
