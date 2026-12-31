@@ -323,7 +323,7 @@ PhoneChanged
   - With no transaction the goal runs right after its step.
 - **The path** (the architect's): `%!db.table["users"].on.insert%`, `%!db.table["users"].column["phone"].on.update%`, and `%!db.source["shop"].table["users"]…` for one data source. `Build` in `on.event` walks it, so a table or a column that isn't there is said at build.
 
-  - **How the path is reached is Ingi's to decide** (202). A module shows its actions and its settings, and nothing else (`module/this.cs`, `Get`), so `%!db.table%` finds nothing today. The proposal: a name after a module that is none of its actions is looked for among the module's own nodes, by the class at that address (`app.module.db.table.list`), as its settings are found by `app.module.db.setting`. One line in `Get`, in the locked core. Nothing else in the events needs the core.
+  - **How the path is reached** (202; Ingi, 2026-12-31: yes). A module shows its actions and its settings, and nothing else (`module/this.cs`, `Get`), so `%!db.table%` finds nothing today. So a name after a module that is none of its actions is looked for among the module's own nodes, by the class at that address (`app.module.db.table.list`), as its settings are found by `app.module.db.setting`. One line in `Get`, in the locked core. Nothing else in the events needs the core.
 - **A table in a database is `db.table`, and a column in it `db.column`** (203), as a data source is `db.source` today. No step names one as a type (`Internal`), so `table` goes on being the rows a select answers.
   - It is a name, and the data source when one is said; with none said it `Has` the table by that name of every data source.
   - The one a statement touches is known by its data source as Setup writes it (`users/%user.id%`), never by the values: an actor keeps a list of events for each thing it was asked about, for as long as it lives, and with the values that would be a list for each user.
@@ -599,13 +599,13 @@ Each is red before the code. The builder measures row 2's kind, 20 of each in bo
 
 ## The locked core
 
-**For the events, one:** a module's own nodes reached by name, in `Get` of `module/this.cs`. Ingi's to decide (202).
+**For the events, one:** a module's own nodes reached by name, in `Get` of `module/this.cs`. Ingi has said yes to it (202).
 
 **For stage 1, none.** A frame keeps the `set`s in its `property` and its open answers with `SetItem`, both there today (89, 90); that it disposes what lies on it is behaviour inside. A call on another actor would need one, so it's on `data` in stage 1 (69). The provider's line in `module/code/this.cs` is the one every module has. The app's start gains a call inside a private method, and `context.Setup` goes; neither is in the surface golden. A data source is the module's own type, under `module/db/type/`. `table` isn't among the locked value types; its write in plang's own format is, and doesn't change. That it becomes a kind of `list` may show in the surface golden, and is then pinned with decision 75. If a row's type can't be a schema as it is, that comes to Ingi first.
 
 ## Open
 
-1. How `%!db.table["users"]%` is reached: a door in the locked core, Ingi's to decide, before the events are built (202).
+1. What `%!data%` holds in an event after a delete: the rows that were deleted, or nothing but their `!old` (207). Being talked about with Ingi, before the events are built.
 2. What the tests of stage 3 showed: the five points marked the architect's there.
 3. The connection string, both when stage 4 comes: whether only the password in it is hidden (Ingi: "let's look at that when we come to it"), and how a server gets it when nobody is there to answer. For the llm's key that is an environment variable.
 4. The names of the actions Ingi hasn't named, none of them in stage 1. My suggestions: `db.describe` (the columns of a table, or the tables), `db.begin`, `db.end` and `db.rollback`.

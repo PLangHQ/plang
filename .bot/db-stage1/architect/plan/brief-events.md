@@ -2,7 +2,9 @@
 
 The plan is "Events on tables" in `start.md` beside this file, and decisions 70 to 87 and 201 to 206 in `summary.md`. Read `Documentation/v0.2/events.md` too.
 
-**Not to be started before Ingi has said yes to 202** (how `%!db.table["users"]%` is reached).
+How `%!db.table["users"]%` is reached is a change in the locked core that Ingi has said yes to (202): that one door, and nothing else there.
+
+**Not to be started before 207 is settled:** what `%!data%` holds after a delete.
 
 It goes the lighter way: one review at the end. Security looks at the end too, since a `before` event is what guards a table.
 
