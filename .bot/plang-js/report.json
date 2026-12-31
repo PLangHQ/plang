@@ -1143,6 +1143,55 @@
         "notes": "Input names overwrite DOM members; data: address still open"
       },
       "timestamp_end": "2026-12-31T04:20:28Z"
+    },
+    {
+      "id": "ff32c937-d4f0-4da0-811f-0c522cf3fbce",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T04:21:49Z",
+      "timestamp_end": "2026-12-31T04:43:38Z",
+      "intent": "Stage 2a after the auditor: A1 to A5, then merge runtime2 and follow its wire",
+      "before": {
+        "assumptions": "runtime2's wire differs from the page's only in the name of the contract field",
+        "risk": "the merge brings 484 commits; a signature that no longer matches fails silently in the browser"
+      },
+      "plan": ".bot/plang-js/coder/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/screen/element/this.ts",
+            "js/plang/app/channel/type/message/this.ts",
+            "js/plang/app/type/item/call/goal/this.ts"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A1, A2, A3, A5; commit 2774ad568"
+        },
+        {
+          "paths": [
+            "js/plang/app/type/item/signature/this.ts",
+            "js/plang/app/module/identity/type/identity.ts"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "contract; a signature over another is read; two values refused; signed bytes escaped as plang's; commit 95f4d2bc3"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "each seen red first; the Ed25519 acceptance tests are no longer skipped"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate on 95f4d2bc3: one red, known (ATeachingFileThatCantBeRead...)",
+        "notes": "the entry was written at the end of the session, not at its start"
+      }
     }
   ]
 }
