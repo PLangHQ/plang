@@ -2,6 +2,18 @@
 
 `plan.md` says only what holds now. This file keeps how it was decided.
 
+## 2026-12-31: stage 2a built and passed
+
+Links, forms, goals, writes, errors and history work in Chromium against the stand-in (tip `1be4044c06`); all four reviews passed on the second run. The first run stopped at 5 rounds, most of them on when an error is cleared or shown again (the plan said too little), and on a form's input names hiding the DOM members called on it. `runtime2` with `encryption` is merged in; plang accepts the browser's Ed25519 signature now, only the two P-384 tests are skipped. Gate on `b4d32e67c` (planghost): the one red is `ATeachingFileThatCantBeRead_…` (root container); plang tests 601, 0 failed. No docs run, nothing merged.
+
+| Stage | File | Status |
+|-------|------|--------|
+| 1 | [The Data](stage-1-data.md) | complete |
+| 2a | [On the page, stand-in](stage-2a-page.md) | complete |
+| 2b | The real server | pending: `webserver` stages 3 and 5 |
+| 3 | From the server | pending |
+| 4 | Held open | pending |
+
 ## 2026-12-31: stage 1 built and passed
 
 The Data in the browser (`js/plang`, `plang.js.targets`) passed code review, security, tester and auditor (tip `ea88a144d`). The gate on `d247e357f` (planghost): the C# suites green but `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, red before the branch; plang tests 566 of 567, 1 skipped. The long-text fix came after it. Not run: bench against a planghost row (there is none); `tsc` on any platform but `linux-x64`. 4 tests wait on the signature branch. `browser/type/cdp/this.cs:87` is broken on `runtime2` and fixed here only.

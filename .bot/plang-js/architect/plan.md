@@ -146,3 +146,5 @@ Waits on: stage 1 can be written now, and only its proof against plang (and P-38
 | Stage 3 | A `signature` on a Data is not proof: nothing checks it until 28 is built (security, finding 1) |
 | Stage 2b, `webserver` 3 | A same-origin link in page content, a user's comment too, is a GET signed by whoever clicks: a signed GET is never consent to change something. Replay (nonce, time) is the server's to check (security v2) |
 | Stage 3 | A goal call in an answer has no depth limit: a goal whose answer calls itself asks forever (security v2) |
+| Stage 2b | A Data the page signs again sends the page's signature alone, where plang signs over the author's: sign over, or drop them on purpose (auditor v10, B1) |
+| Stage 2b | Pin that plang accepts a signed dict, and the four unpinned node reads (auditor v10, B2, B3) |
