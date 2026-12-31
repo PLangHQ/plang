@@ -29,4 +29,8 @@ redirect, what a visitor is told of an error, and goals before and after a reque
 review calls the builder's part fine, and the fixes changed no action, option, teaching, plang test or `.pr`.
 Nothing built or run here; the coder's gate on `3966e7fe2` has plang 598 pass, 1 skipped, none stale.
 
+**After codeanalyzer v7** (FAIL on `e43450d3e`, fixed by the coder in `e5ff727ea`): again nothing for the builder;
+two C# fixes, no teaching, plang test or `.pr` changed. The coder's gate on `e5ff727ea` has plang 598 pass,
+1 skipped, none stale.
+
 **Next:** codeanalyzer again, then security.
