@@ -32,6 +32,9 @@ public class NavigableFactsTests
         "app.type.item.input.modifier.list.this.list",
         // a signature past its expiry by the asker's clock: the clock read, nothing changed
         "app.type.item.signature.this.Expired",
+        // who signed a value, and what one asserts, listed per ask from what is held: nothing kept
+        "app.type.item.signature.list.this.list",
+        "app.type.item.signature.contract.this.list",
         // the same location written from the asker's root
         "app.type.item.path.this.Relative",
         "app.type.item.path.file.this.Relative",

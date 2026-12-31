@@ -68,8 +68,6 @@ public class @this : global::app.channel.type.session.@this
             // writer, at the last moment, and opened — the format then decides how it looks. What the read runs (an
             // event, a permission asked for) may write to this same stream, so all of it comes before the stream is held.
             var settled = await data.Settle(format.View);
-            // signed by whoever writes it out, never by the signature the variable it names holds
-            if (data.Signature == null) settled.Signature = null;
             if (await settled.Peek().Open(context) is { } unopened) return context.Error(unopened);
             // One message leaves whole, in order: its bytes and its frame, never interleaved with another writer's
             // (tasks writing side by side). Only the leaving is held.

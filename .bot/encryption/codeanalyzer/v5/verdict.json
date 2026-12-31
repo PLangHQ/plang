@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "2a's fixes hold but one: every variable in a dict or list literal is now copied, about 420 B each; Follow in place of Settle fixes it." }

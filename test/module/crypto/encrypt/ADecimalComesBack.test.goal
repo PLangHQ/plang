@@ -1,0 +1,7 @@
+/ a decimal comes back a decimal
+ADecimalComesBack
+- set %price%(decimal) = 19.99
+- encrypt %price%, write to %secret%
+- decrypt %secret%, write to %back%
+- assert %back% is 19.99
+- assert %back!type.kind% is 'decimal'

@@ -41,7 +41,7 @@ public class SignedFileTests
         await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
         var signed = await (await Ctx.Action(expires == null ? "signing.sign(Data=%order%)" : $"signing.sign(Data=%order%, Expires=\"{expires}\")")).Start(Ctx);
         await signed.IsSuccess();
-        return await Written(signed.Earlier(ago));
+        return await signed.Earlier(ago).AsSigned();
     }
 
     private async Task<byte[]> Written(Data data)
@@ -104,6 +104,20 @@ public class SignedFileTests
     public async Task AFile_PastItsSignersEnd_IsRefused()
     {
         await Keep("order.plang", await Order(Old, expires: "PT5M"));
+
+        await Refuses(await Read(), "Expired");
+    }
+
+    // as plang writes a file, the signer's own lies under the app's send: its end is asked there too
+    [Test]
+    public async Task AFile_PastTheEndOfASignatureUnderTheSends_IsRefused()
+    {
+        await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
+        var signed = await Run("signing.sign(Data=%order%, Expires=\"PT5M\")");
+        await signed.IsSuccess();
+        var file = await Written(signed.Earlier(Old));
+        await Assert.That(global::PLang.Tests.Shared.WireLayers.Signatures(file)).IsEqualTo(2);
+        await Keep("order.plang", file);
 
         await Refuses(await Read(), "Expired");
     }
@@ -202,9 +216,10 @@ public class SignedFileTests
         await Refuses(read, "Expired");
     }
 
-    // what was read from a file and sent on, with the signature it holds, is a message to the one it reaches
+    // what was read from a file and sent on goes out under a signature of now, the app's: it is a message of now, sent
+    // by the app, however old what it holds
     [Test]
-    public async Task AnOldFilesValue_SentOn_IsExpiredWhereItArrives()
+    public async Task AnOldFilesValue_SentOn_Arrives_SentByTheApp()
     {
         await Keep("order.plang", await Order(Old));
         var read = await Read(ignore: true);
@@ -212,7 +227,14 @@ public class SignedFileTests
         await read.IsSuccess();
         await Assert.That(read.Signature).IsNotNull();
 
-        await Refuses(await Plang.Decode(await Written(read), Ctx, global::app.View.Out), "Expired");
+        var arrived = await Plang.Decode(await Written(read), Ctx, global::app.View.Out);
+        await arrived.Value();
+        await arrived.IsSuccess();
+
+        await Ctx.Variable.Set("got", arrived);
+        await (await Run("variable.set(Name=%who%, Value=%got!sender.identity%)")).IsSuccess();
+        var me = (global::app.module.identity.Identity)(await (await _app.actor.list.System.Identity(Ctx)).Value())!;
+        await Assert.That((await (await Ctx.Variable.Get("who")).Value())?.ToString()).IsEqualTo(me.PublicKey.ToString());
     }
 
     // the value an archive holds has no location of its own

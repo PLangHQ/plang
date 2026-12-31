@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "stage 2a: signing an arrived closed value leaves its layer under the app's own signature, and it opens at the next read; a literal drops the mark; a plain read pays 384 B." }

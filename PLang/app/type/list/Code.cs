@@ -143,25 +143,27 @@ public sealed partial class @this
             return [.. options];
         }
 
-        private (PropertyInfo Member, global::app.module.DefaultAttribute? Declared, ConstructorInfo? Empty)[]? _defaults;
+        private (PropertyInfo Member, global::app.module.DefaultAttribute? Declared, Lazy<ConstructorInfo?> Empty)[]? _defaults;
 
         /// <summary>For a class of options, each public settable plang-valued member with its declared default, and —
         /// when it declares none and can't be null — the constructor its empty value is born by: what a value left out
         /// is given. Read once per code.</summary>
-        internal IReadOnlyList<(PropertyInfo Member, global::app.module.DefaultAttribute? Declared, ConstructorInfo? Empty)> Defaults
+        internal IReadOnlyList<(PropertyInfo Member, global::app.module.DefaultAttribute? Declared, Lazy<ConstructorInfo?> Empty)> Defaults
             => _defaults ??= Members();
 
-        // The members a value of this class left out may be given, as the class declares them.
-        private (PropertyInfo, global::app.module.DefaultAttribute?, ConstructorInfo?)[] Members()
+        // The members a value of this class left out may be given, as the class declares them. The constructor is looked
+        // for by whoever finds the member null: most hold a value from birth, and whether one may be null costs more to
+        // read than all else here.
+        private (PropertyInfo, global::app.module.DefaultAttribute?, Lazy<ConstructorInfo?>)[] Members()
         {
             const BindingFlags any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-            var nullability = new NullabilityInfoContext();
             return _clr.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                 .Where(member => member.SetMethod?.IsPublic == true && typeof(global::app.type.item.@this).IsAssignableFrom(member.PropertyType))
-                .Select(member => (member, member.GetCustomAttribute<global::app.module.DefaultAttribute>(),
-                    member.GetCustomAttribute<global::app.module.DefaultAttribute>() == null
-                    && nullability.Create(member).WriteState != NullabilityState.Nullable
-                        ? member.PropertyType.GetConstructor(any, [typeof(global::app.type.@this)]) : null))
+                .Select(member => (member,
+                    member.IsDefined(typeof(global::app.module.DefaultAttribute), inherit: false)
+                        ? member.GetCustomAttribute<global::app.module.DefaultAttribute>() : null,
+                    new Lazy<ConstructorInfo?>(() => new NullabilityInfoContext().Create(member).WriteState != NullabilityState.Nullable
+                        ? member.PropertyType.GetConstructor(any, [typeof(global::app.type.@this)]) : null)))
                 .ToArray();
         }
     }

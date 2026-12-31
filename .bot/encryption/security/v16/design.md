@@ -1,0 +1,21 @@
+# Security v16 — 2b, `save` encrypts (design read, encryption-shape ecb2e79af, decisions 42-44, trace 7). Reading only.
+
+Verdict: PASS. Nothing critical/high. Six points, each with what I would change.
+
+1. D (encrypt before the gate): low-medium, take it with two changes.
+   - A refused save gives nothing away: nothing is written, nothing leaves. What it costs is work done for a no: a url value is fetched, a file value asks its own read permission (a prompt for a save the gate would refuse), a password costs one Argon2 (64 MiB x 3).
+   - Where the path comes from outside (a request names it), a stranger makes an app derive a key per refused request. The `parallel` count bounds it, so it is a cost and no breach.
+   - Change: ask the gate once, early, and carry the place it answers on (the gate already answers a place; "what touches the disk takes a place"), so the channel does not ask again and the events run once. If that is not cheap, then at least refuse before the work when the path is outside the app's root (`Standing` answers at once).
+   - Change: "is this a .plang file" must be the channel's own question, one function. If the provider and the channel read the extension differently (case, a trailing dot or space on Windows), a value is written open to a file the developer believes closed (provider says not plang, channel writes plang). Fail closed: the step asked for encryption and the answer must be closed or an error.
+2. F (app key object in the setting, saved): its secrets are as closed there as in the key's row.
+   - The bytes are bound to lock, id, algorithm, public half and part, not to the row (`Bound`), so a copy is as strong as the original; opening needs the lock.
+   - What differs is the copy's life: a key deleted or a lock re-closed leaves a copy the key's own row no longer governs. Low. Proposal: the setting keeps a name or a friend's public half only (`Key` Store view without Secret/PrivateKey), or `setting.save` drops them. Not blocking.
+   - Note: an app key object has a public half, so `Lay`/`Encrypt` takes it as a friend's and closes FOR its own pair (X-Wing), not with the app's secret. The file then does not open by itself (friend layer, kept). Not a leak; say so in the docs, or take the name of such a key.
+3. url vs `.json`: worse in one way only, it leaves the app. A `.json` stays on the user's disk; a url is a third party, maybe plain http. Nothing new in kind: sending an opened value open is what `send` does today. But `!encryption` is a hint the author meant it closed, and it is not `Sensitive`, so `View.Send` does not stop it.
+   - Change: a warning on the step when a value that came encrypted and is open goes to a url or an append (not an error, decision 18 stands). Append to a `.plang` file is the worse door: a plaintext record is added to a file believed closed; I would stop that one (as `SaveEncryption`) until Ingi decides.
+4. Nested open (decision 42, Ingi's): for the docs: "encrypting is by the value you save; a value that was inside it is written as it is now; a report made from an encrypted order is open unless the step says so". Also: a password written in quotes in a goal is in the `.goal`, in the `.pr`, in `--debug`, and goes to the builder's LLM text; use `ask ... secretly`.
+5. Replaced crypto provider (module.add / code.load, accepted risk): yes, more than before.
+   - Before: `Hash` and `Verify` only, so it could lie about a digest. Now it sees every value saved or encrypted, the password in clear, and decides whether a save is closed at all, with no error.
+   - `encrypt` is protected by its type (`Data<Encryption>`); `save` takes `data`, so a provider can answer an open value and `save` writes it.
+   - Change: when the step asked for encryption and the answer succeeded, `save` checks the Data's own fact that it is closed (`IsClosed`, not the value's content) and answers an error if not. That keeps "save does not know the value". Rate low-medium: the DLL is the user's own choice, but a supply-chain DLL is the case.
+6. Order/other: the provider is given the value, option and path (decision 44B): good, never the action. A failed encryption is never saved in the value's place (trace 4): keep that test red-first. `Encryption=%nothing%` must stay refused, never open.

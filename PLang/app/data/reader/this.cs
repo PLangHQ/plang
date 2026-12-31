@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json;
 using Data = global::app.data.@this;
+using Encryption = global::app.module.crypto.type.encryption.@this;
 using Properties = global::app.data.Properties;
 
 namespace app.data.reader;
@@ -47,6 +48,7 @@ public sealed class @this : global::app.data.schema.ISchemaReader
         global::app.type.item.@this? value = null;
         byte[]? raw = null;
         IReadOnlyList<global::app.type.item.variable.@this>? variables = null;
+        Encryption? encryption = null;
 
         reader.BeginObject();
         while (reader.NextName(out var key))
@@ -86,12 +88,19 @@ public sealed class @this : global::app.data.schema.ISchemaReader
                 case "variable":
                     variables = new global::app.type.item.variable.serializer.Entry().Read(ref reader);
                     break;
-                case "properties":
+                // what is about the value: only what plang keeps says it (a run, whose type has a view of its own, and a row
+                // of its store), and anywhere else the field is nobody's, since no signature covers it
+                case "properties" when (typeRef?.View ?? reader.View).Keeps:
                     properties = Properties.Read(ref reader);
                     break;
                 case "property":
                     // the properties a program added to the value: the list reads itself
                     property = global::app.type.item.property.list.@this.Read(ref reader);
+                    break;
+                // what the value came encrypted with: only what plang keeps says it (a run at rest, a row of its store), and
+                // anywhere else the field is nobody's
+                case Encryption.Schema when reader.View.Keeps:
+                    encryption = global::app.data.schema.@this.Instance.Reader(Encryption.Schema).Read(ref reader).Encryption;
                     break;
                 default:
                     reader.Skip();
@@ -123,6 +132,7 @@ public sealed class @this : global::app.data.schema.ISchemaReader
             var d = value is global::app.error.@this received
                 ? new Data(name, context: context) { Error = received }
                 : new Data(name, value, context: context);
+            d.Encryption = encryption;
             if (properties != null || property != null) d.Attachment = new(properties, property);
             return d;
         }
@@ -131,6 +141,7 @@ public sealed class @this : global::app.data.schema.ISchemaReader
         var typedNull = typeRef is { IsNull: false }
             ? new Data(name, new global::app.type.item.@null.@this(typeRef), context: context)
             : new Data(name, (object?)null, context: context);
+        typedNull.Encryption = encryption;
         if (properties != null || property != null) typedNull.Attachment = new(properties, property);
         return typedNull;
     }

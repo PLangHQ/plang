@@ -1,0 +1,8 @@
+/ another algorithm for the run, set once
+AnotherAlgorithmBySetting
+- set %!crypto.setting.encryption.algorithm% = 'aes-256-gcm'
+- set %x% = 'hello'
+- encrypt %x%, write to %secret%
+- assert %secret!type.kind% is 'aes-256-gcm'
+- decrypt %secret%, write to %back%
+- assert %back% is 'hello'

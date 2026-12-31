@@ -1,0 +1,10 @@
+/ what was closed says its own numbers, so it opens when the app's setting says others
+AfterTheSettingChanged
+- set %!crypto.setting.argon2id.memory% = "19 MiB"
+- set %!crypto.setting.argon2id.passes% = 2
+- set %message% = "hello"
+- encrypt %message% with password 'correct horse', write to %secret%
+- set %!crypto.setting.argon2id.memory% = "32 MiB"
+- set %!crypto.setting.argon2id.passes% = 3
+- decrypt %secret% with password 'correct horse', write to %back%
+- assert %back% is 'hello'

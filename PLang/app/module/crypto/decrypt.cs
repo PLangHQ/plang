@@ -1,16 +1,24 @@
+using app.module.crypto.code;
+
 namespace app.module.crypto;
 
 /// <summary>
-/// Decrypts bytes. plang has no encryption, so it refuses, as <see cref="encrypt"/> does.
+/// Decrypts an encrypted value, and takes the encryption off one that was open already where it was read. With a password
+/// only the password is tried, never the app's keys after it.
 /// </summary>
 [Action("decrypt", Cacheable = false)]
-public partial class decrypt : IContext
+public partial class Decrypt : IContext
 {
-    /// <summary>The bytes to decrypt.</summary>
+    /// <summary>The encrypted value.</summary>
     [IsNotNull]
-    public partial data.@this<global::app.type.item.binary.@this> Input { get; init; }
+    public partial data.@this Value { get; init; }
 
-    public Task<data.@this<global::app.type.item.binary.@this>> Start()
-        => Task.FromResult(Context.Error<global::app.type.item.binary.@this>(new global::app.error.@this(
-            "plang can't decrypt yet: nothing was decrypted", "DecryptNotSupported", 501)));
+    /// <summary>The password it was encrypted with; a value encrypted with a key says which key itself.</summary>
+    [Sensitive]
+    public partial data.@this<global::app.type.item.sensitive.@this>? Password { get; init; }
+
+    [Code]
+    public partial ICrypto Crypto { get; }
+
+    public async Task<data.@this> Start() => await Crypto.Decrypt(this);
 }

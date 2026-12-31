@@ -35,8 +35,9 @@ public class Wire
     /// </summary>
     public bool Sign { get; }
 
-    /// <summary>The location the bytes were read off (a file, a url); null for a message.</summary>
-    internal global::app.type.item.path.@this? Location { get; init; }
+    /// <summary>The arrival of the signature over the whole content, given by the read that content came in; none for
+    /// content from inside something else.</summary>
+    internal global::app.type.item.signature.@this.Arrival? Arrival { get; init; }
 
     // The actor context a lazily-deferred value slot carries so it can
     // materialize through the reader registry on touch. Owned per-instance, like
@@ -66,9 +67,32 @@ public class Wire
     // this; the bytes ARE the buffer.
     public @this? ReadBuffered(byte[] bytes)
     {
-        var reader = new Utf8JsonReader(bytes);
+        var reader = new Utf8JsonReader(bytes, new JsonReaderOptions { MaxDepth = MaxReadDepth + Over(bytes) });
         reader.Read();
         return ReadCore(ref reader, bytes);
+    }
+
+    // How many signatures lie over the outermost's value, one inside the other: the value's own levels are counted without
+    // them. No more than may be, so the reader that meets one more says so
+    private int Over(byte[] bytes)
+    {
+        const int most = global::app.type.item.signature.list.@this.Max;
+        var probe = new Utf8JsonReader(bytes, new JsonReaderOptions { MaxDepth = MaxReadDepth + most });
+        var count = -1;
+        while (count < most && probe.Read() && probe.TokenType == JsonTokenType.StartObject
+            && probe.Read() && probe.TokenType == JsonTokenType.PropertyName && probe.ValueTextEquals(@this.WireSchema)
+            && probe.Read() && probe.TokenType == JsonTokenType.String
+            && probe.ValueTextEquals(global::app.type.item.signature.@this.WireSchemaSignature))
+        {
+            count++;
+            while (probe.Read() && probe.TokenType == JsonTokenType.PropertyName && !probe.ValueTextEquals("value"))
+            {
+                probe.Read();
+                probe.Skip();
+            }
+            if (probe.TokenType != JsonTokenType.PropertyName) break;
+        }
+        return System.Math.Max(count, 0);
     }
 
     private @this? ReadCore(ref Utf8JsonReader reader, byte[]? buffer)
@@ -98,7 +122,7 @@ public class Wire
         {
             // _context is non-null (born-in-ctor); the Store read routes through the typed wire
             // reader that binds nested typed entries.
-            var jr = new global::app.type.item.kind.json.Reader(reader, buffer, View, _context) { Location = Location };
+            var jr = new global::app.type.item.kind.json.Reader(reader, buffer, View, _context) { Arrival = Arrival };
             var bodyData = global::app.data.schema.@this.Instance.Reader(schema).Read(ref jr);
             reader = jr.Inner;
             return bodyData;

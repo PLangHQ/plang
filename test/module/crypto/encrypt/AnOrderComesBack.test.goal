@@ -1,0 +1,7 @@
+/ an order that is encrypted and decrypted is the same order
+AnOrderComesBack
+- set %order% = {"total": 42, "buyer": "Anna"}
+- encrypt %order%, write to %secret%
+- decrypt %secret%, write to %back%
+- assert %back.total% is 42
+- assert %back.buyer% is 'Anna'

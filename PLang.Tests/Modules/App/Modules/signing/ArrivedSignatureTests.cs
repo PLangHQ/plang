@@ -110,12 +110,12 @@ public class ArrivedSignatureTests
     }
 
     // A step that caches under an arrival's nonce: a step named "nonce:<n>" as its key, kept for a minute.
-    private async Task<Data> CachedUnder(string nonce, string variable)
+    private async Task<Data> CachedUnder(string signer, string nonce, string variable)
     {
         var set = global::PLang.Tests.Shared.Make.Action(Ctx, "variable", "set",
             global::PLang.Tests.Shared.Make.Param(Ctx, "Name", $"%{variable}%", "variable"), ("Value", "the step's own"));
         var cached = global::PLang.Tests.Shared.Make.Action(Ctx, "on", "cache",
-            ("Duration", TimeSpan.FromMinutes(1)), ("Key", $"nonce:{nonce}"));
+            ("Duration", TimeSpan.FromMinutes(1)), ("Key", $"nonce:{signer}:{nonce}"));
         var goal = global::PLang.Tests.Shared.Make.Goal(Ctx, "Cached",
             global::PLang.Tests.Shared.Make.Step($"set %{variable}%, cache it under the nonce", set, cached));
         return await goal.Start(Ctx);
@@ -129,7 +129,8 @@ public class ArrivedSignatureTests
         var wire = await Sent();
         // the nonce as the wire says it, read off its bytes: a decode between actors would arrive it
         var nonce = System.Text.Json.Nodes.JsonNode.Parse(wire)!["nonce"]!.GetValue<string>();
-        await (await CachedUnder(nonce, "first")).IsSuccess();
+        var signer = System.Text.Json.Nodes.JsonNode.Parse(wire)!["identity"]!.GetValue<string>();
+        await (await CachedUnder(signer, nonce, "first")).IsSuccess();
 
         await (await Opened(wire)).IsSuccess();
         await Assert.That((await Opened(wire)).Error?.Key).IsEqualTo("NonceReplay");
@@ -140,9 +141,15 @@ public class ArrivedSignatureTests
     public async Task AStepCachedUnderANonceThatArrived_DoesItsOwnWork()
     {
         var wire = await Sent();
-        var nonce = (await Arrived(wire)).Signature!.Nonce.ToString();
+        // the send's: only the nonce on top is counted
+        var sender = (await Arrived(wire)).Sender!;
+        var (signer, nonce) = (sender.Identity.PublicKey, sender.Nonce.ToString());
+        await Assert.That(nonce).IsEqualTo(System.Text.Json.Nodes.JsonNode.Parse(wire)!["nonce"]!.GetValue<string>());
 
-        await (await CachedUnder(nonce, "after")).IsSuccess();
+        // the step names the very key the arrival is kept under, or this guards nothing
+        await Assert.That(await _app.Cache.GetAsync($"nonce:{signer}:{nonce}")).IsNotNull();
+
+        await (await CachedUnder(signer, nonce, "after")).IsSuccess();
 
         await Assert.That((await (await Read("after")).Value())?.ToString()).IsEqualTo("the step's own");
         await Assert.That((await Opened(wire)).Error?.Key).IsEqualTo("NonceReplay");
@@ -155,7 +162,8 @@ public class ArrivedSignatureTests
     {
         var context = _app.actor.list.User.Context;
         var signed = await (await context.App.Identity()).Sign(
-            new Data("callback", context.EmptySnapshot(), context: context), global::app.View.Snapshot, null, null, context);
+            new Data("callback", context.EmptySnapshot(), context: context), global::app.View.Snapshot, null, null, context,
+            asserted: _ => [global::app.snapshot.@this.Contract]);
         using var sent = new System.IO.MemoryStream();
         await (await Plang.Encode(sent, signed, context, global::app.View.Out)).IsSuccess();
 
@@ -199,7 +207,8 @@ public class ArrivedSignatureTests
     public async Task AWireSeenOnce_IsAReplay_WhateverNowUtcIsSetTo()
     {
         var wire = await Sent();
-        var created = (await Ctx.Variable.Get("signed")).Signature!.Created.Value;
+        // the window runs from when it was sent
+        var created = System.Text.Json.Nodes.JsonNode.Parse(wire)!["created"]!.GetValue<DateTimeOffset>();
         await Ctx.SetNowUtc(created.AddMinutes(5).AddMilliseconds(-1));
         await (await Opened(wire)).IsSuccess();
         await Task.Delay(50);
@@ -224,7 +233,7 @@ public class ArrivedSignatureTests
 
         await first.IsSuccess();
         await second.IsSuccess();
-        await Assert.That(second.Signature!.Nonce.ToString()).IsNotEqualTo(first.Signature!.Nonce.ToString());
+        await Assert.That(second.Signature!.First.Nonce.ToString()).IsNotEqualTo(first.Signature!.First.Nonce.ToString());
     }
 
     // a signature layer planted inside a signed value, claiming another signer: refused with the outer, or the inner
@@ -233,7 +242,7 @@ public class ArrivedSignatureTests
     private async Task<byte[]> Tampered()
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse(await Sent())!;
-        node["value"]!["value"]!["total"] = 500;
+        global::PLang.Tests.Shared.WireLayers.Record(node)["value"]!["total"] = 500;
         return System.Text.Encoding.UTF8.GetBytes(node.ToJsonString());
     }
 
@@ -264,7 +273,7 @@ public class ArrivedSignatureTests
     {
         var arrived = await Arrived(await Sent());
 
-        await Assert.That(ReferenceEquals(arrived.Signature!.Data, arrived)).IsTrue();
+        await Assert.That(ReferenceEquals(arrived.Signature!.First.Data, arrived)).IsTrue();
     }
 
     // a value signed while its content is still unread (json not yet parsed, as a step's literal is) verifies after it is
@@ -302,13 +311,13 @@ public class ArrivedSignatureTests
         await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
         var signed = await Program("signing", "sign", ("Data", "%order%"), ("Expires", Ctx.Duration(TimeSpan.FromSeconds(3))));
         await signed.IsSuccess();
-        await Assert.That((await signed.Signature!.Expired(Ctx)).Value).IsFalse();
+        await Assert.That((await signed.Signature!.First.Expired(Ctx)).Value).IsFalse();
 
-        while (DateTimeOffset.UtcNow <= signed.Signature!.Expires!.Value) await Task.Delay(100);
+        while (DateTimeOffset.UtcNow <= signed.Signature!.First.Expires!.Value) await Task.Delay(100);
         await signed.Value();
 
         await signed.IsSuccess();
-        await Assert.That((await signed.Signature!.Expired(Ctx)).Value).IsTrue();
+        await Assert.That((await signed.Signature!.First.Expired(Ctx)).Value).IsTrue();
     }
 
     [Test]
@@ -343,13 +352,16 @@ public class ArrivedSignatureTests
         await Assert.That((await Read("outer.a")).Signature).IsNull();
     }
 
+    // on the value it is a change to what was signed; about the value it isn't
     [Test]
-    public async Task AWrittenProperty_UnsignsTheValue()
+    [Arguments(".", false)]
+    [Arguments("!", true)]
+    public async Task AWrittenProperty_UnsignsTheValue_UnlessItIsAboutIt(string on, bool signed)
     {
         await SignedOrder();
-        await (await Step("variable.set(Name=%signed!note%, Value=\"changed\")")).IsSuccess();
+        await (await Step($"variable.set(Name=%signed{on}note%, Value=\"changed\")")).IsSuccess();
 
-        await Assert.That((await Ctx.Variable.Get("signed")).Signature).IsNull();
+        await Assert.That((await Ctx.Variable.Get("signed")).Signature != null).IsEqualTo(signed);
     }
 
     // an edit in place (the list actions) changes the very Data the name holds: it holds no signature after, and verify
@@ -556,7 +568,7 @@ public class ArrivedSignatureTests
         var second = await Sent(order);
         await first.IsSuccess();
         await second.IsSuccess();
-        await Assert.That(second.Signature!.Nonce.ToString()).IsNotEqualTo(first.Signature!.Nonce.ToString());
+        await Assert.That(second.Signature!.First.Nonce.ToString()).IsNotEqualTo(first.Signature!.First.Nonce.ToString());
     }
 
     [Test]
@@ -576,7 +588,7 @@ public class ArrivedSignatureTests
         var signed = await Program("signing", "sign", ("Data", "%order%"));
 
         await signed.IsSuccess();
-        await Assert.That(ReferenceEquals(signed.Signature!.Data, signed)).IsTrue();
+        await Assert.That(ReferenceEquals(signed.Signature!.First.Data, signed)).IsTrue();
     }
 
     // signing makes a new signed value: a literal is the program's, shared by every run, and a run never writes it — two
@@ -591,7 +603,7 @@ public class ArrivedSignatureTests
 
         await first.IsSuccess();
         await second.IsSuccess();
-        await Assert.That(first.Signature!.Nonce.ToString()).IsNotEqualTo(second.Signature!.Nonce.ToString());
+        await Assert.That(first.Signature!.First.Nonce.ToString()).IsNotEqualTo(second.Signature!.First.Nonce.ToString());
         await Assert.That(action["Data"]!.Data(Ctx).Signature).IsNull();
     }
 
@@ -606,7 +618,7 @@ public class ArrivedSignatureTests
         using var stream = new System.IO.MemoryStream();
         await (await Plang.Encode(stream, outer, Ctx, global::app.View.Out)).IsSuccess();
         var node = System.Text.Json.Nodes.JsonNode.Parse(stream.ToArray())!;
-        node["value"]!["value"]!["inner"] = planted;
+        global::PLang.Tests.Shared.WireLayers.Record(node)["value"]!["inner"] = planted;
 
         var arrived = await Opened(System.Text.Encoding.UTF8.GetBytes(node.ToJsonString()));
 

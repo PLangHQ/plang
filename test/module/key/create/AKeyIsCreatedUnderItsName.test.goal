@@ -1,0 +1,6 @@
+/ a created key is listed under its name
+AKeyIsCreatedUnderItsName
+- create encryption key 'work'
+- list encryption keys, write to %keys%
+- assert %keys.count% is 1
+- assert %keys[0].name% is 'work'

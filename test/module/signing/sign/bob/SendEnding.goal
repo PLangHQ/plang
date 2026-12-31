@@ -1,0 +1,10 @@
+/ Bob: signs an order that ends after two seconds, encrypts it for the key in anna.plang, holds it longer than that,
+/ posts it, and answers who Bob is.
+SendEnding
+- read 'anna.plang', write to %anna%
+- set %order% = {"total": 42}
+- sign %order%, expires in 2 seconds, write to %order%
+- encrypt %order% for %anna%, write to %secret%
+- wait 4 seconds
+- post %secret% to %url%/message, header Content-Type: application/plang
+- set %id% = %MyIdentity%

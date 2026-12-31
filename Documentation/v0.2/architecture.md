@@ -353,7 +353,7 @@ Routes MIME type to serializer (each `ISerializer` declares `Type` and `Extensio
 - `application/json` (`Json`) — JSON view of `data.Value`, laid out as `%!app.type.kind.json.setting.layout%` says (`formatted`, the default, or `compact`), every character as itself
 - `application/x-ndjson` (the `jsonl` kind) — one compact json record per line, a list one line per element
 - `text/plain` (`Text`) — `data.Value.ToString()`
-- `application/plang` (the single PLang wire serializer) — full Data shape `{name, type, value, properties, signature}`, composed over `Json` with `Wire` + `Transport.ForOutbound` + `Sensitive.Strip` modifiers (`Wire` was named `WireJsonConverter` before `data-normalize`)
+- `application/plang` (the single PLang wire serializer) — full Data shape `{name, type, value, property}` inside its signature layers ([wire-serialization.md](wire-serialization.md#layers-signature-and-encryption))
 
 `Channels.ReadAsync<T>(path)` reads a file, determines MIME from extension, deserializes via the matching serializer. The registry's lookup APIs are `GetByType(mime)` / `GetByMimeType(mime)` (throws when unregistered) and `GetByExtension(ext)`.
 
@@ -463,7 +463,7 @@ The public verb is `- start %callback%` (`callback.start`, `module/callback/star
 
 A pending ask resumes by pre-binding the answer under the sentinel `%!ask.answer%` and re-running the goal, so the second call to `output.ask` answers with it. An error's callback goes on from where the error happened, in a sub app.
 
-The wire serializer is `application/plang` — a single, merged serializer composed over `Json` with `Wire` + `Transport.ForOutbound` + `Sensitive.Strip` modifiers (the historical `application/plang+data` variant was merged on `data-serialize-cleanup`; the `Wire` class itself was named `WireJsonConverter` before `data-normalize`). Signing is **converter-driven**: `Wire.Write` fires `data.EnsureSigned()` sign-if-missing on every Data it walks, so any Data egressing through any channel auto-seals. Forwarding preserves provenance — Alice's inner signature rides intact under Bob's outer signature.
+The wire serializer is `application/plang` (`type/item/wire/kind/plang/this.cs`). Its encode signs at every send and `.plang` save, over the signatures the Data holds, so any Data leaving through any channel is signed, and what a writer signed rides intact under the sender's. Encryption is a layer beside the signature ([wire-serialization.md](wire-serialization.md#layers-signature-and-encryption)).
 
 See `callbacks.md` for the full design.
 
@@ -485,9 +485,9 @@ app/
     this.cs                   universal Data type
     this.Result.cs            error/success concern
     this.Navigation.cs        dot-path traversal
-    this.Transport.cs         compress/wrap/encrypt (the transport pipeline)
-    Properties.cs             IDictionary<string,object?> sidecar metadata
-    Wire.cs                   five-field wire shape + sign-if-missing (renamed from WireJsonConverter on data-normalize)
+    this.Transport.cs         encrypt and decrypt
+    Properties.cs             what is about a value (%x!note%), kept in the app
+    Wire.cs                   reads the wire shape
     this.Normalize.cs         walks Value into uniform primitive | byte[] | Data | List<>
     this.Reconstruct.cs       reverse walker — Reconstruct<T> + FromNormalized hooks
     Navigators/               per-type navigation

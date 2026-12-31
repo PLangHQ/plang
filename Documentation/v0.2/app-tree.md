@@ -149,13 +149,13 @@ Data
 ├── Type                                            // non-null end-to-end; unset → type.@this.Null
 ├── Ok(value) / Fail(error) / Merge(other)
 ├── Compare(...)              (this.Compare.cs)
-├── Transport pipeline        (this.Transport.cs — Wrap/Compress/Encrypt/…/Unwrap)
+├── Encryption                (this.Transport.cs — Encrypt/Decrypt)
 ├── Navigation                (this.Navigation.cs — drives %var.path% and %var!key%)
 ├── Result helpers            (this.Result.cs)
 ├── Snapshot                  (this.Snapshot.cs — capture/restore for the snapshot system)
 ├── Properties sidecar        (Properties.cs — IDictionary<string,object?>, primitive-only)
 ├── Normalize / Reconstruct   (this.Normalize.cs / this.Reconstruct.cs — uniform tree-walk)
-├── Wire converter            (Wire.cs — {name,type,value,properties,signature})
+├── Wire reader               (Wire.cs — {name,type,value,property}, inside its signature layers)
 └── Code-specific             (app/data/code/)
 ```
 

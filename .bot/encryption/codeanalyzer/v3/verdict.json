@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "f1011ef9b holds; identity's program door takes an empty publicKey and crashes on an object one, where the arrived door refuses." }

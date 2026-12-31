@@ -3,8 +3,9 @@ using System.Collections;
 namespace app.data;
 
 /// <summary>
-/// Per-Data metadata key/value bag. Wire shape: a single nested
-/// <c>"properties": { ... }</c> object on the canonical four-field wire shape.
+/// Per-Data metadata key/value bag: what is about a value, never in it. It stays in the app, neither signed nor sent:
+/// what plang keeps for itself (its store, a run at rest, a value closed with the app's own key) holds it as a single
+/// nested <c>"properties": { ... }</c> object, and nothing else is written with one or read for one.
 ///
 /// <para>
 /// Values must be wire-supported primitives: <c>string</c>, <c>bool</c>,
@@ -24,8 +25,7 @@ namespace app.data;
 /// <para>
 /// Navigation: <c>%x.field%</c> reads <c>data.Value</c>'s structural shape;
 /// <c>%x!key%</c> reads what plang says of the value (<c>%x!type%</c>, a file's <c>%x!path%</c>),
-/// and <c>data.Properties[key]</c> only where plang has nothing: they came with the value, from
-/// whoever sent it. A program can't set a key plang answers.
+/// and <c>data.Properties[key]</c> only where plang has nothing. A program can't set a key plang answers.
 /// </para>
 ///
 /// <para>Properties written at once all land; an enumeration walks what was there when it began.</para>

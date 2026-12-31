@@ -1,0 +1,1 @@
+{"status":"pass","summary":"rule 25 changed (decisions 48-50): no critical/high; forwarding into a goal that trusts !signature alone, nonce arrival on the inner, what the write does with a carried signature"}

@@ -2,8 +2,8 @@ using System.Text.Json;
 
 namespace PLang.Tests.App.Serialization;
 
-// A property is written and read back as itself: a leaf as its bare token, any other value as its own layer
-// (`@schema` first, its type named), read back through its type. An object with no schema is a dict, as written.
+// A property is written and read back as itself in what plang keeps: a leaf as its bare token, any other value as its
+// own layer (`@schema` first, its type named), read back through its type. An object with no schema is a dict, as written.
 public class PropertyLayerTests
 {
     private global::app.@this _app = null!;
@@ -13,14 +13,19 @@ public class PropertyLayerTests
         "plang-proplayer-" + Guid.NewGuid().ToString("N")[..8])).Testing();
     [After(Test)] public async Task Cleanup() => await _app.DisposeAsync();
 
+    // the store's view: the one that writes what is about a value
     private async Task<string> Written(global::app.data.@this data)
-        => (await Context.Format("application/plang").Serialize(data, Context).Value())!.Clr<string>()!;
+    {
+        using var bytes = new System.IO.MemoryStream();
+        await (await _app.type.list.Plang.Encode(bytes, data, Context, global::app.View.Store)).IsSuccess();
+        return System.Text.Encoding.UTF8.GetString(bytes.ToArray());
+    }
 
     private async Task<global::app.data.@this> RoundTrip(object value)
     {
         var data = Context.Ok("v");
         data.Properties["k"] = value;
-        return Context.Format("application/plang").Deserialize(await Written(data), Context);
+        return await _app.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(await Written(data)), Context, global::app.View.Store);
     }
 
     [Test] public async Task ADictProperty_ReadsBackAsADict()
