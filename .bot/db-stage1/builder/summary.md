@@ -2,7 +2,7 @@
 
 **Version:** v22. **Verdict: pass.** v21's fault (a per-user data source's event refused at build) is fixed by the
 coder (395e050aef): 20/20 from words, and it fires. Backlog: a misspelled table in an event step is saved under the
-nearest name (`v22/result.md`).
+nearest name (`v22/result.md`). v23: nothing in codeanalyzer v41 was the builder's.
 
 ## What this is
 A step like `after phone in users is updated, call X` binds an event on a table or a column of the program's database.
