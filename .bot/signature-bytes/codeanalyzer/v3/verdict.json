@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "Stage 2 holds but for one leak: a normal .plang file's signature, sent as %x!sender%, carries every ! note." }
