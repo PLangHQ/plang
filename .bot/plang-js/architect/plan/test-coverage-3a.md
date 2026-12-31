@@ -10,6 +10,8 @@ One test for a behaviour, in Chromium, the stand-in answering.
 | `event`: the click runs its actions, in order | green |
 | an event's element removed: the event is gone, also when an element of that id comes back | green |
 | `navigate`: the address changes, no request; back asks again | green |
+| `navigate` with `replace` adds no history entry | green |
+| `navigate` with `step` -1, -2, 1 moves in history; 0 reloads | green |
 | `before` returning false stops; returning nothing or anything else goes on (submit, click, goal call, error show) | green / negative |
 | `after` runs after | green |
 
