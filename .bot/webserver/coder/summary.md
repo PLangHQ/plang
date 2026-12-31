@@ -78,3 +78,7 @@ await using var app = Setup.Make(_answer);
 - **What a visitor can make the server hold:** 16 kb for each connection while it sends or waits, so 160 MB at 10,000. For security.
 - The three new plang tests are stale until the builder builds them.
 - Nothing is run on Windows or macOS.
+
+**The gate:** `./dev.sh full` on `3f8a09a16`. Modules 9660, 1 red (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`,
+red in the baseline too). Types 1486, Wire 726, Data 1024, Generator 207, Runtime 1671: 0 red. plang --test 693: 689 pass,
+0 fail, 3 stale (`CountsAndTimes`, `Concurrent`, `APageSeesIt`: they have no `.pr` until the builder builds them), 1 skipped.

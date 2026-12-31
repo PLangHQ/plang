@@ -2528,7 +2528,73 @@
         "risk": "a request that sees half of a new setup, or a turn that is never given back"
       },
       "plan": ".bot/webserver/coder/v17/plan.md",
-      "actions": []
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/named/this.cs",
+            "PLang/app/module/webserver/type/proxy/this.cs",
+            "PLang/app/module/webserver/type/origin/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "what stage 6 left: 132 to 135"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/setup"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "one run of the on start goal and all it made; a request holds the one it came to"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/metric"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "the numbers, for a server and each route"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/turn",
+            "PLang/app/module/webserver/setting/request/this.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "how many goals run at once; the body is read before the turn is waited for"
+        },
+        {
+          "paths": [
+            "Tools/Bench/mode/web",
+            "Tools/Bench/record.md"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "the load test; request.concurrent 16 is from it"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "the stubs of rows 109 to 146 written; golden re-pinned"
+        }
+      ],
+      "after": {
+        "status": "done, next builder",
+        "health": "C# 1 red, red in the baseline too; plang 689 of 693, 3 stale for the builder, 1 skipped",
+        "notes": "request.concurrent 16 follows the rule but is low for goals that wait; the architect is asked to look at 64"
+      },
+      "timestamp_end": "2026-12-31T12:18:00Z"
     }
   ]
 }
