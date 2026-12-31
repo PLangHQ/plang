@@ -230,4 +230,91 @@ public class HeldClickTests
 
         await Assert.That(await page.Until(Ready, "ordered")).IsEqualTo("ordered");
     }
+
+    // which button it was is said though a before disabled it against a second click; a field that is disabled is not sent
+    [Test]
+    [Arguments("click", "post", "")]
+    [Arguments("click", "get", "")]
+    [Arguments("submit", "post", "")]
+    [Arguments("submit", "get", "")]
+    [Arguments("click", "post", "external")]
+    [Arguments("click", "get", "", """<input id="delete" type="submit" name="act" value="delete">""")]
+    public async Task AButtonABeforeDisabled_IsSentWithItsName(string moment, string method, string rel,
+        string button = """<button id="delete" name="act" value="delete">delete</button>""")
+    {
+        await using var site = new Site().Page("/", $"""
+            <form id="f" action="/order" method="{method}" rel="{rel}" plang-target="#ready"><input name="off" value="off" disabled>
+            <button name="act" value="save">save</button>{button}</form><p id="ready"></p>
+            """);
+        site.Answer("/order", await site.Text("ordered"));
+        await using var page = await Page.Open(site);
+        await page.Evaluate("""
+            app.screen.element[a0 === 'click' ? '#delete' : '#f'].on[a0].before(async () => {
+                document.querySelector('#delete').disabled = true;
+                await new Promise(done => setTimeout(done, 50));
+            });
+            """, moment);
+
+        await page.Press("#delete");
+
+        var request = await site.Request();
+        if (rel == "external") await Assert.That(request.Body).IsEqualTo("act=delete");
+        else if (method == "get") await Assert.That(request.Url.Query).IsEqualTo("?act=delete");
+        else
+        {
+            await Assert.That(request.Entry("act")).IsEqualTo("text|delete");
+            await Assert.That(request.Body).DoesNotContain("off");
+        }
+        if (rel == "") await Assert.That(await page.Text("return String(document.querySelector('#delete').disabled)")).IsEqualTo("true");
+    }
+
+    // each is done once, on what the browser acts on, though the before took away what was hit in it
+    [Test]
+    [Arguments("""<label id="on"><i id="in"><b id="hit">on</b></i><input id="it" type="checkbox"></label>""", "checked")]
+    [Arguments("""<details id="it"><summary id="on"><i id="in"><b id="hit">more</b></i></summary>text</details>""", "open")]
+    public async Task ALabelAndASummary_WorkThoughTheirInsideWasTaken(string html, string state)
+    {
+        await using var site = new Site().Page("/", Body + html);
+        await using var page = await Checked(site, "#on", false, Task.CompletedTask);
+        site.Answer("/check", await site.Element("replace", "#in", await site.Text("checking")));
+
+        await page.Press("#hit");
+
+        await Assert.That(await page.Until($"return String(document.querySelector('#it').{state})", "true")).IsEqualTo("true");
+    }
+
+    // a control in a label is clicked itself: done again on the label, the browser would click the control once more, and ask again
+    [Test]
+    [Arguments("""<input id="hit" type="submit" form="f">""", "/bind,/check,/order")]
+    [Arguments("""<textarea id="hit"></textarea>""", "/bind,/check")]
+    [Arguments("""<select id="hit" size="2"><option>one</option></select>""", "/bind,/check")]
+    [Arguments("""<progress id="hit"></progress>""", "/bind,/check")]
+    [Arguments("""<input type="checkbox"><input id="hit">""", "/bind,/check")]
+    [Arguments("""<input type="checkbox"><textarea id="hit"></textarea>""", "/bind,/check")]
+    [Arguments("""<input type="checkbox"><select id="hit" size="2"><option>one</option></select>""", "/bind,/check")]
+    public async Task AControlInALabel_AsksOnce(string control, string expected)
+    {
+        await using var site = new Site().Page("/", Body + $"""<label id="on">{control}</label>""");
+        await using var page = await Checked(site, "#on", false, Task.CompletedTask);
+
+        await page.Press("#hit");
+        await site.Request(2);
+        await Task.Delay(500);
+
+        await Assert.That(Paths(site)).IsEqualTo(expected);
+    }
+
+    // the page's own code disables it when the form is submitted, and it stays so
+    [Test]
+    public async Task AButtonDisabledAtTheSubmit_StaysDisabled()
+    {
+        await using var site = new Site().Page("/", Body);
+        await using var page = await Checked(site, "#send", false, Task.CompletedTask);
+        await page.Evaluate("document.addEventListener('submit', () => { document.querySelector('#send').disabled = true; })");
+
+        await page.Press("#send");
+        await Assert.That(await page.Until(Ready, "ordered")).IsEqualTo("ordered");
+
+        await Assert.That(await page.Text("return String(document.querySelector('#send').disabled)")).IsEqualTo("true");
+    }
 }

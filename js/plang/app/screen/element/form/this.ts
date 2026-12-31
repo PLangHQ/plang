@@ -64,16 +64,20 @@ export default class Form extends Element {
         const url = new URL(this.#action, document.baseURI);
         const query = new URLSearchParams();
         for (const [name, value] of new FormData(this.node, this.#submitter)) if (typeof value === 'string') query.append(name, value);
+        // the browser leaves out a button that was disabled since it was pressed
+        const button = this.#submitter as HTMLButtonElement | HTMLInputElement | null;
+        if (button?.name && button.matches(':disabled')) query.append(button.name, button.value);
         url.search = query.toString();
         return url.href;
     }
 
-    // what is sent of it, by name: no button but the one that submits it, and nothing that is disabled
+    // what is sent of it, by name: no button but the one that submits it, and nothing that is disabled. That one was pressed before it was
     get #inputs(): ReadonlyMap<string, globalThis.Element[]> {
         const inputs = new Map<string, globalThis.Element[]>();
         for (const input of this.#elements) {
             const name = input.getAttribute('name');
-            if (!name || input.matches(':disabled, fieldset, object, output')) continue;
+            if (!name || input.matches('fieldset, object, output')) continue;
+            if (input.matches(':disabled') && input !== this.#submitter) continue;
             if (input.matches('button, input:is([type=submit], [type=button], [type=reset], [type=image])') && input !== this.#submitter) continue;
             inputs.set(name, [...inputs.get(name) ?? [], input]);
         }

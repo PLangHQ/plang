@@ -21,8 +21,11 @@ export default class Click {
     constructor(event: MouseEvent, readonly error: readonly ShownError[]) {
         this.#event = event;
         const path = event.composedPath();
-        this.#target = path.find(node => node instanceof Element
-            && matches.call(node, 'button, input, a[href], area[href], label, summary')) ?? path[0] ?? null;
+        const target = path.find(node => node instanceof Element
+            && matches.call(node, 'button, input, select, textarea, a[href], label, summary')) ?? path[0] ?? null;
+        // a click in a label's own control is the control's. Done again on the label, it would come back here, without end
+        const control = target instanceof HTMLLabelElement ? target.control : null;
+        this.#target = control !== null && path.includes(control) ? control : target;
     }
 
     /** Whether `event` is this click. */
@@ -50,9 +53,14 @@ export default class Click {
         const target = this.#target;
         if (!this.#isHeld || !(target instanceof Element) || !Reflect.get(Node.prototype, 'isConnected', target)) return;
         this.#isHeld = false;
-        // a button that a before disabled against a second click still submits the first
         if ((target instanceof HTMLButtonElement || target instanceof HTMLInputElement) && target.form
-            && ['submit', 'image'].includes(target.type)) requestSubmit.call(target.form, target);
+            && ['submit', 'image'].includes(target.type)) {
+            // one that a before disabled against a second click still submits the first, and a form the browser sends says which it was
+            const { disabled } = target;
+            if (disabled) target.disabled = false;
+            try { requestSubmit.call(target.form, target); }
+            finally { if (disabled) target.disabled = true; }
+        }
         else {
             this.#again = new PointerEvent(this.#event.type, this.#event);
             EventTarget.prototype.dispatchEvent.call(target, this.#again);
