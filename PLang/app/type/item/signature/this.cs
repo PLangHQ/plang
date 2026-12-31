@@ -211,6 +211,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     {
         var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
         if (signer == null) return missing;
+        // another algorithm's is refused for what it says it is, never tried by this one's math. One that replaces the app's
+        // signer is asked for ed25519's too, whatever it is called
+        var type = Algorithm.ToString();
+        if (type != "ed25519" && type != signer.Name)
+            return Refused(bearer, $"This signature is of the type '{type}', which this app can't check", "SignatureInvalid");
         return signer.Verify(new binary(ToSigningBytes(), Signature.Type), Signature,
                 new text(Identity.PublicKey, context.App.type.list[typeof(text)]))
             ? null : Refused(bearer, "Signature verification failed", "SignatureInvalid");
