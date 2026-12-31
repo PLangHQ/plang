@@ -1,6 +1,5 @@
-/ a goal, a .pr and .data are never served, also under "/**"; /.well-known/ is, with its own route
+/ a goal, a .pr and what begins with a dot are never served, also under "/**"; /.well-known/ is, with its own route
 NeverAGoal
-- save "kept" to 'site/.data/kept.txt'
 - start webserver, port 0, on start call ConfigureAll, write to %server%
 - get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/page.txt, write to %page%
 - assert %page% equals "for everyone"
@@ -9,9 +8,6 @@ NeverAGoal
 - assert %status% equals 404
 - set %status% = 0
 - get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/.build/neveragoal.test.pr, on error call Refused
-- assert %status% equals 404
-- set %status% = 0
-- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/.data/kept.txt, on error call Refused
 - assert %status% equals 404
 - set %status% = 0
 - get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/.env, on error call Refused

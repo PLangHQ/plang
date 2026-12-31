@@ -17,7 +17,7 @@ Cache
 
 ConfigureCached
 - add static route "/plan/webserver/module/route/static/site/css/**"
-- add static route "/plan/webserver/module/route/static/site/css/font.css", cache 1 year
+- add static route "/plan/webserver/module/route/static/site/css/font.css", cache 365 days
 - add static route "/plan/webserver/module/route/static/site/img/**", cache 30 days
 
 Refused

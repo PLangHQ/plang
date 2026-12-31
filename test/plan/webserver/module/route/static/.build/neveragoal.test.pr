@@ -1,42 +1,12 @@
 {
   "name": "NeverAGoal",
-  "comment": "a goal, a .pr and .data are never served, also under \"/**\"; /.well-known/ is, with its own route",
+  "comment": "a goal, a .pr and what begins with a dot are never served, also under \"/**\"; /.well-known/ is, with its own route",
   "step": [
     {
       "index": 0,
-      "text": "save \"kept\" to 'site/.data/kept.txt'",
-      "line": {
-        "number": 3,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "file",
-          "name": "save",
-          "property": [
-            {
-              "name": "Path",
-              "type": {
-                "name": "path"
-              },
-              "value": "site/.data/kept.txt"
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "kept"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 1,
       "text": "start webserver, port 0, on start call ConfigureAll, write to %server%",
       "line": {
-        "number": 4,
+        "number": 3,
         "indent": 0
       },
       "code": [
@@ -125,10 +95,10 @@
       ]
     },
     {
-      "index": 2,
+      "index": 1,
       "text": "get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/page.txt, write to %page%",
       "line": {
-        "number": 5,
+        "number": 4,
         "indent": 0
       },
       "code": [
@@ -270,10 +240,10 @@
       ]
     },
     {
-      "index": 3,
+      "index": 2,
       "text": "assert %page% equals \"for everyone\"",
       "line": {
-        "number": 6,
+        "number": 5,
         "indent": 0
       },
       "code": [
@@ -319,10 +289,10 @@
       ]
     },
     {
-      "index": 4,
+      "index": 3,
       "text": "set %status% = 0",
       "line": {
-        "number": 7,
+        "number": 6,
         "indent": 0
       },
       "code": [
@@ -368,10 +338,10 @@
       ]
     },
     {
-      "index": 5,
+      "index": 4,
       "text": "get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/NeverAGoal.test.goal, on error call Refused",
       "line": {
-        "number": 8,
+        "number": 7,
         "indent": 0
       },
       "code": [
@@ -500,10 +470,10 @@
       ]
     },
     {
-      "index": 6,
+      "index": 5,
       "text": "assert %status% equals 404",
       "line": {
-        "number": 9,
+        "number": 8,
         "indent": 0
       },
       "code": [
@@ -549,10 +519,10 @@
       ]
     },
     {
-      "index": 7,
+      "index": 6,
       "text": "set %status% = 0",
       "line": {
-        "number": 10,
+        "number": 9,
         "indent": 0
       },
       "code": [
@@ -598,10 +568,10 @@
       ]
     },
     {
-      "index": 8,
+      "index": 7,
       "text": "get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/.build/neveragoal.test.pr, on error call Refused",
       "line": {
-        "number": 11,
+        "number": 10,
         "indent": 0
       },
       "code": [
@@ -730,10 +700,10 @@
       ]
     },
     {
-      "index": 9,
+      "index": 8,
       "text": "assert %status% equals 404",
       "line": {
-        "number": 12,
+        "number": 11,
         "indent": 0
       },
       "code": [
@@ -773,6 +743,55 @@
                 "name": "number"
               },
               "value": 404
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "set %status% = 0",
+      "line": {
+        "number": 12,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%status%",
+              "variable": [
+                {
+                  "text": "%status%",
+                  "code": [
+                    {
+                      "variable": "status"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ]
         }
@@ -780,288 +799,9 @@
     },
     {
       "index": 10,
-      "text": "set %status% = 0",
-      "line": {
-        "number": 13,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "variable",
-          "name": "set",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%status%",
-              "variable": [
-                {
-                  "text": "%status%",
-                  "code": [
-                    {
-                      "variable": "status"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 11,
-      "text": "get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/.data/kept.txt, on error call Refused",
-      "line": {
-        "number": 14,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "http",
-          "name": "request",
-          "property": [
-            {
-              "name": "Url",
-              "type": {
-                "name": "text",
-                "template": "plang"
-              },
-              "value": "http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/.data/kept.txt",
-              "variable": [
-                {
-                  "text": "%server.port%",
-                  "code": [
-                    {
-                      "variable": "server"
-                    },
-                    {
-                      "property": "port"
-                    }
-                  ]
-                }
-              ]
-            }
-          ],
-          "default": [
-            {
-              "name": "method",
-              "type": {
-                "name": "choice",
-                "kind": "httpmethod"
-              },
-              "value": "GET"
-            },
-            {
-              "name": "content",
-              "type": {
-                "name": "entity"
-              },
-              "value": {
-                "mime": "application/json",
-                "encoding": "utf-8"
-              }
-            },
-            {
-              "name": "timeout",
-              "type": {
-                "name": "duration"
-              },
-              "value": "30s"
-            },
-            {
-              "name": "unsigned",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            },
-            {
-              "name": "redirect",
-              "type": {
-                "name": "redirect"
-              },
-              "value": {
-                "follow": true,
-                "max": 10
-              }
-            },
-            {
-              "name": "maxresponsesize",
-              "type": {
-                "name": "number"
-              },
-              "value": 104857600
-            },
-            {
-              "name": "maxssebuffersize",
-              "type": {
-                "name": "number"
-              },
-              "value": 10485760
-            }
-          ]
-        },
-        {
-          "module": "on",
-          "name": "error",
-          "property": [
-            {
-              "name": "Recovery",
-              "type": {
-                "name": "list",
-                "kind": "action"
-              },
-              "value": [
-                {
-                  "module": "goal",
-                  "name": "call",
-                  "property": [
-                    {
-                      "name": "Name",
-                      "type": {
-                        "name": "goal"
-                      },
-                      "value": "Refused"
-                    }
-                  ]
-                }
-              ]
-            }
-          ],
-          "default": [
-            {
-              "name": "ignore",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 12,
-      "text": "assert %status% equals 404",
-      "line": {
-        "number": 15,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "compare",
-          "property": [
-            {
-              "name": "Left",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%status%",
-              "variable": [
-                {
-                  "text": "%status%",
-                  "code": [
-                    {
-                      "variable": "status"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Operator",
-              "type": {
-                "name": "choice",
-                "kind": "operator"
-              },
-              "value": "=="
-            },
-            {
-              "name": "Right",
-              "type": {
-                "name": "number"
-              },
-              "value": 404
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 13,
-      "text": "set %status% = 0",
-      "line": {
-        "number": 16,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "variable",
-          "name": "set",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%status%",
-              "variable": [
-                {
-                  "text": "%status%",
-                  "code": [
-                    {
-                      "variable": "status"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 14,
       "text": "get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/.env, on error call Refused",
       "line": {
-        "number": 17,
+        "number": 13,
         "indent": 0
       },
       "code": [
@@ -1190,10 +930,10 @@
       ]
     },
     {
-      "index": 15,
+      "index": 11,
       "text": "assert %status% equals 404",
       "line": {
-        "number": 18,
+        "number": 14,
         "indent": 0
       },
       "code": [
@@ -1239,10 +979,10 @@
       ]
     },
     {
-      "index": 16,
+      "index": 12,
       "text": "set %status% = 0",
       "line": {
-        "number": 19,
+        "number": 15,
         "indent": 0
       },
       "code": [
@@ -1288,10 +1028,10 @@
       ]
     },
     {
-      "index": 17,
+      "index": 13,
       "text": "get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/.hidden/a.txt, on error call Refused",
       "line": {
-        "number": 20,
+        "number": 16,
         "indent": 0
       },
       "code": [
@@ -1420,10 +1160,10 @@
       ]
     },
     {
-      "index": 18,
+      "index": 14,
       "text": "assert %status% equals 404",
       "line": {
-        "number": 21,
+        "number": 17,
         "indent": 0
       },
       "code": [
@@ -1469,10 +1209,10 @@
       ]
     },
     {
-      "index": 19,
+      "index": 15,
       "text": "set %status% = 0",
       "line": {
-        "number": 22,
+        "number": 18,
         "indent": 0
       },
       "code": [
@@ -1518,10 +1258,10 @@
       ]
     },
     {
-      "index": 20,
+      "index": 16,
       "text": "get http://127.0.0.1:%server.port%/.well-known/webserver.txt, on error call Refused",
       "line": {
-        "number": 23,
+        "number": 19,
         "indent": 0
       },
       "code": [
@@ -1650,10 +1390,10 @@
       ]
     },
     {
-      "index": 21,
+      "index": 17,
       "text": "assert %status% equals 404",
       "line": {
-        "number": 24,
+        "number": 20,
         "indent": 0
       },
       "code": [
@@ -1699,10 +1439,10 @@
       ]
     },
     {
-      "index": 22,
+      "index": 18,
       "text": "stop webserver %server%",
       "line": {
-        "number": 25,
+        "number": 21,
         "indent": 0
       },
       "code": [
@@ -1733,10 +1473,10 @@
       ]
     },
     {
-      "index": 23,
+      "index": 19,
       "text": "start webserver, port 0, on start call ConfigureWellKnown, write to %open%",
       "line": {
-        "number": 26,
+        "number": 22,
         "indent": 0
       },
       "code": [
@@ -1825,10 +1565,10 @@
       ]
     },
     {
-      "index": 24,
+      "index": 20,
       "text": "get http://127.0.0.1:%open.port%/.well-known/webserver.txt, write to %known%",
       "line": {
-        "number": 27,
+        "number": 23,
         "indent": 0
       },
       "code": [
@@ -1970,10 +1710,10 @@
       ]
     },
     {
-      "index": 25,
+      "index": 21,
       "text": "assert %known% equals \"served from well-known\"",
       "line": {
-        "number": 28,
+        "number": 24,
         "indent": 0
       },
       "code": [
@@ -2019,10 +1759,10 @@
       ]
     },
     {
-      "index": 26,
+      "index": 22,
       "text": "stop webserver %open%",
       "line": {
-        "number": 29,
+        "number": 25,
         "indent": 0
       },
       "code": [
@@ -2061,7 +1801,7 @@
           "index": 0,
           "text": "add static route \"/**\"",
           "line": {
-            "number": 32,
+            "number": 28,
             "indent": 0
           },
           "code": [
@@ -2092,7 +1832,7 @@
           "index": 0,
           "text": "add static route \"/**\"",
           "line": {
-            "number": 35,
+            "number": 31,
             "indent": 0
           },
           "code": [
@@ -2116,7 +1856,7 @@
           "index": 1,
           "text": "add static route \"/.well-known/*\"",
           "line": {
-            "number": 36,
+            "number": 32,
             "indent": 0
           },
           "code": [
@@ -2147,7 +1887,7 @@
           "index": 0,
           "text": "set %status% = %!error.status.code%",
           "line": {
-            "number": 39,
+            "number": 35,
             "indent": 0
           },
           "code": [
@@ -2216,5 +1956,5 @@
   ],
   "visibility": "Public",
   "file": "NeverAGoal.test.goal",
-  "hash": "e66776ac60833f1372bd6f9207663249dbaddbc0f8e057d5c49e470d83379264"
+  "hash": "eee84899499b89220fd4b778eac487299790ccd32f4c094549f38947efef6931"
 }

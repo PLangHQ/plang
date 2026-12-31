@@ -90,7 +90,7 @@ Files
 - call /plan/webserver/module/route/static/OnlyWhatHasARoute
 / "/img/*" stops at the folder, "/img/**" takes the folders under it
 - call /plan/webserver/module/route/static/StarAndTwoStars
-/ a goal, a .pr and .data are never served, also under "/**"; /.well-known/ is, with its own route
+/ a goal, a .pr and what begins with a dot are never served, also under "/**"; /.well-known/ is, with its own route
 - call /plan/webserver/module/route/static/NeverAGoal
 / asked again it is a 304; cache 30 days says so to the browser
 - call /plan/webserver/module/route/static/Cache
