@@ -12,3 +12,4 @@ Checked by reading the code and the plan's test goals; nothing built or run.
 - An identity's name no longer goes out, and none is taken in.
 - The only identity or key in use can't be archived.
 - `%x!note%` stays in the app: it is neither signed nor sent.
+- Known fault: json from an api that is sent on unread can't be read back from the `.plang` file the receiver saves it in (`DataHashMismatch`; with `use encryption` the save stops with `SignedFormNotKept` and writes nothing). The sender uses the value, or signs it with a `sign` step, before sending it.
