@@ -1,6 +1,6 @@
 # db-stage1, builder
 
-**Version:** v14 (run 10, the last of stage 1). Full numbers: `v14/result.md`.
+**Version:** v15 (run 10, the last of stage 1, after codeanalyzer v34). The measure is in `v14/result.md`.
 
 ## What this is
 The words the llm is taught for data sources and `where`, the last plang tests built, and the measure of both.
@@ -10,12 +10,14 @@ The words the llm is taught for data sources and `where`, the last plang tests b
   `remove`. `on/cache` says a goal's own data source isn't in the key.
 - Module notes now reach the writer (`properties.template`), and no longer the decider's state.
 - Measured: every group right at the first answer in both languages; group 12 30/30 after one added sentence.
-- All stale tests built, the five old `.pr` rebuilt. `plang --test`: 585 pass, 1 fail, 0 stale, 1 skipped.
+- All stale tests built, the five old `.pr` rebuilt.
+- Review: codeanalyzer v34 confirmed the two faults the builder reported; the coder fixed them in b95ff7bc4. v15 took
+  out of `AStepAddedBetween` the step that served only the C# walk. It is green.
+- Counts: the coder's gate on b95ff7bc4 has `plang --test` at 586 pass, 0 fail, 0 stale, 1 skipped.
 
-## Open, for the coder
-1. `setup/AStepAddedBetween` is red: an added setup step doesn't run for a second app in one process (`IsReady`).
-2. Nothing in code holds `Source` to the step's words; `DataSourceUnfit` goes to the writer. Only teaching stops it.
-3. `like '\%apple\%'` warns `TextNotSaid` though the step says it.
+## Open, for the architect or security
+Nothing in code holds `Source` to the step's words; `DataSourceUnfit` goes to the writer. Only the teaching stops it,
+and a miss writes to the program's own database without a word.
 
 ## Code example
 ```plang

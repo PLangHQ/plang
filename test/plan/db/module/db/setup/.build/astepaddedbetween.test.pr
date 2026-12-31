@@ -166,53 +166,9 @@
     },
     {
       "index": 3,
-      "text": "delete '%running%/.build/start.pr'",
-      "line": {
-        "number": 10,
-        "indent": 0
-      },
-      "comment": "the old app's Start has run: its saved steps don't fit the tables as they are after, and the copy stays on disk",
-      "code": [
-        {
-          "module": "file",
-          "name": "delete",
-          "property": [
-            {
-              "name": "Path",
-              "type": {
-                "name": "path",
-                "template": "plang"
-              },
-              "value": "%running%/.build/start.pr",
-              "variable": [
-                {
-                  "text": "%running%",
-                  "code": [
-                    {
-                      "variable": "running"
-                    }
-                  ]
-                }
-              ]
-            }
-          ],
-          "default": [
-            {
-              "name": "recursive",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 4,
       "text": "copy '/plan/db/module/db/setup/astepaddedbetween/after' to %running%, overwrite",
       "line": {
-        "number": 11,
+        "number": 9,
         "indent": 0
       },
       "code": [
@@ -267,10 +223,10 @@
       ]
     },
     {
-      "index": 5,
+      "index": 4,
       "text": "run app %running%, goal=Check",
       "line": {
-        "number": 12,
+        "number": 10,
         "indent": 0
       },
       "code": [
@@ -310,5 +266,5 @@
   ],
   "visibility": "Public",
   "file": "AStepAddedBetween.test.goal",
-  "hash": "5af8b199f0e3c559df2404f4883e2a974dd17faf14f86cfb016efcda55d0b86e"
+  "hash": "43b54d294107b1917a37bf96d3be241b39107f5260fc1f1053eb7f7c42cc43c2"
 }

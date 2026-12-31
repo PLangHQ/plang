@@ -6,7 +6,5 @@ AStepAddedBetween
 - set %running% = "/plan/db/module/db/setup/astepaddedbetween/running/%!trace.id%"
 - copy '/plan/db/module/db/setup/astepaddedbetween/before' to %running%
 - run app %running%, goal=Start
-/ the old app's Start has run: its saved steps don't fit the tables as they are after, and the copy stays on disk
-- delete '%running%/.build/start.pr'
 - copy '/plan/db/module/db/setup/astepaddedbetween/after' to %running%, overwrite
 - run app %running%, goal=Check
