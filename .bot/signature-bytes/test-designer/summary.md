@@ -93,5 +93,8 @@ code) as another language would. `NameFromOutsideTests` reads its two messages f
 green today. A signature over a signature is taken to be bound to the under one's signature as **raw bytes**; the plan
 doesn't say. `crypto/kept/` must be recorded again once stage 3 is built.
 
+Stage 3 is built (`ec3c1ef76a`), and `crypto/kept/` is recorded again, the password file with it. `EncryptionTests`
+(794) and `SigningBytesTests` (11) are green. A local `.data/setting` from before the build is refused.
+
 `ATeachingFileThatCantBeRead_...` is red in this container only: tests run as root, which reads a file with no
 permissions.
