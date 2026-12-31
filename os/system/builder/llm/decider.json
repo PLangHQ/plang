@@ -34,7 +34,7 @@
     },
     "on.cache": {
       "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-      "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+      "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
     },
     "on.timeout": {
       "true": "the step gives its work a deadline: `…, timeout after 5 seconds`, `…, time out in 2 minutes`",

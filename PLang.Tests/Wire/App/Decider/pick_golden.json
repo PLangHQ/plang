@@ -1147,7 +1147,7 @@
         "instructions": "Step 0 is `set default %path% = \"/\"`. Does step 0 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s0_on.timeout": {
@@ -1288,7 +1288,7 @@
         "instructions": "Step 1 is `set default %!build.cache% = true`. Does step 1 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s1_on.timeout": {
@@ -1429,7 +1429,7 @@
         "instructions": "Step 2 is `set default %!build.summary% = true`. Does step 2 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s2_on.timeout": {
@@ -1570,7 +1570,7 @@
         "instructions": "Step 3 is `set channel \"builder\" call BuilderChannel`. Does step 3 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s3_on.timeout": {
@@ -1711,7 +1711,7 @@
         "instructions": "Step 4 is `call EmitBuildEvent kind=\"build-path\", path=%path%`. Does step 4 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s4_on.timeout": {
@@ -1852,7 +1852,7 @@
         "instructions": "Step 5 is `build.load, write to %app%`. Does step 5 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s5_on.timeout": {
@@ -1993,7 +1993,7 @@
         "instructions": "Step 6 is `build.goals path=%path%, write to %goals%`. Does step 6 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s6_on.timeout": {
@@ -2134,7 +2134,7 @@
         "instructions": "Step 7 is `call EmitBuildEvent kind=\"goals-found\", goals=%goals%`. Does step 7 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s7_on.timeout": {
@@ -2275,7 +2275,7 @@
         "instructions": "Step 8 is `foreach %goals%, call BuildGoal goal=%item%`. Does step 8 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s8_on.timeout": {
@@ -2416,7 +2416,7 @@
         "instructions": "Step 9 is `save %traceGoals% to file '/.build/traces/%!trace.id%/manifest.json'`. Does step 9 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s9_on.timeout": {
@@ -2557,7 +2557,7 @@
         "instructions": "Step 10 is `build.appSave`. Does step 10 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s10_on.timeout": {
@@ -4923,7 +4923,7 @@
         "instructions": "Step 0 is `if %goal.IsCached%, return %goal.Cache%`. Does step 0 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s0_on.timeout": {
@@ -5064,7 +5064,7 @@
         "instructions": "Step 1 is `call /system/builder/EmitBuildEvent kind=\"goalHeader\", goal=%goal%`. Does step 1 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s1_on.timeout": {
@@ -5205,7 +5205,7 @@
         "instructions": "Step 2 is `set %buildStart% = %Now.Ticks%`. Does step 2 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s2_on.timeout": {
@@ -5346,7 +5346,7 @@
         "instructions": "Step 3 is `set %trace% = {\"id\": \"%!trace.id%\", \"timestamp\": \"%Now%\", \"goal\": \"%goal.Name%\", \"subGoals\": [], \"durationMs\": 0}`. Does step 3 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s3_on.timeout": {
@@ -5487,7 +5487,7 @@
         "instructions": "Step 4 is `call Compile, on error call HandleBuildFailure`. Does step 4 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s4_on.timeout": {
@@ -5628,7 +5628,7 @@
         "instructions": "Step 5 is `set %parentGoal% = %goal%`. Does step 5 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s5_on.timeout": {
@@ -5769,7 +5769,7 @@
         "instructions": "Step 6 is `foreach %parentGoal.Child%, call BuildSubGoal subGoal=%item%`. Does step 6 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s6_on.timeout": {
@@ -5910,7 +5910,7 @@
         "instructions": "Step 7 is `set %goal% = %parentGoal%`. Does step 7 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s7_on.timeout": {
@@ -6051,7 +6051,7 @@
         "instructions": "Step 8 is `math.subtract A=%Now.Ticks%, B=%buildStart%, write to %elapsedTicks%`. Does step 8 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s8_on.timeout": {
@@ -6192,7 +6192,7 @@
         "instructions": "Step 9 is `math.divide A=%elapsedTicks%, B=10000, write to %elapsedMs%`. Does step 9 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s9_on.timeout": {
@@ -6333,7 +6333,7 @@
         "instructions": "Step 10 is `set %trace.durationMs% = %elapsedMs%`. Does step 10 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s10_on.timeout": {
@@ -6474,7 +6474,7 @@
         "instructions": "Step 11 is `save %trace% to file '/.build/traces/%!trace.id%/%goal.Name%.json'`. Does step 11 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s11_on.timeout": {
@@ -6615,7 +6615,7 @@
         "instructions": "Step 12 is `add %goal.Name% to %traceGoals%`. Does step 12 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s12_on.timeout": {
@@ -6756,7 +6756,7 @@
         "instructions": "Step 13 is `build.fold Goal=%goal%, on error call HandleBuildFailure`. Does step 13 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s13_on.timeout": {
@@ -6897,7 +6897,7 @@
         "instructions": "Step 14 is `build.goalsSave Goal=%goal%`. Does step 14 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s14_on.timeout": {
@@ -9132,7 +9132,7 @@
         "instructions": "Step 0 is `set %threshold% = 0.5`. Does step 0 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s0_on.timeout": {
@@ -9273,7 +9273,7 @@
         "instructions": "Step 1 is `set %modules% = %!app.module.list%`. Does step 1 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s1_on.timeout": {
@@ -9414,7 +9414,7 @@
         "instructions": "Step 2 is `set %state.goal% = %goal.Name%`. Does step 2 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s2_on.timeout": {
@@ -9555,7 +9555,7 @@
         "instructions": "Step 3 is `foreach %goal.Step%, call AddStepToState step=%item%`. Does step 3 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s3_on.timeout": {
@@ -9696,7 +9696,7 @@
         "instructions": "Step 4 is `foreach %modules%, call AddModuleToState module=%item%`. Does step 4 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s4_on.timeout": {
@@ -9837,7 +9837,7 @@
         "instructions": "Step 5 is `render template \"/system/builder/llm/templates/deciderModuleQuestions.template\", write to %moduleQuestions%`. Does step 5 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s5_on.timeout": {
@@ -9978,7 +9978,7 @@
         "instructions": "Step 6 is `llm.decider State=%state%, Question=%moduleQuestions%, write to %moduleAnswer%`. Does step 6 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s6_on.timeout": {
@@ -10119,7 +10119,7 @@
         "instructions": "Step 7 is `render template \"/system/builder/llm/templates/deciderActionQuestions.template\", write to %actionQuestions%`. Does step 7 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s7_on.timeout": {
@@ -10260,7 +10260,7 @@
         "instructions": "Step 8 is `llm.decider State=%state%, Question=%actionQuestions%, write to %actionAnswer%`. Does step 8 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s8_on.timeout": {
@@ -10401,7 +10401,7 @@
         "instructions": "Step 9 is `call /system/builder/EmitBuildEvent kind=\"goal-decided\", goal=%goal%`. Does step 9 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s9_on.timeout": {
@@ -12096,7 +12096,7 @@
         "instructions": "Step 1 is `count %order.items%, write to %itemCount%`. Does step 1 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s1_on.timeout": {
@@ -12237,7 +12237,7 @@
         "instructions": "Step 2 is `if %itemCount% is 0, write out \"Your cart is empty\", else if %itemCount% is 1, write out \"One item\", else write out \"%itemCount% items\"`. Does step 2 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s2_on.timeout": {
@@ -12378,7 +12378,7 @@
         "instructions": "Step 3 is `if %order.email% does not contain \"@\", throw \"Invalid email address\"`. Does step 3 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s3_on.timeout": {
@@ -12519,7 +12519,7 @@
         "instructions": "Step 4 is `if %order.coupon% is not empty, call ApplyCoupon code=%order.coupon%, order=%order%`. Does step 4 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s4_on.timeout": {
@@ -12660,7 +12660,7 @@
         "instructions": "Step 5 is `if %order.total% is not a number, throw \"The total must be a number\"`. Does step 5 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s5_on.timeout": {
@@ -12801,7 +12801,7 @@
         "instructions": "Step 6 is `if %order.country% is \"IS\", set %vat% = 0.24, else set %vat% = 0.25`. Does step 6 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s6_on.timeout": {
@@ -12942,7 +12942,7 @@
         "instructions": "Step 7 is `math.multiply A=%order.total%, B=%vat%, write to %vatAmount%`. Does step 7 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s7_on.timeout": {
@@ -13083,7 +13083,7 @@
         "instructions": "Step 8 is `if %order.note% does not start with \"#\", add %order.note% to %notes%`. Does step 8 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s8_on.timeout": {
@@ -13224,7 +13224,7 @@
         "instructions": "Step 9 is `write out \"Total: %order.total%, VAT: %vatAmount%\"`. Does step 9 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s9_on.timeout": {
@@ -14924,7 +14924,7 @@
         "instructions": "Step 0 is `list files in '/logs', pattern \"*.log\", write to %files%`. Does step 0 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s0_on.timeout": {
@@ -15065,7 +15065,7 @@
         "instructions": "Step 1 is `set %errors% = []`. Does step 1 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s1_on.timeout": {
@@ -15206,7 +15206,7 @@
         "instructions": "Step 2 is `foreach %files%, call ScanFile file=%item%`. Does step 2 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s2_on.timeout": {
@@ -15347,7 +15347,7 @@
         "instructions": "Step 3 is `if %errors% is empty`. Does step 3 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s3_on.timeout": {
@@ -15488,7 +15488,7 @@
         "instructions": "Step 4 is `write out \"No errors this week\"`. Does step 4 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s4_on.timeout": {
@@ -15629,7 +15629,7 @@
         "instructions": "Step 5 is `return`. Does step 5 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s5_on.timeout": {
@@ -15770,7 +15770,7 @@
         "instructions": "Step 6 is `if %files% is a list`. Does step 6 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s6_on.timeout": {
@@ -15911,7 +15911,7 @@
         "instructions": "Step 7 is `write out \"Scanned the log files\"`. Does step 7 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s7_on.timeout": {
@@ -16052,7 +16052,7 @@
         "instructions": "Step 8 is `render template \"report.html\", errors=%errors%, write to %html%`. Does step 8 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s8_on.timeout": {
@@ -16193,7 +16193,7 @@
         "instructions": "Step 9 is `save %html% to file '/reports/week.html'`. Does step 9 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s9_on.timeout": {
@@ -16334,7 +16334,7 @@
         "instructions": "Step 10 is `call SendReport to=\"ops@example.com\", subject=\"Weekly report\", on error call LogFailure`. Does step 10 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s10_on.timeout": {
@@ -16475,7 +16475,7 @@
         "instructions": "Step 11 is `write out \"Report sent\" to \"log\" channel`. Does step 11 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s11_on.timeout": {
@@ -17498,7 +17498,7 @@
         "instructions": "Step 0 is `set %template% = \"/system/error/%error.status.code%.txt\"`. Does step 0 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s0_on.timeout": {
@@ -17639,7 +17639,7 @@
         "instructions": "Step 1 is `render %template%, error=%error%, on error 404 call Fallback then retry once, write to %text%`. Does step 1 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s1_on.timeout": {
@@ -17780,7 +17780,7 @@
         "instructions": "Step 2 is `write %text% to error channel`. Does step 2 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s2_on.timeout": {
@@ -18379,7 +18379,7 @@
         "instructions": "Step 0 is `if %goal.IsCached%, return %goal.Cache%`. Does step 0 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s0_on.timeout": {
@@ -18520,7 +18520,7 @@
         "instructions": "Step 1 is `if %items%, write out \"There are items\"`. Does step 1 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s1_on.timeout": {
@@ -18661,7 +18661,7 @@
         "instructions": "Step 2 is `throw %!error%, fix suggestion %hint%`. Does step 2 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s2_on.timeout": {
@@ -19164,7 +19164,7 @@
         "instructions": "Step 0 is `if %name% is \"Ingi\", write out \"hi Ingi\"`. Does step 0 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s0_on.timeout": {
@@ -19305,7 +19305,7 @@
         "instructions": "Step 1 is `if %name% equals \"Ingi\", write out \"equal\"`. Does step 1 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s1_on.timeout": {
@@ -19446,7 +19446,7 @@
         "instructions": "Step 2 is `if %name% is not \"Ada\", write out \"not Ada\"`. Does step 2 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s2_on.timeout": {
@@ -19955,7 +19955,7 @@
         "instructions": "Step 0 is `foreach %module.Action%, call goal Unmatched action=%item%`. Does step 0 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s0_on.timeout": {
@@ -20096,7 +20096,7 @@
         "instructions": "Step 1 is `foreach %list%, call ShowEntry entry=%item%`. Does step 1 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s1_on.timeout": {
@@ -20237,7 +20237,7 @@
         "instructions": "Step 2 is `foreach %products% as %product%, call Ship product=%product%`. Does step 2 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s2_on.timeout": {
@@ -22165,7 +22165,7 @@
         "instructions": "Step 0 is `set %n% = 5`. Does step 0 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s0_on.timeout": {
@@ -22306,7 +22306,7 @@
         "instructions": "Step 1 is `set %x% = \"text\"`. Does step 1 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s1_on.timeout": {
@@ -22447,7 +22447,7 @@
         "instructions": "Step 2 is `set %d% = %now%`. Does step 2 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s2_on.timeout": {
@@ -22588,7 +22588,7 @@
         "instructions": "Step 3 is `set %ok% = true`. Does step 3 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s3_on.timeout": {
@@ -22729,7 +22729,7 @@
         "instructions": "Step 4 is `set %user% = {name: \"Ann\"}`. Does step 4 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s4_on.timeout": {
@@ -22870,7 +22870,7 @@
         "instructions": "Step 5 is `if %n% is a number, set %ok% = true`. Does step 5 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s5_on.timeout": {
@@ -23011,7 +23011,7 @@
         "instructions": "Step 6 is `if %n!type% is number, set %same% = true`. Does step 6 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s6_on.timeout": {
@@ -23152,7 +23152,7 @@
         "instructions": "Step 7 is `if %d% is a date, set %d% = %d% as text`. Does step 7 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s7_on.timeout": {
@@ -24514,7 +24514,7 @@
         "instructions": "Step 0 is `add %order% to %log%`. Does step 0 use `on.cache`?",
         "criteria": {
           "true": "the step keeps its result for a while, so running it again is served without redoing the work: `…, cache for 5 minutes`, `…, cache 1 hour`",
-          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching"
+          "false": "the step says nothing about keeping its result; saving to a file or a variable is not caching, and neither is the time a browser keeps the files of a route the step adds to a web server (`add static route \"/img/**\", cache 30 days`)"
         }
       },
       "s0_on.timeout": {
