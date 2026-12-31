@@ -1,0 +1,39 @@
+{
+  "name": "NobodyHasWritten",
+  "comment": "a select for a user nobody has written for finds nothing: a count is 0 and the rows are none",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/setup/nobodyhaswritten', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/setup/nobodyhaswritten"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "NobodyHasWritten.test.goal",
+  "hash": "159e0e8e17f3a0aec6dab4682f8f51448c76bb75f52e785675f208239dd673d4"
+}

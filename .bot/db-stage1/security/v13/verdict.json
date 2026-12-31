@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "916ce4f90e6356cd9d00f529f7008aa7ec8a1f28",
+  "summary": "Run 7's end: only tests changed since v12. Replaced file with hostile triggers/views is refused (probed). No open critical/high/medium; low 14 is the architect's. semgrep not installed, not run."
+}

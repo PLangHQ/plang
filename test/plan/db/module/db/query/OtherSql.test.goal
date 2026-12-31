@@ -1,0 +1,3 @@
+/ other SQL: query answers the rows of what only reads, execute the number of rows it changed
+OtherSql
+- run app '/plan/db/module/db/query/othersql', goal=Start

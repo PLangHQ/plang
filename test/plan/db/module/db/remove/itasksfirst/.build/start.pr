@@ -1,0 +1,1038 @@
+{
+  "name": "Start",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %user% = {\"id\": 1}",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%user%",
+              "variable": [
+                {
+                  "text": "%user%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"id":1}
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set data source users/%user.id%",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "db.name"
+              },
+              "value": "users/%user.id%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "insert into orders, product=\"apple\"",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into orders(id, product) values (@id, @product)",
+              "properties": {
+                "table": {"orders":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"product":"apple"}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "set input channel as Yes",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "channel",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "text"
+              },
+              "value": "input"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "Yes"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Direction",
+              "type": {
+                "name": "choice",
+                "kind": "direction"
+              },
+              "value": "Input"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "delete data source users/%user.id%",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "remove",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "db.name"
+              },
+              "value": "users/%user.id%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "select * from orders, write to %gone%",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "select",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "select * from orders",
+              "properties": {
+                "table": {"orders":{"read":["*"]}}
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "one",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%gone%",
+              "variable": [
+                {
+                  "text": "%gone%",
+                  "code": [
+                    {
+                      "variable": "gone"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "assert %gone!count% equals 0",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%gone!count%",
+              "variable": [
+                {
+                  "text": "%gone!count%",
+                  "code": [
+                    {
+                      "variable": "gone"
+                    },
+                    {
+                      "property": "!count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "insert into orders, product=\"pear\"",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into orders(id, product) values (@id, @product)",
+              "properties": {
+                "table": {"orders":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"product":"pear"}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "select * from orders, write to %new%",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "select",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "select * from orders",
+              "properties": {
+                "table": {"orders":{"read":["*"]}}
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "one",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%new%",
+              "variable": [
+                {
+                  "text": "%new%",
+                  "code": [
+                    {
+                      "variable": "new"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "assert %new!count% equals 1",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%new!count%",
+              "variable": [
+                {
+                  "text": "%new!count%",
+                  "code": [
+                    {
+                      "variable": "new"
+                    },
+                    {
+                      "property": "!count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "text": "assert %new.product% equals \"pear\"",
+      "line": {
+        "number": 12,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%new.product%",
+              "variable": [
+                {
+                  "text": "%new.product%",
+                  "code": [
+                    {
+                      "variable": "new"
+                    },
+                    {
+                      "property": "product"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "pear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "text": "set %user% = {\"id\": 2}",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%user%",
+              "variable": [
+                {
+                  "text": "%user%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"id":2}
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "text": "set data source users/%user.id%",
+      "line": {
+        "number": 14,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "db.name"
+              },
+              "value": "users/%user.id%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "text": "insert into orders, product=\"plum\"",
+      "line": {
+        "number": 15,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into orders(id, product) values (@id, @product)",
+              "properties": {
+                "table": {"orders":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"product":"plum"}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "text": "set input channel as No",
+      "line": {
+        "number": 16,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "channel",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "text"
+              },
+              "value": "input"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "No"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Direction",
+              "type": {
+                "name": "choice",
+                "kind": "direction"
+              },
+              "value": "Input"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "text": "delete data source users/%user.id%, on error set %stopped% = %!error.key%",
+      "line": {
+        "number": 17,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "remove",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "db.name"
+              },
+              "value": "users/%user.id%"
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "variable",
+                  "name": "set",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%stopped%",
+                      "variable": [
+                        {
+                          "text": "%stopped%",
+                          "code": [
+                            {
+                              "variable": "stopped"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%!error.key%",
+                      "variable": [
+                        {
+                          "text": "%!error.key%",
+                          "code": [
+                            {
+                              "variable": "!error"
+                            },
+                            {
+                              "property": "key"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "default",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "text": "assert %stopped% equals \"PermissionDenied\"",
+      "line": {
+        "number": 18,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%stopped%",
+              "variable": [
+                {
+                  "text": "%stopped%",
+                  "code": [
+                    {
+                      "variable": "stopped"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "PermissionDenied"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "text": "select * from orders, write to %kept%",
+      "line": {
+        "number": 19,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "select",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "select * from orders",
+              "properties": {
+                "table": {"orders":{"read":["*"]}}
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "one",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%kept%",
+              "variable": [
+                {
+                  "text": "%kept%",
+                  "code": [
+                    {
+                      "variable": "kept"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "text": "assert %kept!count% equals 1",
+      "line": {
+        "number": 20,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%kept!count%",
+              "variable": [
+                {
+                  "text": "%kept!count%",
+                  "code": [
+                    {
+                      "variable": "kept"
+                    },
+                    {
+                      "property": "!count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "text": "assert %kept.product% equals \"plum\"",
+      "line": {
+        "number": 21,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%kept.product%",
+              "variable": [
+                {
+                  "text": "%kept.product%",
+                  "code": [
+                    {
+                      "variable": "kept"
+                    },
+                    {
+                      "property": "product"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "plum"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Start.goal",
+  "hash": "96425d8e0a0abbaed6e61db1e52b6fdc13a9b1a1d7a40ba628d3fc712f325897"
+}

@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "hash": "229bd88c080a9ede8ce712a7b33ef9f22de663de",
+  "summary": "Trim lost its guard on in-memory databases (closed, rows gone; no developer door reaches it today), and db.setting overrides Set by a member's name where the base Set is the root; three small ones. Open-database steps unmoved; 500 users 393 -> 7,069 requests a second."
+}

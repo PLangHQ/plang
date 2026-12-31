@@ -1,0 +1,4 @@
+{
+  "status": "pass",
+  "summary": "db stage 1 plan at 9bf967f1a, read only: no critical or high open; one medium to change before build (51: a called goal inherits the caller's data source) and three medium conditions (authorizer per statement on a pooled connection, setup goal in the middle of a step, a folder per sent id); see result.md C1-C7"
+}

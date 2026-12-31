@@ -270,9 +270,10 @@ public sealed class @this : global::app.type.item.note.IAbout
         else writer.Null();
     }
 
-    /// <summary>The run's own Data over this property — born with the run's context, the bag its own copy, over the
-    /// value the step wrote: a value never changes, so a run's write into it makes a new value in the run's Data and
-    /// never changes the program.</summary>
+    /// <summary>The run's own Data over this property — born with the run's context, the bag its own copy (none made when
+    /// there is nothing in it), over the value the step wrote: a value never changes, so a run's write into it makes a new
+    /// value in the run's Data and never changes the program.</summary>
     public global::app.data.@this Data(global::app.actor.context.@this context)
-        => new(Name, (object?)Value, context: context) { Properties = Properties.Clone() };
+        => Properties.Count == 0 ? new(Name, (object?)Value, context: context)
+            : new(Name, (object?)Value, context: context) { Properties = Properties.Clone() };
 }

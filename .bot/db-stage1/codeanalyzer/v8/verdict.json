@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "55f75d7827c631e0311e8b734a887e43f5ba0413",
+  "summary": "The tests added after tester v7 hold: each break tried turned its test red; production unchanged since v7. One naming nit in a test. Next: tester."
+}

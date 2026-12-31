@@ -1,6 +1,6 @@
 {
   "name": "ReadIntoIsATable",
-  "comment": "A csv file reads into a plang table through its own type (ruling 5). The read goes\nfirst — the format type keeps its raw bytes until first use (ruling 6), so `is table`\nmust only be checked after a member read. report.csv has `name,count` + two rows;\n`%r.count%` reads 2 as the row count. Guard: green today (csv already parses to a\nplang table); stage 3 must keep it green.",
+  "comment": "A csv file reads into a plang table through its own type (ruling 5). The read goes\nfirst — the format type keeps its raw bytes until first use (ruling 6), so `is table`\nmust only be checked after a member read. report.csv has `name,count` + two rows;\n`%r!count%` reads 2 as the row count (`%r.count%` is the column's first cell). Guard: green today (csv already parses to a\nplang table); stage 3 must keep it green.",
   "step": [
     {
       "index": 0,
@@ -87,7 +87,7 @@
     },
     {
       "index": 1,
-      "text": "assert.compare(Left=%r.count%, Operator=\"==\", Right=2, Message=\"the first read gives two rows through the csv type\")",
+      "text": "assert.compare(Left=%r!count%, Operator=\"==\", Right=2, Message=\"the first read gives two rows through the csv type\")",
       "line": {
         "number": 8,
         "indent": 0
@@ -103,16 +103,16 @@
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%r.count%",
+              "value": "%r!count%",
               "variable": [
                 {
-                  "text": "%r.count%",
+                  "text": "%r!count%",
                   "code": [
                     {
                       "variable": "r"
                     },
                     {
-                      "property": "count"
+                      "property": "!count"
                     }
                   ]
                 }
@@ -314,5 +314,5 @@
   ],
   "visibility": "Public",
   "file": "ReadIntoIsATable.test.goal",
-  "hash": "988d2ef713fff75893216606dc6f614cf6ab8e9219cfd0d4c5ea940fe89d41ee"
+  "hash": "39cb784fadedcf66c87df8986a6cc9ffe11c120d814cc43cb28006949d744ba5"
 }

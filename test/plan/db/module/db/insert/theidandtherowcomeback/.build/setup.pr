@@ -1,0 +1,31 @@
+{
+  "name": "Setup",
+  "step": [
+    {
+      "index": 0,
+      "text": "create table users, columns: name(text, not null), email(text, unique)",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table users(id integer primary key, name text not null, email text unique)"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Setup.goal",
+  "hash": "da724e74bf6ba44d773b4e67fa5834a21ac4f54164f2bd98a28761a1be42a696"
+}

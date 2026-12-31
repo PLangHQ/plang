@@ -1,0 +1,39 @@
+{
+  "name": "EachSaveWaits",
+  "comment": "a program can say that each save waits for the disk, and then saves and reads as before",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/setting/eachsavewaits', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/setting/eachsavewaits"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "EachSaveWaits.test.goal",
+  "hash": "59568991f5fff48d729f3d9bebcfb80280f747cac47e4566842c5c46d9183651"
+}

@@ -1,0 +1,6 @@
+{
+  "status": "question",
+  "hash": "08d2b8148e33e7643357c68ef45e69bf364a9635",
+  "summary": "The nine tests are not built: the build check refuses every db step whose SQL the builder writes (36 of 38 db steps). With [Implied] on Sql (tried, reverted) and my teaching change, all 94 steps built on the first answer and all 9 tests passed.",
+  "question": "Who adds [Implied] to Sql on module/db select, insert and create? It is production C#. (a) the coder, which I'd take; (b) the builder, on the architect's go; (c) another rule for SQL in the build check. Details in builder/v4/result.md."
+}

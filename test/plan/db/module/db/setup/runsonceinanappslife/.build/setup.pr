@@ -1,0 +1,133 @@
+{
+  "name": "Setup",
+  "step": [
+    {
+      "index": 0,
+      "text": "create table log, columns: line(text)",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table log(id integer primary key, line text)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "insert into log, line=\"setup ran\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into log(id, line) values (@id, @line)",
+              "properties": {
+                "table": {"log":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"line":"setup ran"}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "create data source users/%user.id%, setup goal UserTables",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "source",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "db.name"
+              },
+              "value": "users/%user.id%"
+            },
+            {
+              "name": "Setup",
+              "type": {
+                "name": "goal"
+              },
+              "value": "UserTables"
+            }
+          ],
+          "default": [
+            {
+              "name": "kind",
+              "type": {
+                "name": "text"
+              },
+              "value": "sqlite"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "save \"made by setup\" to 'config.txt'",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "save",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "config.txt"
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "made by setup"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Setup.goal",
+  "hash": "9ab4080a8cd73ea3789b2397ad3d718768d04ec80280d18a0bba4dd07adef142"
+}

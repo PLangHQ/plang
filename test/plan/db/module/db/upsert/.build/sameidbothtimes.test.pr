@@ -1,0 +1,39 @@
+{
+  "name": "SameIdBothTimes",
+  "comment": "insert or update on a row that isn't there, then on it again: one row, and the same id both times",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/upsert/sameidbothtimes', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/upsert/sameidbothtimes"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "SameIdBothTimes.test.goal",
+  "hash": "c8e4cc8fb4bafa5e6b1904caf60f17873ea206440f80fd0fe52096da0872e0b7"
+}

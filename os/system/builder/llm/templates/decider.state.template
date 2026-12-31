@@ -1,7 +1,7 @@
 {% comment %}
 The decider's state — how plang is structured and the goal's steps, then:
-- stage 1: every module with what it is for (description, notes, the example steps of its actions),
-  and the common actions asked by name;
+- stage 1: every module with what it is for (description, the example steps of its actions),
+  and the common actions asked by name (a module's notes are rules of how to write, so the writer's alone);
 - stage 2: only the modules stage 2 is about (each step's Pick.Module, and condition where an if was
   picked), each with its actions in full, and the popular actions when a step was unsure.
 Its shape is pinned by PickListTests (PLang.Tests/Wire/App/Decider/pick_golden.json).
@@ -46,9 +46,7 @@ step {{ s.Index }}: {% if s.Line.Indent > 0 %}{% for i in (1..s.Line.Indent) %} 
 {%- if n == "" -%}{%- continue -%}{%- endif -%}
 {%- assign m = modules | where: "Name", n | first -%}
 {%- assign about = m.Description | strip -%}
-{{ nl }}- {{ n }}: {{ about }}
-{%- if m.Notes -%}{%- assign notes = m.Notes | strip -%}{{ nl }}  notes: {{ notes }}{%- endif -%}
-{%- assign acts = m.Action | sort: "Name" -%}
+{{ nl }}- {{ n }}: {{ about }}{%- assign acts = m.Action | sort: "Name" -%}
 {%- for a in acts -%}
 {%- if a.Examples -%}
 {%- assign parts = "|" | append: a.Examples | split: "Step text: `" -%}

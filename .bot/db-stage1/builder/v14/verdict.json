@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "ed73c97f03a64e025a0ff8f3a1240e30837616b5",
+  "summary": "Builder part of run 10 done. plang --test 585 pass, 1 fail, 0 stale. For the coder: (1) setup/AStepAddedBetween is red, an added setup step never runs for a second app in one process (IsReady on the shared open database, by reading); (2) the build accepts a Source the step does not say, and DataSourceUnfit goes to the writer, which added Source=data until taught not to; (3) like with an escaped percent warns TextNotSaid."
+}

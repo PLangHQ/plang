@@ -1,0 +1,3 @@
+/ where id in a list finds those rows, and in an empty list finds nothing
+InAList
+- run app '/plan/db/module/db/select/inalist', goal=Start

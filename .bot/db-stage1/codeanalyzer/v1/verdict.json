@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "440ef7a83a521139008f7a9c45386e8045600791",
+  "summary": "NEEDS WORK: an `or` inside an `or` answers 0 rows on every list (regression, where/condition/or/this.cs); table's Write override is redundant and names the wrong row in a refusal; a column write is refused in a list's words. The clean fix for the first needs `list.Of` reachable from the query, a locked-core member, so the coder asks the architect or keeps to existing members."
+}

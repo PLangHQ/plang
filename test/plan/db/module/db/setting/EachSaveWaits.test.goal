@@ -1,0 +1,3 @@
+/ a program can say that each save waits for the disk, and then saves and reads as before
+EachSaveWaits
+- run app '/plan/db/module/db/setting/eachsavewaits', goal=Start

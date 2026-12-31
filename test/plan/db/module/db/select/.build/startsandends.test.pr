@@ -1,0 +1,39 @@
+{
+  "name": "StartsAndEnds",
+  "comment": "\"starts with\" and \"ends with\" in words look at the ends of a text, and a % in what is looked for is only a %",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/select/startsandends', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/select/startsandends"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "StartsAndEnds.test.goal",
+  "hash": "108d330e33cb6a2aea531c949b2f174a42e71f5a0e04b858d9194483afd78fb9"
+}

@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "hash": "db0804d65e8055a12aebd3b58c03a99612d4fbbc",
+  "summary": "Run 2: text from a UTF-16 database comes back garbled with no error, and a kept statement holds the last row it gave. Both shown with a probe; both small fixes. Next: coder."
+}

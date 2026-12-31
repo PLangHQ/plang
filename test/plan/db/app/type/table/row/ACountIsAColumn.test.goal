@@ -1,0 +1,7 @@
+/ a dot on a row is always a column, also one called count: how many it has is read with !
+ACountIsAColumn
+- save "name,count\nLamp,5\nMug,7\n" to 'acountisacolumn.csv'
+- read 'acountisacolumn.csv', write to %products%
+- set %row% = %products[0]%
+- assert %row.count% equals "5"
+- assert %row!count% equals 2

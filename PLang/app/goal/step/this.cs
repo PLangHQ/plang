@@ -79,6 +79,9 @@ public sealed partial class @this
         internal set => _code = value;
     }
 
+    /// <summary>The actions it runs each time its goal runs: none when it stands under another step, which may not run it.</summary>
+    internal IEnumerable<global::app.goal.step.action.@this> Always => Line.Indent > 0 ? [] : Code.Items();
+
     private global::app.goal.step.pick.list.@this? _pick;
     /// <summary>The decider's reading of this step — its answers and the picks they mean. Build-time
     /// only: not stored in the .pr.</summary>

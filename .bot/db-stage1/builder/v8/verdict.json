@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "6c051f8e71886e9d2c2f84f0ce9df01c179a465f",
+  "summary": "Nothing for the builder in tester v13: its three findings are C# tests, which the coder added. No teaching, goal, .pr or production code changed since builder v7, so nothing was rebuilt or rerun."
+}

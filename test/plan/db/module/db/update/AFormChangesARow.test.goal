@@ -1,0 +1,3 @@
+/ a form changes a row by the fields the step names, each to its own column, and a field nobody named goes nowhere
+AFormChangesARow
+- run app '/plan/db/module/db/update/aformchangesarow', goal=Start

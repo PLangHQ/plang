@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "27dadf41890630a1972fc4bcac6679717f1bb737",
+  "summary": "Run 6: a hostile Setup can't run a query, fill memory or reach a file in the build's database. Two new low: nested views make a build slow (18 s at 25), and .pr 'table' can be incomplete (join using/natural). semgrep not installed, not run."
+}

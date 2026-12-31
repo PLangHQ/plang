@@ -1,0 +1,39 @@
+{
+  "name": "RowsChanged",
+  "comment": "an update answers how many rows; one that changes none stops with NoRowsAffected, unless the step says that's fine",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/update/rowschanged', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/update/rowschanged"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "RowsChanged.test.goal",
+  "hash": "bb6f97b4994f2df0482bf20caa80630775534ffb4f899f9c4b083f8e998024a3"
+}

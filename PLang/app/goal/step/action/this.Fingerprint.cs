@@ -21,6 +21,15 @@ public partial class @this
     private async System.Threading.Tasks.Task<global::app.error.@this?> Add(Digest digest, actor.context.@this context)
     {
         if (Module[Name] is not { } action) return null;
+        // the same step on another data source answers other rows, and so does a goal it calls
+        try
+        {
+            var part = await context.App.goal.list.Setup.source.Part(this, context);
+            digest.Add("source", part.Count.ToString());
+            digest.Add([.. part]);
+        }
+        // a key that can't say which one it is on would be another's too
+        catch (global::app.error.AppException untold) { return untold.Error; }
         foreach (var option in action.Property)
         {
             digest.Add(option.Name);

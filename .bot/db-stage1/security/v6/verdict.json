@@ -1,0 +1,5 @@
+{
+ "status": "pass",
+ "hash": "de6eaa1595a76d4ba8fac8f6fa4a7c2449892ad8",
+ "summary": "db-stage1 run 2 after the tester: production unchanged since v5, the new tests hold what they claim for the gate. No critical, high or medium open; three low latent for run 3."
+}

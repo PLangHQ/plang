@@ -199,12 +199,13 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
                 });
         }
 
-        // One step that keeps its code: a step above it may leave its variables of other types than when it was built. One
-        // with no code yet has said why.
+        // One step that keeps its code: a step above it may leave its variables of other types than when it was built, or
+        // put it on another data source. One with no code yet has said why.
         async System.Threading.Tasks.Task Kept(int i, global::app.goal.step.@this step)
         {
             var declined = await step.Scope(scratch);
             if (step.Code.Count == 0) return;
+            if (await step.Validate(check) is { } invalid) invalid.list.ForEach(cause => Refuse(i, cause));
             declined.ForEach(cause => Refuse(i, cause));
             // the step after it is answered now, or still open: what this one calculates may be used by nothing any more
             if (i + 1 < CountRaw && (read.ContainsKey(i + 1) || this[i + 1].Code.Count == 0)) Unused(i, step.Code);

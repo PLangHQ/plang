@@ -37,7 +37,7 @@ public class EveryTypeTests : System.IAsyncDisposable
     [
         "null", "text", "tag", "app.type.item.prose", "sensitive", "list", "dict", "binary", "base64", "directory",
         "file", "url", "number", "bool", "date", "datetime", "time", "duration", "guid", "choice", "path",
-        "size", "culture", "status", "image", "table", "code", "archive", "snapshot", "app.parent",
+        "size", "culture", "status", "image", "table", "row", "code", "archive", "snapshot", "app.parent",
         "app.type.item.property.list",
     ];
 
@@ -47,7 +47,7 @@ public class EveryTypeTests : System.IAsyncDisposable
         "app.type.item.size.setting", "signature", "app.type.item.signature.list", "app.type.item.signature.contract", "encryption", "setting", "app.type.item.setting.module",
         "app.type.item.setting.action", "parallel", "app.type.item.note",
         "app.type.item.note.line", "app.type.item.kind.json.setting", "input", "modifier",
-        "app.type.item.input.modifier.list", "app.type.item.duration.setting", "key", "content", "clipboard",
+        "app.type.item.input.modifier.list", "app.type.item.duration.setting", "key", "column", "content", "clipboard",
         "clr", "test", "timing", "app.test.setting", "app.test.node", "task", "app.task.list", "store",
         "app.store.sqlite", "shortcut", "app.setting", "app.parent.goal", "module", "window",
         "app.module.window.type.window.list", "process", "app.module.terminal.setting", "app.module.signing.setting",
@@ -57,7 +57,8 @@ public class EveryTypeTests : System.IAsyncDisposable
         "progress", "entity", "app.module.debug", "app.module.debug.setting", "app.module.debug.setting.llm",
         "app.module.debug.setting.length", "hash", "code.dll", "code.dll.loaded", "code.dll.added", "app.module.build",
         "app.module.build.setting", "cursor", "app.module.browser.type.cdp", "app.module.browser.type.cdp.session",
-        "browser", "held", "app.module.archive.setting", "app.module.crypto.setting", "app.module.crypto.setting.argon2id", "app.module.crypto.setting.encryption","app.module.key.setting", "goal", "step", "action", "app.goal.pattern",
+        "browser", "held", "app.module.archive.setting", "app.module.crypto.setting", "app.module.crypto.setting.argon2id", "app.module.crypto.setting.encryption", "app.module.key.setting",
+        "app.module.db.setting", "app.module.db.setting.open", "db.source", "db.set", "db.name", "goal", "step", "action", "app.goal.pattern",
         "app.goal.list.setting", "event", "app.event.setting", "on", "app.event.list", "app.event.inherited",
         "app.event.code", "app.event.clause", "app.event.call", "error", "app.error.validation", "channel",
         "app.channel.setting", "app.channel.list", "format", "app.call", "app.call.step", "app.call.setting",
@@ -113,9 +114,9 @@ public class EveryTypeTests : System.IAsyncDisposable
 
     private Data Image(byte[] bytes) => Held(new item.image.@this(bytes, App.type.list["image"]));
 
-    // a csv's table: its header line, and a row when it has one
-    private Data Table(string[] headers, params System.Collections.Generic.Dictionary<string, object?>[] rows) => Held(
-        new global::app.type.table.@this(headers, rows, App.type.list[new global::app.type.@this("table", "csv"), Ctx]));
+    // a table with a column "name" and a row, or with neither
+    private global::app.type.table.@this Table(bool filled)
+        => filled ? global::PLang.Tests.Shared.Make.Table(Ctx, ["name"], ["Ada"]) : global::PLang.Tests.Shared.Make.Table(Ctx, []);
 
     private Data Code(string source) => Held(new global::app.type.code.@this(source, "py", App.type.list["code"]));
 
@@ -166,9 +167,8 @@ public class EveryTypeTests : System.IAsyncDisposable
         "choice" => Choice(filled ? "==" : "!="),
         "path" => Held(global::app.type.item.path.@this.Resolve(filled ? "a.txt" : "b.txt", Ctx)),
         "image" => Image(filled ? [137, 80, 78, 71, 13, 10, 26, 10] : []),
-        "table" => filled
-            ? Table(["name"], new System.Collections.Generic.Dictionary<string, object?> { ["name"] = "Ada" })
-            : Table(["name"]),
+        "table" => Held(filled ? Table(true) : global::PLang.Tests.Shared.Make.Table(Ctx, ["name"])),
+        "row" => Held(Table(filled).Column.Row(filled ? ["Ada"] : [])),
         "code" => Code(filled ? "print(1)" : ""),
         "archive" => Archive(filled ? [1] : []),
         "snapshot" => Held(new global::app.snapshot.@this(filled ? (await Value("dict", filled: true)).Peek() : null, Ctx)),
@@ -203,6 +203,7 @@ public class EveryTypeTests : System.IAsyncDisposable
     [Arguments("url")]
     [Arguments("image")]
     [Arguments("table")]
+    [Arguments("row")]
     [Arguments("code")]
     [Arguments("archive")]
     [Arguments("snapshot")]
@@ -224,6 +225,7 @@ public class EveryTypeTests : System.IAsyncDisposable
     [Arguments("url")]
     [Arguments("image")]
     [Arguments("table")]
+    [Arguments("row")]
     [Arguments("code")]
     [Arguments("archive")]
     [Arguments("snapshot")]
@@ -253,7 +255,7 @@ public class EveryTypeTests : System.IAsyncDisposable
 
     // With headers or without, a table is empty when it has no rows.
     [Test]
-    public async Task ATableWithNoHeadersAndNoRows_IsEmpty() => await IsEmpty(Table([]), true);
+    public async Task ATableWithNoHeadersAndNoRows_IsEmpty() => await IsEmpty(Held(Table(false)), true);
 
     // What is only known once opened.
     [Test]

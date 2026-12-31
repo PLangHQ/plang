@@ -1,0 +1,3 @@
+/ return 1 with one column gives the value itself: a count is a number
+CountIsANumber
+- run app '/plan/db/module/db/select/countisanumber', goal=Start

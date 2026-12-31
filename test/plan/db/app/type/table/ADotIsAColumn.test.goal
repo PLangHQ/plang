@@ -1,0 +1,3 @@
+/ a dot on a select's answer is always a column, also one called count: the table's own are read with !
+ADotIsAColumn
+- run app '/plan/db/app/type/table/adotisacolumn', goal=Start

@@ -1,0 +1,3 @@
+/ a goal called by two goals, each with a data source of its own, works in the caller's each time
+ASharedGoalUsesItsCallers
+- run app '/plan/db/module/db/source/asharedgoalusesitscallers', goal=Start

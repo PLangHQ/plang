@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "298c996c8a99b1734c21d93cde3a169143c4e03e",
+  "summary": "Run 8: no critical or high, and no way found to delete without the question. Medium 15 for the coder: a data source with a variable name and a path asks about one user and deletes everyone's. Low 16: upsert with no conflict column can overwrite on an id collision."
+}

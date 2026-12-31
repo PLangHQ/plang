@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "5879aade8436273a03884756e5a01a3e4dc71103", "summary": "Run 9: one fault. Setups.Order moves up any goal named by any word of Setup's steps, so a goal named Users or Orders is built before the setup goal it needs and a first build stops (probed). Four small findings go with the fix."}

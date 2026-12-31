@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "hash": "d8f7d06be73a3ac876ec8bd4b4ab2fad36123e05",
+  "summary": "v27's two gaps are closed, but ManyWhoComeFirst_SetItUpOnce(2) is red 16-30 times in 100: two root apps in one process have their own id counters and give the same row id. One counter per process: 0 in 100."
+}

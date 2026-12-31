@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "0e30ef3cb28289d735ad054955d044ebb3df7882", "summary": "The four new tests each go red under the break they guard; no production code changed since v12. Before merge the architect still has the root app bytes outside the band since run 3."}

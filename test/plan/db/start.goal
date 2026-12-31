@@ -1,0 +1,95 @@
+/ db: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/db-stage1/architect/plan/start.md. What plang can't say (the refusals, the files on disk, the pool) is C#.
+Start
+/ an insert answers the new row's id, and a select by it gives the row
+- call /plan/db/module/db/insert/TheIdAndTheRowComeBack
+/ a select said in words finds what the words mean, in English and in Icelandic
+- call /plan/db/module/db/select/WordsBecomeSql
+/ a count is a number
+- call /plan/db/module/db/select/CountIsANumber
+/ return 1 where no row is, is empty
+- call /plan/db/module/db/select/NoRowIsEmpty
+/ an update that changes no row stops, unless the step says that's fine
+- call /plan/db/module/db/update/RowsChanged
+/ a form changes a row by the fields the step names
+- call /plan/db/module/db/update/AFormChangesARow
+/ a delete that takes no row goes on
+- call /plan/db/module/db/delete/RowsTaken
+/ a delete where id in a list takes those rows
+- call /plan/db/module/db/delete/InAList
+/ insert or update keeps the row's id
+- call /plan/db/module/db/upsert/SameIdBothTimes
+/ a list and a form are inserted by the columns the step names
+- call /plan/db/module/db/insert/ListAndForm
+/ contains in words, and a % is only a %
+- call /plan/db/module/db/select/ContainsInWords
+/ starts with and ends with in words, and a % is only a %
+- call /plan/db/module/db/select/StartsAndEnds
+/ does not contain, start with or end with answers the others, and a row with no name
+- call /plan/db/module/db/select/NotInWords
+/ like is SQL's own
+- call /plan/db/module/db/select/LikeIsSqls
+/ a column in small letters finds a name in any language
+- call /plan/db/module/db/select/CapitalsOfAnyLanguage
+/ in a list, also an empty one
+- call /plan/db/module/db/select/InAList
+/ a value never becomes SQL
+- call /plan/db/module/db/insert/AStatementInAValue
+/ each value comes back as its type
+- call /plan/db/module/db/insert/TypesComeBack
+/ a dot is a column, also one called count
+- call /plan/db/app/type/table/ADotIsAColumn
+/ the table's own are read with !
+- call /plan/db/app/type/table/TheTablesOwn
+/ every list step takes a table
+- call /plan/db/app/type/table/ListStepsTakeIt
+/ a csv file is the same table
+- call /plan/db/app/type/table/ACsvToo
+/ a dot on a row is a column, also one called count
+- call /plan/db/app/type/table/row/ACountIsAColumn
+/ count on a row with no such column is an error
+- call /plan/db/app/type/table/row/NoCountIsAnError
+/ a new column set in a row is in that row alone
+- call /plan/db/app/type/table/row/SetInARow
+/ a new column set in a table's row is the table's, empty in the others
+- call /plan/db/app/type/table/row/SetInATablesRow
+/ a dict with new names added to a table brings its columns
+- call /plan/db/app/type/table/row/AddWithNewColumns
+/ reading a column that isn't there is an error
+- call /plan/db/app/type/table/row/AMissingColumnIsAnError
+/ a row is a row, not a dict
+- call /plan/db/app/type/table/row/ItIsNoDict
+/ a column can't be set on the table itself
+- call /plan/db/app/type/table/row/SetOnATableIsRefused
+/ a data source per user: each reads its own
+- call /plan/db/module/db/source/EachUserReadsItsOwn
+/ set data source holds for every goal called after it
+- call /plan/db/module/db/source/CalledGoalsAreOnIt
+/ the caller is back on what it had
+- call /plan/db/module/db/source/TheCallerIsBack
+/ a called goal that names data reads data
+- call /plan/db/module/db/source/ACalledGoalNamesData
+/ query and execute take other SQL
+- call /plan/db/module/db/query/OtherSql
+/ rows copied into another table each get an id of their own
+- call /plan/db/module/db/execute/EachRowItsOwnId
+/ Setup adds, renames and drops a column, and drops a table
+- call /plan/db/module/db/setup/ColumnsChange
+/ an index Setup makes is what a select by its column uses
+- call /plan/db/module/db/setup/AnIndexIsUsed
+/ what is there already doesn't stop Setup
+- call /plan/db/module/db/setup/AlreadyThereGoesOn
+/ each step in Setup runs once in the app's life
+- call /plan/db/module/db/setup/RunsOnceInAnAppsLife
+/ Setup makes a table, a row and a file once, with no other database
+- call /plan/db/module/db/setup/SetupAlone
+/ each save can wait for the disk
+- call /plan/db/module/db/setting/EachSaveWaits
+/ a user nobody has written for has nothing
+- call /plan/db/module/db/setup/NobodyHasWritten
+/ a step added between others runs alone
+- call /plan/db/module/db/setup/AStepAddedBetween
+/ a goal two goals call works in the caller's data source
+- call /plan/db/module/db/source/ASharedGoalUsesItsCallers
+/ a user's database is deleted when the answer is yes, and when it is no the step stops
+- call /plan/db/module/db/remove/ItAsksFirst

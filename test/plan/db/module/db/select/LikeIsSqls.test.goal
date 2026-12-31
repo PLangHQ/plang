@@ -1,0 +1,3 @@
+/ like is SQL's own: \% on both sides finds the word anywhere, and one % at the end finds what begins with it
+LikeIsSqls
+- run app '/plan/db/module/db/select/likeissqls', goal=Start

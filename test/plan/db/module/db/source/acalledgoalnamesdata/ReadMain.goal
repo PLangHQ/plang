@@ -1,0 +1,3 @@
+ReadMain
+- select value from settings in data source data, return 1, write to %value%
+- assert %value% equals "main"

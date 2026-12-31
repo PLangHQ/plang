@@ -1,0 +1,70 @@
+{
+  "name": "Second",
+  "step": [
+    {
+      "index": 0,
+      "text": "insert into log, line=\"from the called goal\"",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into log(id, line) values (@id, @line)",
+              "properties": {
+                "table": {"log":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"line":"from the called goal"}
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses db.insert, which the decider was not sure of (0.97)"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call Third",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Third"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Second.goal",
+  "hash": "8b05485dc8c794ee978af124595cd25149ca343431c967d1429159f97558b76c"
+}

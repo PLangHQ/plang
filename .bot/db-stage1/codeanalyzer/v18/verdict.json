@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "e0e2dee1429eaa4f413206582972b921721d9b68",
+  "summary": "A view over a dropped table breaks the whole build (and skipping the view alone would let a non-unique upsert through); point 22 is unmet for create index as well as drop, after whose fix columnschange's setup is rebuilt. Plus a second list-per-action dispatch, a few names, a shared 5 s limit. Bench: steps unchanged, root birth +21 KB."
+}

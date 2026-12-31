@@ -1,0 +1,10 @@
+Start
+- set %user% = {"id": 1}
+- call AddOrder product="apple"
+- set %user% = {"id": 2}
+- call AddOrder product="pear"
+- set %user% = {"id": 1}
+- set data source users/%user.id%
+- select * from orders, write to %first%
+- assert %first!count% equals 1
+- assert %first.product% equals "apple"

@@ -1,0 +1,27 @@
+{
+  "tester": "tester",
+  "branch": "db-stage1",
+  "timestamp": "2026-12-31T04:06:00Z",
+  "tested_version": "v36",
+  "test_run": {
+    "note": "C# and plang counts are the coder's gate on 058e502de, not re-run; tester ran BuildSourceTests 85/85",
+    "csharp": {
+      "total": 14059,
+      "passed": 14058,
+      "failed": 1,
+      "skipped": 0
+    },
+    "plang": {
+      "total": 646,
+      "passed": 645,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "coverage": {
+    "note": "no coverage run"
+  },
+  "findings": [],
+  "verdict": "approved",
+  "summary": "The check of run 11 is held by its tests; no false green found. Notes for the architect in tester/v36/result.md."
+}

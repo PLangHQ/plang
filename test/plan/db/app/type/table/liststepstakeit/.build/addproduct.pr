@@ -1,0 +1,71 @@
+{
+  "name": "AddProduct",
+  "step": [
+    {
+      "index": 0,
+      "text": "add %row.product% to %seen%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "list",
+          "name": "add",
+          "property": [
+            {
+              "name": "ListName",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%seen%",
+              "variable": [
+                {
+                  "text": "%seen%",
+                  "code": [
+                    {
+                      "variable": "seen"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%row.product%",
+              "variable": [
+                {
+                  "text": "%row.product%",
+                  "code": [
+                    {
+                      "variable": "row"
+                    },
+                    {
+                      "property": "product"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "at",
+              "type": {
+                "name": "number"
+              },
+              "value": -1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AddProduct.goal",
+  "hash": "4b53cd8aae603f82292489d2e00a4ce130d5c29cfb2955e32885570585b67038"
+}

@@ -73,6 +73,10 @@ public partial class @this
     // the type of `Child`, the app's step list type, found at birth (the action's own type is `Type`)
     private readonly global::app.type.@this _type;
 
+    /// <summary>This action, and every one in it: those it holds as a value or a clause's recovery, and its body's.</summary>
+    [JsonIgnore]
+    internal IEnumerable<@this> Every => [this, .. Action.SelectMany(held => held.Action.Every), .. Child.Items().SelectMany(step => step.Code.Every)];
+
     // `new`: this is the ACTION-cache flag (may this action's run result be
     // cached), a distinct concept from the item base's answer-keep rule —
     // which never applies here (an action's Ready() answers itself).

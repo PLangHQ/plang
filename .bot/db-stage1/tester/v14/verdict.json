@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "d304f789cc6395d147eed17589a04e00586a207f", "summary": "v13's three findings are closed, each red under its break; points 1, 14, 27 and 31 and the empty insert are red too. No new red names; the built goals pass."}

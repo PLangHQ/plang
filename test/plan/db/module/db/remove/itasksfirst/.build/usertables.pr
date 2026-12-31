@@ -1,0 +1,31 @@
+{
+  "name": "UserTables",
+  "step": [
+    {
+      "index": 0,
+      "text": "create table orders, columns: product(text, not null)",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table orders(id integer primary key, product text not null)"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "UserTables.goal",
+  "hash": "64e3570c9d88f5b7f6fd633cec4b181fd7320a04f1dd3c96bc9294d85090562e"
+}

@@ -1,0 +1,6 @@
+Start
+- set %name% = "Anna"
+- insert into users, name=%name%, write to %id%
+- select * from users where id=%id%, return 1, write to %user%
+- assert %user.name% equals "Anna"
+- assert %user.id% equals %id%

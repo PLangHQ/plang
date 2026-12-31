@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "4c2a67e922e2ad2d0b8b4d06c620cfa6370d95e3", "summary": "Run 10: both breaks of goal.IsCached go red, the new plang tests would catch wrong SQL, no new red names. Security 20 (a Source the step doesn't say) stays open for the architect or coder."}

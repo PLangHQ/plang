@@ -1,0 +1,27 @@
+// Probes for findings 1, 2 and 6 of result.md (3, 4 and 5: ProbeTests.cs.txt). Each is green on the code of 42b6bb0f9
+// and red with its break. Snippets, to put into the tests in PLang.Tests/Modules/App/Modules/db.
+// usings: table = global::app.type.table.@this; database = global::app.module.db.code.sqlite.@this
+
+// finding 1: the rows made are all kept, so none that goes away cancels out one that is made
+//   (in TenThousandRowsOfFiveColumns_ShareTheirNames, in place of Weigh; 494 / 557 B, own positions 888 / 951)
+var kept = new List<table>(5);
+_ = Made().CountRaw;
+var before = GC.GetTotalMemory(forceFullCollection: true);
+for (var i = 0; i < 5; i++)
+{
+    kept.Add(Made());
+    _ = kept[i].CountRaw;
+}
+var each = (GC.GetTotalMemory(forceFullCollection: true) - before) / (5 * Rows);
+GC.KeepAlive(kept);
+await Assert.That(each).IsBetween(200, 710);   // a floor, so a measure of nothing is red
+
+// finding 2: the app's folder has to be there, or SQLite couldn't make the file with leave either
+System.IO.Directory.CreateDirectory(opened.At(""));
+using var database = new database(await opened.Asked("shop.sqlite"), opened.User);
+await Assert.That(async () => await database.connection.Take()).Throws<global::app.error.AppException>();
+await Assert.That(System.IO.File.Exists(opened.At("shop.sqlite"))).IsFalse();
+
+// finding 6: read with csv.Read(text, "csv", opened.User), each row as "a,b" with - for empty
+//   "a,b\n1,2\n3\n"      is  "1,2 | 3,-"    (without row.Clear(): "1,2 | 3,2")
+//   "a,b\r\n1,2\r\n\r"   is  "1,2"          (without TrimStart('\r'): "1,2 | ,2")

@@ -1,0 +1,18 @@
+Start
+- insert into orders, product="apple", count=5
+- insert into orders, product="pear", count=7
+- insert into orders, product="plum", count=9
+- select product, count from orders order by id, write to %order%
+- set %first% = %order!first%
+- assert %first.product% equals "apple"
+- set %last% = %order!last%
+- assert %last.product% equals "plum"
+- set %one% = %order!random%
+- assert ["apple", "pear", "plum"] contains %one.product%
+- set %all% = %order!all%
+- assert %all!count% equals 3
+- set %columns% = %order!column.list%
+- assert %columns[0].name% equals "product"
+- assert %columns[0].type% equals "text"
+- assert %columns[1].name% equals "count"
+- assert %columns[1].type% equals "number"

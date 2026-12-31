@@ -19,9 +19,9 @@ internal sealed class Plang : global::app.type.reader.ITypeReader
             throw new global::app.error.DeclinedException(new global::app.error.@this(
                 "a table is read from its headers and its rows", "CreateItemDeclined", 400));
 
-        var headers = new List<string>();
-        var rows = new List<IReadOnlyDictionary<string, object?>>();
-        var dict = new global::app.type.item.dict.serializer.Reader();
+        var column = new column.list.@this([], context.App.type.list["row"]);
+        var rows = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
+        var row = new global::app.type.table.row.serializer.Reader();
         reader.BeginObject();
         while (reader.NextName(out var name))
         {
@@ -29,18 +29,16 @@ internal sealed class Plang : global::app.type.reader.ITypeReader
             {
                 case "headers":
                     reader.BeginArray();
-                    while (reader.NextElement()) headers.Add(reader.String());
+                    // the names are all that is written of a column, so what is in one may be any
+                    List<global::app.type.property.@this> header = [];
+                    while (reader.NextElement())
+                        header.Add(new global::app.type.property.@this { Name = reader.String(), Type = context.App.type.list["item"] });
+                    column = new(column.Concat(header), context.App.type.list["row"]);
                     reader.EndArray();
                     break;
                 case "rows":
                     reader.BeginArray();
-                    while (reader.NextElement())
-                    {
-                        var row = new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
-                        if (dict.Read(ref reader, null) is global::app.type.item.dict.@this cells)
-                            foreach (var cell in cells.Entries(context)) row[cell.Name] = cell;
-                        rows.Add(row);
-                    }
+                    while (reader.NextElement()) rows.Add(row.Cells(ref reader, ref column));
                     reader.EndArray();
                     break;
                 default:
@@ -49,6 +47,6 @@ internal sealed class Plang : global::app.type.reader.ITypeReader
             }
         }
         reader.EndObject();
-        return new global::app.type.table.@this(headers, rows, type);
+        return new global::app.type.table.@this(column, rows.ToImmutable(), type);
     }
 }

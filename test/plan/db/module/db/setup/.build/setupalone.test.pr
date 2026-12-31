@@ -1,0 +1,131 @@
+{
+  "name": "SetupAlone",
+  "comment": "Setup makes a table, a row and a file as the app is started, and makes none of them again at the next start",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/setup/setupalone', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/setup/setupalone"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "save \"changed by hand\" to '/plan/db/module/db/setup/setupalone/note.txt'",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "save",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/setup/setupalone/note.txt"
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "changed by hand"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "run app '/plan/db/module/db/setup/setupalone', goal=Again",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/setup/setupalone"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Again"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "delete '/plan/db/module/db/setup/setupalone/note.txt'",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/setup/setupalone/note.txt"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "SetupAlone.test.goal",
+  "hash": "2a3546efdb5c4bd86185fb73613565fbccb3094156dd4ba0cd353bf5ce88412d"
+}

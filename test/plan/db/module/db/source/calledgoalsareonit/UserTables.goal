@@ -1,0 +1,2 @@
+UserTables
+- create table log, columns: line(text)

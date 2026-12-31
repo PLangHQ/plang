@@ -1,0 +1,7 @@
+Start
+- read 'note.txt', write to %note%
+- assert %note% equals "made by setup"
+- select * from users, write to %users%
+- assert %users!count% equals 1
+- assert %users.name% equals "Admin"
+- assert %users.created!type.name% equals "datetime"

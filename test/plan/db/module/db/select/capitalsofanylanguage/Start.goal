@@ -1,0 +1,21 @@
+Start
+- set %name% = "JOSÉ"
+- insert into users, name=%name%, search=%name.ToLower()%
+- set %name% = "ÞÓRÐUR"
+- insert into users, name=%name%, search=%name.ToLower()%
+- set %name% = "ЖАННА"
+- insert into users, name=%name%, search=%name.ToLower()%
+- set %word% = "José"
+- select * from users where search contains %word.ToLower()%, write to %jose%
+- assert %jose!count% equals 1
+- assert %jose.name% equals "JOSÉ"
+- set %word% = "Þórður"
+- select * from users where search contains %word.ToLower()%, write to %thordur%
+- assert %thordur!count% equals 1
+- assert %thordur.name% equals "ÞÓRÐUR"
+- set %word% = "Жанна"
+- select * from users where search contains %word.ToLower()%, write to %zhanna%
+- assert %zhanna!count% equals 1
+- assert %zhanna.name% equals "ЖАННА"
+- select * from users where name contains josé, write to %none%
+- assert %none!count% equals 0

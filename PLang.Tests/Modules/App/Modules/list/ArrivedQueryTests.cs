@@ -38,6 +38,8 @@ public class ArrivedQueryTests : global::PLang.Tests.App.Modules.variable.NeverS
     [Arguments("""{"part": [{"field": "age", "op": ">", "value": 15}, {"field": "name", "value": "c"}]}""", "{\"where\": %q.part%}", "c")]
     [Arguments("""{"part": {"or": [{"field": "age", "value": 10}, {"field": "age", "value": 20}]}}""", "{\"where\": %q.part%}", "b,c")]
     [Arguments("""{"part": {"and": [{"or": [{"field": "age", "value": 10}, {"field": "age", "value": 20}]}, {"field": "name", "value": "b"}]}}""", "{\"where\": %q.part%}", "b")]
+    [Arguments("""{"part": {"or": [{"or": [{"field": "age", "value": 10}, {"field": "age", "value": 20}]}]}}""", "{\"where\": %q.part%}", "b,c")]
+    [Arguments("""{"part": {"or": [{"and": [{"or": [{"field": "name", "value": "a"}, {"field": "name", "value": "b"}]}, {"field": "age", "value": 30}]}, {"field": "name", "value": "c"}]}}""", "{\"where\": %q.part%}", "a,c")]
     [Arguments("""{"part": "age"}""", "{\"order\": %q.part%}", "b,c,a")]
     [Arguments("""{"part": {"field": "age", "desc": true}}""", "{\"order\": %q.part%}", "a,c,b")]
     [Arguments("""{"part": [{"field": "age", "desc": true}]}""", "{\"order\": %q.part%}", "a,c,b")]
