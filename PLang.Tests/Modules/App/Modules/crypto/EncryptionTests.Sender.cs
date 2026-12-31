@@ -97,6 +97,40 @@ public partial class EncryptionTests
         await Assert.That(verified.Error?.Key).IsEqualTo(refused).Because(verified.Error?.Message ?? "it was verified");
     }
 
+    // ---- what a record around somebody's signed layer may not be ----
+
+    // what the value is, the layer alone says
+    [Test]
+    [Arguments("\"type\":{\"name\":\"text\"}", false)]
+    [Arguments("\"property\":{\"lang\":{\"@schema\":\"data\",\"type\":{\"name\":\"text\"},\"value\":\"is\"}}", false)]
+    [Arguments("\"variable\":[]", true)]
+    public async Task BesideASignedLayer_ARecordSaysNothingOfWhatTheValueIs(string beside, bool stored)
+    {
+        var bobs = Encoding.UTF8.GetString(await BobsOrder());
+        var message = await Signed($"{RecordStart},\"value\":{bobs},{beside}}}", Anna);
+
+        var read = await _app.type.list.Plang.Decode(message, Ctx, stored ? global::app.View.Store : global::app.View.Out);
+
+        await Assert.That(read.Error?.Key).IsEqualTo("SignatureInvalid").Because(read.Error?.Message ?? "it was read");
+        await Assert.That(read.Error!.Message).Contains("beside a signed layer");
+    }
+
+    // only the record right under the signature that arrived holds one: two signatures over each other, and then a record
+    // with a layer, is refused by the read, before anything is hashed
+    [Test]
+    public async Task ALayerInARecordUnderTwoSignatures_IsRefused()
+    {
+        var bobs = Encoding.UTF8.GetString(await BobsOrder());
+        var eves = Encoding.UTF8.GetString(await Signed($"{RecordStart},\"value\":{bobs}}}", Eve));
+        var over = Encoding.UTF8.GetString(await Signed("\"inner\"", Eve)).Replace("\"value\":\"inner\"", $"\"value\":{eves}");
+        await Assert.That(over).Contains(eves);
+        At(Anna);
+
+        var read = await _app.type.list.Plang.Decode(Encoding.UTF8.GetBytes(over), Ctx, global::app.View.Out);
+
+        await Assert.That(read.Error?.Key).IsEqualTo("PlangDeserializeError").Because(read.Error?.Message ?? "it was read");
+    }
+
     // given on in a file of its own, the friend who reads it finds none
     [Test]
     [Arguments(Whole)]
