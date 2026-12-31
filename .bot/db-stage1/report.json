@@ -5328,6 +5328,44 @@
         "status": "pass",
         "notes": "report entry and plan.md written at the end"
       }
+    },
+    {
+      "id": "647289aa-cf39-40c4-814f-6d7557d0adb4",
+      "bot": "tester",
+      "timestamp_start": "2026-12-31T03:54:00Z",
+      "intent": "v36: break run 11's refusal of a data source's name the step doesn't say; read the rest",
+      "before": {
+        "assumptions": "coder's gate on 058e502de stands",
+        "risk": "a write to another database with no word"
+      },
+      "plan": ".bot/db-stage1/tester/v36/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/goal/step/this.Validate.cs",
+            "PLang.Tests/Modules/App/Modules/db/BuildSourceTests.cs"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "env-switched mutations and a probe, reverted; 4 real breaks red, 2 equivalent"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/tester/v36/result.md",
+            ".bot/db-stage1/tester/v36/verdict.json",
+            ".bot/db-stage1/test-report.json",
+            ".bot/db-stage1/tester/summary.md"
+          ],
+          "type": "create",
+          "category": "doc"
+        }
+      ],
+      "timestamp_end": "2026-12-31T04:06:00Z",
+      "after": {
+        "status": "pass",
+        "notes": "llm tests not run in test mode live"
+      }
     }
   ]
 }

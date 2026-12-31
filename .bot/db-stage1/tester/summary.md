@@ -1,16 +1,17 @@
 # tester summary: db-stage1
 
-**Version:** v35 (run 10, the last of stage 1, judged at 4c2a67e92). **PASS.**
+**Version:** v36 (run 11: runtime2 merged in, stage 1 whole). **PASS.**
 
-**What this is:** plang's database module. Run 10: `goal.IsCached` as one awaited member, a build that refuses what the
-run refuses in `create data source`, the llm's words for data sources and `where`, and the last plang tests.
+**What this is:** plang's database module. Run 11 adds one refusal: a data source's name the llm writes that the step's
+words don't hold stops the build, so a step never runs on another database with no word. Also: an encrypted value is
+never saved as something nobody can open.
 
-**What was done:** broke `IsCached` two ways (5 and 1 red), read the new plang tests and their `.pr`, took the coder's
-and builder's counts (no new red name). No coverage run (187), no code changed. Details: `v35/result.md`.
+**What was done:** broke the refusal four ways, all red; probed names with variables (judged whole); read `ValueInTests`
+and the gate (one red, in the baseline). No code changed. Details: `v36/result.md`.
 
-**Next:** auditor, docs, merge. Open for the architect: security 20 (nothing in code holds `Source` to the step's words).
+**Next:** auditor, docs. Open for the architect: the llm tests not run in test mode live; `test/.data`'s unreadable llm setting.
 
-```plang
-- select * from products where name does not contain apple, write to %without%   / (…) is not true
-- assert %without!count% equals 2                                                / not (…) gives 1
+```csharp
+// goal/step/this.Validate.cs, Texts: a name that is no variable is judged as a text is
+var isName = p.Value is IName and not variable.@this;
 ```

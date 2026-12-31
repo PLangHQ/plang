@@ -1,20 +1,27 @@
 {
   "tester": "tester",
   "branch": "db-stage1",
-  "timestamp": "2026-12-31T02:19:00Z",
-  "tested_version": "v35",
+  "timestamp": "2026-12-31T04:06:00Z",
+  "tested_version": "v36",
   "test_run": {
-    "csharp": { "total": 12951, "passed": 12948, "failed": 3, "skipped": 0 },
-    "plang": { "total": 587, "passed": 586, "failed": 0, "skipped": 1 },
-    "note": "counts from coder/v35/gate-tests.md on b95ff7bc4, not rerun; the 3 reds are in the baseline"
+    "note": "C# and plang counts are the coder's gate on 058e502de, not re-run; tester ran BuildSourceTests 85/85",
+    "csharp": {
+      "total": 14059,
+      "passed": 14058,
+      "failed": 1,
+      "skipped": 0
+    },
+    "plang": {
+      "total": 646,
+      "passed": 645,
+      "failed": 0,
+      "skipped": 1
+    }
   },
   "coverage": {
-    "changed_files_covered": 0,
-    "changed_files_total": 0,
-    "uncovered_files": [],
-    "note": "no coverage run (187)"
+    "note": "no coverage run"
   },
   "findings": [],
   "verdict": "approved",
-  "summary": "Run 10 passes: both breaks of goal.IsCached go red, the new plang tests would catch wrong SQL, no new red names. Security 20 stays open for the architect or coder."
+  "summary": "The check of run 11 is held by its tests; no false green found. Notes for the architect in tester/v36/result.md."
 }
