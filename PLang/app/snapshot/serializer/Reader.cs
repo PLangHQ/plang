@@ -48,6 +48,6 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                 reader.Skip();
         reader.EndObject();
         // Born with the READING context: a restored snapshot belongs to the actor restoring it, not to whoever captured it.
-        return new global::app.snapshot.@this(app, context);
+        return new global::app.snapshot.@this(app, context, arrived: true);
     }
 }

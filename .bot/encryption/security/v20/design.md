@@ -1,0 +1,9 @@
+# Security v20 — decision 54: the five minutes are the sending's; the signature next to the data ends only when named, and then its nonce counts once only. Reading only.
+
+Verdict: PASS as Ingi's rule, with what it opens beyond "Eve repeats a caught message":
+T1 Any past recipient, not only a catcher: Carol who got Anna's message once can wrap and send it to any app, as often as she likes, forever. A plain message names no audience.
+T2 Friend layers: the inner is the "next to the data" one and `encrypt` names no end today, so every encrypted message from Anna to Bob is replayable and opens by itself each time, for ever; the `Expired`/`NonceReplay` errors of 52 are then not reached. Change: `encrypt` signs an end by default (the sending's window), with a way to say none for a document.
+T3 Tokens: anything the app issues and later accepts whose safety was the window plus the nonce (a callback's continuation, a snapshot, a granted permission) becomes permanent and repeatable unless its issuer signs an end. `Counts` (`permission/code/Default.cs:74`), `resume`, callbacks ask `Expired`. Change: each issuer names its end explicitly; test a callback answer returned twice.
+T4 Rollback: signed updates (`.pr`, module, code) replayed after a fix; time can't stop it. A version or counter inside the signed value is what does; docs.
+T5 Named ends and the nonce store: an end chosen by a stranger (valid signature under their own key) is remembered that long; a flood of far ends evicts the store (a cache) and lets caught once-only messages come again. Cap the remembered period (or refuse an end past a limit); the no-end case stores nothing, so it is smaller than before.
+Exact line: a goal that acts on `%msg!signature%` alone (a command, a payment, a grant) is replayable by anyone who ever saw one. The writer who means "once" names an end and gets once-only.

@@ -1,0 +1,14 @@
+/ only plang's own format holds encryption: asked of a .json file the step stops, and there is no file
+EncryptionAskedOfAJsonStops
+- set %report% = {"total": 42}
+- save %report% to 'asked.plang', use encryption
+- set %key% = "none"
+- call SaveAsJson, on error set %key% = %!error.Key%
+- assert %key% equals "PlangFileNeeded"
+- set %there% = "no"
+- if 'asked.json' exists, set %there% = "yes"
+- assert %there% is "no"
+- delete file 'asked.plang'
+
+SaveAsJson
+- save %report% to 'asked.json', use encryption

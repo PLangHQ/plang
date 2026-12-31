@@ -2,7 +2,7 @@ using Built = global::PLang.Tests.Shared.Make;
 
 namespace PLang.Tests.App.Modules.identity;
 
-/// <summary>An identity sent by itself to another app arrives, the one it was, and never its private key. Signed for real:
+/// <summary>An identity sent by itself to another app arrives, the one it was, and never its private key or its name. Signed for real:
 /// what is checked where it arrives is the hash of the identity as it was read.</summary>
 public class SentIdentityTests : variable.NeverSetFixture
 {
@@ -22,13 +22,15 @@ public class SentIdentityTests : variable.NeverSetFixture
         using var bytes = new System.IO.MemoryStream();
         await (await here.type.list.Plang.Encode(bytes, sent, from, global::app.View.Out)).IsSuccess();
         await Assert.That(System.Text.Encoding.UTF8.GetString(bytes.ToArray())).DoesNotContain(identity.Secret!.Characters);
+        // its name is for its own app (decision 11): it is in nothing that is sent
+        await Assert.That(System.Text.Encoding.UTF8.GetString(bytes.ToArray())).DoesNotContain($"\"{identity.Name}\"");
         var arrived = await there.type.list.Plang.Decode(bytes.ToArray(), to, global::app.View.Out);
 
         await Assert.That(arrived.Success).IsTrue().Because(Why(arrived));
         var back = await arrived.Value() as global::app.module.identity.Identity;
         await Assert.That(back).IsNotNull();
         await Assert.That(back!.PublicKey).IsEqualTo(identity.PublicKey);
-        await Assert.That(back.Name).IsEqualTo(identity.Name);
+        await Assert.That(back.Name).IsNotEqualTo(identity.Name);
         await Assert.That(back.Secret).IsNull();
     }
 

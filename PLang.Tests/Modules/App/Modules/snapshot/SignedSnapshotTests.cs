@@ -103,6 +103,47 @@ public class SignedSnapshotTests
         await Assert.That(await Saw(result, "note")).IsEqualTo("original");
     }
 
+    // a contract says what a signature is for: the app's own with any is no word that it saved this run
+    [Test]
+    public async Task OneTheAppSignedWithAContract_IsNotGoneOnWith()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var saved = await Saved(app);
+        var identity = (Identity)(await (await app.actor.list.System.Identity(context)).Value())!;
+        var contracts = new global::app.data.@this<global::app.type.item.list.@this>("",
+            global::PLang.Tests.Shared.Make.List(new List<string> { "approved" }, context), context: context);
+        var signed = await identity.Sign(saved.Copy(), global::app.View.Snapshot, null, contracts, context);
+        await signed.IsSuccess();
+
+        await Assert.That((await Resume(signed, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
+    }
+
+    // a program that got a key, or named one, and goes on later holds the same ones
+    [Test]
+    public async Task ARunThatHoldsEncryptionKeys_GoesOnWithTheSameOnes()
+    {
+        string[] lines = ["variable.set(Name=%s0%, Value=\"first\")", "variable.set(Name=%s1%, Value=\"second\")",
+            "goal.return(Data={\"half\": %got.publicKey%, \"name\": %named.name%})"];
+        await using var first = App();
+        var context = first.actor.list.User.Context;
+        var got = await (await context.Action("key.get()")).Start(context);
+        var key = (global::app.module.crypto.type.encryption.key.@this)(await got.Value())!;
+        await context.Variable.Set("got", got);
+        await (await (await context.Action("variable.set(Name=%named%, Value=\"work\", Type=\"encryption.key\")")).Start(context)).IsSuccess();
+        var file = await Plang(await Saved(first, await Holds(first, lines)), context);
+
+        await using var fresh = App();
+        await Holds(fresh, lines);
+        var later = fresh.actor.list.User.Context;
+        var read = await Read(file, later);
+        await read.IsSuccess();
+
+        var result = await Resume(read, later);
+        await Assert.That(await Saw(result, "half")).IsEqualTo(key.PublicKey);
+        await Assert.That(await Saw(result, "name")).IsEqualTo("work");
+    }
+
     // The road a program takes: `save %run% to file 'run.plang'`, then `read file 'run.plang', write to %snap%`. The
     // read holds the file; when it opens, the variable takes what was read whole, its signature with it.
     [Test]
@@ -161,8 +202,29 @@ public class SignedSnapshotTests
         await context.Variable.Set("y", await (await context.Action("file.read(Path=\"x.plang\")")).Start(context));
         await Assert.That(await context.Variable.GetValue("y")).IsEqualTo("box");
 
-        await Assert.That(await context.Variable.GetValue("y!colour")).IsEqualTo("red");
+        // what is about the value stayed in the app; what is on it was written
+        await Assert.That(await context.Variable.GetValue("y!colour")).IsNull();
         await Assert.That(await context.Variable.GetValue("y.lang")).IsEqualTo("is");
+    }
+
+    // a saved run is what plang keeps: what is about its values goes on with it, a file between
+    [Test]
+    public async Task ASavedRun_KeepsWhatIsAboutItsValues()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        const string answer = "goal.return(Data={\"tag\": %other!tag%})";
+        var step = await Holds(app, "variable.set(Name=%s0%, Value=\"first\")", "variable.set(Name=%s1%, Value=\"second\")", answer);
+        await context.Variable.Set("other", "value");
+        await Did(context, "variable.set(Name=%other!tag%, Value=\"about\")");
+        var file = await Plang(await Saved(app, step), context);
+
+        await using var fresh = App();
+        await Holds(fresh, "variable.set(Name=%s0%, Value=\"first\")", "variable.set(Name=%s1%, Value=\"second\")", answer);
+        var next = fresh.actor.list.User.Context;
+        var result = await Resume(await Read(file, next), next);
+
+        await Assert.That(await Saw(result, "tag")).IsEqualTo("about");
     }
 
     // A snapshot read from a file arrives, as any signed value from outside does: it goes on once, the same file again is
@@ -392,8 +454,9 @@ public class SignedSnapshotTests
         await (await (await context.Action("variable.set(Name=%snap.app.actor.list.user.context.variable.row.note%, Value=\"EDITED\")")).Start(context)).IsSuccess();
         var edited = System.Text.Encoding.UTF8.GetString(await Plang(await context.Variable.Get("snap"), context));
 
-        var was = WithoutSignature(System.Text.Json.Nodes.JsonNode.Parse(original))!.ToJsonString();
-        var now = WithoutSignature(System.Text.Json.Nodes.JsonNode.Parse(edited))!.ToJsonString();
+        // the signature layers over them aside: the saved one has a step's under the send's, the edited one the send's
+        var was = WithoutSignature(global::PLang.Tests.Shared.WireLayers.Record(System.Text.Json.Nodes.JsonNode.Parse(original)!))!.ToJsonString();
+        var now = WithoutSignature(global::PLang.Tests.Shared.WireLayers.Record(System.Text.Json.Nodes.JsonNode.Parse(edited)!))!.ToJsonString();
         await Assert.That(was).DoesNotContain("\"app\":\"");    // the app written whole where it lives, never its key
         await Assert.That(now).Contains("\"note\":\"EDITED\"");
         await Assert.That(now.Replace("\"EDITED\"", "\"original\"")).IsEqualTo(was);
@@ -427,6 +490,34 @@ public class SignedSnapshotTests
 
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("SnapshotNotTheApps");
+    }
+
+    // what the app saved goes on for the app alone: sent back by somebody else, a goal that saves it makes it no more the app's
+    [Test]
+    public async Task TheAppsSnapshot_SentBackByAnotherAndSaved_IsRefused()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var file = await Plang(await Saved(app), context);
+        await using var other = App(new Keys("other"));
+        var theirs = other.actor.list.User.Context;
+        var arrived = await Read(await Plang(await Read(file, theirs), theirs), context);
+        await arrived.IsSuccess();
+        await Assert.That((await Resume(arrived, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
+
+        var kept = await Read(await Plang(arrived, context), context);
+
+        await kept.IsSuccess();
+        await Assert.That((await Resume(kept, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
+
+        // nor by a sign step before the save
+        var signed = await new global::app.goal.step.action.composed.@this(
+            new global::app.module.signing.sign(context) { Data = arrived }, context).Start(context);
+        await signed.IsSuccess();
+        await Assert.That((await Resume(signed, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
+        kept = await Read(await Plang(signed, context), context);
+        await kept.IsSuccess();
+        await Assert.That((await Resume(kept, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
     }
 
     [Test]
@@ -489,7 +580,7 @@ public class SignedSnapshotTests
         var context = app.actor.list.User.Context;
         var saved = await Saved(app);
         await saved.IsSuccess();
-        await Put(app, name, await Plang(saved.Earlier(ago), context));
+        await Put(app, name, await saved.Earlier(ago).AsSigned());
     }
 
     private static async Task Put(global::app.@this app, string name, byte[] bytes)
@@ -539,11 +630,324 @@ public class SignedSnapshotTests
         await read.IsSuccess();
         await (await Resume(read, context)).IsSuccess();
 
-        while (DateTimeOffset.UtcNow <= signed.Signature!.Expires!.Value) await Task.Delay(100);
+        while (DateTimeOffset.UtcNow <= signed.Signature!.Top.Expires!.Value) await Task.Delay(100);
         var result = await Resume(read, context);
 
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("Expired");
+    }
+
+    // as plang writes the file, the signer's own lies under the app's send: a run read only past that end doesn't go on
+    [Test]
+    public async Task ASavedRunReadPastTheEndOfASignatureUnderTheSends_IsRefused()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("saved", await Saved(app));
+        var signed = await (await context.Action("signing.sign(Data=%saved%, Expires=\"PT3S\")")).Start(context);
+        await signed.IsSuccess();
+        var file = await Plang(signed, context);
+        // the app's word, the signer's over it, the send
+        await Assert.That(global::PLang.Tests.Shared.WireLayers.Signatures(file)).IsEqualTo(3);
+        await Put(app, "run.plang", file);
+        while (DateTimeOffset.UtcNow <= signed.Signature!.Top.Expires!.Value) await Task.Delay(100);
+
+        var read = await (await context.Action("file.read(Path=\"run.plang\")")).Start(context);
+        var result = read.Success ? await Resume(read, context) : read;
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("Expired");
+    }
+
+    // every one who signed the run is the app: another's over its own, sent by the app after, is no run of the app's
+    [Test]
+    public async Task ASavedRunAnotherSignedOver_SentByTheApp_IsRefused()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var saved = await Saved(app);
+        await using var other = App(new Keys("other"));
+        var theirs = other.actor.list.User.Context;
+        // as it reaches the other app, where a step signs it and sends it back
+        var got = await Read(await Plang(saved, context), theirs);
+        await got.IsSuccess();
+        await theirs.Variable.Set("got", got);
+        var signed = await (await theirs.Action("signing.sign(Data=%got%)")).Start(theirs);
+        await signed.IsSuccess();
+        var file = await Plang(signed, theirs);
+        // the app's own, with the run's word, the other's over it, the other's send
+        await Assert.That(global::PLang.Tests.Shared.WireLayers.Signatures(file)).IsEqualTo(3);
+
+        var read = await Read(file, context);
+
+        await read.IsSuccess();
+        await Assert.That((await Resume(read, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
+    }
+
+    // ---- saved again, by whom it is still asked ----
+
+    // run formal in context, which has to succeed
+    private static async Task<global::app.data.@this> Did(global::app.actor.context.@this context, string formal)
+    {
+        var result = await (await context.Action(formal)).Start(context);
+        await Assert.That(result.Success).IsTrue().Because($"{formal} → {result.Error?.Key}: {result.Error?.Message}");
+        return result;
+    }
+
+    // run saved by a step to a file of that name, and read from it
+    private static async Task<global::app.data.@this> Refiled(global::app.data.@this run, global::app.actor.context.@this context, string name)
+    {
+        await context.Variable.Set("refiled", run);
+        await Did(context, $"file.save(Path=\"{name}\", Value=%refiled%)");
+        return await Did(context, $"file.read(Path=\"{name}\")");
+    }
+
+    // run kept in a row of plang's store, and read back
+    private static async Task<global::app.data.@this> Rowed(global::app.data.@this run, global::app.@this app)
+    {
+        var context = app.actor.list.User.Context;
+        await (await app.store.Set("kept", "run", run)).IsSuccess();
+        var rows = await app.store.GetAll<global::app.type.item.@this>("kept");
+        return (await rows.Value())!.Items(context).Single();
+    }
+
+    [Test]
+    public async Task ASavedRunReadFromItsFile_AndSavedToAnother_GoesOn()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var read = await Refiled(await Saved(app), context, "run.plang");
+
+        var again = await Refiled(read, context, "other.plang");
+
+        await Assert.That(await Saw(await Resume(again, context), "s1")).IsEqualTo("second");
+    }
+
+    // really gone on with: the step after the save runs, and sees the variable as the run held it
+    [Test]
+    public async Task ASavedRunEncrypted_ReadAndSavedToAnother_GoesOnAsItWas()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("run", await Saved(app));
+        await Did(context, "file.save(Path=\"closed.plang\", Value=%run%, Encryption={})");
+        var read = await Did(context, "file.read(Path=\"closed.plang\")");
+        var again = await Refiled(read, context, "other.plang");
+        await context.Variable.Set("note", "changed since");
+
+        var result = await Resume(again, context);
+
+        await Assert.That(await Saw(result, "s1")).IsEqualTo("second");
+        await Assert.That(await Saw(result, "note")).IsEqualTo("original");
+    }
+
+    [Test]
+    public async Task ASavedRunKeptInAStoreRow_GoesOn()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+
+        var row = await Rowed(await Saved(app), app);
+
+        await Assert.That(await Saw(await Resume(row, context), "s1")).IsEqualTo("second");
+    }
+
+    // sent out and back, kept, and gone on with later
+    [Test]
+    public async Task ARunThatCameBack_KeptInAStoreRow_GoesOn()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var back = await Read(await Plang(await Saved(app), context), context);
+        await back.IsSuccess();
+
+        var row = await Rowed(back, app);
+
+        await Assert.That(await Saw(await Resume(row, context), "s1")).IsEqualTo("second");
+    }
+
+    // a goal that changes a run vouches for it by signing it; a save says nothing for it
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task ARunAGoalChanged_GoesOnOnlyWhenAStepSignedIt(bool signed)
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("run", await Saved(app));
+        await Did(context, "variable.set(Name=%run!note%, Value=\"mine\")");
+        if (signed) await context.Variable.Set("run", await Did(context, "signing.sign(Data=%run%)"));
+
+        var read = await Refiled(await context.Variable.Get("run"), context, "run.plang");
+        var result = await Resume(read, context);
+
+        if (signed) await Assert.That(await Saw(result, "s1")).IsEqualTo("second");
+        else await NotTheApps(result);
+    }
+
+    // %got%: a run Eve wrote, nothing signed on it, inside a dict she signed. Her app has the same provider as this one,
+    // by name, so her run would restore here; her key is another
+    private static async Task FromEveInsideADict(global::app.@this app)
+    {
+        var context = app.actor.list.User.Context;
+        await Holds(app);
+        await using var eve = App(new Keys("test-identity"));
+        var theirs = eve.actor.list.User.Context;
+        await theirs.Variable.Set("run", await Saved(eve));
+        await Did(theirs, "variable.set(Name=%run!note%, Value=\"hers\")");
+        await Assert.That((await theirs.Variable.Get("run")).Signature).IsNull();
+        await Did(theirs, "variable.set(Name=%holds%, Value={\"run\": %run%})");
+        var signed = await Did(theirs, "signing.sign(Data=%holds%)");
+        var got = await Read(await Plang(signed, theirs), context);
+        await got.IsSuccess();
+        await context.Variable.Set("got", got);
+    }
+
+    // refused as a run that isn't the app's: a failure for another reason would say nothing of whose it is
+    private static async Task NotTheApps(global::app.data.@this result)
+    {
+        await Assert.That(result.Success).IsFalse().Because("it went on");
+        await Assert.That(result.Error!.Key is "SnapshotNotTheApps" or "SnapshotUnsigned").IsTrue()
+            .Because($"{result.Error.Key}: {result.Error.Message}");
+    }
+
+    [Test]
+    public async Task AnUnsignedRunInsideWhatAnotherSigned_TakenOutAndSaved_IsRefused()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await FromEveInsideADict(app);
+        await Did(context, "variable.set(Name=%out%, Value=%got.run%)");
+
+        var read = await Refiled(await context.Variable.Get("out"), context, "run.plang");
+
+        await NotTheApps(await Resume(read, context));
+    }
+
+    // a sign step vouches for what a goal made, never for what was taken out of another's
+    [Test]
+    public async Task AnUnsignedRunInsideWhatAnotherSigned_SignedByAStep_IsRefused()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await FromEveInsideADict(app);
+
+        var signed = await Did(context, "signing.sign(Data=%got.run%)");
+
+        await NotTheApps(await Resume(signed, context));
+    }
+
+    // a sign step refused for its word leaves the run as it was: an error handled doesn't make it go on by that word
+    [Test]
+    [Arguments("edited")]
+    [Arguments("another's")]
+    public async Task ARunASignStepWasRefusedOn_DoesNotGoOnByTheRefusedWord(string run)
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        if (run == "edited")
+        {
+            await context.Variable.Set("run", await Saved(app));
+            await Did(context, "variable.set(Name=%run!note%, Value=\"mine\")");
+        }
+        else
+        {
+            await FromEveInsideADict(app);
+            await Did(context, "variable.set(Name=%run%, Value=%got.run%)");
+        }
+
+        var refused = await (await context.Action("signing.sign(Data=%run%, Contract=[\"plang snapshot\"])")).Start(context);
+        await Assert.That(refused.Error?.Key).IsEqualTo("ContractReserved").Because(refused.Error?.Message ?? "it was signed");
+
+        await NotTheApps(await Resume(await context.Variable.Get("run"), context));
+    }
+
+    // a run is saved by itself: inside a dict, nothing on it says who sent it, though the file is the app's own
+    [Test]
+    public async Task ARunTakenOutOfADictInTheAppsOwnFile_IsRefused_AndSaysItHasToComeByItself()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("run", await Saved(app));
+        await Did(context, "variable.set(Name=%job%, Value={\"run\": %run%})");
+        var read = await Refiled(await context.Variable.Get("job"), context, "job.plang");
+        await context.Variable.Set("job", read);
+        await Did(context, "variable.set(Name=%out%, Value=%job.run%)");
+
+        var result = await Resume(await context.Variable.Get("out"), context);
+
+        // only a file's outermost value holds a signature, so what is taken out has none
+        await Assert.That(result.Error?.Key).IsEqualTo("SnapshotUnsigned").Because(result.Error?.Message ?? "it went on");
+        await Assert.That(result.Error!.Message).Contains("by itself");
+        await Assert.That(result.Error.Message).Contains("%out%");
+    }
+
+    // The run an error holds, changed by a step and signed: the changed one goes on. The first run divides by 0 and
+    // fails; only one that goes on with 2 writes seen-2
+    [Test]
+    public async Task AnErrorsRun_EditedAndSigned_GoesOnAsEdited()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", context) };
+        foreach (var (index, line) in new[] { "variable.set(Name=%x%, Value=0)",
+            "math.divide(A=10, B=%x%); on.error(Recovery=[variable.set(Name=%cb%, Value=%!error.callback%), "
+            + "variable.set(Name=%cb.app.actor.list.user.context.variable.row.x%, Value=2), signing.sign(Data=%cb%), "
+            + "variable.set(Name=%signed%, Value=%!data%), callback.start(Callback=%signed%)])",
+            "file.save(Path=\"seen-%x%.txt\", Value=%x%)" }.Index())
+        {
+            var step = new Step(app.type.list) { Goal = goal, List = goal.Step, Index = index, Text = line };
+            var code = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(line, context);
+            await code.IsSuccess();
+            foreach (var action in ((global::app.goal.step.action.list.@this)code.Peek()).Items()) step.Code.Add(action);
+            step.Code.Attach();
+            goal.Step.Add(step);
+        }
+        app.goal.list.Add(goal);
+
+        var result = await goal.Start(context);
+
+        await Assert.That(System.IO.File.Exists(Path.Combine(app.filesystem.root.Absolute, "seen-2.txt"))).IsTrue()
+            .Because($"{result.Error?.Key}: {result.Error?.Message}");
+    }
+
+    [Test]
+    public async Task AnothersRun_SavedByTheApp_IsRefused_AndStillSaysWhoSignedIt()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await Holds(app);
+        await using var carol = App(new Keys("carol"));
+        var theirs = carol.actor.list.User.Context;
+        var saved = await Saved(carol);
+        var carols = saved.Signature!.First.Identity.PublicKey;
+        var got = await Read(await Plang(saved, theirs), context);
+        await got.IsSuccess();
+
+        var read = await Refiled(got, context, "run.plang");
+
+        await Assert.That((await Resume(read, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
+        await Assert.That(read.Signature!.First.Identity.PublicKey).IsEqualTo(carols);
+    }
+
+    // saving it again gives it no new end
+    [Test]
+    public async Task ASavedRunPastItsSignersEnd_SavedAgain_IsStillExpired()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("run", await Saved(app));
+        var signed = await Did(context, "signing.sign(Data=%run%, Expires=\"PT3S\")");
+        var read = await Refiled(signed, context, "run.plang");
+        while (DateTimeOffset.UtcNow <= signed.Signature!.Top.Expires!.Value) await Task.Delay(100);
+
+        await context.Variable.Set("refiled", read);
+        await Did(context, "file.save(Path=\"other.plang\", Value=%refiled%)");
+
+        // said where the file is read, or where the run would go on
+        var again = await (await context.Action("file.read(Path=\"other.plang\")")).Start(context);
+        var result = again.Success ? await Resume(again, context) : again;
+        await Assert.That(result.Error?.Key).IsEqualTo("Expired");
     }
 
     // A snapshot signed with an end, read while it was good and held past it: its end is asked when the run would go on.
@@ -559,7 +963,7 @@ public class SignedSnapshotTests
         await read.IsSuccess();
         await (await Resume(read, context)).IsSuccess();
 
-        while (DateTimeOffset.UtcNow <= read.Signature!.Expires!.Value) await Task.Delay(100);
+        while (DateTimeOffset.UtcNow <= read.Signature!.Top.Expires!.Value) await Task.Delay(100);
         var result = await Resume(read, context);
 
         await result.IsFailure();
@@ -591,7 +995,7 @@ public class SignedSnapshotTests
         var context = app.actor.list.User.Context;
         var secret = new global::app.type.item.sensitive.@this("the-secret", app.type.list[typeof(global::app.type.item.sensitive.@this)]);
         var login = new global::app.data.@this("login", new Dictionary<string, object?> { ["password"] = secret }, context: context);
-        var file = await Plang(await (await context.App.Identity()).Sign(login, global::app.View.Store, null, null, context), context);
+        var file = await (await (await context.App.Identity()).Sign(login, global::app.View.Store, null, null, context)).AsSigned();
 
         var read = await Read(file, context);
         await read.Value();

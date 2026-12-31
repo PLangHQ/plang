@@ -1,0 +1,1 @@
+An encrypted value: what `encrypt` makes, and what `%x!encryption%` says of a value that came encrypted. It says how it was closed and nothing of what is in it.

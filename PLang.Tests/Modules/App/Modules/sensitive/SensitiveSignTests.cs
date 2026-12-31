@@ -34,16 +34,19 @@ public class SensitiveSignTests : SensitiveFixture
         await SignStops(set);
     }
 
-    // the digest covers a value's properties too: a secret set there is held
+    // the digest doesn't cover what is about a value: a secret there is in nothing that is signed
     [Test]
-    public async Task Sign_OfAValueWithASecretInItsProperties_Stops()
+    public async Task Sign_OfAValueWithASecretAboutIt_Signs()
     {
         App.TestIdentity();
         await Secret("password");
         await Run("variable.set(Name=%v%, Value=\"doc\")", "variable.set(Name=%v!pin%, Value=%password%)");
         await IsSecret("v!pin");
 
-        await SignStops("%v!pin%");
+        var result = await Run("signing.sign(Data=%v%)", "variable.set(Name=%signed%, Value=%!data%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Written(await Ctx.Variable.Get("signed"), global::app.View.Out)).DoesNotContain(Password);
     }
 
     // shown, and signed by plang on the way out: the other side gets ****, and the signature holds

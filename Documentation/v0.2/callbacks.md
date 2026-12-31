@@ -21,16 +21,15 @@ A snapshot, how it's stored and how a run resumes from it: `snapshots.md`.
 
 This part isn't about callbacks: it's how any Data is signed on the wire.
 
-### Sign-if-missing — the plang format does it
+### Signed at every send — the plang format does it
 
 The `application/plang` format signs, in its encode (`type/item/wire/kind/plang/this.cs`, `Encode`):
 
-- A Data with no signature is signed as it is sent, with the identity of the app that sends it. What is signed is a copy, so the Data itself stays unsigned and each send gets its own nonce.
-- A Data that already holds a signature goes out with it. One changed after signing has lost it, and is signed like any other unsigned Data.
+- Every send, and every save to a `.plang` file, puts one signature of the sending app's on top, with its own time and nonce. What is signed is a copy, so the program's Data is left as it was.
+- Signatures the data already holds stay under it: those a `sign` step put there, and the first sender's where nobody signed. A Data changed after signing has lost them all.
 - One that can't be signed is not sent: the encode answers the signing's error.
-- A stream channel writing a variable's value (`write out %order%`) sends it under the writer's signature: the signature the variable's Data holds is left off the copy that leaves (`channel/type/stream/this.cs`, `Write`).
 
-One signature covers the whole payload. A Data nested inside another gets no signature of its own, and one it holds in memory is not written: a forwarded value does not carry its old signer across. What is hashed is the Data as the view writes it (type, value, properties), without its name and without a signature (`data/this.Output.cs`), so a change to the value, its type or its properties fails the read.
+One signature covers the whole payload. A Data nested inside another gets no signature of its own, and one it holds in memory is not written. What is hashed is the record as the view writes it (type, value, property), without its name, its signatures or what it came encrypted with (`data/this.Output.cs`), so a change to the value, its type or what is on it fails the read. What is about the value (`%x!note%`) is not written to another app or to a `.plang` file. Who signed and who sent: [encryption.md](encryption.md#signed-sent-and-encrypted).
 
 ### A signed value that arrives
 
@@ -55,7 +54,7 @@ What follows from that:
 
 ### The `application/plang` mimetype
 
-`application/plang` is the single wire serializer for the full Data shape: `{name, type, value, properties}` (`properties` omitted when empty), inside a `@schema:"signature"` layer when signed. The value slot is built via `data.Normalize(View) → IWriter`, so domain types ride as `[Out]`-tagged property bags (`Documentation/Runtime2/data-spec.md`). A read checks the signature before it answers, and content arriving from another actor without one is refused (`UnsignedPlang`) (`wire-serialization.md`, "A read checks the signature it brings").
+`application/plang` is the single wire serializer for the full Data shape: `{name, type, value, property}` (`property` omitted when empty), inside its `@schema:"signature"` layers. The value slot is built via `data.Normalize(View) → IWriter`, so domain types ride as `[Out]`-tagged property bags (`Documentation/Runtime2/data-spec.md`). A read checks the signature before it answers, and content arriving from another actor without one is refused (`UnsignedPlang`) (`wire-serialization.md`, "A read checks the signature it brings").
 
 ## See also
 

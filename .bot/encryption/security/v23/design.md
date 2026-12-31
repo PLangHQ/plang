@@ -1,0 +1,9 @@
+# Security v23 — shape-sender.md (decision 56), coder's 257fc2f7b. Reading only.
+
+Verdict: PASS. One change (O1, wider than the coder suggests), three tests, two confirmations.
+
+O1 (change): saving what somebody sent. The coder's rule keeps the sender's under the app's only when the data's top is the app's own. The gates that must not be fooled are "the app's or trusted": `resume`, `Secret.Opens` (trusted), the trust list, so the same laundering holds for data a trusted friend signed. Generalise to one rule: at a save to a `.plang` file, the store or a snapshot, a sender that isn't the app's stays in the file, under the app's top, as one that vouched. Then every gate that asks "every one in Signature" refuses, and nobody needs to ask whose it is. A wire send drops the sender (a relay leaves no trace, 56); a save keeps it: a file is a record and keeps provenance. Docs: `%x!signature.list%` of a file can hold the one who sent it; "signed the data" there means "vouched with the data's hash".
+O2: meant. Signed with an end means once per receiving app. A retry after a lost answer gets `NonceReplay`, which also says the first arrived; to send twice, sign again. Docs.
+O3: fine; a `sign` step on what came vouches, and is the developer's step.
+Confirm: the outermost covers the whole list, so a middleman can't drop or add a data signer (Eve strips Bob's sender and leaves [S_A]: Anna read as sender, held by her window and nonce, as built). `Secret.Open`'s inner signer is the app's own identity (the key's secret is the app's: only it closes with it); password layers take any signer.
+Tests: a property named `sender` in a message, and in a dict value, never answers `!sender`; a secret inside Anna's signed data stops the write on a channel (`SecretInside`), not `****` under a signature over the characters; Eve sends a snapshot the app signed, a goal saves it, `resume` refuses, also when the data was signed by a trusted friend.

@@ -21,21 +21,21 @@ public class ContractsOptionTests
         try { System.IO.Directory.Delete(_dir, true); } catch { /* best effort */ }
     }
 
-    // Contracts=%contracts% where contracts is not set: refused, nothing signed
+    // Contract=%contracts% where contracts is not set: refused, nothing signed
     [Test]
     public async Task ASignsContractsNotSet_FailTheSign()
     {
         await using var app = global::PLang.Tests.Root.App(_dir);
         var context = app.actor.list.System.Context;
 
-        var signed = await Make.Action(context, "signing", "sign", ("Data", "hello"), ("Contracts", "%contracts%")).Start(context);
+        var signed = await Make.Action(context, "signing", "sign", ("Data", "hello"), ("Contract", "%contracts%")).Start(context);
 
         await Assert.That(signed.Success).IsFalse().Because("contracts that don't read must fail the sign");
         await Assert.That(signed.Error?.Key).IsEqualTo("VariableNotFound").Because(signed.Error?.Message ?? "");
         await Assert.That(signed.Signature).IsNull();
     }
 
-    // a signature with no contracts, verified against Contracts=%contracts% where contracts is not set: refused, never
+    // a signature with no contracts, verified against Contract=%contracts% where contracts is not set: refused, never
     // passed as if none were asked for
     [Test]
     public async Task AVerifysContractsNotSet_FailTheVerify()
@@ -46,7 +46,7 @@ public class ContractsOptionTests
         await signed.IsSuccess();
         await context.Variable.Set("signed", signed);
 
-        var verified = await Make.Action(context, "signing", "verify", ("Data", "%signed%"), ("Contracts", "%contracts%")).Start(context);
+        var verified = await Make.Action(context, "signing", "verify", ("Data", "%signed%"), ("Contract", "%contracts%")).Start(context);
 
         await Assert.That(verified.Success).IsFalse().Because("contracts that don't read must fail the verify");
         await Assert.That(verified.Error?.Key).IsEqualTo("VariableNotFound").Because(verified.Error?.Message ?? "");

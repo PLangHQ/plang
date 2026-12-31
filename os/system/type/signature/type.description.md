@@ -1,1 +1,1 @@
-A value signed by an identity, with the signer and the algorithm.
+A signature on a value. `%x!signature.identity%` is who wrote it, `%x!signature.list%` all who signed it, `%x!signature.contract%` what it asserts, `%x!signature.created%` and `%x!signature.expires%` when; `%x!sender.identity%` is who sent it.

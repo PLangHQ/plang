@@ -1,5 +1,7 @@
 using app;
 using app.Attributes;
+using Encryption = global::app.module.crypto.type.encryption.@this;
+using Signatures = global::app.type.item.signature.list.@this;
 
 namespace app.module.identity;
 
@@ -9,7 +11,7 @@ namespace app.module.identity;
 /// </summary>
 [PlangType("identity")]
 public sealed class Identity : global::app.type.item.@this, global::app.type.item.ICreate<Identity>,
-    System.IEquatable<Identity>
+    System.IEquatable<Identity>, global::app.module.setting.named.INamed<Identity>
 {
     /// <summary>An identity, born holding <paramref name="type"/> — the app's identity.</summary>
     public Identity(global::app.type.@this type) : base(type) { }
@@ -22,16 +24,13 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         Secret = secret;
     }
 
-    /// <summary><paramref name="identity"/> under <paramref name="name"/>: the same identity, its key, secret and creation
-    /// its own, born with the name.</summary>
-    internal Identity(Identity identity, string name) : this(name, identity.Secret, identity.Type)
-    {
-        PublicKey = identity.PublicKey;
-        Created = identity.Created;
-    }
+    // the same identity, its key, secret and creation its own, born with the name
+    Identity global::app.module.setting.named.INamed<Identity>.Rename(string name)
+        => new(name, Secret, Type) { PublicKey = PublicKey, Created = Created };
 
-    /// <summary>Identity name (e.g., "default", "work"). Set at birth only.</summary>
-    [LlmBuilder, Out, Store] public string Name { get; init; } = "Identity";
+    /// <summary>What the app calls the identity (e.g., "default", "work"). It never leaves the app: kept, never sent. Empty
+    /// for one that isn't the app's. Set at birth only.</summary>
+    [LlmBuilder, Store] public string Name { get; init; } = "";
 
     /// <summary>The Ed25519 public key, URL-safe base64 (- and _, no =) — what the identity is, used as it is as a path
     /// segment, a URL part or a file name. A key in the standard alphabet reads in that form. Set at birth only: it is
@@ -39,7 +38,8 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     [LlmBuilder, Out, Store] public string PublicKey
     {
         get => _publicKey;
-        init => _publicKey = value.Replace('+', '-').Replace('/', '_').TrimEnd('=');
+        // a record may hold null there: as none
+        init => _publicKey = (value ?? "").Replace('+', '-').Replace('/', '_').TrimEnd('=');
     }
     private string _publicKey = "";
 
@@ -52,61 +52,119 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     [Store, Sensitive] public global::app.type.item.sensitive.@this? Secret { get; init; }
 
     /// <summary><paramref name="data"/> signed by this identity: settled in <paramref name="view"/> (none: what crosses to
-    /// others, which a secret inside stops), hashed in the view it is read back in — the one given, else its own type's (a
+    /// others, which a secret inside stops), a step's literal opened when nobody has signed it and the view doesn't keep it as
+    /// written, hashed in the view it is read back in — the one given, else its own type's (a
     /// snapshot's), else what crosses to others, the same — and the signature, born with its bytes by this identity's key, set on that Data: the Data
-    /// it signs, never a copy. <paramref name="expires"/> and <paramref name="contracts"/> are opened here, where they are
-    /// used. It is hashed with <paramref name="hash"/> (none: the app's signing setting's). One with no private key here
+    /// it signs, never a copy. <paramref name="expires"/> and <paramref name="contract"/> are opened here, where they are
+    /// used. It is hashed with <paramref name="hash"/> (none: the app's signing setting's). It goes over what
+    /// <paramref name="over"/> answers of the signatures the data holds; none given, it covers the data alone and they go. With
+    /// no contract given it asserts what <paramref name="asserted"/> answers of the value. One with no private key here
     /// (another's, read off a signature) can't sign.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this> Sign(global::app.data.@this data, global::app.View? view,
-        global::app.data.@this<global::app.type.item.duration.@this>? expires, global::app.data.@this<global::app.type.item.list.@this>? contracts,
-        global::app.actor.context.@this context, global::app.module.crypto.type.hash.kind.@this? hash = null)
+        global::app.data.@this<global::app.type.item.duration.@this>? expires, global::app.data.@this<global::app.type.item.list.@this>? contract,
+        global::app.actor.context.@this context, global::app.module.crypto.type.hash.kind.@this? hash = null,
+        System.Func<Signatures, Signatures?>? over = null,
+        System.Func<global::app.type.item.@this, System.Collections.Generic.IEnumerable<string>?>? asserted = null)
     {
         // an end or contracts given are read whole: one that doesn't read fails the signing with its own error, never
         // signing as if none were given
         return expires is { IsInitialized: true } ? await expires.Use(Contracted) : await Contracted(null);
 
         System.Threading.Tasks.Task<global::app.data.@this> Contracted(global::app.type.item.duration.@this? lasts)
-            => contracts is { IsInitialized: true }
-                ? contracts.Use(asserted => Signed(data, view, lasts, asserted, context, hash))
-                : Signed(data, view, lasts, null, context, hash);
+            => contract is { IsInitialized: true }
+                ? contract.Use(contracts => Lasting(lasts, contracts))
+                : Signed(data, view, context, hash, lasts, asserted ?? (_ => null), over);
+
+        async System.Threading.Tasks.Task<global::app.data.@this> Lasting(global::app.type.item.duration.@this? lasts,
+            global::app.type.item.list.@this contracts)
+        {
+            // a contract goes out readable, so the signature is born with their letters: a secret stops the sign
+            System.Collections.Generic.IEnumerable<string> words;
+            try { words = await contracts.Words(context); }
+            catch (global::app.type.item.sensitive.InsideException inside)
+            {
+                return context.Error(new global::app.error.@this(
+                    $"a contract goes out readable in the signature, and one of these holds a secret: {inside.Error.Message}",
+                    "SecretInContract", 400) { list = [inside.Error] });
+            }
+            catch (global::app.error.AppException exception) { return context.Error(exception.Error); }
+
+            return await Signed(data, view, context, hash, lasts, _ => words, over);
+        }
     }
 
-    // the data signed, ending after lasts (none: never), asserting contracts (none: no contracts)
+    /// <summary><paramref name="data"/> under the signature the app sends or saves it with, settled in
+    /// <paramref name="view"/>: over those on the data, whoever made them, and in place of the one it came in under. That one
+    /// stays when it is the only one there is and somebody else's, since it says who wrote the data. Over an encrypted value
+    /// it asserts what that one says: that the app closed it for itself.</summary>
+    internal System.Threading.Tasks.Task<global::app.data.@this> Send(global::app.data.@this data, global::app.View view,
+        global::app.actor.context.@this context)
+        => Signed(data, view, context, null, null, value => value is Encryption { Asserted: { } asserted } ? [asserted] : null, signatures =>
+            signatures.Sender is { } sender && sender.Identity.Equals(this) && ReferenceEquals(sender, signatures.Top) ? null : signatures);
+
+    // the data signed: until it has lasted as long as it says (none: for good), asserting what `asserted` answers of the
+    // value it holds, and over what `over` answers of the signatures on it. No `over`: it covers the data alone, and those
+    // the data held go
     private async System.Threading.Tasks.Task<global::app.data.@this> Signed(global::app.data.@this data, global::app.View? view,
-        global::app.type.item.duration.@this? lasts, global::app.type.item.list.@this? contracts,
-        global::app.actor.context.@this context, global::app.module.crypto.type.hash.kind.@this? hash)
+        global::app.actor.context.@this context, global::app.module.crypto.type.hash.kind.@this? hash,
+        global::app.type.item.duration.@this? lasts,
+        System.Func<global::app.type.item.@this, System.Collections.Generic.IEnumerable<string>?> asserted,
+        System.Func<Signatures, Signatures?>? over)
     {
         if (Secret is not { } secret)
             return context.Error(new global::app.error.@this(
-                $"The identity '{Name}' ({PublicKey}) has no private key in this app: it is not one of the app's identities.",
+                $"The identity {PublicKey} has no private key in this app: it is not one of the app's identities.",
                 "NoPrivateKey", 404));
         var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
         if (signer == null) return context.Error(missing!);
 
-        // a contract goes out readable, so the signature is born with their letters: a secret stops the sign
-        global::app.type.item.list.@this? asserted;
-        try
-        {
-            asserted = contracts == null ? null
-                : new(System.Collections.Immutable.ImmutableList.CreateRange<object?>(await contracts.Words(context)), contracts.Type);
-        }
-        catch (global::app.type.item.sensitive.InsideException inside)
-        {
-            return context.Error(new global::app.error.@this(
-                $"a contract goes out readable in the signature, and one of these holds a secret: {inside.Error.Message}",
-                "SecretInContract", 400) { list = [inside.Error] });
-        }
-        catch (global::app.error.AppException exception) { return context.Error(exception.Error); }
+        // the machine's, never %NowUtc% and %GUID%, which a program can set
+        var now = System.DateTimeOffset.UtcNow;
+        var nonce = System.Guid.NewGuid().ToString();
 
         // the data as the view it is signed in takes it, settled once — plang's own store as written, anything that
         // crosses a copy of what it names: the variable changing afterwards changes nothing it holds
         global::app.data.@this settled;
         global::app.module.crypto.type.hash.@this digest;
+        Signatures? under;
         try
         {
             settled = await data.Settle(view ?? global::app.View.Use);
-            digest = await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Use,
-                hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value, context);
+            // content nobody has used yet says who signed it, and is read for them to stay
+            if (over != null && settled.Signature == null
+                && await settled.Peek().Fact(nameof(global::app.data.@this.Signature), settled) != null)
+            {
+                await settled.Value();
+                if (!settled.Success) return context.Error(settled.Error!);
+            }
+            var signatures = settled.Signature;
+            under = signatures == null || over == null ? null
+                : settled.Type?.View != null && await settled.Value() is global::app.snapshot.@this run
+                    ? await run.Under(settled, signatures, over, context) : over(signatures);
+            // as many as may stand on the data can be sent and encrypted: the signature of that lies over them, uncounted
+            if (under != null && Signatures.Refusal(under.All.Length) is { } refused) return context.Error(refused);
+            // one made for a row of plang's store is over it as the store writes it: where the data crosses in another
+            // form, it goes no further
+            if (under?.First is { } row && ReferenceEquals(row.View, global::app.View.Store) && await row.Covers(settled, global::app.View.Out.Arrived, context) != null)
+                under = settled.Signature = null;
+            // the signatures it held are not this one's to cover, and an encrypted value that arrived in them is a value now:
+            // both go before the hash is made of what will be written
+            if (over == null || settled.Signature == null) settled.Signature = null;
+            // sending a value on doesn't use it, so content nobody has read crosses as it came. Only what a step wrote is
+            // opened: nobody has signed it, and it is signed as the value it stands for, the form every later read of it
+            // holds. What plang keeps stays as written
+            if (settled.Signature == null && settled.Error == null && view is not { Keeps: true }
+                && settled.Peek() is global::app.type.item.source { IsBuilt: true })
+            {
+                await settled.Value();
+                if (!settled.Success) return context.Error(settled.Error!);
+            }
+            var kind = hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value;
+            // those under it are over the data as it is: shown with a secret as stars it is another, so a secret stops it. A
+            // type written in its own view (a snapshot) leaves every secret out
+            if (under != null && view == global::app.View.Out && settled.Type?.View == null)
+                await global::app.View.Use.Look(under.Top.Over(settled), context);
+            digest = under?.Top.Digest(kind) ?? await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Use, kind, context);
         }
         // a secret inside: the field, by the name the step gave what holds it
         catch (global::app.type.item.sensitive.InsideException inside)
@@ -115,9 +173,6 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         }
         catch (global::app.error.AppException exception) { return context.Error(exception.Error); }
 
-        // the machine's, never %NowUtc% and %GUID%, which a program can set
-        var now = System.DateTimeOffset.UtcNow;
-        var nonce = System.Guid.NewGuid().ToString();
         var datetime = context.App.type.list[typeof(global::app.type.item.datetime.@this)];
         var text = context.App.type.list[typeof(global::app.type.item.text.@this)];
         var binary = context.App.type.list[typeof(global::app.type.item.binary.@this)];
@@ -127,7 +182,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         // place changes nothing another run or variable reads.
         try
         {
-            settled.Signature = new global::app.type.item.signature.@this(
+            var signature = new global::app.type.item.signature.@this(
                 context.App.type.list["signature"].Kinded(signer.Name), settled,
                 new global::app.type.item.text.@this(signer.Name, text),
                 new global::app.type.item.text.@this(nonce, text),
@@ -137,7 +192,10 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary),
                     new global::app.type.item.text.@this(secret.Characters, text)),
                 lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
-                asserted);
+                asserted(settled.Peek()) is not { } contract ? null : new global::app.type.item.signature.contract.@this(contract,
+                    context.App.type.list[typeof(global::app.type.item.signature.contract.@this)]),
+                under?.Top, view);
+            settled.Signature = new Signatures(signature, settled.Sender);
             return settled;
         }
         // the key's math refuses a key that isn't one (NSec's own throw, which carries no Error)
@@ -188,13 +246,43 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     public static bool operator ==(Identity? a, Identity? b) => a is null ? b is null : a.Equals(b);
     public static bool operator !=(Identity? a, Identity? b) => !(a == b);
 
-    /// <summary>An identity as <paramref name="raw"/> holds it: an identity itself, or a text read as its public key;
-    /// null for anything else.</summary>
+    /// <summary>An identity as <paramref name="raw"/> holds it: an identity itself, a text read as its public key, or a
+    /// record, of which the public key alone is taken (a name in it is what somebody calls themselves); null for anything
+    /// else.</summary>
     public static Identity? Create(object? raw, global::app.type.@this type) => raw switch
     {
         Identity identity => identity,
         global::app.type.item.text.@this text => new Identity(type) { PublicKey = text.ToString() },
         string key => new Identity(type) { PublicKey = key },
+        global::app.type.item.dict.@this record when record.Has("publicKey") && record.Clr("publicKey", typeof(object)) is string { Length: > 0 } key
+            => new Identity(type) { PublicKey = key },
         _ => null,
     };
+
+    /// <summary>Why a record's identity is none, null when it is one: it has a public key.</summary>
+    internal global::app.error.@this? Wrong => PublicKey.Length > 0 ? null
+        : new global::app.error.@this("This record is no identity: it has no publicKey.", "CreateItemDeclined", 400);
+
+    /// <summary>An identity as <paramref name="raw"/> holds it, for <paramref name="data"/>, which is told when it holds
+    /// none.</summary>
+    static Identity? global::app.type.item.ICreate<Identity>.Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
+    {
+        var types = data.Context.App.type.list;
+        if (Create(raw, types[typeof(Identity)]) is { } identity) return identity;
+        data.Fail(raw is global::app.type.item.dict.@this ? new Identity(types[typeof(Identity)]).Wrong! : new global::app.error.@this(
+            $"%{data.Name}% holds a {(raw as global::app.type.item.@this)?.Type.Name ?? raw?.GetType().Name} — 'identity' cannot be created from it.",
+            "CreateItemDeclined", 400));
+        return null;
+    }
+
+    /// <summary>An identity from its <paramref name="record"/>, each member <paramref name="view"/> shows: from the app's
+    /// own store all of it; from anywhere else its public key, so a name or a secret in what arrived is dropped. A record
+    /// no identity can be made of (<see cref="Create(object?, global::app.type.@this)"/>) declines, whoever wrote it.</summary>
+    internal static Identity Read(global::app.type.item.dict.@this record, global::app.actor.context.@this context, global::app.View view)
+    {
+        var type = context.App.type.list[typeof(Identity)];
+        if (Create(record, type) is not { } identity) throw new global::app.error.DeclinedException(new Identity(type).Wrong!);
+        return (Identity)((global::app.type.item.kind.reflection.@this)context.App.type.list["item"].kind["*"]!)
+            .Read(record, identity, context, view);
+    }
 }

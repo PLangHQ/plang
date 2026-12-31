@@ -1,0 +1,10 @@
+/ a file the app encrypted, read again, says the app wrote it and the app sealed it
+AReadOrderSaysWhoSignedIt
+- set %order% = {"total": 42}
+- encrypt %order%, write to %secret%
+- save %secret% to 'signed.plang'
+- read 'signed.plang', write to %back%
+- assert %back.total% is 42
+- assert %back!signature.identity% equals %MyIdentity%
+- assert %back!sender.identity% equals %MyIdentity%
+- delete file 'signed.plang'

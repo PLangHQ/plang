@@ -37,8 +37,8 @@ public sealed partial class @this
             else w.WriteNull("expires");
             // the signer as the wire carries it, its public key: no part of it travels unsigned
             w.WriteString("identity", Identity.PublicKey);
-            w.WriteStartArray("contracts");
-            foreach (var c in ContractStrings()) w.WriteStringValue(c);
+            w.WriteStartArray("contract");
+            foreach (var contract in Contract?.Text ?? []) w.WriteStringValue(contract);
             w.WriteEndArray();
             w.WriteStartObject("hash");
             w.WriteString("type", Hash.Algorithm?.Name ?? "");
@@ -48,12 +48,6 @@ public sealed partial class @this
         }
         return ms.ToArray();
     }
-
-    /// <summary>The contract strings in order (empty when none).</summary>
-    public System.Collections.Generic.IEnumerable<string> ContractStrings()
-        => Contracts == null
-            ? System.Array.Empty<string>()
-            : System.Linq.Enumerable.Select(Contracts.Slots(), s => (s is global::app.data.@this d ? d.Peek() : s)?.ToString() ?? "");
 
     // The signature layer is READ by the @schema:signature reader (app/data/schema/signature.cs),
     // which streams the fields off the IReader and verifies — there is no DOM rebuild here. The

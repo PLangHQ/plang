@@ -224,7 +224,7 @@ public class OptionEmptyTests : NeverSetFixture
     [Arguments("channel.set(Name=\"log\", Goal=output.write(Data=\"a\"), Actor=%n%)")]
     [Arguments("permission.give(Identity=%me%, Path=\"a.txt\", Verbs=%n%)")]
     [Arguments("file.read(Path=\"a.txt\", Signature=%n%)")]
-    [Arguments("signing.sign(Data=\"a\"); variable.set(Name=%signed%, Value=%!data%); signing.verify(Data=%signed%, Contracts=%n%)")]
+    [Arguments("signing.sign(Data=\"a\"); variable.set(Name=%signed%, Value=%!data%); signing.verify(Data=%signed%, Contract=%n%)")]
     [Arguments("signing.sign(Data=\"a\", Expires=%n%)")]
     [Arguments("condition.if(Left=1, Operator=%n%, Right=1)")]
     public async Task AnEmptyOption_ThatDecidesWhatIsAllowed_IsRefused(string step)

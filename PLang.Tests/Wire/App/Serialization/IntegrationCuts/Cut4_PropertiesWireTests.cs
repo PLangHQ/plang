@@ -3,22 +3,31 @@ using System.Text.Json;
 namespace PLang.Tests.App.Serialization.IntegrationCuts;
 
 // data-serialize-cleanup — Integration Cut 4: Properties wire shape + navigation.
+// What is about a value (its Properties) is written in what plang keeps, never in what is sent (decision 60).
 
 public class Cut4_PropertiesWireTests
 {
     private static global::app.@this NewApp() => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
         "plang-cut4-" + Guid.NewGuid().ToString("N")[..8])).Testing();
 
+    private static global::app.data.@this Response(global::app.actor.context.@this context)
+    {
+        var d = new global::app.data.@this("response", "Hello!", context: context);
+        d.Properties["cost"] = 100;
+        d.Properties["model"] = "claude-opus-4-7";
+        return d;
+    }
+
+    // what plang keeps: its store's view
     private static async Task<(string wire, global::app.data.@this back, global::app.@this app)> WriteAndRead()
     {
         var app = NewApp();
-        var plang = app.actor.list.User.Context.Format("application/plang");
-        var d = new global::app.data.@this("response", "Hello!", context: app.actor.list.User.Context);
-        d.Properties["cost"] = 100;
-        d.Properties["model"] = "claude-opus-4-7";
-        var wire = (await plang.Serialize(d, app.actor.list.User.Context).Value())!.Clr<string>()!;
-        var back = plang.Deserialize(wire, app.actor.list.User.Context);
-        return (wire, back, app);
+        var context = app.actor.list.User.Context;
+        var plang = context.App.type.list.Plang;
+        using var bytes = new System.IO.MemoryStream();
+        await (await plang.Encode(bytes, Response(context), context, global::app.View.Store)).IsSuccess();
+        var back = await plang.Decode(bytes.ToArray(), context, global::app.View.Store);
+        return (System.Text.Encoding.UTF8.GetString(bytes.ToArray()), back, app);
     }
 
     // A Data serialized within an actor scope is wrapped in a `signature` layer;
@@ -32,26 +41,27 @@ public class Cut4_PropertiesWireTests
             : root.Clone();
     }
 
-    [Test] public async Task Cut4_WireJson_HasFiveTopLevelFields_IncludingNestedProperties()
+    [Test] public async Task Cut4_WireJson_SaysNothingAboutTheValue()
     {
-        var (wire, _, app) = await WriteAndRead();
-        await using (app)
-        {
-            // The outbound wire is the signature LAYER; the data record rides under value.
-            using var doc = JsonDocument.Parse(wire);
-            await Assert.That(doc.RootElement.GetProperty("@schema").GetString()).IsEqualTo("signature");
+        await using var app = NewApp();
+        var context = app.actor.list.User.Context;
+        var wire = (await context.Format("application/plang").Serialize(Response(context), context).Value())!.Clr<string>()!;
 
-            var rec = Inner(wire);
-            var fields = new HashSet<string>();
-            foreach (var p in rec.EnumerateObject()) fields.Add(p.Name);
-            // binding label off the outbound wire
-            await Assert.That(fields.Contains("name")).IsFalse();
-            await Assert.That(fields.Contains("type")).IsTrue();
-            await Assert.That(fields.Contains("value")).IsTrue();
-            await Assert.That(fields.Contains("properties")).IsTrue();
-            // The data record no longer carries a `signature` field — signing is the outer layer.
-            await Assert.That(fields.Contains("signature")).IsFalse();
-        }
+        // The outbound wire is the signature LAYER; the data record rides under value.
+        using var doc = JsonDocument.Parse(wire);
+        await Assert.That(doc.RootElement.GetProperty("@schema").GetString()).IsEqualTo("signature");
+
+        var rec = Inner(wire);
+        var fields = new HashSet<string>();
+        foreach (var p in rec.EnumerateObject()) fields.Add(p.Name);
+        // binding label off the outbound wire
+        await Assert.That(fields.Contains("name")).IsFalse();
+        await Assert.That(fields.Contains("type")).IsTrue();
+        await Assert.That(fields.Contains("value")).IsTrue();
+        await Assert.That(fields.Contains("properties")).IsFalse();
+        // The data record no longer carries a `signature` field — signing is the outer layer.
+        await Assert.That(fields.Contains("signature")).IsFalse();
+        await Assert.That(wire).DoesNotContain("claude-opus-4-7");
     }
 
     [Test] public async Task Cut4_PropertiesObject_IsNested_NotFlattenedToRoot()
@@ -79,17 +89,18 @@ public class Cut4_PropertiesWireTests
         }
     }
 
-    // Properties ride inside the signed value: real signing refuses a tampered Properties value at its first open.
+    private static global::app.data.@this Priced(global::app.actor.context.@this context)
+        => new("response", new Dictionary<string, object?> { ["cost"] = 100L }, context: context);
+
+    // What is on the value is inside the signature: real signing refuses a tampered one at its first open.
     [Test] public async Task Cut4_TamperingPropertyValue_FailsOuterSignatureVerify()
     {
         await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
             System.IO.Path.GetTempPath(), "plang-cut4-" + System.Guid.NewGuid().ToString("N")[..8])).TestIdentity();
         var ctx = app.actor.list.User.Context;
         var plang = ctx.Format("application/plang");
-        var d = new global::app.data.@this("response", "Hello!", context: ctx);
-        d.Properties["cost"] = 100;
-        var wire = (await plang.Serialize(d, ctx).Value())!.Clr<string>()!;
-        var tampered = wire.Replace("\"cost\":100", "\"cost\":999");
+        var wire = (await plang.Serialize(Priced(ctx), ctx).Value())!.Clr<string>()!;
+        var tampered = wire.Replace("100", "999");
         await Assert.That(tampered).IsNotEqualTo(wire);
 
         var back = plang.Deserialize(tampered, ctx);
@@ -107,11 +118,10 @@ public class Cut4_PropertiesWireTests
             System.IO.Path.GetTempPath(), "plang-cut4-" + System.Guid.NewGuid().ToString("N")[..8])).TestIdentity();
         var ctx = app.actor.list.User.Context;
         var plang = ctx.Format("application/plang");
-        var d = new global::app.data.@this("response", "Hello!", context: ctx);
-        d.Properties["cost"] = 100;
-        var wire = (await plang.Serialize(d, ctx).Value())!.Clr<string>()!;
+        var wire = (await plang.Serialize(Priced(ctx), ctx).Value())!.Clr<string>()!;
 
-        var tampered = plang.Deserialize(wire.Replace("\"cost\":100", "\"cost\":999"), ctx);
+        // the value's own number, not one that happens to be in the signature
+        var tampered = plang.Deserialize(wire.Replace("\"cost\":100", "\"cost\":999").Replace("\"value\":100", "\"value\":999"), ctx);
         await tampered.Value();
         await Assert.That(tampered.Error?.Key).IsEqualTo("DataHashMismatch");
 

@@ -1,0 +1,9 @@
+/ a value a goal answers with says it came encrypted, as it did inside that goal
+AnAnswerFromAGoalSaysSo
+- set %order% = {"total": 42}
+- encrypt %order%, write to %secret%
+- save %secret% to 'goal.plang'
+- call ReadTheOrder, write to %back%
+- assert %back.total% is 42
+- assert %back!encryption% is not empty
+- delete file 'goal.plang'

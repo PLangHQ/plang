@@ -1,0 +1,1 @@
+An encryption key: one of the app's, by its name, or a friend's, which is its public half alone.

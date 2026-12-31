@@ -375,5 +375,8 @@ public class HashActionTests
         public bool IsBuiltIn { get; set; }
 
         public string? Source { get; set; }
+        public System.Threading.Tasks.Task<global::app.data.@this<global::app.module.crypto.type.encryption.@this>> Encrypt(Encrypt action) => throw new System.NotImplementedException();
+        public System.Threading.Tasks.Task<global::app.data.@this> Decrypt(Decrypt action) => throw new System.NotImplementedException();
+        public System.Threading.Tasks.Task<global::app.data.@this> Save(global::app.data.@this value, global::app.data.@this<global::app.module.crypto.setting.encryption.@this>? encryption, global::app.type.item.path.@this path) => throw new System.NotImplementedException();
         public System.Threading.Tasks.Task<global::app.data.@this<global::app.module.crypto.type.hash.@this>> Hash(Hash action) => System.Threading.Tasks.Task.FromResult(global::app.data.@this<global::app.module.crypto.type.hash.@this>.FromError(new ActionError("Provider failure", "ProviderError", 500), action.Context));         public System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verify(Verify action) => System.Threading.Tasks.Task.FromResult(global::app.data.@this<global::app.type.item.@bool.@this>.FromError(new ActionError("Provider failure", "ProviderError", 500), action.Context));     }
 }

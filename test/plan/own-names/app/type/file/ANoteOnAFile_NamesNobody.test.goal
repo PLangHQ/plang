@@ -1,10 +1,13 @@
-/ a note put on a file just read is a change: nobody signed the note, so the value names no signer
+/ a note about a file just read leaves its signer named; a note put on it is a change, so the value names no signer
 ANoteOnAFile_NamesNobody
 - set %order% = {"total": 5}
 - save %order% to 'noted.plang'
 - read file 'noted.plang', write to %config%
 - set %config!note% = "checked by me"
-- assert %config!signature% is null
+- assert %config!signature% is not null
 - assert %config!note% equals "checked by me"
+- set %config.note% = "written on it"
+- assert %config!signature% is null
+- assert %config.note% equals "written on it"
 - assert %config.total% equals 5
 - delete file 'noted.plang'

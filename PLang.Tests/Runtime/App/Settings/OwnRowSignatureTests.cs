@@ -113,6 +113,60 @@ public class OwnRowSignatureTests
         await Assert.That(read.Error.Message).Contains($"move the app's settings store ({next.filesystem.store.Combine("setting").Combine("data.sqlite")}) aside and run again, and a new identity is made");
     }
 
+    // a member of a refused setting is a read of it: it answers why, never nothing
+    [Test] public async Task AnOwnRowRefused_AMembersRead_AnswersWhy()
+    {
+        await Made();
+        Unsigned();
+        await using var next = global::PLang.Tests.Root.App(root);
+        var context = next.actor.list.System.Context;
+
+        var member = await new global::app.type.item.variable.parser.@this("%!app.module.identity.setting.identity%", next.type.list)
+            .Whole!.Start(context);
+        await member.Value();
+
+        await member.IsFailure();
+        await Assert.That(member.Error!.Key).IsEqualTo("SettingUnsigned");
+    }
+
+    private const string Keys = "app.module.key.setting";
+
+    // an app at folder with its identity and one encryption key, each saved by its owner's door
+    private static async Task MadeWithAKey(string folder)
+    {
+        await using var app = global::PLang.Tests.Root.App(folder);
+        await app.Identity();
+        var context = app.actor.list.System.Context;
+        await (await (await context.Action("key.create(Name=\"work\")")).Start(context)).IsSuccess();
+    }
+
+    // the keys' row another app signed, put in this app's store: what a stranger would write. (The identities' row
+    // brings the key it is signed with, so another's is that app's identity, not a foreign row.)
+    [Test] public async Task AnotherKeysRow_AMembersRead_IsSettingForeign()
+    {
+        await MadeWithAKey(root);
+        var theirs = System.IO.Directory.CreateDirectory(root + "-other").FullName;
+        await MadeWithAKey(theirs);
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Store};Pooling=False"))
+        {
+            connection.Open();
+            var copy = connection.CreateCommand();
+            copy.CommandText = "ATTACH DATABASE @theirs AS theirs; UPDATE \"setting.system\" SET data = "
+                + "(SELECT data FROM theirs.\"setting.system\" WHERE key = @key) WHERE key = @key";
+            copy.Parameters.AddWithValue("@theirs", System.IO.Path.Combine(theirs, ".data", "setting", "data.sqlite"));
+            copy.Parameters.AddWithValue("@key", Keys);
+            if (copy.ExecuteNonQuery() != 1) throw new System.Exception($"no row at {Keys}");
+        }
+        await using var next = global::PLang.Tests.Root.App(root);
+
+        var member = await new global::app.type.item.variable.parser.@this("%!app.module.key.setting.key%", next.type.list)
+            .Whole!.Start(next.actor.list.System.Context);
+        await member.Value();
+
+        await member.IsFailure();
+        await Assert.That(member.Error!.Key).IsEqualTo("SettingForeign");
+    }
+
     // C#'s door to a setting (Get<T>) throws a refused row's why, as a plang read answers it
     [Test] public async Task AnOwnRowRefused_IsThrownByTheTypedRead_WithItsWhy()
     {

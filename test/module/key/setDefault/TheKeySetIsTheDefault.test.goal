@@ -1,0 +1,10 @@
+/ the key set as default is the one handed out when no name is said, and is listed first
+TheKeySetIsTheDefault
+- create encryption key 'home'
+- create encryption key 'work'
+- set 'work' as default encryption key
+- list encryption keys, write to %keys%
+- assert %keys[0].name% is 'work'
+- get my encryption key, write to %key%
+- get encryption key 'work', write to %work%
+- assert %key.publicKey% is %work.publicKey%

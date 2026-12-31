@@ -312,11 +312,11 @@ public sealed class @this : IDisposable
         return null;
     }
 
-    // How a refused row at address is set again, as its class's owner allows: an actor's own (an identity) never by a step
-    // — it holds the private key, a replacement is a takeover — only by the operator moving the store aside, so a first
-    // run makes a new identity; any other by a step's set, which saves a new row from its defaults.
+    // How a refused row at address is set again, as its class's owner allows: an actor's own (an identity, an encryption
+    // key) never by a step — it holds the private key, a replacement is a takeover — only by the operator moving the store
+    // aside, so a first run makes a new one; any other by a step's set, which saves a new row from its defaults.
     private string Recovery(string address) => Own(address)
-        ? $"An app's own identity can't be replaced by a step; a .data from before this plang can't be read: move the app's settings store ({File}) aside and run again, and a new identity is made."
+        ? $"An app's own identity can't be replaced by a step, and nor can its encryption keys; a .data from before this plang can't be read: move the app's settings store ({File}) aside and run again, and a new identity is made. Keep that store: what its encryption keys closed opens with no other."
         : $"Set it again: a step `set %!{address}.<option>% = …` saves a new row from its defaults.";
 
     // Whether the class address is kept under is an actor's own — its values come from its actor's own row alone.
@@ -457,8 +457,9 @@ public sealed class @this : IDisposable
         var address = Address(@class);
         var setting = await Build(address);
         // an own row signed by a key that is not the app's (a store shipped with a cloned app) is refused, loud — as an
-        // unsigned one is
-        if (Own(address) && (await Saved(address))?.Signature is { } signature && !await setting.IsOwn(signature, _context))
+        // unsigned one is; so is one that asserts a contract, which is for something else
+        if (Own(address) && (await Saved(address))?.Signature?.First is { } signature
+            && (!await signature.Asserts(null, _context) || !await setting.IsOwn(signature, _context)))
             throw new global::app.error.AppException(new global::app.error.@this(
                 $"setting '{address}' is the actor's own and its stored row is signed by a key that is not this app's identity — it was not written by this app, and is not read",
                 "SettingForeign", 403));

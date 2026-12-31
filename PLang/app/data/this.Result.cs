@@ -35,8 +35,8 @@ public partial class @this
     public global::app.error.@this? Error { get; set; }
 
     // What travels with a result, taken whole from the Data this one is made over: whether it was handled and how far a
-    // return goes, always; its error, the snapshot an exit holds and the signature it arrived in, unless this Data holds
-    // its own. What a value carries (its attachment) is the maker's: a face shares it, a copy takes a copy.
+    // return goes, always; its error, the snapshot an exit holds, who signed and who sent it and what it came encrypted
+    // with, unless this Data holds its own. What a value carries (its attachment) is the maker's: a face shares it, a copy takes a copy.
     private protected void Take(@this result)
     {
         Error ??= result.Error;
@@ -45,6 +45,7 @@ public partial class @this
         ReturnDepth = result.ReturnDepth;
         Snapshot ??= result.Snapshot;
         _signature ??= result._signature;
+        _encryption ??= result._encryption;
     }
 
     /// <summary>The door-failure seam — the failing TYPE authors its own error

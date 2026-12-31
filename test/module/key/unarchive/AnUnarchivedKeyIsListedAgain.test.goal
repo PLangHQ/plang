@@ -1,0 +1,9 @@
+/ an unarchived key is in use again
+AnUnarchivedKeyIsListedAgain
+- create encryption key 'home'
+- create encryption key 'office'
+- archive encryption key 'office'
+- unarchive encryption key 'office'
+- list encryption keys, write to %keys%
+- assert %keys.count% is 2
+- assert %keys[1].name% is 'office'

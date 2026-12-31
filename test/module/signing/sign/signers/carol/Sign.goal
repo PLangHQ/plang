@@ -1,0 +1,6 @@
+/ Carol, for ThreePeopleSignOnePaper: signs the paper that came to her, and answers who Carol is.
+Sign
+- read 'paper.plang', write to %paper%
+- sign %paper% with contract 'I accept', write to %paper%
+- save %paper% to 'paper.plang'
+- set %id% = %MyIdentity%

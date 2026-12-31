@@ -125,12 +125,13 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
     private global::app.data.@this Rebuilt(global::app.data.@this signed,
         string? nonce = null, string? identity = null, global::app.type.item.binary.@this? signature = null)
     {
-        var s = signed.Signature!;
+        var s = signed.Signature!.First;
         var copy = signed.Copy();
-        copy.Signature = new global::app.type.item.signature.@this(s.Type, s.Data, s.Algorithm,
+        copy.Signature = new global::app.type.item.signature.list.@this(
+            new global::app.type.item.signature.@this(s.Type, s.Data, s.Algorithm,
             nonce == null ? s.Nonce : Ctx.Text(nonce), s.Created,
             identity == null ? s.Identity : global::app.module.identity.Identity.Create(identity, app.type.list[typeof(global::app.module.identity.Identity)])!,
-            s.Hash, signature ?? s.Signature, s.Expires, s.Contracts, new global::app.type.item.signature.@this.Arrival(global::app.View.Store, null));
+            s.Hash, signature ?? s.Signature, s.Expires, s.Contract, new global::app.type.item.signature.@this.Arrival(global::app.View.Store, null)));
         return copy;
     }
 
@@ -142,19 +143,19 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
         var kp = _provider.GenerateKeyPair().keys!;
         var signed = await Signed(kp);
         await signed.IsSuccess();
-        var signature = signed.Signature!.Signature.Value;
+        var signature = signed.Signature!.First.Signature.Value;
 
         await Assert.That(signature.Length).IsEqualTo(64);
         await Assert.That(signature.Any(b => b != 0)).IsTrue();
-        await Assert.That(signed.Signature.Identity.ToString()).IsEqualTo(kp.PublicKey);
+        await Assert.That(signed.Signature.First.Identity.ToString()).IsEqualTo(kp.PublicKey);
     }
 
     [Test]
     public async Task Sign_DifferentData_DifferentSignatures()
     {
         var kp = _provider.GenerateKeyPair().keys!;
-        var sig1 = (await Signed(kp, "one")).Signature!.Signature.Value;
-        var sig2 = (await Signed(kp, "two")).Signature!.Signature.Value;
+        var sig1 = (await Signed(kp, "one")).Signature!.First.Signature.Value;
+        var sig2 = (await Signed(kp, "two")).Signature!.First.Signature.Value;
 
         await Assert.That(sig1.SequenceEqual(sig2)).IsFalse();
     }
@@ -205,7 +206,7 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
     {
         var kp = _provider.GenerateKeyPair().keys!;
         var signed = await Signed(kp);
-        var bytes = (byte[])signed.Signature!.Signature.Value.Clone();
+        var bytes = (byte[])signed.Signature!.First.Signature.Value.Clone();
         bytes[0] ^= 0xFF;
         var tampered = Rebuilt(signed, signature: new global::app.type.item.binary.@this(bytes, app.type.list[typeof(global::app.type.item.binary.@this)]));
         await Assert.That((await Verified(tampered)).Error?.Key).IsEqualTo("SignatureInvalid");

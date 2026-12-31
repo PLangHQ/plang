@@ -1,0 +1,6 @@
+/ Carol: fetches what was posted, changes it and posts it on, and answers who Carol is.
+Change
+- get %url%/message, write to %message%
+- set %message.total% = 43
+- post %message% to %url%/message, header Content-Type: application/plang
+- set %id% = %MyIdentity%

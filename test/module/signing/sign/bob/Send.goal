@@ -1,0 +1,5 @@
+/ Bob: posts an order, and answers who Bob is.
+Send
+- set %order% = {"total": 42}
+- post %order% to %url%/message, header Content-Type: application/plang
+- set %id% = %MyIdentity%

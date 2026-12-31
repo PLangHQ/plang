@@ -586,15 +586,14 @@ public class DataTests : System.IAsyncDisposable
 
 
     [Test]
-    public async Task Properties_HasOutAttribute()
+    public async Task Properties_IsStored_NeverOut()
     {
-        // data-normalize Stage 1: [Out] is the wire whitelist. Properties already
-        // ships via Wire's custom Write — the tag aligns the attribute
-        // with reality so Stage 2's filter sees it correctly.
+        // [Out] is the wire whitelist, and what is about a value never crosses; plang keeps it ([Store]).
         var prop = typeof(Data).GetProperty(nameof(Data.Properties));
 
         await Assert.That(prop).IsNotNull();
-        await Assert.That(prop!.GetCustomAttribute<OutAttribute>()).IsNotNull();
+        await Assert.That(prop!.GetCustomAttribute<OutAttribute>()).IsNull();
+        await Assert.That(prop.GetCustomAttribute<global::app.StoreAttribute>()).IsNotNull();
     }
 
 
@@ -604,39 +603,6 @@ public class DataTests : System.IAsyncDisposable
         var outValue = View.Out;
 
         await Assert.That(outValue.ToString()).IsEqualTo("Out");
-    }
-
-    [Test]
-    public async Task Encrypt_ReturnsSelf_NoCryptoYet()
-    {
-        var data = _app.Data("", "secret", _app.actor.list.User.Context.App.type.list["text"]);
-
-        var result = data.Encrypt();
-
-        await Assert.That(result).IsEqualTo(data);
-    }
-
-    [Test]
-    public async Task Decrypt_NonEncrypted_ReturnsSelf()
-    {
-        var data = _app.Data("", "Hello", _app.actor.list.User.Context.App.type.list["text"]);
-
-        var result = data.Decrypt();
-
-        await Assert.That(result).IsEqualTo(data);
-    }
-
-    [Test]
-    public async Task Decrypt_EncryptedType_ReturnsSelf_NoCryptoYet()
-    {
-        // A Data declared as "encrypted" — Decrypt is a no-op until a crypto
-        // service exists, returning self.
-        var encrypted = _app.Data("", new byte[] { 1, 2 }, new global::app.type.@this("encrypted"));
-
-        var result = encrypted.Decrypt();
-
-        // No crypto service — returns self
-        await Assert.That(result).IsEqualTo(encrypted);
     }
 
     // --- v5: Depth limit tests ---

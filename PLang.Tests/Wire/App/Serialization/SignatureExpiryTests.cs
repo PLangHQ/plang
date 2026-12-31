@@ -15,7 +15,7 @@ public class SignatureExpiryTests
         // opened, as a use does: the open checks the arrival, which reads the window
         await back.Value();
         await back.IsSuccess();
-        return back.Signature!;
+        return back.Signature!.First;
     }
 
     // why a value signed ago earlier is refused when it is read off the wire; null when it arrives
@@ -25,9 +25,7 @@ public class SignatureExpiryTests
         var plang = ctx.Format("application/plang");
         var signed = await (await app.Identity()).Sign(new global::app.data.@this("x", "sent", context: ctx), null, null, null, ctx);
         await signed.IsSuccess();
-        using var wire = new System.IO.MemoryStream();
-        await (await plang.Encode(wire, signed.Earlier(ago), ctx, global::app.View.Out)).IsSuccess();
-        return (await plang.Decode(wire.ToArray(), ctx, global::app.View.Out)).Error?.Key;
+        return (await plang.Decode(await signed.Earlier(ago).AsSigned(), ctx, global::app.View.Out)).Error?.Key;
     }
 
     // A live read whose signer named no expiry has none of its own; the setting's window after Created ends it.

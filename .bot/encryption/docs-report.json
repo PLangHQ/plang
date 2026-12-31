@@ -1,0 +1,54 @@
+{
+  "reviewer": "docs",
+  "branch": "encryption",
+  "timestamp": "2026-12-31T00:06:57Z",
+  "reviewed_version": "v1",
+  "summary": "A page on encryption, older pages corrected, three CLAUDE.md proposals applied.",
+  "stats": {
+    "gaps_found": 16,
+    "gaps_filled": 16,
+    "docs_updated": 16,
+    "docs_created": 1
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "architecture-doc",
+      "action": "created",
+      "file": "Documentation/v0.2/encryption.md",
+      "description": "For who writes goals."
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "major",
+      "category": "stale-doc",
+      "file": "os/system/modules/signing/sign.examples.md",
+      "issue": "Teaching still says `with contracts`.",
+      "resolution": "flagged-for-coder",
+      "detail": "plang-builder's, with the rest of the teaching."
+    }
+  ],
+  "claude_md_proposals": [
+    {
+      "from_bot": "architect",
+      "target": "/CLAUDE.md",
+      "decision": "applied",
+      "reason": "Name rule: matches the tags on identity and key; a permission shows the app's folder."
+    },
+    {
+      "from_bot": "architect",
+      "target": "/CLAUDE.md",
+      "decision": "applied",
+      "reason": "Pattern 13 is in obp-patterns.md."
+    },
+    {
+      "from_bot": "architect",
+      "target": "/CLAUDE.md",
+      "decision": "applied",
+      "reason": "The wire shape as the writer writes it."
+    }
+  ],
+  "character_proposals": []
+}

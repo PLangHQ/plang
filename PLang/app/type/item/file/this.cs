@@ -54,10 +54,12 @@ public sealed class @this : global::app.type.item.content.@this, global::app.typ
         return await materialized.Get(parent, key);
     }
 
-    /// <summary>A file's format is known by its name, and only plang's own carries a signature: a file of any other isn't
-    /// read to say it has none.</summary>
+    /// <summary>A file's format is known by its name, and only plang's own carries a signature, a sender or an encryption: a
+    /// file of any other isn't read to say it has none.</summary>
     internal override System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
-        => string.Equals(key, nameof(global::app.data.@this.Signature), System.StringComparison.OrdinalIgnoreCase)
+        => (string.Equals(key, nameof(global::app.data.@this.Signature), System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, nameof(global::app.data.@this.Sender), System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, nameof(global::app.data.@this.Encryption), System.StringComparison.OrdinalIgnoreCase))
            && Type.kind is not global::app.type.item.wire.kind.plang.@this
             ? default : base.Fact(key, parent);
 

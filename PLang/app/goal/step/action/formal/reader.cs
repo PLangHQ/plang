@@ -141,7 +141,9 @@ public sealed class Reader
         private static readonly System.Text.RegularExpressions.Regex Name = new(@"\G[A-Za-z_][A-Za-z0-9_]*");
         private static readonly System.Text.RegularExpressions.Regex BareKey = new(@"\G[A-Za-z_][\w-]*");
         private static readonly System.Text.RegularExpressions.Regex ActionHead = new(@"\G[A-Za-z_]\w*\.[A-Za-z_]\w*\s*\(");
-        private static readonly System.Text.RegularExpressions.Regex TypeWord = new(@"\G\w+(?:<\w+>)?");
+        // A type as it is written: its name, which may hold dots (encryption.key), and its kind, written the same (list<tool.call>)
+        private const string Type = @"\w+(?:\.\w+)*(?:<\w+(?:\.\w+)*>)?";
+        private static readonly System.Text.RegularExpressions.Regex TypeWord = new($@"\G{Type}");
         private static readonly System.Text.RegularExpressions.Regex Symbol = new(@"\G[=!<>]+");
         private static readonly System.Text.RegularExpressions.Regex Word = new(@"\G[A-Za-z_]\w*(?![\w.(])");
         private static readonly System.Text.RegularExpressions.Regex TextWord = new(@"\G[A-Za-z_]\w*(?![\w.(%])");
@@ -151,7 +153,7 @@ public sealed class Reader
         private static readonly System.Text.RegularExpressions.Regex Number = new(@"\G-?\d+(?:\.\d+)?(?![\w.])");
         private static readonly System.Text.RegularExpressions.Regex Bare = new(@"\G[A-Za-z_/][\w./-]*");
         private static readonly System.Text.RegularExpressions.Regex Constant = new(@"\G(?:true|false|null)\b");
-        private static readonly System.Text.RegularExpressions.Regex EntryType = new(@"\G(\w+(?:<\w+>)?)\s*(\?=|=)");
+        private static readonly System.Text.RegularExpressions.Regex EntryType = new($@"\G({Type})\s*(\?=|=)");
 
         private string? Match(System.Text.RegularExpressions.Regex token)
         {
@@ -326,7 +328,8 @@ public sealed class Reader
         private async System.Threading.Tasks.Task<(global::app.type.property.@this Row, bool Frozen)> Row(string prop, global::app.type.property.@this property)
         {
             var slot = Face(property.Type);
-            var annotation = Annotation(prop, slot);
+            // written by the word the type goes by, which for a class of options is not its name
+            var annotation = Annotation(prop, property.Type.Face);
             Space();
             // the starting line's slot copied as it stands — the name alone (or with its type): still to fill, not a value
             if (Peek(",") || Peek(")"))

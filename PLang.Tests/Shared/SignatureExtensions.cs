@@ -8,22 +8,44 @@ public static class SignatureExtensions
     public static global::app.data.@this Holding(this global::app.data.@this data, global::app.type.item.signature.@this signature)
     {
         var copy = data.Copy();
-        copy.Signature = signature;
+        copy.Signature = new global::app.type.item.signature.list.@this(signature);
         return copy;
+    }
+
+    /// <summary><paramref name="signed"/> on the wire under the signatures it holds, as whoever made them would put it there:
+    /// plang's own encode signs what it sends as the app, so it writes nobody else's as the outermost. In
+    /// <paramref name="view"/>, else as it crosses.</summary>
+    public static async Task<byte[]> AsSigned(this global::app.data.@this signed, global::app.View? view = null)
+    {
+        using var bytes = new System.IO.MemoryStream();
+        await using (var utf8 = new System.Text.Json.Utf8JsonWriter(bytes,
+            new System.Text.Json.JsonWriterOptions { MaxDepth = signed.Signature!.Top.Depth }))
+            await signed.Signature.Top.Over(signed).Output(
+                new global::app.type.item.wire.kind.plang.Writer(utf8, signed.Type?.View ?? view ?? global::app.View.Out,signed.Context));
+        return bytes.ToArray();
     }
 
     /// <summary>A copy of <paramref name="signed"/>, a Data just signed here, as its signer would have signed it
     /// <paramref name="ago"/> earlier: its signature good, and that much nearer its end, the one its signer named or its
     /// window's.</summary>
     public static global::app.data.@this Earlier(this global::app.data.@this signed, TimeSpan ago)
+        => signed.SignedAgain(ago, signed.Signature!.Top.Nonce);
+
+    /// <summary>A copy of <paramref name="signed"/>, a Data just signed here, as its signer would have signed it with
+    /// <paramref name="nonce"/>: its signature good.</summary>
+    public static global::app.data.@this UnderNonce(this global::app.data.@this signed, global::app.type.item.text.@this nonce)
+        => signed.SignedAgain(TimeSpan.Zero, nonce);
+
+    private static global::app.data.@this SignedAgain(this global::app.data.@this signed, TimeSpan ago,
+        global::app.type.item.text.@this nonce)
     {
-        var layer = signed.Signature!;
+        var layer = signed.Signature!.Top;
         var signer = signed.Context.App.Code.Get<global::app.module.signing.code.ISigning>().Item1!;
         var binary = signed.Context.App.type.list[typeof(global::app.type.item.binary.@this)];
-        return signed.Holding(new global::app.type.item.signature.@this(layer.Type, layer.Data, layer.Algorithm, layer.Nonce,
+        return signed.Holding(new global::app.type.item.signature.@this(layer.Type, layer.Data, layer.Algorithm, nonce,
             new global::app.type.item.datetime.@this(layer.Created.Value - ago, layer.Created.Type), layer.Identity, layer.Hash,
             unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary), signed.Context.Text(layer.Identity.Secret!.Characters)),
-            layer.Expires is { } end ? new global::app.type.item.datetime.@this(end.Value - ago, end.Type) : null, layer.Contracts));
+            layer.Expires is { } end ? new global::app.type.item.datetime.@this(end.Value - ago, end.Type) : null, layer.Contract));
     }
 
     /// <summary>A program's own <c>set %NowUtc% = "…" as datetime</c>, run in <paramref name="context"/>.</summary>

@@ -74,10 +74,10 @@ public class GiveOptionTests
         var given = await Given(app, ("Expires", null));
 
         await given.IsSuccess();
-        await Assert.That(given.Signature!.Expires).IsNull();
+        await Assert.That(given.Signature!.First.Expires).IsNull();
     }
 
-    // Expires=%n% where n holds nothing is the setting's, as one left out: it has that end, and isn't for the run alone
+// Expires=%n% where n holds nothing is the setting's, as one left out: it has that end, and isn't for the run alone
     [Test]
     [Arguments(false)]
     [Arguments(true)]
@@ -89,7 +89,7 @@ public class GiveOptionTests
         var given = await Given(app, written ? [("Expires", "%n%")] : []);
 
         await given.IsSuccess();
-        await Assert.That(given.Signature!.Expires).IsNotNull();
+        await Assert.That(given.Signature!.First.Expires).IsNotNull();
         await Assert.That(ForTheRun(given)).IsFalse();
     }
 
@@ -113,7 +113,7 @@ public class GiveOptionTests
         var given = await Given(app, ("Expires", "%n%"));
 
         await given.IsSuccess();
-        await Assert.That(given.Signature!.Expires).IsNull();
+        await Assert.That(given.Signature!.First.Expires).IsNull();
         await Assert.That(ForTheRun(given)).IsTrue();
     }
 

@@ -1,0 +1,14 @@
+/ a new value isn't encrypted because something put in it was
+AReportHoldingAnEncryptedOrderIsOpen
+- set %order% = {"total": 42}
+- encrypt %order%, write to %secret%
+- save %secret% to 'part.plang'
+- read 'part.plang', write to %read%
+- assert %read!encryption% is not empty
+- set %report% = {"order": %read%}
+- save %report% to 'report.plang'
+- read 'report.plang', write to %back%
+- assert %back!encryption% is empty
+- assert %back.order.total% is 42
+- delete file 'part.plang'
+- delete file 'report.plang'

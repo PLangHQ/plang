@@ -66,9 +66,12 @@ The run goes on at its saved place in the goal as it is now. When another action
 
 Before anything is restored, the resume checks what it was given (`module/snapshot/resume.cs`):
 
-- no signature: `SnapshotUnsigned` (403);
-- a signature past its end: `Expired` (403). The end its signer gave counts here too, for a snapshot already in memory;
-- signed by an identity that is none of this app's non-archived ones (another app's, a revoked one): `SnapshotNotTheApps` (403). The identity the app signs as now and every other it holds that isn't archived open a snapshot, so a rotated default still opens the older ones.
+- no signature: `SnapshotUnsigned` (403). A run is saved by itself: one taken out of a dict that was read from a file holds none;
+- any signature past its end: `Expired` (403). The end its signer gave counts here too, for a snapshot already in memory;
+- anyone who signed or sent it is none of this app's non-archived identities (another app's, a revoked one): `SnapshotNotTheApps` (403). The identity the app signs as now and every other it holds that isn't archived open a snapshot, so a rotated default still opens the older ones;
+- its first signature doesn't assert `plang snapshot`, the app's word that this is its run, or it came inside something else so that nothing says who sent it: `SnapshotNotTheApps` (`snapshot/this.cs`, `Refusal`).
+
+A goal that edits a run and signs it vouches for all of it, whoever wrote it, and an edited run must be signed before it is saved, or it won't go on. A `sign` step over a run that was only read doesn't give it the app's word. `verify` with no contract on a saved run says only that the signature holds; who signed is `!signature.identity`.
 
 A changed snapshot never gets this far: its read refuses it (`DataHashMismatch`, `SignatureInvalid`), and a second arrival of the same signed snapshot is `NonceReplay`. How long one with no end is good is in `docs/modules/signing.md`, "Expiry".
 
@@ -76,7 +79,7 @@ A value that isn't a snapshot is answered: the typed ask's own reason when it ga
 
 ## Signed, in its own view
 
-`save` takes the state once: the app is written in `View.Snapshot`, held as those bytes, and signed by the app's identity through the signer, naming that view (`this.Snapshot.cs:24–37`). Whatever carries it later (a `.plang` file, a db row) carries exactly those bytes. A save never answers unsigned.
+`save` takes the state once: the app is written in `View.Snapshot`, held as those bytes, and signed by the app's identity through the signer, naming that view (`this.Snapshot.cs:24–37`). That first signature asserts `plang snapshot`, a word no `sign` step may write (`ContractReserved`). Whatever carries it later (a `.plang` file, a db row) carries exactly those bytes. A save never answers unsigned.
 
 `View.Snapshot` is Store's view with no secret in it: a `[Sensitive]` member is left out (`View.cs:222–224`), a sensitive value is written as null (`View.cs:342`: a resumed run asks again rather than going on with a fake value), and a Data's own name is not written (`View.cs:346`: it is named by the key it is held under). A row whose token already says its type (text, number, bool, dict, list, with no kind, template, properties or signature) is written as that token alone (`View.cs:237–242`).
 

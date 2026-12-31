@@ -706,6 +706,42 @@ public class FormalReaderTests : System.IAsyncDisposable
         await Assert.That(recovery.Items().Single().Step).IsSameReferenceAs(step);
     }
 
+    // a type whose name holds a dot reads where the writer writes it: on a property, and as a list's kind
+    [Test]
+    [Arguments("crypto", "encrypt", "Encryption", "crypto.setting.encryption", null)]
+    [Arguments("variable", "set", "Value", "list", "encryption.key")]
+    [Arguments("variable", "set", "Value", "tool.call", null)]
+    public async Task ATypeNamedWithADot_ReadsBackAsItWasWritten(string module, string name, string property, string type, string? kind)
+    {
+        var context = app.actor.list.User.Context;
+        var action = Make.Action(context, module, name, Make.Param(context, property, "%x%",
+            new global::app.type.@this(type, kind, false, new global::app.type.item.template.kind.plang.@this())));
+        var writer = new global::app.goal.step.action.formal.Writer(context);
+        await action.Output(writer);
+        var written = writer.ToString();
+        await Assert.That(written).Contains($"{property}: {type}{(kind == null ? "" : $"<{kind}>")} = %x%");
+
+        var read = await Read(written, out _);
+
+        await read.IsSuccess();
+        await Assert.That(await Written(read)).IsEqualTo(written);
+    }
+
+    // and on an argument of a call, whose type stands before its value
+    [Test]
+    [Arguments("encryption.key")]
+    [Arguments("list<encryption.key>")]
+    [Arguments("tool.call")]
+    public async Task AnArgumentsTypeNamedWithADot_ReadsBackAsItWasWritten(string type)
+    {
+        var read = await Read($"goal.call(Name=\"X\", Parameter=[{{x: {type} = %x%}}])", out _);
+
+        await read.IsSuccess();
+        var written = await Written(read);
+        await Assert.That(written).Contains($"x: {type} = %x%");
+        await Assert.That(await Written(await Read(written, out _))).IsEqualTo(written);
+    }
+
     [Test]
     public async Task AFrozenDefault_IsTheActionsDefault_WrittenBackWithQuestionEquals()
     {

@@ -686,7 +686,7 @@ The exact literal the generator must produce for the `sensitive` type. `TypePage
 
 ```markdown
 # sensitive
-Characters nobody should see — a key or password; shows as **** everywhere but plang's own store.
+Characters nobody should see — a key or password, always text: digits alone are written in quotes too (`locker code 804213` → `"804213"`); shows as **** everywhere but plang's own store.
 
 # Sensitive values
 
