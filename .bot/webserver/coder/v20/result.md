@@ -78,3 +78,5 @@ The reds in Modules:
 - 44 of stage 5's stubs: 21 in `ErrorPageTests`, 23 in `LayoutTests`.
 
 The 36 stale: 25 built tests with the old option, `LevelsUp`, and ten of stage 5's.
+
+**Checked after the answer (169),** in the gate's logs, since no code has changed since: `NoBuiltGoalIsRefused` names 131 refusals, all of them `goal.return`'s old option, in exactly the 61 files of `rebuild.txt`. 26 of the 36 stale tests are in that list; the other ten are stage 5's, never built. So the rebuild closes every red and stale test this stage made.

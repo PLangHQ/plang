@@ -3075,6 +3075,34 @@
         "notes": ".bot/webserver/coder/v20/verdict.json"
       },
       "timestamp_end": "2026-12-31T17:16:05Z"
+    },
+    {
+      "id": "01674f00-0b88-478d-8098-2d42dcfcc71f",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T17:19:07Z",
+      "timestamp_end": "2026-12-31T17:19:07Z",
+      "intent": "Webserver stage 8: check that the gate's reds are the ones the rebuild closes (169)",
+      "before": {
+        "assumptions": "no code has changed since the gate on 3ae1d9a747",
+        "risk": "another cause hidden among the 131 refusals"
+      },
+      "plan": ".bot/webserver/coder/v20/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/webserver/coder/v20/rebuild.txt"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "131 refusals, all the old option, in exactly the 61 files; 26 stale tests in the list, ten are stage 5's"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "one red until the rebuild, NoBuiltGoalIsRefused",
+        "notes": "no code changed"
+      }
     }
   ]
 }

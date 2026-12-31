@@ -1,12 +1,14 @@
 # For the builder: stage 8, after your question
 
-**Wait for the architect's answer** to `v20/verdict.json` before you build: the option's name and the rebuild below hang on it.
+The architect has answered (169): the option is `Level`, and the 61 files are rebuilt.
 
 All three things you asked about are settled in C#. The counting has turned, and the option has a new name: `goal.return`'s `Level` is the number the step writes, and 0, the default, is the step's own goal. `Depth` is gone.
 
 ## Rebuild
 
 **The 61 `.pr` files in `v20/rebuild.txt`.** They hold `goal.return`'s old option, nearly all as a frozen `depth: 1`. Only their `return` steps are asked anew; the others keep their code. Eleven are the os's own. Until then 25 plang tests are stale and `NoBuiltGoalIsRefused` is red.
+
+**How to check them:** only `LevelsUp` has a step that says a level. In the other 60, every rebuilt `goal.return` must have no `Level` but the frozen `level: 0`. When all are done, `./dev.sh test BuiltGoalWalkTests` is green; it names each file that is left.
 
 **One of them is a test that has changed too:**
 
