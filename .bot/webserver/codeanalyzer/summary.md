@@ -1,24 +1,15 @@
-# webserver, codeanalyzer
+# codeanalyzer: webserver
 
-**Version:** v10, stage 4: files (0b8ccae2e..07f65271f). **Verdict: FAIL. Next: coder** (builder's part is fine).
-Details in `v10/report.md`.
+**Version:** v11. **Verdict: PASS. Next: tester.** Judged 036c9c614.
 
-**What this is.** Plang serves the app's files (`add static route`), a goal can guard them, and `write out file` sends
-one through the same place.
+**What this is:** stage 4 of webserver, files: `route.static`, one place that sends a file (static route and
+`write out file`), events on a file's address, and what stage 2 left.
 
-**What was done.** Read the stage's files, probed the never-sent rule (probe removed), benched birth, request and held
-memory with rests, and the merge commit apart from the stage.
+**Done:** v10 failed it (a `:` in a name served a goal; the request's time not given back; two kinds of file in one
+type; a file made ready in two places). fa6d3453f closes all four. Bench flat against the runtime2 merge.
 
-**Open for the coder.** (1) `a:b.goal` / `x:y.pr` are served. (2) The request's time needs its own type with a
-disposable hold. (3) Two kinds of file in place of `_cache == null` / `isTimed`. (4) One birth for "a file ready to
-send".
+**Example of the pattern:** `type/route/static/file` overrides what differs (`IsTimed`, `IsWhole`, `Allowed`, `Head`,
+`Has`, `Fits`); `request.Send(file, context)` takes no flag.
 
-**Open for the architect.** Root birth and request are about 110 KB up from the runtime2 merge; the stage adds 14 KB to
-a root request. The channel's `is file` and the two "is it xml" answers need the locked core.
-
-**Example**
-
-```csharp
-// route/static IsSent: ':' is a character of a name on Linux, so judging only what stands before it misses a:b.goal
-var plain = name.Split(':')[0].TrimEnd('.', ' ');
-```
+**Left (small, next stage's coder):** `answer.Cut` aborts an answer already ended; `request` has two `Send`s.
+Details in `v11/report.md`.

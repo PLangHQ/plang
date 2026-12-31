@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "036c9c61437367569648abf49da87792a2d7afb1",
+  "summary": "Stage 4 round 2: all four v10 findings closed, nothing new that blocks, nothing for the builder. Small list for the next stage's coder: answer.Cut aborts an already ended answer (read, not run); two Sends on request. Bench flat."
+}
