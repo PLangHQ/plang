@@ -1,12 +1,12 @@
 # auditor, plang-js
 
-**Version:** v2 (matches the coder's). **Verdict: FAIL**, one small fix; next is the coder.
+**Version:** v3 (matches the coder's). **Verdict: PASS** on `1202c37b7`; next is docs.
 
-**What this is:** the audit of plang.js stage 1, the browser side that reads, writes and signs a Data.
+**What this is:** the audit of plang.js stage 1, the browser side that reads, writes and signs a Data in plang's format.
 
-**What was done:** read the other reviews and traced the seams (plang.js against plang's wire code, the number kinds against the readers, the cdp change against its callers, the build). Wire binary: 799, 0 fail. Details: `v2/report.md`.
+**What was done:** v2 failed on one regression (the `long` kind refused `"42\n"`). v3 checked the fix, ran its test class (27 / 0) and measured the build bench the codeanalyzer still owed (clean 25.8 s, incremental 6.8 s, planghost; no growth). Details: `v3/report.md`.
 
-**Open:** `number/long` now refuses `"42\n"` through the value reader, which it read before (`PLang/app/type/item/number/kind/long/this.cs:13`). Deferred: two untested catch filters; the compiler build is unrun off linux-x64.
+**Open (not blocking):** two untested catch filters, the tester's gaps, the compiler step unrun off linux-x64; stage 2 must publish `js/plang`.
 
 **Code example** (the fix):
 
@@ -14,3 +14,5 @@
 return long.TryParse(r.String(), System.Globalization.NumberStyles.Integer,
     System.Globalization.CultureInfo.InvariantCulture, out var value)
 ```
+
+**Review of v2:** the coder answered the one finding in `a00117b1b`.
