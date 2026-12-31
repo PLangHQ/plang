@@ -50,22 +50,40 @@ export default class Element {
         await writer.run();
     }
 
-    /** Shows `error` with this element, or on the page when this element is no longer on it. */
-    async fail(error: Error): Promise<void> {
+    /** Shows `error` with this element, or on the page when this element is no longer on it. Answers what it is shown as. */
+    async fail(error: Error): Promise<readonly globalThis.Element[]> {
         if (!this.node.isConnected) return this.app.screen.page.fail(error);
-        console.error(await error.letters(this.app.actor.user.context));
-        await this.stand(error);
+        const context = this.app.actor.user.context;
+        console.error(await error.letters(context));
+        const writer = await this.draw(context.error(error));
+        const elements = [...writer.fragment.children];
+        this.stand(elements);
+        return elements;
     }
 
-    /** Takes away the errors that stand with this element: it asks again. */
-    async clear(): Promise<void> {
-        while (this.neighbor?.classList.contains(Error.shown)) this.neighbor.remove();
+    /** Takes away the errors that stand with this element: it asks again. What is taken away is an error no more. */
+    clear(): void {
+        for (const element of this.#error) {
+            element.classList.remove(Error.shown);
+            element.remove();
+        }
     }
 
-    /** Puts `error` with this element. */
-    protected async stand(error: Error): Promise<void> {
-        const writer = await this.draw(this.app.actor.user.context.error(error));
-        this.place(this.beside, writer.fragment);
+    /** Puts `elements`, errors, with this element, behind the ones that stand there: they read in the order they came. */
+    stand(elements: readonly globalThis.Element[]): void {
+        const last = this.#error.at(-1);
+        if (last) return last.after(...elements);
+        const part = document.createDocumentFragment();
+        part.append(...elements);
+        this.place(this.beside, part);
+    }
+
+    // the errors that stand with it, in their order
+    get #error(): readonly globalThis.Element[] {
+        const elements: globalThis.Element[] = [];
+        for (let element = this.neighbor; element?.classList.contains(Error.shown); element = element.nextElementSibling)
+            elements.push(element);
+        return elements;
     }
 
     protected async draw(data: Data): Promise<ScreenWriter> {

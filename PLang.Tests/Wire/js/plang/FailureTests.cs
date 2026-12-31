@@ -172,4 +172,66 @@ public class FailureTests
         const string top = "return String(document.body.firstElementChild.textContent)";
         await Assert.That(await page.Until(top, "card declined")).IsEqualTo("card declined");
     }
+
+    // the asker inside the part it updates: the write that takes it away doesn't take the error's place too
+    [Test]
+    [Arguments("before")]
+    [Arguments("after")]
+    [Arguments("call")]
+    public async Task AnErrorOfAnAnswerThatReplacesItsAsker_IsSeenOnce_UntilTheNextAsk(string way)
+    {
+        const string cart = """<a id="go" href="/add" plang-target="#cart">add</a>""";
+        await using var site = new Site().Page("/", $"""<h1>Shop</h1><div id="cart">{cart}</div>""");
+        var error = await site.Error("out of stock");
+        var updated = await site.Html("<p>updated</p>" + cart);
+        if (way == "call") updated = await site.Call("replace", "#cart", updated);
+        var asked = 0;
+        site.Answer("/add", _ => asked++ > 0 ? new Reply(updated) : way == "after" ? new Reply(updated, error) : new Reply(error, updated));
+        await using var page = await Page.Open(site);
+        const string shown = """
+            return [...document.querySelectorAll('.plang-error')].map(e => e.textContent).join() + '|' + !!document.querySelector('#cart p');
+            """;
+
+        await page.Click("#go");
+        await Assert.That(await page.Until(shown, "out of stock|true")).IsEqualTo("out of stock|true");
+        await page.Click("#go");
+        await Assert.That(await page.Until(shown, "|true")).IsEqualTo("|true");
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task TheErrorsOfAnAnswer_ReadInTheOrderTheyWereSaid(bool paged)
+    {
+        await using var site = new Site().Page("/", paged ? """<a id="go" href="/buy">buy</a>""" : Ask);
+        site.Answer("/buy", await site.Error("first"), await site.Error("second"), await site.Text("bought"), await site.Error("third"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        const string shown = "return [...document.querySelectorAll('.plang-error')].map(e => e.textContent).join()";
+        await Assert.That(await page.Until(shown, "first,second,third")).IsEqualTo("first,second,third");
+    }
+
+    [Test]
+    public async Task AnErrorTheNextAskCleared_NeverComesBack()
+    {
+        var rest = new TaskCompletionSource();
+        await using var site = new Site().Page("/", Ask);
+        var error = await site.Error("out of stock");
+        var late = await site.Text("late");
+        var bought = await site.Text("bought");
+        var asked = 0;
+        site.Answer("/buy", _ => asked++ == 0 ? new Reply(error, late) { Rest = rest.Task } : new Reply(bought));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+        await Assert.That(await page.Until(Shown, "true|shown")).IsEqualTo("true|shown");
+        await page.Click("#go");
+        await Assert.That(await page.Until(Shown, "false|bought")).IsEqualTo("false|bought");
+        rest.SetResult();
+        await Task.Delay(300);
+
+        await Assert.That(await page.Holds("return document.querySelector('.plang-error') === null")).IsTrue();
+    }
 }

@@ -19,19 +19,21 @@ export default class Page extends Element implements Target {
     protected override get beside(): string { return 'prepend'; }
     protected override get neighbor(): globalThis.Element | null { return this.node.firstElementChild; }
 
-    /** Shows `data` as the page, unless the person has gone on: a page asked for later is shown, or the address was left. The
-     *  errors its answer said before it stay seen. What is appended goes behind its own answer's page, and no other. */
+    /** Whether the person has gone on since they asked `message`: a page asked for later is shown, or the address was left. */
+    isPast(message: Message): boolean {
+        return message !== this.#shown && (message.isLeft || message.started < (this.#shown?.started ?? 0));
+    }
+
+    /** Shows `data` as the page, unless the person has gone on. What is appended goes behind its own answer's page, and no other. */
     async land(message: Message, verb: string, data: Data): Promise<void> {
         const { first, goal } = message;
         const writer = await this.draw(data);
         const isFirst = verb === 'replace';
-        if (isFirst ? first.isLeft || first.started < (this.#shown?.started ?? 0) : first !== this.#shown) return;
+        if (isFirst ? this.isPast(first) : first !== this.#shown) return;
         if (isFirst) this.#turn(message, writer.fragment);
         this.place(verb, writer.fragment);
-        if (isFirst) {
-            for (const error of first.error) await this.stand(error);
-            if (goal.url.hash !== '') location.replace(goal.url);   // the page is at this address: the browser goes to its section
-        }
+        // the page is at this address: the browser goes to its section
+        if (isFirst && goal.url.hash !== '') location.replace(goal.url);
         await writer.run();
     }
 

@@ -148,7 +148,7 @@ public class ShowTests
         var rest = new TaskCompletionSource();
         await using var site = new Site().Page("/", """<a id="slow" href="/slow">slow</a><a id="fast" href="/fast">fast</a>""");
         // the first line shows nothing, so the page comes with the second
-        var nothing = await site.Call("append", "#fast", await site.Text(""));
+        var nothing = await site.Call("append", "body", await site.Text(""));
         var slow = await site.Text("the slow page");
         site.Answer("/slow", _ => new Reply(nothing, slow) { Rest = rest.Task });
         site.Answer("/fast", await site.Text("the fast page"));
@@ -188,6 +188,7 @@ public class ShowTests
             <script type="module">window.ran.push('module')</script>
             <script type="application/json" src="data:application/json,1"></script>
             <script nomodule src="data:text/javascript,window.ran.push('old')"></script>
+            <script for="window" event="x" src="data:text/javascript,window.ran.push('never')"></script>
             <script src="data:text/javascript,window.ran=['lib']"></script>
             <script>window.ran.push('inline')</script>
             <script src="data:text/javascript,window.ran.push('next')"></script>
@@ -239,5 +240,47 @@ public class ShowTests
         await Assert.That(await page.Until("return String(scrollY > 1000 && window.ran === 1)", "true")).IsEqualTo("true");
         await Assert.That((await site.Request()).Contract).IsEqualTo($"plang request GET {page.At("/about")}");
         await Assert.That(await page.Text("return String(document.querySelector('.plang-error'))")).IsEqualTo("null");
+    }
+
+    // the browser never says it has run one that is gone, so what waited for it would never show
+    [Test]
+    public async Task AScriptAnotherTookAway_HoldsNothingBack()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/part" plang-target="#out">go</a>""" + Out);
+        site.Answer("/part", await site.Html("""
+            <script>document.querySelector('#gone').remove()</script><script id="gone" src="data:text/javascript,1"></script>
+            """), await site.Text("next"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        const string said = "return String(document.querySelector('#out').textContent.includes('next'))";
+        await Assert.That(await page.Until(said, "true")).IsEqualTo("true");
+    }
+
+    // what is left of an earlier answer, a line or its error, is no part of the page that came after
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task TheRestOfAnEarlierAnswer_IsNotPutOnALaterPage(bool failed)
+    {
+        var rest = new TaskCompletionSource();
+        await using var site = new Site().Page("/", """<a id="slow" href="/slow">slow</a>""");
+        var first = failed ? await site.Error("slow one") : await site.Text("slow one");
+        var second = await site.Text("slow two");
+        site.Answer("/slow", _ => new Reply(first, second) { Rest = rest.Task });
+        site.Answer("/fast", await site.Text("the fast page"));
+        await using var page = await Page.Open(site);
+        const string shown = "return document.body.textContent.trim()";
+
+        await page.Click("#slow");
+        await Assert.That(await page.Until("return String(document.body.textContent.includes('slow one'))", "true")).IsEqualTo("true");
+        // as a script of the page asks: the error of the link isn't cleared by it, it goes with the page
+        await page.Evaluate("await app.goal['/fast'].call()");
+        await Assert.That(await page.Text(shown)).IsEqualTo("the fast page");
+        rest.SetResult();
+        await Task.Delay(300);
+
+        await Assert.That(await page.Text(shown)).IsEqualTo("the fast page");
     }
 }

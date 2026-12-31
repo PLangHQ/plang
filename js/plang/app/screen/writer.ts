@@ -50,9 +50,9 @@ export default class ScreenWriter {
         if (this.#isWaitedFor(script)) await ran;
     }
 
-    // the browser keeps the deferred ones in order itself, and one it won't run (a json's, a nomodule) never says it has
+    // the browser keeps the deferred ones in order itself, and one it won't run (a json's, a nomodule, one `for` an `event`) never says it has
     #isWaitedFor(script: HTMLScriptElement): boolean {
-        return script.hasAttribute('src') && !script.async && !script.noModule && !this.#isDeferred(script)
+        return script.hasAttribute('src') && !script.async && !script.noModule && !script.matches('[for][event]') && !this.#isDeferred(script)
             && /^((text|application)\/(x-)?(java|ecma)script)?$/i.test(script.type.trim());
     }
 }
