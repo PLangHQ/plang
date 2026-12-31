@@ -19,6 +19,8 @@ internal sealed class @this
 
     [DllImport("e_sqlite3", CallingConvention = CallingConvention.Cdecl)] private static extern IntPtr sqlite3_preupdate_hook(IntPtr database, row? told, IntPtr user);
     [DllImport("e_sqlite3", CallingConvention = CallingConvention.Cdecl)] private static extern int sqlite3_preupdate_count(IntPtr database);
+    // 0 for a row the statement writes itself, and more for one written further in, by a trigger or a foreign key
+    [DllImport("e_sqlite3", CallingConvention = CallingConvention.Cdecl)] private static extern int sqlite3_preupdate_depth(IntPtr database);
 
     // SQLite has them for as long as they are set
     private readonly row _told;
@@ -163,9 +165,10 @@ internal sealed class @this
                 var change = new Change(Row(true), Row(false));
                 if (change.IsChanged) Add(table, "update", change, change.Cell, change.Old);
                 break;
-            case raw.SQLITE_DELETE when table.IsGuarded:
-                Error = new Error($"The SQL takes a row out of {table.Schema.Name} to put another in its place, and an event is before a delete from it, which SQL like this "
-                    + "goes past. Write insert or update: insert into ... on conflict(id) do update set ...", "DeleteGuarded", 409);
+            case raw.SQLITE_DELETE when table.Guard(IsReplaced(table, database)) is { } moment:
+                Error = new Error($"The SQL takes a row out of {table.Schema.Name} to put another in its place, and an event is before "
+                    + $"{(moment == "delete" ? "a delete from it" : "an update of it")}, which SQL like this goes past. "
+                    + "Write insert or update: insert into ... on conflict(id) do update set ...", moment == "delete" ? "DeleteGuarded" : "UpdateGuarded", 409);
                 break;
             case raw.SQLITE_DELETE when table.IsDeleted:
                 var row = Row(false);
@@ -175,6 +178,14 @@ internal sealed class @this
 
         object?[] Row(bool isNew) => table.Column.Row(new cell(database, isNew));
     }
+
+    // Whether the row SQLite is telling of, which goes from `table`, makes room for another. The statement itself takes a row out
+    // only for that, unless it is a delete. What goes further in goes by a foreign key, which puts nothing in its place, or by a
+    // trigger of the file: SQLite doesn't say what in it, so one that writes rows in the table too is taken to replace.
+    private bool IsReplaced(table.@this table, IntPtr database)
+        => sqlite3_preupdate_depth(database) == 0
+            ? Act.First(act => !act.IsReading).Code != raw.SQLITE_DELETE
+            : Act.Any(act => act.Trigger != null && act.Code is raw.SQLITE_INSERT or raw.SQLITE_UPDATE && act.Is(table.Schema));
 
     // Keeps `row`, whose values are `cell`, when there is room.
     private void Add(table.@this table, string moment, object row, params ReadOnlySpan<object?[]> cell)

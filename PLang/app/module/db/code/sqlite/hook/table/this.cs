@@ -24,11 +24,18 @@ internal sealed class @this(Schema schema, statement.column.list.@this column, t
     /// <summary>Whether the rows that go from it are.</summary>
     internal bool IsDeleted { get; private set; }
 
-    /// <summary>Whether no row may go from it: an event before that is bound, and hasn't run.</summary>
-    internal bool IsGuarded { get; private set; }
+    // whether an event is before a delete from it, and hasn't run
+    private bool _isDeleteGuarded;
+
+    // whether an event is before an update of it, and the statement writes rows, which may take the place of others
+    private bool _isUpdateGuarded;
+
+    /// <summary>The moment an event is before, that a row which goes from it now would go past; null when it may go. One that
+    /// <paramref name="isReplaced"/> by another is that row rewritten, which SQLite calls no update.</summary>
+    internal string? Guard(bool isReplaced) => _isDeleteGuarded ? "delete" : _isUpdateGuarded && isReplaced ? "update" : null;
 
     /// <summary>Whether SQLite is to tell of its rows.</summary>
-    internal bool IsTold => IsInserted || IsUpdated || IsDeleted || IsGuarded;
+    internal bool IsTold => IsInserted || IsUpdated || IsDeleted || _isDeleteGuarded || _isUpdateGuarded;
 
     /// <summary>What <paramref name="event"/> has to know of its rows, once what runs before the statement has.</summary>
     internal void Look(global::app.module.db.@event.@this @event)
@@ -36,6 +43,7 @@ internal sealed class @this(Schema schema, statement.column.list.@this column, t
         IsInserted = @event.IsAfter(Schema.Name, "insert");
         IsUpdated = @event.IsAfter(Schema.Name, "update");
         IsDeleted = @event.IsAfter(Schema.Name, "delete");
-        IsGuarded = @event.IsBefore(Schema.Name, "delete");
+        _isDeleteGuarded = @event.IsBefore(Schema.Name, "delete") && !@event.IsRun(Schema.Name, "delete");
+        _isUpdateGuarded = (Touch.Insert ?? Touch.Update) != null && @event.IsBefore(Schema.Name, "update");
     }
 }

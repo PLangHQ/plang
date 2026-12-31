@@ -89,7 +89,11 @@ internal sealed class @this
             IsSelected = its.Contains(raw.SQLITE_READ) && (IsReading || Act!.Count(act => act.Code == raw.SQLITE_SELECT) > _listed),
         };
 
-        List<string> Column(int code) => [.. its[code].Where(name => !string.IsNullOrEmpty(name)).Select(name => name!).Distinct(StringComparer.OrdinalIgnoreCase)];
+        List<string> Column(int code) => [.. its[code].Where(name => !string.IsNullOrEmpty(name)).Select(name => Written(name!)).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+        // The column SQLite calls `name`: for the number it knows a row by it says ROWID, also where a column is that number.
+        string Written(string name) => name == "ROWID" && !every.Contains(name, StringComparer.OrdinalIgnoreCase)
+            ? table.Column.FirstOrDefault(column => column.IsRowid)?.Name ?? name : name;
     }
 
     // ---- for a step that an event on a table may be for

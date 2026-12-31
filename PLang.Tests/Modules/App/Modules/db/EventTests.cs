@@ -604,6 +604,12 @@ public class EventTests
                 create view store as select n from stock;
                 create trigger mark after insert on audit begin insert into plang_setup values ('x', 'now'); end;
                 create trigger taken after insert on orders begin update stock set n = n - 1 where id = 1; end;
+                create table refill(id integer primary key);
+                create trigger refilled after insert on refill begin insert or replace into stock values (1, 50); end;
+                create table empty(id integer primary key);
+                create trigger emptied after insert on empty begin delete from stock; end;
+                create table bin(number integer primary key, name text);
+                insert into bin values (1, 'a');
                 """)).IsEqualTo(SQLitePCL.raw.SQLITE_OK);
         await program.Goal("/Setup.goal", Source("old", path: "old.sqlite"));
         await program.Goal("/Start.goal");
@@ -883,6 +889,112 @@ public class EventTests
 
         await Assert.That(program.Said()).IsEqualTo("1");
         await Assert.That(program.Ask("select count(*) from orders")).IsEqualTo("0");
+    }
+
+    // ---- a before event guards every way the app has to update
+
+    // a row put in the place of another is that one rewritten, and SQLite calls it no update
+    [Test]
+    [Arguments(null, "insert or replace into users(id, name) values (1, 'Bjorn')")]
+    [Arguments("name", "replace into users(id, name) values (1, 'Bjorn')")]
+    [Arguments("name", "update or replace users set id = 1 where id = 2")]
+    [Arguments(null, "insert into tag(id, name) values (1, 'ruby')")]
+    public async Task ARowPutInThePlaceOfAnother_IsStoppedByTheBeforeUpdateEvent_AndSaysInsertOrUpdate(string? column, string sql)
+    {
+        await using var program = await Guarded(Create("create table tag(id integer primary key on conflict replace, name text)"));
+        await program.Does(Add("users", 1, "Anna"), Add("users", 2, "Carl"), Add("tag", 1, "red"),
+            Before("update", "users", "Changed", column), Before("update", "tag", "Changed", column));
+
+        var stopped = await program.Run(Sql("execute", null, sql));
+
+        await Assert.That(stopped.Success).IsFalse();
+        await Assert.That(stopped.Error!.Message).Contains("insert or update");
+        await Assert.That(stopped.Error.Key).IsEqualTo("UpdateGuarded");
+        await Assert.That(program.Ask("select name from users order by id") + program.Ask("select name from tag")).IsEqualTo("Anna,Carlred");
+    }
+
+    [Test] public async Task ANewRowAndADelete_GoThroughTheBeforeUpdateEvent()
+    {
+        await using var program = await Guarded();
+        await program.Does(Add("users", 1, "Anna"), Before("update", "users", "Changed"), Before("update", "users", "Changed", "name"));
+
+        await program.Does(OrReplace(2, "Carl"), Sql("delete", null, "delete from users where id = 1"));
+
+        await Assert.That(program.Ask("select name from users")).IsEqualTo("Carl");
+        await Assert.That(program.Said()).IsEqualTo("");
+    }
+
+    // a row here goes with the one it is under, so SQLite says of an insert or replace too that it deletes
+    [Test] public async Task ATableThatPointsToItself_AReplaceIsStopped_AndADeleteTakesWhatIsUnderIt()
+    {
+        await using var program = await Guarded(
+            Create("create table node(id integer primary key, name text, node_id integer references node(id) on delete cascade)"));
+        static Func<Program, Make.StepDef> Node(string sql, int id, int? under) => Sql("execute", null, $"{sql} into node(id, name, node_id) values ({id}, 'n{id}', {(under is { } its ? its : "null")})");
+        await program.Does(Node("insert", 1, null), Node("insert", 2, 1), Node("insert", 3, 2), Before("update", "node", "Changed"));
+
+        foreach (var id in new[] { 1, 3 })
+            await Assert.That((await program.Run(Node("insert or replace", id, null))).Error?.Key).IsEqualTo("UpdateGuarded");
+        await Assert.That(program.Ask("select count(*) from node")).IsEqualTo("3");
+        await program.Does(Node("insert or replace", 4, 1), Sql("delete", null, "delete from node where id = 2"));
+
+        await Assert.That(program.Ask("select id from node order by id")).IsEqualTo("1,4");
+        await Assert.That(program.Said()).IsEqualTo("");
+    }
+
+    // the user is replaced, and nothing guards that: its visit goes by the key and the other's is changed, so none is replaced
+    [Test] public async Task RowsThatGoOrChangeWithAReplacedOne_AreNotStoppedByTheirBeforeUpdateEvent()
+    {
+        await using var program = await Guarded(Create("create table visit(id integer primary key, "
+            + "host_id integer references users(id) on delete cascade, guest_id integer references users(id) on delete set null)"));
+        await program.Does(Add("users", 1, "Anna"), Add("users", 2, "Carl"),
+            Sql("execute", null, "insert into visit(id, host_id, guest_id) values (1, 1, 2), (2, 2, 1)"), Before("update", "visit", "Changed"));
+
+        await program.Does(Sql("execute", null, "insert or replace into users(id, name) values (1, 'Bjorn')"));
+
+        await Assert.That(program.Ask("select id, coalesce(guest_id, 'none') from visit")).IsEqualTo("2 none");
+        await Assert.That(program.Said()).IsEqualTo("guard");
+    }
+
+    [Test]
+    [Arguments("refill", "UpdateGuarded", "5")]
+    [Arguments("empty", null, "")]
+    public async Task ATriggerOfTheFile_ThatReplacesARowIsStopped_AndOneThatDeletesItIsNot(string table, string? key, string left)
+    {
+        await using var program = await Brought();
+        await program.Does(Before("update", "stock", "Changed", source: "old"));
+
+        var answer = await program.Run(In("old", Sql("execute", null, $"insert into {table}(id) values (1)")));
+
+        await Assert.That(answer.Error?.Key).IsEqualTo(key);
+        await Assert.That(AskFile(program.At("old.sqlite"), "select n from stock")).IsEqualTo(left);
+    }
+
+    // the number SQLite knows a row by is the column that is the table's key, whatever name the SQL has for it
+    [Test]
+    [Arguments("rowid")]
+    [Arguments("_rowid_")]
+    [Arguments("oid")]
+    [Arguments("id")]
+    public async Task TheIdSetByAnotherName_RunsTheBeforeEventOfTheColumn(string name)
+    {
+        await using var program = await Guarded();
+        await program.Does(Add("users", 1, "Anna"), Before("update", "users", "Changed", "id"), Before("update", "users", "Changed", "name"));
+
+        await program.Does(Sql("update", null, $"update users set {name} = 9 where id = 1"));
+
+        await Assert.That(program.Said()).IsEqualTo("guard");
+        await Assert.That(program.Ask("select id from users")).IsEqualTo("9");
+    }
+
+    [Test] public async Task TheKeyOfAFileSomebodyElseMade_SetAsRowid_RunsItsBeforeEvent()
+    {
+        await using var program = await Brought();
+        await program.Goal("/Guard.goal", Say("guard"));
+        await program.Does(Before("update", "bin", "Guard", "number", source: "old"));
+
+        await program.Does(In("old", Sql("update", null, "update bin set rowid = 9 where number = 1")));
+
+        await Assert.That(AskFile(program.At("old.sqlite"), "select line from seen")).IsEqualTo("guard");
     }
 
     // ---- one user's rows are never handed to another's event

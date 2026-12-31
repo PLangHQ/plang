@@ -54,8 +54,11 @@ internal sealed class @this(connection.@this connection, actor.context.@this con
         var type = await Ask("select type from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
         // 2 is worked out at each read, and 3 as the row is written
         var hidden = await Ask("select hidden from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
+        // an integer, in that word, that is the whole key
+        var rowid = await Ask("select name from pragma_table_info(@name) where pk = 1 and type = 'integer' collate nocase "
+            + "and (select count(*) from pragma_table_info(@name) where pk > 0) = 1", ("name", name));
         return new(name, [.. column.Select((each, i) => new global::app.module.db.schema.column.@this(each, type[i])
-            { IsComputed = hidden[i] is "2" or "3", IsStored = hidden[i] != "2" })]);
+            { IsComputed = hidden[i] is "2" or "3", IsStored = hidden[i] != "2", IsRowid = rowid.Contains(each) })]);
     }
 
     /// <summary>What SQLite counts up each time the tables are changed, whoever changes them.</summary>

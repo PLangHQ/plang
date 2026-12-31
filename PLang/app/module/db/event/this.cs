@@ -54,13 +54,17 @@ public sealed class @this
         return IsOn(table, moment, When.after) || moment == "update" && IsOn(table.column, moment, When.after);
     }
 
-    /// <summary>Whether an event that is before the <paramref name="moment"/> of the table <paramref name="name"/> hasn't run for
-    /// this step: the statement wasn't known to do that, and may not.</summary>
+    /// <summary>Whether an event is before the <paramref name="moment"/> (insert, update, delete) of the table
+    /// <paramref name="name"/>, or of a column of it.</summary>
     public bool IsBefore(string name, string moment)
     {
         var table = Table(name);
-        return !_before.Contains((table, moment)) && IsOn(table, moment, When.before);
+        return IsOn(table, moment, When.before) || moment == "update" && IsOn(table.column, moment, When.before);
     }
+
+    /// <summary>Whether what is before the <paramref name="moment"/> of the table <paramref name="name"/> has run for this step.
+    /// Where it hasn't, the statement wasn't known to do that, and may not.</summary>
+    public bool IsRun(string name, string moment) => _before.Contains((Table(name), moment));
 
     /// <summary>Runs what is before the things <paramref name="touch"/> says the statement does, each event once for the step. The
     /// database holds nothing for the step meanwhile, since the goals may write to it themselves. An event that fails or answers
