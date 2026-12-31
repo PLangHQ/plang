@@ -29,4 +29,7 @@ them. The builder's part is the `.pr` files of the seven new plang tests and mea
 no action, option, teaching or `.goal` changed. The coder's gate on `fa6d3453f` has plang 639 pass, 1 skipped, none
 stale.
 
-**Next:** codeanalyzer again, then security.
+**After security v4** (FAIL on `ee5d9e613`, F19, fixed by the coder in `e262f45ec`; codeanalyzer v11 passed): nothing
+for the builder; C# only. The coder's gate on `e262f45ec` has plang 639 pass, 1 skipped, none stale.
+
+**Next:** codeanalyzer and security again.
