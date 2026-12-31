@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "ba25a9f2f", "summary": "An error an answer's script takes off the page is no longer put back; back is treated as the page's own code and leaves an old error. Next: coder."}

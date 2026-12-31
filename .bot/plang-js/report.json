@@ -901,6 +901,49 @@
         "health": "dev.sh full on b34065208: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
         "notes": "the entry was written at the end of the session, not at its start"
       }
+    },
+    {
+      "id": "212c4765-9efa-449d-a101-74af6a2a0ec9",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T02:30:00Z",
+      "timestamp_end": "2026-12-31T02:55:00Z",
+      "intent": "Review plang.js stage 2a after review round 3",
+      "before": {
+        "assumptions": "v5's three findings fixed by one error list",
+        "risk": "the move drops behaviour that held before"
+      },
+      "plan": ".bot/plang-js/codeanalyzer/v6/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/screen/element/this.ts",
+            "js/plang/app/screen/element/page/this.ts",
+            "js/plang/app/screen/error/list/this.ts",
+            "js/plang/app/screen/this.ts"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Probed in Chromium against 19bc487d3's scripts; probe and mutations removed"
+        },
+        {
+          "paths": [
+            ".bot/plang-js/codeanalyzer/v6/report.md",
+            ".bot/plang-js/codeanalyzer/v6/verdict.json",
+            ".bot/plang-js/codeanalyzer/summary.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Report, verdict, bench row"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "two findings, one blocking",
+        "notes": "Next: coder"
+      }
     }
   ]
 }
