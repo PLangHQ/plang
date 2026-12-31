@@ -6564,6 +6564,53 @@
         "notes": "A file's trigger that both deletes and writes rows of a guarded table is stopped."
       },
       "timestamp_end": "2026-12-31T16:14:06Z"
+    },
+    {
+      "id": "b4e1c7a2-3d58-4f19-8a6b-91c2e5f0d734",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T16:20:00Z",
+      "timestamp_end": "2026-12-31T16:55:00Z",
+      "intent": "Review coder v47: the third run of events on tables (security 23 and 24)",
+      "before": {
+        "assumptions": "only coder v47 is new since v42",
+        "risk": "a way left round a before event, or a cost per row"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v43/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/hook/this.cs",
+            "PLang/app/module/db/code/sqlite/hook/table/this.cs",
+            "PLang/app/module/db/code/sqlite/statement/this.cs",
+            "PLang/app/module/db/code/sqlite/schema/this.cs",
+            "PLang/app/module/db/event/this.cs",
+            "PLang/app/module/db/schema/column/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "No way round the guard found (temporary probes, deleted). IsReplaced costs 56 B per deleted row (temporary edit, reverted). statement.Table is a naked dictionary."
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "db bench row: bytes unchanged with nobody listening"
+        },
+        {
+          "paths": [".bot/db-stage1/codeanalyzer/v43/report.md"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "FAIL -> coder"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "two small fixes",
+        "notes": "EventTests 174, none red. Full sweep not rerun."
+      }
     }
   ]
 }
