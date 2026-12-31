@@ -16,8 +16,8 @@ A signature was checked by writing the value again and hashing that, so it held 
 
 ```csharp
 // what crosses is the bytes that were signed; what plang keeps, or dumps, is the data as it is now
-else if (ReferenceEquals(view.Shown, View.Out)) await signature.Layer(writer);
-else await signature.Over(data).Output(writer);
+internal ValueTask Layer(plang.Writer writer, Data data)
+    => Crosses(writer.View) ? Signed(writer) : Over(data).Write((IWriter)writer);
 ```
 
 ## What stays until stage 2
@@ -26,5 +26,5 @@ What plang keeps (a row, a value closed with the app's own key) has the store's 
 
 ## What is left
 
-- Codeanalyzer and security review stage 1.
+- Stage 1 passed both reviews. Their round is in: a test for a secret under a signature that is written as a value, security's four pins (`EncryptionTests.Crossing.cs`), and one member that says whether the signed bytes cross (`signature.Crosses`). `AMessageInOtherJson_KeptInTheStore_IsRefusedByItsRead` turns in stage 2.
 - Stages 2 and 3. Red until stage 2: the two `use encryption` rows of `AnApisAnswer_SentOnUnread_Saved_OpensInTheNextRun`.
