@@ -75,11 +75,15 @@ public class FluidHtmlEscapeProbeTests
         await Assert.That(o).Contains("\"\"x onmouseover=alert(1) \"\"");
     }
 
-    // an svg is a page: a browser runs script in it, so it escapes as html does
+    // an svg is a page: a browser runs script in it, so it escapes as html does; and in any other xml a value that isn't
+    // escaped is markup
     [Test]
-    public async Task AnSvgTemplate_EscapesAValue()
+    [Arguments("p.svg")]
+    [Arguments("p.xml")]
+    [Arguments("p.kml")]
+    public async Task AnXmlTemplate_EscapesAValue(string file)
     {
-        var o = await Page("p.svg", "{{ x }}");
+        var o = await Page(file, "{{ x }}");
         await Assert.That(o).DoesNotContain("<img src=x");
         await Assert.That(o).Contains("&lt;img");
     }

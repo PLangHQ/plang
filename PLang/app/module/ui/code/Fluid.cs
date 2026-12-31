@@ -16,13 +16,12 @@ public class Fluid : ITemplate
     public bool IsBuiltIn { get; set; }
     public string? Source { get; set; }
 
-    // how a template writes its values, by its format's mime: a page (html, or an svg, where a browser runs script too)
-    // escapes them; a template of any other format, or an inline one, writes them as they are
-    private readonly Dictionary<string, System.Text.Encodings.Web.TextEncoder> _encoder = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["text/html"] = System.Text.Encodings.Web.HtmlEncoder.Default,
-        ["image/svg+xml"] = System.Text.Encodings.Web.HtmlEncoder.Default,
-    };
+    // how a template of `format` writes its values: in html, and in any xml (an svg, a feed), they are escaped, since a
+    // value left as it is would be markup there; a template of any other format, or an inline one, writes them as they are
+    private System.Text.Encodings.Web.TextEncoder Encoder(global::app.type.kind.@this? format)
+        => format?.Mime.Any(mime => mime.ToLowerInvariant() is "text/html" or "text/xml" or "application/xml"
+            || mime.EndsWith("+xml", StringComparison.OrdinalIgnoreCase)) == true
+            ? System.Text.Encodings.Web.HtmlEncoder.Default : NullEncoder.Default;
 
     // The parser with plang's tags and operators.
     private FluidParser Parser()
@@ -235,17 +234,14 @@ public class Fluid : ITemplate
             }
         }
 
-        // A page's values are escaped for html (callGoal's answer among them); any other template writes them as they are
+        // A page's values are escaped (callGoal's answer among them); a template that is no markup writes them as they are
         try
         {
             // Fluid asks for an include through a synchronous file provider: every include the template
             // names is read first, through the gate, so the render reads them from memory.
             await includes.Load(fluidTemplate, parser);
             var writer = new StringWriter();
-            // the encoder the template's format names by its mime; an inline template, or one of any other format, none
-            var encoder = format?.kind.Mime.Select(mime => _encoder.GetValueOrDefault(mime)).FirstOrDefault()
-                ?? NullEncoder.Default;
-            await fluidTemplate.RenderAsync(writer, encoder, fluidContext);
+            await fluidTemplate.RenderAsync(writer, Encoder(format?.kind), fluidContext);
             var rendered = writer.ToString();
             var page = options.Answer(rendered, format is { Name: not "item", kind.IsEmpty: false } ? format.kind.Name : null, action.Context.App.type.list);
             // The rendered characters go through the declared format's OWN birth (kind.Decode — the same door a
