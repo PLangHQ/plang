@@ -14,7 +14,8 @@ public sealed class Reader : global::app.type.reader.ITypeReader
 {
     public string Kind => global::app.type.reader.@this.AnyKind;
 
-    /// <summary>A name is read where it stands — never captured as content to parse later.</summary>
+    /// <summary>A name is read where it stands: the program's own is the variable at once, any other is left there as an
+    /// unread text.</summary>
     public bool IsEager => true;
 
     public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
