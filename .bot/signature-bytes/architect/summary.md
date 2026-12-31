@@ -8,7 +8,7 @@ The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` 
 |---|---|---|
 | 0 | security reads the design | passed, with five changes; its probes are run. Stage 2 as reshaped is passed too (`../security/v4/design.md`), its one change a pin |
 | first | a `variable` from outside is refused (12), `plan/brief-variable.md` | built (ab5c38ab5), passed by the codeanalyzer and security; merged into runtime2 alone (c37cb067b, 2026-12-31) |
-| 1 | the bytes, and first the two rules they must not land without | started 2026-12-31: its tests |
+| 1 | the bytes, and first the two rules they must not land without | built (c7f88c1869), full run green but the expected reds; in review |
 | 2 | what plang keeps, in four commits | pending |
 | 3 | the signer's words | pending |
 | after | P-384, a branch of its own (8) | not planned |
@@ -58,6 +58,8 @@ Of its answers: `verify` and `Order` ask the bytes, `Reuse` keeps no signature a
 | 23 | The two signatures such a save makes are one act: the same nonce and time. What is read from one's own file is then sent as a value nobody signed, under one signature, and the layer taken out of the file is a replay to whoever read the file | mine, for 22; security asked for the same (v4, A) |
 | 24 | On `!`, the credentials of an http answer are `****`: the answer's `Set-Cookie`, and the request's `Authorization`, `Proxy-Authorization` and `Cookie`. A commit of its own, before a file keeps `!` | Ingi, 2026-12-31: "Ok", with 25, to: a normal file keeps every `!`, also the address and the headers, with login headers as `****`? Told first: a token typed straight into an address or another header is in the file as it was typed; security's word. A step that reads the cookie off `!headers` can't any more |
 | 25 | **The locked core's list is a yes.** New: the shape of what plang keeps (a signed value exactly as it came, and `inside`), `View.File` and `View.Saved`, `Raw` that takes bytes. Gone: `Data.Digest`, `Data.As<T>(answer)`, `View.Arrived`, `View.Signed` | Ingi, 2026-12-31: "Ok", to the list as it stands in the plan. The surface golden is re-pinned with this number |
+| 26 | A signature `type` is read when it is `ed25519` or the type of the app's own signer; any other is refused by its name | the coder's, taken by me: a replaced default signer must read what it signed |
+| 27 | A `properties` a sender signs at the top of their own record goes on in their bytes and is read by nobody, as a name does (10) | mine; asked of security with stage 1's review |
 
 ## Weighed and left
 
