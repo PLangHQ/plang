@@ -47,5 +47,30 @@ encrypts a message with a field nobody reads; the app's own key still refuses it
 field goes on inside their signed bytes and is read by nobody, as a name does (10).
 Full sweep: 3 red, the two `use encryption` api rows (stage 2) and the root-only one.
 
+## Stage 2: what plang keeps (v1, continued)
+One commit per part: `05cbfdf84d` (note inside: it does not land today, so the architect's reading holds),
+`e99b0dc636` (the app's record), `b396ac82f5` (credentials `****`), `4e5214e6d8` (normal `.plang`), `8aae416c5f` (the
+three plang tests, goals only; plang-builder asked for the `.pr`).
+
+New files in `crypto/`: `EncryptionTests.Inside.cs`, `.Keeps.cs`, `.File.cs`. Turned: `About` (app key opens a kept
+message), `Note` (file keeps `!`, llm continued; `.json` is what is refused now), `Places`, `RequestActionTests`.
+
+```csharp
+// a record holding somebody's layer has no type of its own
+var file = await Signed($"{RecordStart},\"value\":{bobs},\"inside\":[...]}}", Anna);
+```
+
+**44 red** (38 `EncryptionTests`, 6 `RequestActionTests`). Full sweep not run for stage 2; only these two classes.
+
+**Left out or open:**
+- The errors the plan gives no key for are checked as refused, not by key: a changed row, a changed `!` on disk, a path
+  that leads nowhere, a layer deeper down.
+- "One more signature at the limit is refused" and "a setting, permission, identity read back" are existing tests.
+- A saved run and the permission inside it: existing tests only.
+- A file of ours put in place of another is believed (accepted, docs).
+- `WritingWhatIsAboutARun_DropsItsSignatures` and `ANoteOnARunInASignedList_DropsTheListsSignature` are unchanged; they
+  may conflict with decision 20. Asked of the architect.
+- The docs the plan lists are the docs bot's.
+
 `ATeachingFileThatCantBeRead_...` is red in this container only: tests run as root, which reads a file with no
 permissions.
