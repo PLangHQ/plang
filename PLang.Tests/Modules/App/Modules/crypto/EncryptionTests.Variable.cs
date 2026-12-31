@@ -11,9 +11,12 @@ public partial class EncryptionTests
     // {"type": {"name": "variable"}, "value": "%password%"}, as an entry or a row
     private const string AVariable = """{"type":{"name":"variable"},"value":"%password%"}""";
 
-    // what Eve signs for real: a value as bytes nobody has opened, so her own app resolves nothing of it
+    // what Eve signs for real: a value as bytes nobody has opened, so her own app resolves nothing of it. A variable alone
+    // is a text that says it is one, since her writer looks into unread bytes before it signs: the bytes sent are the same
     private global::app.data.@this Unopened(string type, string written) => new("hers",
-        new global::app.type.item.wire.@this(written, _app.type.list[type], _app.type.list.Plang, global::app.View.Out),
+        type == "variable"
+            ? new global::app.type.item.text.@this(System.Text.Json.JsonSerializer.Deserialize<string>(written)!, _app.type.list[type])
+            : new global::app.type.item.wire.@this(written, _app.type.list[type], _app.type.list.Plang, global::app.View.Out),
         context: Ctx);
 
     private async Task<byte[]> FromEve(string type, string written)
@@ -117,8 +120,8 @@ public partial class EncryptionTests
             return;
         }
         await Ctx.Variable.Set("got", read);
-        await NeverOurs("got!token");
         await NeverOurs("got.token");
+        await Assert.That(await Read("got")).IsEqualTo("hello");
     }
 
     // 4: Eve's run, one of its values a variable
@@ -184,20 +187,5 @@ public partial class EncryptionTests
         await Assert.That(held).IsEqualTo(Ours);
     }
 
-    // 6: our own run, a variable among what it holds, saved and going on in the next run
-    [Test]
-    public async Task OurOwnRunHoldingAVariable_IsSavedAndGoesOn()
-    {
-        await AnnaHasAPassword();
-        await Ctx.Variable.Set("kept_variable", new global::app.data.@this("kept_variable",
-            global::app.type.item.variable.@this.Resolve("%password%", Ctx), context: Ctx));
-        await SavedRun();
-        // the run does hold it, so what goes on holds it too
-        await Assert.That(await Written("run", global::app.View.Snapshot)).Contains("kept_variable");
-        await Save("run", "run.plang");
-        await NextRun();
-        await Load("run.plang", "kept");
-
-        await Resumes("kept", goesOn: true);
-    }
+    // 6, our own run holding a variable and going on: SignedSnapshotTests.ASavedRunHoldingVariables_GoesOn
 }
