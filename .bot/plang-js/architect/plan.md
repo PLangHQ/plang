@@ -118,9 +118,11 @@ The heavier way, a review after each stage: it signs, and it takes what comes fr
 
 Stage 1 is carved: `stage-1-data.md`, its tests in `plan/`. Ingi: "Yes, start", test designer first.
 
+Stage 2 is in two (37): **2a**, the browser against a stand-in server (`stage-2a-page.md`), now; **2b**, the real server, the service worker, file inputs and the plang tests, after `webserver` 3 and 5.
+
 For stage 2: bot containers run as root, so their Chromium needs `--no-sandbox`, which `os/system/browser/Headless.goal` doesn't pass; the image's link alone won't make `browser.start` run there.
 
-Waits on: stage 1 can be written now, and only its proof against plang (and P-384 there) waits on the signature branch; stage 2 on `webserver` 3 and 5; stage 4 and `ask` on their `webserver` branches, `ask` on `encryption` too.
+Waits on: stage 1 can be written now, and only its proof against plang (and P-384 there) waits on the signature branch; stage 2b (the real server) on `webserver` 3 and 5; stage 4 and `ask` on their `webserver` branches, `ask` on `encryption` too.
 
 **Later, each its own branch:** the whole of `ask` (23), the debug bar and the on-screen notes (24), a WebSocket channel.
 
