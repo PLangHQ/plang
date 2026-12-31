@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "e36b19f328ae6d65718d0e928ca94c25c3962f9f",
+  "summary": "Stage 4: F19 fixed (read; run on Linux only, on a made-up loose disk). Open, none critical or high: F20 medium (architect), F15 medium (Ingi), F21 low (folder listed per request)."
+}

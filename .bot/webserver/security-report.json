@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "webserver",
-  "timestamp": "2026-12-31T08:01:42Z",
+  "timestamp": "2026-12-31T08:33:02Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -55,12 +55,13 @@
         "never-sent on the canonical place",
         "handle checked after open (Linux)",
         "guard runs for 304, part, HEAD",
-        "private cache when guarded"
+        "private cache when guarded",
+        "sent only by the name the disk has"
       ],
       "gaps": [
         "F14",
-        "F19",
-        "F20"
+        "F20",
+        "F21"
       ]
     }
   ],
@@ -350,7 +351,8 @@
       ],
       "exploit_sketch": "guard /video/**, static /**, GET /video./film.mp4 on Windows (read from code and OS path rules, not run)",
       "proposed_fix": "A static file is sent only when each asked name is the disk's own name of the entry, ignoring case",
-      "status": "open"
+      "status": "fixed",
+      "note": "v5: fixed in e262f45ec and 0e0b9a8b1; read, run on Linux only"
     },
     {
       "id": 20,
@@ -366,7 +368,21 @@
       "exploit_sketch": "Guard: set response status 403. GET guarded file: 403 with the file as body (run)",
       "proposed_fix": "Architect's, with F15: a guard that set 4xx/5xx or wrote ends the request",
       "status": "open"
+    },
+    {
+      "id": 21,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "A static file's folder is listed at each request: every file on Windows and macOS, a name with no a-z letter on Linux",
+      "preconditions": "A big served folder",
+      "impact": "52 ms and 25 MB per request at 20,000 files (coder, debug build), repeatable",
+      "affected_files": [
+        "PLang/app/module/webserver/type/route/static/file/this.cs"
+      ],
+      "exploit_sketch": "GET the same file in a loop",
+      "proposed_fix": "A disk member answering one entry's real name (locked core: the architect's)",
+      "status": "open"
     }
   ],
-  "summary": "Stage 4 fails on F19: guards on files can be passed on Windows and macOS. Linux holds. F16, F17, F18 fixed; F20 medium; F15 open."
+  "summary": "Stage 4 passes: F19 fixed. No critical or high open. Medium open for the architect or Ingi: F20, F15; stage 3 items F1, F5, F8, F9."
 }
