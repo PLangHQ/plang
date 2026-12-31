@@ -6098,6 +6098,53 @@
       "after": {
         "status": "pass"
       }
+    },
+    {
+      "id": "39bde8bd-32ed-491a-9b82-dd7b8c3fa4f0",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T13:47:00Z",
+      "intent": "Re-review of coder v43 (events on tables)",
+      "before": {
+        "assumptions": "v38's six findings are fixed in 4e9823d957; builder v20 changed nothing",
+        "risk": "a fix that half-applies, or breaks what its neighbour did"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v39/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/on/event.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Build refuses paths holding a variable, and an outdated .pr; probed with a whole build."
+        },
+        {
+          "paths": ["PLang/app/module/db"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "v38's findings are fixed."
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "medium",
+          "context": "db part: one run recorded, a loaded second run left out."
+        },
+        {
+          "paths": [".bot/db-stage1/codeanalyzer/v39/report.md"],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "FAIL, coder."
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "one major finding",
+        "notes": "next: coder"
+      },
+      "timestamp_end": "2026-12-31T14:12:00Z"
     }
   ]
 }

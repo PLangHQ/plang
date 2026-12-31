@@ -1,0 +1,1 @@
+{"status": "fail", "fix": "coder", "hash": "80730ae0dabe9a42f2a7d520c86323da0b8bce25", "summary": "v38's findings are fixed, but on.event's build refuses any path with a variable in it (%!db.table[%name%].on.insert%, %!app.channel[%name%]...), which binds and runs; runtime2 saves it with a warning. A goal with an outdated .pr is refused the same way."}
