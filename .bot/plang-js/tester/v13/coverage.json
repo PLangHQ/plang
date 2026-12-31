@@ -1,0 +1,6 @@
+{
+  "note": "No production C# changed, so no C# line coverage. The js was judged by mutation: one break per copy of the built js, PLang.Tests.Js run on each.",
+  "red": ["canary", "when-ignored", "action-not-list", "call-no-input-posts", "move-keeps-shown-address", "moved-forgotten", "step-late", "after-skipped-on-stop", "arrived-no-stand", "land-no-stand", "depth-off", "show-fail-unshown"],
+  "survived_real_gap": ["fail-event-goes-on", "throwing-before-no-stop", "submits-exact-target", "step-unchecked (whole check)", "when-any-word", "after-skipped-on-failure", "move-keeps-older-loads"],
+  "survived_not_a_finding": ["move-unchecked", "show-keeps-mark", "focus-each", "scroll-each", "isleft-ignores-move"]
+}

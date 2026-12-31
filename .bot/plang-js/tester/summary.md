@@ -1,18 +1,20 @@
 # tester, plang-js
 
-**Version:** v10 (matches the coder's). **Verdict: PASS** on `2606f25e8`; next is security, which already passed the same code (v3), so the auditor.
+**Version:** v13 (matches the coder's). **Verdict: FAIL** on `aa0e81c4a7`, tests only. Next: coder.
 
-**What this is:** test review of plang.js stage 2a after the auditor: form input names that hid DOM members, a `data:` address that ran script, a goal call with no input becoming a GET, two untested guards, and runtime2's new wire for signatures.
+**What this is:** test review of plang.js stage 3a: an answer steers the page (`element`, `event`, `call`, `navigate`), and a page's own code runs before and after what plang.js does.
 
-**What was done:** the plang.js tests run repeatedly (160, 2 skipped for P-384); the built `.js` broken in two batches. Every fix goes red when broken. The coder's gate on `b4d32e67c` stands. No source changed. Details: `v10/result.md`, `../test-report.json`.
+**What was done:** the plang.js tests run repeatedly (214, 2 skipped for P-384), then the built `.js` broken one behaviour at a time. No source changed. Details: `v13/result.md`, `../test-report.json`.
 
-**Open (minor, not blocking):** `replaceChildren`, `prepend`, `before`, `closest` off the prototype are unpinned. v8's smaller holes (`on.submit.after`, textarea, decimal, multiple select) are still untested.
+**To fix:** tests for the two major holes (a failing action stops a submit; a throwing click `before` stops). The five minor ones are cheap: `v13/probes.cs.txt` has a test for each.
 
-**Code example** (the test that would pin it):
+**Code example:**
 
 ```csharp
-const string names = """<input name="before"><input name="prepend"><input name="replaceChildren">""";
-site.Answer("/add", await site.Call("before", "#list", await site.Html("<i>x</i>")));
+// a failing action before a submit: the form is not sent
+await page.Press("#send");
+await Task.Delay(500);
+await Assert.That(string.Join(",", site.Requests.Select(r => r.Path))).IsEqualTo("/bind");
 ```
 
-**Before:** v8 passed with two holes (`preventDefault`, a last line without a newline), both closed now. v1 to v3 passed stage 1.
+**Before:** v10 passed stage 2a.

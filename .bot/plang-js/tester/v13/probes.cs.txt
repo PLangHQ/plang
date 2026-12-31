@@ -1,0 +1,117 @@
+namespace PLang.Tests.Js;
+
+[ParallelLimiter<Browsers>]
+public class ZzProbeTests
+{
+    private const string Ready = "return document.querySelector('#ready').textContent";
+    private const string Errors = "return [...document.querySelectorAll('.plang-error')].map(e => e.textContent).join()";
+
+    private static async Task<Page> Bound(Site site, string record)
+    {
+        site.Answer("/bind", record, await site.Text("bound"));
+        var page = await Page.Open(site);
+        await page.Click("#bind");
+        await Assert.That(await page.Until(Ready, "bound")).IsEqualTo("bound");
+        return page;
+    }
+
+    private const string Body = """
+        <a id="bind" href="/bind" plang-target="#ready">bind</a><p id="ready"></p>
+        <form id="f" action="/order" method="post" plang-target="#ready"><button id="send"><span id="icon">send</span></button></form>
+        <input id="box" type="checkbox">
+        """;
+
+    [Test]
+    public async Task P_AFailingActionBeforeASubmit_StopsTheSubmit()
+    {
+        await using var site = new Site().Page("/", Body);
+        site.Answer("/order", await site.Text("ordered"));
+        await using var page = await Bound(site, await site.Event("#f", "submit", await site.Element("explode", "#ready")));
+        await page.Press("#send");
+        await Task.Delay(500);
+        await Assert.That(string.Join(",", site.Requests.Select(r => r.Path))).IsEqualTo("/bind");
+    }
+
+    [Test]
+    public async Task P_AThrowingClickBefore_StopsTheBrowsersOwn()
+    {
+        await using var site = new Site().Page("/", Body);
+        await using var page = await Page.Open(site);
+        var said = await page.Text("""
+            app.screen.element['#box'].on.click.before(() => { throw 'no'; });
+            document.querySelector('#box').click();
+            await new Promise(done => setTimeout(done, 200));
+            return String(document.querySelector('#box').checked);
+            """);
+        await Assert.That(said).IsEqualTo("false");
+    }
+
+    [Test]
+    public async Task P_AClickOnWhatIsInTheButton_KeepsItsError()
+    {
+        await using var site = new Site().Page("/", Body);
+        site.Answer("/order", await site.Text("ordered"));
+        await using var page = await Bound(site, await site.EventAfter("#f", "click", await site.Element("explode", "#ready")));
+        await page.Press("#icon");
+        await Assert.That(await page.Until(Ready, "ordered")).IsEqualTo("ordered");
+        await Assert.That(await page.Text(Errors)).Contains("explode");
+    }
+
+    [Test]
+    public async Task P_ANavigateWithNothing_IsAnError_AndReloadsNothing()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/do" plang-target="#none">go</a>""");
+        site.Answer("/do", await site.Navigate());
+        await using var page = await Page.Open(site);
+        await page.Evaluate("window.marker = 'same'");
+        await page.Click("#go");
+        await Task.Delay(500);
+        await Assert.That(await page.Text("return String(window.marker) + '|' + !!document.querySelector('.plang-error')")).IsEqualTo("same|true");
+    }
+
+    [Test]
+    public async Task P_AWhenThereIsNone_IsAnError()
+    {
+        await using var site = new Site().Page("/", Body);
+        var during = (await site.Event("#box", "click", await site.Text("x"))).Replace("\"before\"", "\"during\"");
+        await Assert.That(during).Contains("during");
+        site.Answer("/bind", during);
+        await using var page = await Page.Open(site);
+        await page.Click("#bind");
+        await Assert.That(await page.Until(Errors + ".includes('during').toString()", "true")).IsEqualTo("true");
+    }
+
+    [Test]
+    public async Task P_After_RunsWhenTheMomentFailed()
+    {
+        await using var site = new Site().Page("/", Body);
+        await using var page = await Page.Open(site);
+        var said = await page.Text("""
+            let ran = 0;
+            app.goal['/own'].on.call.before(() => { throw 'own'; });
+            app.goal['/own'].on.call.after(() => { ran++; });
+            await app.goal['/own'].call();
+            return String(ran);
+            """);
+        await Assert.That(said).IsEqualTo("1");
+    }
+
+    [Test]
+    public async Task P_ANavigate_DropsAnOlderLoad()
+    {
+        var rest = new TaskCompletionSource();
+        await using var site = new Site().Page("/", """<a id="slow" href="/slow">slow</a><a id="go" href="/do" plang-target="#none">go</a>""");
+        var nothing = await site.Element("append", "body", await site.Text(""));
+        var late = await site.Text("the slow page");
+        site.Answer("/slow", _ => new Reply(nothing, late) { Rest = rest.Task });
+        site.Answer("/do", await site.Navigate("/cart"));
+        await using var page = await Page.Open(site);
+        await page.Click("#slow");
+        await site.Request();
+        await page.Click("#go");
+        await Assert.That(await page.Until("return location.pathname", "/cart")).IsEqualTo("/cart");
+        rest.SetResult();
+        await Task.Delay(400);
+        await Assert.That(await page.Text("return location.pathname + '|' + document.body.textContent.includes('the slow page')")).IsEqualTo("/cart|false");
+    }
+}

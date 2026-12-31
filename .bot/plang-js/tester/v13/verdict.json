@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "aa0e81c4a7bf88aed8fab323519e2e542d1ccf03", "summary": "Stage 3a tests are stable and green, but two guards (a failing action stopping a submit; a throwing click before) can be removed with all 214 tests green."}

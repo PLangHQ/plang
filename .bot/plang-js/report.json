@@ -1738,6 +1738,32 @@
         "health": "1 medium, 2 low open",
         "notes": "auditor next; finding 4 to coder"
       }
+    },
+    {
+      "id": "af39654b-6115-482c-a2ae-d2da08e595ce",
+      "bot": "tester",
+      "timestamp_start": "2026-12-31T12:47:34.391605+00:00",
+      "intent": "Test review of plang.js stage 3a (v13)",
+      "before": {
+        "assumptions": "coder gate on cfec287e11 stands",
+        "risk": "new behaviours pinned by one test each may have unpinned halves"
+      },
+      "plan": ".bot/plang-js/tester/v13/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang.Tests/Wire/js/plang"],
+          "type": "review",
+          "category": "test",
+          "context": "repeat runs, mutation of copies of the built js, probes; the temporary probe file is removed from the tests"
+        },
+        {
+          "paths": [".bot/plang-js/tester/v13/result.md", ".bot/plang-js/test-report.json"],
+          "type": "create",
+          "category": "doc"
+        }
+      ],
+      "timestamp_end": "2026-12-31T14:04:00Z",
+      "after": { "status": "fail", "notes": "two guards can be removed with all 214 tests green; scratch/tester-mut left, its removal needs approval" }
     }
   ]
 }
