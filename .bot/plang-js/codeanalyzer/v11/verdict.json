@@ -1,0 +1,1 @@
+{ "status": "fail", "hash": "5926263ef0fbcc6280e3445657d1bce650c50178", "summary": "a real click on a submit button still loses the click event error; an error whose asker is body is never cleared" }

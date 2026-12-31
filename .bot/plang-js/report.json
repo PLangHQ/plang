@@ -1602,6 +1602,36 @@
         "health": "gate: two reds, one known (root), one a timing race in TaskTests under load, green 6 of 6 alone",
         "notes": "the entry was written at the end of the session, not at its start"
       }
+    },
+    {
+      "id": "2552e589-325a-4560-82d1-e64d53b801d0",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T12:24:00Z",
+      "timestamp_end": "2026-12-31T12:29:00Z",
+      "intent": "Review the coder's v12 fixes on plang.js stage 3a",
+      "before": {
+        "assumptions": "js and its tests only",
+        "risk": "fixes that pass script-driven tests only",
+        "note": "entry written at the end of the session, not at its start"
+      },
+      "plan": ".bot/plang-js/codeanalyzer/v11/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app",
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "findings confirmed with a throwaway browser test, removed"
+        }
+      ],
+      "after": {
+        "status": "FAIL, next coder",
+        "health": "two lasting/lost error cases",
+        "notes": "v11/report.md"
+      }
     }
   ]
 }
