@@ -1,26 +1,35 @@
 # test-designer, plang-js
 
-**Version:** v1
+**Version:** v2
 
-**What this is:** the tests for stage 1 of plang.js (the Data in the browser): reading and writing plang's wire, the user's key, signing, the refusals and the `tsc` build step. Nothing of plang.js exists yet.
+**What this is:** the tests of plang.js stage 2a: a plain HTML page with plang.js on it sends its links and forms as
+signed Data and shows what comes back, against a stand-in server in the test.
 
-**What was done** (`PLang.Tests/Wire/js/plang/`, C# as the architect chose; plang tests come with stage 2):
-- `Page.cs`: serves `js/plang/` from beside the test binary on 127.0.0.1, starts the Chromium it finds (`/usr/lib/chromium/chromium`, else `/usr/local/pw-browsers`; fails, never skips) with plang's `terminal.open` and speaks to it with plang's `cdp`. **`Page.Contract` is every plang.js name the tests stand on**: change names there.
-- `Wire.cs`: what plang writes and reads, and real Ed25519 for the tests that need it.
-- `ReadTests`, `WriteTests`, `KeyTests`, `SigningTests`, `RefusalTests`, `BuildTests`.
-- The build target the tests drive is `BuildPlangJs` with property `TscHash` (`plang.js.targets`).
+**What was done:** 28 cases in `PLang.Tests/Wire/js/plang/` (`SendTests`, `ShowTests`, `GoalTests`, `FailureTests`),
+with `Site.cs` (the stand-in) and a larger `Page.cs`. All 28 are red: there is no `js/plang/app/start.js`. Stage 1's
+tests: 72 pass, 4 skipped. All 104 run in 24 s (machine pl-plang-js). plang tests wait for 2b.
 
-**State (machine pl-plang-js):** 57 tests: 53 fail, 4 skipped (waiting on the signature branch: plang accepts the browser's signature, and refuses a changed byte, with each key).
+**Names the coder follows** (the doc comment of `Site.cs`): the page's one script is `/js/plang/app/start.js`, which
+sets `window.app`; `app.goal[address].call(data)` is awaited to the answer's end; `app.goal[address].on.call.before/after`;
+`app.screen.element[selector].on.submit.before(run)`; `plang-target`; class `plang-error`.
 
-**Blocker, production, the coder's first fix:** `PLang/app/module/browser/type/cdp/this.cs:87` makes a Data with no context, so every DevTools request throws "a Data is born with its context". `browser.start` is broken by it too. Today 51 of the 53 reds are this one. With the line patched locally (then reverted) and empty stand-in modules, the harness loaded the page and the tests failed on the missing plang.js.
+**What the tests pin beyond the plan** (change the test if the architect says otherwise):
+- the contract is `plang request <METHOD> <absolute url>`, in one place: `Request.Expected` in `Site.cs`;
+- the size cap is below 32 MB;
+- an error is also written with `console.error`;
+- plang.js takes a link or form by preventing the event's default before a listener on `window` added later runs;
+- a call's record: `{"type":{"name":"call"},"value":{element, verb},"property":{"value": data}}`.
 
-**Also known:**
-- Bot containers run as root, so Chromium needs `--no-sandbox`. The harness adds it; `os/system/browser/Headless.goal` doesn't, so a link to Chromium alone won't make `browser.start` run here (stage 2).
-- The signing test expects `sha256` for the browser's hash (no keccak in a browser, and no library), over the inner record's bytes as written.
-- P-384's signature name isn't settled: the test asks only that it contains `384`.
+**Not covered:** `on.click`; a goal call sent by the server (stage 3); "a Data changed after one send" as such, since
+the browser's Data has no way to be changed (the test pins a signature per send, and the caller's Data left alone).
 
-**Code example** (a test reads as this):
+**Code example:**
+
 ```csharp
-var wire = await data.Written(global::app.View.Out);                    // plang writes
-var said = await page.Text("return String(await plang.read(a0).value())", wire);  // the page reads
+await using var site = new Site().Page("/", """<a id="go" href="/add">go</a><ul id="list"></ul>""");
+site.Answer("/add", await site.Call("append", "#list", await site.Html("<li>new</li>")));
+await using var page = await Page.Open(site);
+await page.Click("#go");
 ```
+
+**Next:** the coder builds 2a to make them pass.
