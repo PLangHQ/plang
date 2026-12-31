@@ -547,6 +547,9 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         if (!int.TryParse(key, out var idx) || idx < 0 || idx >= CountRaw)
             return new(context.Error(new global::app.error.@this(
                 $"cannot set '[{key}]' on a list of {CountRaw} — index out of range or not a whole number", "CannotSetChild", 400)));
+        // a program's structure is shared, and takes nothing for a row that is there already
+        if (ReferenceEquals(Holding(System.Threading.Volatile.Read(ref _held)), this)
+            && ReferenceEquals(At(idx, context)?.Peek(), (value as Data)?.Peek() ?? value)) return new(context.Ok(this));
         var changed = Put(idx, value, context);
         return Type.IsShaped ? Shaped(changed, value, context) : new(context.Ok(changed));
     }
