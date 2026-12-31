@@ -7,6 +7,9 @@ namespace app.module.webserver.type.named;
 /// </summary>
 public abstract class @this : global::app.type.item.@this
 {
+    /// <summary>The settings' kinds are what a step gives: none names this as a type.</summary>
+    public static bool Internal => true;
+
     /// <summary>Those <paramref name="raw"/> names, a text or a list of texts, held as <paramref name="type"/>; none when it is
     /// null.</summary>
     private protected @this(object? raw, global::app.actor.context.@this? context, global::app.type.@this type) : base(type)

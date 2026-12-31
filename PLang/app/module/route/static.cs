@@ -26,12 +26,12 @@ public partial class Static : IContext
         return await Path.Use(async paths =>
         {
             var types = Context.App.type.list;
-            var route = new List<global::app.module.webserver.type.route.@static.@this>();
+            var segment = new List<type.address.segment.list.@this>();
             foreach (var path in paths.Items(Context))
             {
                 var read = await path.Use<type.address.@this>(async written => await (await written.Named(Context)).Use(address =>
                 {
-                    route.Add(new(address.Segment(types), cache, types));
+                    segment.Add(address.Segment(types));
                     return Task.FromResult(Context.Ok());
                 }));
                 if (!read.Success || read.Exits) return read;
@@ -39,7 +39,7 @@ public partial class Static : IContext
             // all of them, or none when one is no address
             return await global::app.module.webserver.type.webserver.@this.Of(Context).Use(Webserver, Context, webserver =>
             {
-                foreach (var each in route) webserver.Add(each, Context);
+                foreach (var each in segment) webserver.Add(new global::app.module.webserver.type.route.@static.@this(webserver, each, cache), Context);
                 return Task.FromResult(Context.Ok());
             });
         });

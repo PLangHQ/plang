@@ -10,7 +10,7 @@ namespace app.module.webserver.type.origin;
 public sealed class @this : named.@this, global::app.type.item.ICreate<@this>
 {
     /// <summary>A setting holds it: no step names it as a type.</summary>
-    public static bool Internal => true;
+    public static new bool Internal => true;
 
     private readonly IReadOnlyList<website.@this> _website;
 

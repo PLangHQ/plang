@@ -11,7 +11,7 @@ namespace app.module.webserver.type.proxy;
 public sealed class @this : named.@this, global::app.type.item.ICreate<@this>
 {
     /// <summary>A setting holds it: no step names it as a type.</summary>
-    public static bool Internal => true;
+    public static new bool Internal => true;
 
     // the network each is: one address is a network of one
     private readonly IReadOnlyList<IPNetwork> _network;

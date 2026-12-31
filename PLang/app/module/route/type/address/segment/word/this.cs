@@ -13,4 +13,6 @@ internal sealed class @this(string text) : segment.@this
 
     internal override bool IsSame(segment.@this other)
         => other is @this word && string.Equals(_text, word._text, System.StringComparison.OrdinalIgnoreCase);
+
+    internal override int Hash => System.StringComparer.OrdinalIgnoreCase.GetHashCode(_text);
 }

@@ -22,6 +22,9 @@ internal abstract class @this
     /// <summary>Whether it takes the same names as <paramref name="other"/>.</summary>
     internal abstract bool IsSame(@this other);
 
+    /// <summary>One number for all that are the same (<see cref="IsSame"/>).</summary>
+    internal virtual int Hash => Rank;
+
     /// <summary>Below 0 when it is more exact than <paramref name="other"/>.</summary>
     internal virtual int CompareTo(@this other) => Rank.CompareTo(other.Rank);
 }

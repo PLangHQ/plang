@@ -67,6 +67,17 @@ internal sealed class @this
     internal bool IsSame(@this other)
         => _segment.Count == other._segment.Count && _segment.Zip(other._segment).All(pair => pair.First.IsSame(pair.Second));
 
+    public override bool Equals(object? obj) => obj is @this other && IsSame(other);
+
+    public override int GetHashCode()
+    {
+        var hash = new System.HashCode();
+        foreach (var each in _segment) hash.Add(each.Hash);
+        return hash.ToHashCode();
+    }
+
+    public override string ToString() => _text;
+
     /// <summary>Below 0 when it is more exact than <paramref name="other"/>, as the first name they differ in says: a word, a
     /// typed value, a value, a name with a <c>*</c> in it, <c>*</c>, <c>**</c>. Where one ends and the other goes on, the one
     /// that ends is the more exact (<c>/img</c> before <c>/img/**</c>), but for one that ends with <c>**</c>, which is

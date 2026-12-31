@@ -3644,7 +3644,15 @@ type app.module.webserver.setting.request
 
 type app.module.webserver.setting.stop
 
+type app.module.webserver.type.named
+
 type app.module.webserver.type.request.part
+
+type app.module.webserver.type.route.goal
+  .metric : webserver.metric
+
+type app.module.webserver.type.route.static
+  .metric : webserver.metric
 
 type app.module.window.type.window.list
 
@@ -4043,6 +4051,8 @@ type webserver
   .port : number
   .http : webserver.http
   .request : webserver.request.pattern
+  .route : webserver.route.list
+  .metric : webserver.metric
   .setting : app.module.webserver.setting
 
 type webserver.http
@@ -4052,6 +4062,19 @@ type webserver.ip
   .ip4 : text
   .ip6 : text
   .proxy : text
+
+type webserver.metric
+  .hour : webserver.metric.span
+  .day : webserver.metric.span
+
+type webserver.metric.span
+  .count : number
+  .error : number
+  .p50 : number
+  .p90 : number
+  .p95 : number
+  .p99 : number
+  .max : number
 
 type webserver.origin
 
@@ -4069,6 +4092,11 @@ type webserver.request
   .duration : duration
 
 type webserver.request.pattern
+
+type webserver.route
+  .metric : webserver.metric
+
+type webserver.route.list
 
 type window
   .id : number

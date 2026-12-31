@@ -50,9 +50,6 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     // its settings as they stood when its ports opened
     private setting.@this? _opened;
 
-    // the routes added once it ran, by the app or by a page's goal
-    private readonly route.list.@this _route = new();
-
     /// <summary>The server <paramref name="actor"/> starts, not yet listening: at <paramref name="host"/>, this machine only
     /// when it is null; on <paramref name="port"/>, when null 443 with a <paramref name="certificate"/>, whose
     /// <paramref name="key"/> stands beside it, and else 8080; <paramref name="code"/> listens for it.</summary>
@@ -65,8 +62,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         _certificate = certificate != null && key != null ? new(this, certificate, key, actor) : null;
         Host = host ?? new global::app.type.item.text.@this("localhost", actor.App.type.list[typeof(global::app.type.item.text.@this)]);
         Name = new(Host.ToString());
+        Route = new(this);
+        Metric = new(Clock, Types[typeof(metric.@this)]);
         _setup = new(this, actor, _life.Token);
-        Request = new(this, actor.App.type.list[typeof(request.pattern.@this)]);
+        Request = new(this, Types[typeof(request.pattern.@this)]);
         _listener = Listen(port ?? (certificate != null ? 443 : 8080), _certificate);
     }
 
@@ -94,6 +93,21 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>Each request it answers, for an event to run on (<c>%!webserver.request.on.start%</c>); in brackets, those to
     /// the addresses a pattern covers (<c>%!webserver.request["/order/**"]%</c>).</summary>
     [global::app.LlmBuilder] public request.pattern.@this Request { get; }
+
+    /// <summary>The addresses it answers, each asked for in brackets as the step that added it wrote it
+    /// (<c>%!webserver.route["/order"]%</c>): those of its setup, and those added once it ran, which it holds here and which
+    /// stay whatever setup comes.</summary>
+    [global::app.LlmBuilder] public route.list.@this Route { get; }
+
+    /// <summary>What it has counted of the requests its goals answered: how many, how many went wrong, how long they took
+    /// (<c>%!webserver.metric.hour.p95%</c>). A file is counted by its route alone.</summary>
+    [global::app.LlmBuilder] public metric.@this Metric { get; }
+
+    /// <summary>The types what it holds is made of: those of the app that started it, which lives as long as it.</summary>
+    internal global::app.type.list.@this Types => Type.Types!;
+
+    /// <summary>The clock it goes by.</summary>
+    internal System.TimeProvider Clock => _code.Clock;
 
     /// <summary>The name it answers for, which says of one it is asked by whether it is that.</summary>
     internal host.@this Name { get; }
@@ -125,17 +139,21 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The routes whose address covers <paramref name="path"/>, for a request that came to
     /// <paramref name="setup"/>: those it added, and those added once the server ran, which answer first.</summary>
     internal IReadOnlyList<(route.@this Route, IReadOnlyList<global::app.data.@this> Given)> Covering(path.@this path, setup.@this setup)
-        => _route.At(path, setup.Route, setup.App.actor.list.User.Context);
+        => Route.At(path, setup.Route, setup.App.actor.list.User.Context);
 
     /// <summary>Adds <paramref name="route"/>, for a goal in <paramref name="context"/>: to the setup it runs in, or to the
     /// running server, where it stays whatever setup comes.</summary>
-    internal void Add(route.@this route, global::app.actor.context.@this context) => (Within(context)?.Route ?? _route).Add(route);
+    internal void Add(route.@this route, global::app.actor.context.@this context)
+    {
+        if (Within(context) is { } setup) setup.Route.Add(route);
+        else Route.Add(route, _setup.Route);
+    }
 
     /// <summary>Takes the routes at <paramref name="address"/> out, for a goal in <paramref name="context"/>, of the setup it
     /// runs in, or of the running server, whichever added them; false when there is none. One the <c>on start</c> goal adds
     /// is back when that runs again.</summary>
     internal bool Remove(global::app.module.route.type.address.segment.list.@this address, global::app.actor.context.@this context)
-        => Within(context) is { } setup ? setup.Route.Remove(address) : _route.Remove(address) | _setup.Route.Remove(address);
+        => Within(context) is { } setup ? setup.Route.Remove(address) : Route.Remove(address) | _setup.Route.Remove(address);
 
     // The setup of this server `context` runs in; null when it runs in none.
     private setup.@this? Within(global::app.actor.context.@this context)
@@ -225,7 +243,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             await Open(setting.Http);
             _list.Hold(this);
             started = true;
-            if (call != null) System.Threading.Volatile.Write(ref _asked, _code.Clock.GetTimestamp());
+            if (call != null) System.Threading.Volatile.Write(ref _asked, Clock.GetTimestamp());
             // stopped while a port opened, it closed what was open by then
             if (HasEnded) await Close(new(canceled: true));
             if (_certificate != null) await _certificate.Report();
@@ -253,7 +271,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private void Ask()
     {
         var asked = System.Threading.Volatile.Read(ref _asked);
-        if (_code.Clock.GetElapsedTime(asked) < Second
+        if (Clock.GetElapsedTime(asked) < Second
             || System.Threading.Interlocked.CompareExchange(ref _asked, long.MaxValue, asked) != asked) return;
         lock (_gate)
         {
@@ -290,6 +308,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 }
                 await Report(next);
                 var before = _setup;
+                next.Route.Follow(before.Route);
                 lock (_gate)
                     if (_ending == null) (_setup, isTaken) = (next, true);
                 if (isTaken) await before.Release();
@@ -300,7 +319,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         {
             await user.Channel.Report(user.Context.Error(global::app.error.@this.FromException(ex)));
         }
-        finally { System.Threading.Volatile.Write(ref _asked, _code.Clock.GetTimestamp()); }
+        finally { System.Threading.Volatile.Write(ref _asked, Clock.GetTimestamp()); }
     }
 
     // The goal whose step started the server, as its file has it now; as it was when that can't be read, or has none of the

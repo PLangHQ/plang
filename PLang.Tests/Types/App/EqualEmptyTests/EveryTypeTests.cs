@@ -38,7 +38,7 @@ public class EveryTypeTests : System.IAsyncDisposable
         "null", "text", "tag", "app.type.item.prose", "sensitive", "list", "dict", "binary", "base64", "directory",
         "file", "url", "number", "bool", "date", "datetime", "time", "duration", "guid", "choice", "path",
         "size", "culture", "status", "image", "table", "row", "code", "archive", "snapshot", "app.parent",
-        "app.type.item.property.list", "webserver.proxy", "webserver.origin",
+        "app.type.item.property.list", "webserver.proxy", "webserver.origin", "app.module.webserver.type.named",
     ];
 
     private static readonly string[] Structures =
@@ -69,6 +69,8 @@ public class EveryTypeTests : System.IAsyncDisposable
         "app.module.webserver.type.request.part", "app.module.webserver.setting","app.module.webserver.setting.stop",
         "app.module.webserver.setting.request", "app.module.webserver.setting.http", "app.module.webserver.setting.connection",
         "app.module.webserver.type.webserver.list", "webserver.http",
+        "webserver.route", "webserver.route.list", "webserver.metric", "webserver.metric.span",
+        "app.module.webserver.type.route.goal", "app.module.webserver.type.route.static",
     ];
 
     [Test]
@@ -179,6 +181,8 @@ public class EveryTypeTests : System.IAsyncDisposable
         "app.parent" => Held(new global::app.parent.@this(App.type.list["app.parent"])
             { Link = filled ? _ => Task.CompletedTask : null }),
         "app.type.item.property.list" => Property(filled),
+        // it is abstract: a value of it is one of its kinds
+        "app.module.webserver.type.named" => await Value("webserver.proxy", filled),
         "webserver.proxy" => await Born(type, filled ? "10.0.0.0/8" : (await Value("list", filled: false)).Peek()!),
         "webserver.origin" => await Born(type, filled ? "https://app.plang.test" : (await Value("list", filled: false)).Peek()!),
         "size" => Held(item.size.@this.Create(filled ? 5 : 0, Ctx)),

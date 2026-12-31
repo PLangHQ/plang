@@ -32,6 +32,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // its time; null when it makes no app
     private time.@this? _time;
 
+    // the route that let it in, until it is counted there; and when a file that takes its visitor's time began to go out
+    private route.@this? _route;
+    private System.TimeSpan? _sent;
+
     /// <summary>The request <paramref name="message"/> is, made to <paramref name="webserver"/> and answered through
     /// <paramref name="answer"/>.</summary>
     internal @this(webserver.@this webserver, message.@this message, answer.@this answer) : this(webserver.Take(), message, answer) { }
@@ -124,6 +128,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         // before the answer is held: what the gate asks may write to it too
         var found = await file.Found();
         if (!found.Success) return found;
+        if (!file.IsTimed) _sent = _clock.Elapsed;
         using var still = file.IsTimed ? null : _time?.Stand();
         return await _answer.Send(file, context, context.CancellationToken);
     }
@@ -144,6 +149,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             var user = Setup.App.actor.list.User;
             var error = global::app.error.@this.FromException(ex);
             await End(() => _answer.End(500, error.Id));
+            Count(500);
             await user.Channel.Report(user.Context.Error(error));
         }
         finally
@@ -223,8 +229,20 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         _size = route.Size ?? setting.Request.Size;
         _timeout = System.TimeSpan.FromMilliseconds(System.Math.Clamp((route.Timeout ?? setting.Request.Timeout).Value.TotalMilliseconds, 0, int.MaxValue));
         if (Message.Length > _size.Value) { await End(413); return; }
+        _route = route;
         await route.Start(this, given);
     }
+
+    // Counts it with its route, once, as answered with `status`: how long it took to answer, and a file to begin to be sent,
+    // since the rest is the visitor's line.
+    private void Count(int status)
+    {
+        _route?.Count(_sent ?? _clock.Elapsed, status >= 500);
+        _route = null;
+    }
+
+    // The status `result` is answered with.
+    private int Of(global::app.data.@this result) => result.Success ? _answer.Status : Code(result.Error!);
 
     // The answer to what no goal of the app's is asked about: its status alone, and what every head says.
     private System.Threading.Tasks.Task End(int status, string? allow = null) => End(() => _answer.End(status, allow: allow));
@@ -235,6 +253,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         var user = Setup.App.actor.list.User;
         var result = await Answer(work, user.Context);
         await End(() => result.Success ? _answer.End() : _answer.End(Code(result.Error!), Told(result.Error!)));
+        Count(Of(result));
         if (!result.Success) await user.Channel.Report(result);
     }
 
@@ -266,12 +285,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         {
             result = await running;
             await End(() => result.Success ? _answer.End() : _answer.End(Code(result.Error!), Told(result.Error!)));
+            Count(Of(result));
         }
         else
         {
             result = context.Error(new global::app.error.@this(
                 $"{this} took longer than the {_timeout.TotalSeconds:0.###}s it may", "RequestTimeout", 503));
             await End(() => _answer.Cut(503, result.Error!.Id));
+            Count(503);
         }
         if (!result.Success) await context.Actor!.Channel.Report(result);
         // a goal that doesn't end when it is cut has its context still: nothing else runs in it

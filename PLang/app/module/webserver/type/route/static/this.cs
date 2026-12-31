@@ -7,17 +7,20 @@ namespace app.module.webserver.type.route.@static;
 /// </summary>
 internal sealed class @this : route.@this
 {
+    /// <summary>A step adds one with <c>add static route</c>: none names it as a type.</summary>
+    public static new bool Internal => true;
+
     private readonly global::app.type.item.duration.@this? _cache;
 
     // the route says /.well-known itself, whose files are for whoever asks
     private readonly bool _isWellKnown;
 
-    /// <summary>The files at the address, which a browser keeps for <paramref name="cache"/> without asking again; null when
-    /// it asks each time whether one changed. Whoever asks may have them: a read is signed by nobody.</summary>
-    internal @this(global::app.module.route.type.address.segment.list.@this segment, global::app.type.item.duration.@this? cache,
-        global::app.type.list.@this types)
-        : base(segment, new(global::app.module.http.HttpMethod.GET, types[typeof(global::app.type.item.choice.@this<global::app.module.http.HttpMethod>)]),
-            new(true, types[typeof(global::app.type.item.@bool.@this)]), null, null)
+    /// <summary>The files at the address, which <paramref name="webserver"/> sends and a browser keeps for
+    /// <paramref name="cache"/> without asking again; null when it asks each time whether one changed. Whoever asks may have
+    /// them: a read is signed by nobody.</summary>
+    internal @this(webserver.@this webserver, global::app.module.route.type.address.segment.list.@this segment, global::app.type.item.duration.@this? cache)
+        : base(webserver, segment, new(global::app.module.http.HttpMethod.GET, webserver.Types[typeof(global::app.type.item.choice.@this<global::app.module.http.HttpMethod>)]),
+            new(true, webserver.Types[typeof(global::app.type.item.@bool.@this)]), null, null)
         => (_cache, _isWellKnown) = (cache, segment.Begins(file.@this.WellKnown));
 
     /// <summary>Sends the file. An event a step bound to its address runs as for any request, in an app of the request's
