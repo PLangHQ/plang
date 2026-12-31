@@ -2,6 +2,17 @@
 
 `plan.md` says only what holds now. This file keeps how it was decided.
 
+## 2026-12-31: stage 1 built and passed
+
+The Data in the browser (`js/plang`, `plang.js.targets`) passed code review, security, tester and auditor (tip `ea88a144d`). The gate on `d247e357f` (planghost): the C# suites green but `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, red before the branch; plang tests 566 of 567, 1 skipped. The long-text fix came after it. Not run: bench against a planghost row (there is none); `tsc` on any platform but `linux-x64`. 4 tests wait on the signature branch. `browser/type/cdp/this.cs:87` is broken on `runtime2` and fixed here only.
+
+| Stage | File | Status |
+|-------|------|--------|
+| 1 | [The Data](stage-1-data.md) | complete |
+| 2 | On the page | pending: `webserver` stages 3 and 5 |
+| 3 | From the server | pending |
+| 4 | Held open | pending |
+
 ## 2026-12-30: the talk with Ingi, and the plan
 
 Started from the `webserver` branch's notes and v0.1's client. 27 decisions with Ingi, the plan written from them. Open: what is listed last in `plan.md`. Nothing is built and no bot is started.

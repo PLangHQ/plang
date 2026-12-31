@@ -5,7 +5,7 @@
       "id": "1275dc82-573d-4a1d-90c7-0ba5d2f989ac",
       "bot": "architect",
       "timestamp_start": "2026-12-30T19:29:15Z",
-      "timestamp_end": "2026-12-30T22:30:00Z",
+      "timestamp_end": "2026-12-31T00:15:00Z",
       "intent": "Plan plang.js, the browser side of plang 2, with Ingi, and start stage 1",
       "before": {
         "assumptions": "The design starts from the webserver branch's notes (plan/js.md) and v0.1's js/plang; a full rework as OBP",
@@ -37,9 +37,9 @@
         }
       ],
       "after": {
-        "status": "waiting for the test designer to be opened",
-        "health": "nothing built",
-        "notes": "Signature over the bytes as sent is its own branch after encryption; validating the server's signature is parked"
+        "status": "stage 1 built and passed; stage 2 waits on webserver stages 3 and 5",
+        "health": "one known red, from before the branch",
+        "notes": "4 tests wait on the signature branch; validating the server's signature is parked; no docs run, nothing merged"
       }
     },
     {
