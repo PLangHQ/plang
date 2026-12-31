@@ -117,7 +117,7 @@ What it does look at is the record itself, its type, and what is beside the valu
 |---|---|---|
 | `variable`, with `template` on the type | read from any record, and harmless: `source`'s constructor gives a value from outside no variables, and `LoadVarsTests` pins it | the same guard stays, and the field isn't read at all |
 | `name` | read from any record. The top one is replaced by the receiver's (`Decode`); one on a row inside the value has only the hash against it | **not read**: "No name is accepted from outside" |
-| a value of the type `variable` | its reader makes a live variable of the name at once (`variable/serializer/Reader.cs`). **Run by security: at the top of a message it arrives today, and after `set %x% = %answer%` our own `%password%` is in `%x%`.** Inside a dict it arrives too, by reading (security couldn't make one, since a sender's own writer resolves it first). In a program's own property (`property`) the hash refuses it, by reading, since it writes what *our* variable holds | **refused by its reader**, wherever it stands (12) |
+| a value of the type `variable` | its reader makes a live variable of the name at once (`variable/serializer/Reader.cs`). **Run by security: at the top of a message it arrives today, and after `set %x% = %answer%` our own `%password%` is in `%x%`.** Inside a dict it arrives too, by reading (security couldn't make one, since a sender's own writer resolves it first). In a program's own property (`property`) only the hash refused it | **refused by its reader**, wherever it stands (12) |
 | `schema` on a type, and a type whose name is a file | refused: the type reader answers a dict or a text for it, so the record has no type | the same, with a test |
 | `encryption` | only where plang keeps the record | the same |
 | `signature` (new) | | only in the row's own record: a sender can't say who signed |
@@ -132,7 +132,7 @@ One rule, at the one place a record is read: **a field is read only in a view th
   - No source: the program's own value, read where it is made (`type/this.cs:494`). It goes on.
   - The build's own (`IsBuilt`): a step's row. It goes on.
   - Any other: a record that came in, or one plang kept. **Refused**, at the top, in a dict and in a property alike, since a record hands its row on as the source (`data/reader/this.cs:118`). A template there gets no variables either, by the same rule.
-  - Not settled: whether the app's own store or run ever holds a `variable` that has to come back. The coder makes the change, runs everything, and says so if something of ours needs one.
+  - Of what plang keeps, only `%!app.variable.list%` puts variables there. The run goes on, and those can't be read after it (13).
   - `file` and `goal` point at something of ours too. They are `from-outside`'s, which waits for Ingi; this branch changes nothing about them.
 - **A name inside what Bob signed goes on inside his bytes** (10, asked of Ingi), since they can't be changed. It is read by nobody, here or further on. Two tests in `NameFromOutsideTests` say otherwise today and change with it: `SignedBytesThatHoldAName_AreRefused` (it arrives, and the name is nowhere), and the `Out` row of `ANamedIdentityDeepInsideADict_ArrivesAndItsNameIsNowhere` (the name is in the bytes sent on, and in nothing that is read).
 
@@ -153,7 +153,7 @@ One rule, at the one place a record is read: **a field is read only in a view th
 
 ## Stages
 
-**First, and alone: a `variable` from outside is refused** (12), by `brief-variable.md`. It needs nothing of the rest.
+**First, and alone: a `variable` from outside is refused** (12), by `brief-variable.md`. Built (ab5c38ab5). It needs nothing of the rest, and is merged alone.
 
 **1. The bytes.** Its first commits are the two rules the bytes must not land without: what a record from outside may say, and the one member that replaces a Data's value and drops its signature. *Red first:* a record read in `Out` with a name on a row inside it, and the name is taken; a field said twice, and it is read; bytes that aren't utf-8, read as replacement marks with nothing said; a signed value made into a slot's other type, and it still holds the signature.
 
