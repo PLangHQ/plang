@@ -177,7 +177,8 @@ public partial class EncryptionTests
         foreach (var many in new[] { 40, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, Limit })
         {
             At(Anna);
-            for (; signed < many; signed++) await SignAs(signed % 2 == 0 ? "a" : "b");
+            await SignInTurns(signed, many);
+            signed = many;
             await Done("identity.setDefault(Name=\"sender\")");
             await Done("variable.set(Name=%kept%, Value=%order!signature.list.last%)");
             await Done("variable.set(Name=%form%, Value={\"by\": %kept%})");

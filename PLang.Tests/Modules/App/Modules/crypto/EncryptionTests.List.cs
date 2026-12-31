@@ -429,8 +429,30 @@ public partial class EncryptionTests
         await NewIdentity("b");
         await Done("identity.create(Name=\"sender\")");
         await Done("variable.set(Name=%order%, Value=%deep%)");
-        for (var each = 0; each < many; each++) await SignAs(each % 2 == 0 ? "a" : "b");
+        await SignInTurns(0, many);
         await Done("identity.setDefault(Name=\"sender\")");
+    }
+
+    // %order% signed by "a" and "b" in turns, from the one numbered to the one before `to`. Each identity is made the
+    // default once and signs through what the sign step calls: switching it for every signature writes the store every
+    // time, which is most of what hundreds of them cost.
+    private async Task SignInTurns(int from, int to)
+    {
+        var turns = new List<global::app.data.@this<global::app.module.identity.Identity>>();
+        foreach (var name in new[] { "a", "b" })
+        {
+            await Done($"identity.setDefault(Name=\"{name}\")");
+            turns.Add(await _app.actor.list.System.Identity(Ctx));
+        }
+        for (var each = from; each < to; each++)
+        {
+            var order = await Ctx.Variable.Get("order");
+            await order.Value();
+            var signed = await turns[each % 2].Use(identity => identity.Sign(order, null, null, null, Ctx,
+                over: signatures => signatures.Without(identity)));
+            await Assert.That(signed.Success).IsTrue().Because($"{each}: {signed.Error?.Key}: {signed.Error?.Message}");
+            await Ctx.Variable.Set("order", signed);
+        }
     }
 
     // a value levels deep

@@ -220,3 +220,7 @@ Nothing unknown needed: an escaped letter or a space between, signed as written,
 - `Types/EveryTypeSentTests`: every type's value from Bob, saved open and with the app's key, read and not, next run. 134 rows, 12 s, 27 red: numbers and image (DataHashMismatch / SignedFormNotKept), table (MaterializeFailed), prose and app.parent (CreateItemDeclined). `EveryTypeTests.Signs` lets it sign for real.
 - `EncryptionTests.TakenOut.cs`: what is taken out of an encrypted value is saved open. Green.
 - Open: whether prose and app.parent are left out (architect).
+
+## Decision 65 (2026-12-31)
+- Sent image and table rows are made by reading a png and a csv: green. Prose and app.parent left out. EveryTypeSentTests 126 rows, 12 red (the numbers), 14 s; coder's to fix at the sender.
+- List tests: `SignInTurns` signs without switching the default identity each time (that switch was 4.0 of 4.7 s for 256). 104 tests one at a time: 66 s → 40 s wall.
