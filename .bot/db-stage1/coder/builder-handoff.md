@@ -32,6 +32,9 @@ What the build says now, and the llm reads when it's asked again:
 
 - A table, column or data source that isn't there refuses the step at build, and so does a moment the item hasn't. Anything else that finds nothing is a
   warning, and so is a path with a variable in it (`%!db.table[%name%].on.insert%`).
+- **A variable the step names may stand inside the path**: `after insert into items in data source users/%user.id%` →
+  `%!db.source["users/%user.id%"].table["items"].on.insert%`, and `after insert into %name%` → `%!db.table[%name%].on.insert%`. Both were refused, and
+  build now. One inside a path that the step doesn't name is refused (`%name% isn't in the step`).
 - The 14 tests in `test/plan/db/module/on/event/` have no `.pr`. Each one's behaviour was run through C#, from
   formal steps, and holds.
 - `ADeletedRowIsOnlyInOld` is now `ADeletedRowIsReadAsItWas`, so `test/plan/db/.build/start.pr` calls the old name until it is built again.

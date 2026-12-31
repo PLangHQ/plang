@@ -6233,22 +6233,76 @@
       "plan": ".bot/db-stage1/codeanalyzer/v40/plan.md",
       "actions": [
         {
-          "paths": [".bot/db-stage1/codeanalyzer/v40/report.md"],
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v40/report.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "v44 holds; Cover misses variables inside event paths (probed, probe removed). FAIL, next: coder."
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high",
           "context": "db part, load 2.76; select one level."
         }
       ],
-      "after": { "status": "fail", "health": "one major fault at build", "notes": "next: coder" },
+      "after": {
+        "status": "fail",
+        "health": "one major fault at build",
+        "notes": "next: coder"
+      },
       "timestamp_end": "2026-12-31T14:54:00Z"
+    },
+    {
+      "id": "64e5a17d-5b4c-4cff-9a76-ebe753220d90",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T14:52:00Z",
+      "intent": "Fix codeanalyzer's v40: a variable inside an event's path is not counted at build",
+      "before": {
+        "assumptions": "the finding holds; it was run",
+        "risk": "an answer that drops or invents a variable passes, or another right one is refused"
+      },
+      "plan": ".bot/db-stage1/coder/v45/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/goal/step/this.Validate.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Cover reads the variables written inside a path, in the step and in the answer; a local function, no new member."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/EventTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Whole builds from words that hold the variable, and the answers still refused; 12 cases seen red."
+        },
+        {
+          "paths": [
+            "Documentation/v0.2/build-checks.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "The %variable% row of the Cover table."
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "see .bot/db-stage1/coder/v45/gate-tests.md",
+        "notes": "It holds for every path, not only an event's."
+      },
+      "timestamp_end": "2026-12-31T14:57:54Z"
     }
   ]
 }

@@ -1,3 +1,20 @@
+# db-stage1, coder: v45 (a variable inside a path is one the answer says)
+
+**What this is.** The build checks that an answer has the variables the step names. It didn't look inside a path, so an event on the data source each user
+has could not be built from words.
+
+**What was done.** `Cover` (`PLang/app/goal/step/this.Validate.cs`) reads the variables written inside a path too, in the step and in the answer.
+
+```
+- after insert into items in data source users/%user.id%, call Changed
+%!db.source["users/%user.id%"].table["items"].on.insert%   was refused, builds now
+%!db.source["users/%name%"].table["items"].on.insert%      refused: %name% isn't in the step
+```
+
+**Next.** Codeanalyzer again, then security. The builder can measure the per-user step from words.
+
+**To know.** `v45/result.md`. The gate: `v45/gate-tests.md`.
+
 # db-stage1, coder: v44 (a build refuses only what can never bind)
 
 **What this is.** Since the events on tables, a build refused `after insert into %name%`: a variable isn't set at build, and any error on the way refused the step.
