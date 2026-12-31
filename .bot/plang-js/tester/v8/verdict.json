@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "2f97ffd5b1e4c3d97ec950d20218f33125c9972f",
+  "summary": "145 plang.js tests green 12 times over, no new red names, no false green; two major test holes (page's preventDefault, a last line without newline) over code that is right today."
+}

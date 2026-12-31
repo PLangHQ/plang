@@ -1,0 +1,5 @@
+{
+  "note": "No C# production file changed, so no C# line coverage. The js has no coverage tool; measured by mutants of the built js.",
+  "canary": "signature contract: 3 reds",
+  "survived": ["defaultPrevented (click, submit)", "last line without newline", "closest link", "on.submit.after", "textarea", "decimal input", "select multiple with one choice", "empty form action", "GET form submitter name", "NotPlang check", "altKey", "scrollTo", "title removed from body"]
+}
