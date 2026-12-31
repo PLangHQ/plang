@@ -194,6 +194,8 @@ The plan is `plan/start.md`. Stage 1 is worked on `db-stage1`, cut from runtime2
 | 180 | The build doesn't know the tables of a data source with no setup goal. A step on it is checked for what can be known, and the build warns that its tables weren't. A step that names no data source never fits it, so a goal meant for one says so | the architect |
 | 181 | In a build a step is on the data source it names; else on the one a `set data source` before it in its goal says, when that has surely run; else it is judged on all of them (62). A `set` under an `if` hasn't surely run | the architect |
 | 182 | Stage 1 is built in ten runs: 9 is what the build knows of data sources, in C# with no builder, and 10 the words the llm is taught and the plang tests | the architect |
+| 183 | Whether a goal is cached is one awaited member, which plang (`%goal.IsCached%`) and C# both ask: it opens the saved steps that no longer hold, then answers. `public bool IsCached` goes off goal's surface, which is locked, and the surface golden is pinned again with this decision (`goal`, `goal.pattern`, `parent.goal`). The plang step stays as it is. Only goal's: `IsCached` on a step and on the step list isn't part of it. Run 10 | Ingi, 2026-12-30: "Yes"; the architect's proposal |
+| 184 | The tester makes its breaks in groups of about five, one build and one run of the db tests for each, and does again alone only a break that no test caught. As many breaks as before, in about 20 minutes instead of 85 (reckoned, not tried). Past 30 minutes it stops and says what is left | the architect, after Ingi, 2026-12-30: "The tester taking 85 minutes is not normal, something is being made to complicated" |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 

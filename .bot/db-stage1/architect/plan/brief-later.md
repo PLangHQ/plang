@@ -16,10 +16,26 @@ Notes for the briefs, not a brief. Run 9 has its own, `brief-run-9.md`: what the
 
 - **The words for `db.remove`** (172, built in run 8), and row 13b. Three steps now begin with the same word or mean nearly the same, `delete … from users`, `drop table` and `delete data source`: the builder measures that each gets its own action, in English and Icelandic. The answer a test gives to the question is the test's own (`set input channel as Answer`), never a setting that turns it off.
 
+**From run 9, C# for the coder:**
+
+- **Whether a goal is cached is one awaited member** (183, Ingi has said yes; it was point 23 of `brief-run-9.md`). Plang and C# ask the same one: it opens the saved steps that no longer hold, then answers. `public bool IsCached` in `goal/this.cs` and the read by name in `goal/this.Item.cs` both go, and the surface golden is pinned again, naming decision 183. The step `if %goal.IsCached%, return %goal.Cache%` stays as it is, and so does `IsCached` on a step and on the step list.
+- The build takes a setup goal named with `..` that the run refuses (security v16, finding 19). It goes with the next but one: what the run refuses in a `create data source`, the build refuses.
+- `SetupChanged` says to write the change as a new step. For a `create data source` that was changed that is wrong advice, since a second one for the same data source is refused (coder v32): it needs words of its own.
+- A build takes `create data source other, path .data/.db/data/data.sqlite`, and the start then stops with `PermissionDenied` (security v15, finding 18). The build asks what the run asks of a path, without opening anything: a place in an app's store, a path that is no file, a value too long for a folder.
+- Not taken (security v15, finding 17): a new row whose id is another's by chance is dropped without a word under `insert or ignore`, or where the upsert's `where` is false. One in two million for each millisecond two programs share, and only for a step that itself says to ignore or has such a `where`.
+- **A request app allocates more than earlier on the branch:** sub 2,244 to 2,253 KB at 95f9c3f1a, 2,295 now; root 3,746 at 24be3a3cb, 3,775 now (codeanalyzer v31). It came after those commits and by 810b25ad1. Find the commit and the part: it goes, or its reason is a decision. Before the merge.
+
 **From run 7** (its end is in `brief-run-7-end.md`):
 
 - `on/cache.examples.md` says a called goal's own variable isn't seen by the key. It should say the same of a data source the goal sets itself (170), with the way that works: pass the id, or `by "read-%user.id%"`.
 - For the docs page: a key the step names has no user in it by itself, so `cache 5 minutes by "orders"` on a user's database is one answer for all of them. And 170, until it's settled.
+
+**About the tester's time,** in every brief from run 10 on (184). Run 9's first look took 85 minutes: 74 breaks one at a time, each with a build (14 s) and all 926 db tests (47 s, on a busy machine; 29 s on a quieter one).
+
+- The breaks are made in groups of about five, one build and one run of the db tests for each group. Those in a group lie in different parts of the code, and before the run the tester writes down which test each should turn red.
+- A break counts as caught when the test written down for it is red. One that stays green, or where it isn't clear whose red it is, is done again alone, with `./dev.sh test <Class>` for the class that guards it, and with all the db tests only when that class stays green.
+- Only tests that hang on the clock are repeated, and only those the run wrote or changed.
+- The report says how long the look took and how many builds it made. Past 30 minutes the tester stops, and says which points are left.
 
 **About the rounds,** in every brief from run 8 on: a finding that changes no production code and hides no fault goes in the report with a pass.
 
