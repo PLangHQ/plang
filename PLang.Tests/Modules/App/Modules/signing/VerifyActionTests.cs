@@ -88,7 +88,8 @@ public class VerifyActionTests
         global::app.module.crypto.type.hash.@this? hash = null,
         global::app.type.item.binary.@this? signature = null,
         bool contractsNull = false,
-        TimeSpan? window = null)
+        TimeSpan? window = null,
+        bool byItself = false)
     {
         var l = Layer(signed);
         // arrived as a read does: from plang's own store, or — given a window — from another actor, good for the signing
@@ -98,7 +99,9 @@ public class VerifyActionTests
             l.Type, l.Data, algorithm ?? l.Algorithm, l.Nonce, created ?? l.Created,
             l.Identity, hash ?? l.Hash, signature ?? l.Signature, l.Expires,
             contractsNull ? null : l.Contract,
-            new global::app.type.item.signature.@this.Arrival(window is null ? global::app.View.Store : global::app.View.Out, null));
+            new global::app.type.item.signature.@this.Arrival(window is null ? global::app.View.Store : global::app.View.Out, null),
+            // byItself: over the Data as it is now, for a test that changes the Data under a signature
+            record: byItself ? null : global::PLang.Tests.Shared.SignatureExtensions.Recorded(signed));
         return global::PLang.Tests.Shared.SignatureExtensions.Holding(signed, rebuilt);
     }
 
@@ -110,9 +113,10 @@ public class VerifyActionTests
         global::app.module.crypto.type.hash.@this? hash = null,
         global::app.type.item.binary.@this? signature = null,
         bool contractsNull = false,
-        TimeSpan? window = null)
+        TimeSpan? window = null,
+        bool byItself = false)
     {
-        var held = Tampered(signed, algorithm, created, hash, signature, contractsNull, window);
+        var held = Tampered(signed, algorithm, created, hash, signature, contractsNull, window, byItself);
         var view = window is null ? global::app.View.Store : global::app.View.Out;
         return await _app.type.list.Mime("application/plang").Decode(await held.AsSigned(view), Ctx, view);
     }
@@ -630,7 +634,7 @@ public class VerifyActionTests
         changed.Properties.Set("note", "changed");
         changed.Signature = new global::app.type.item.signature.list.@this(l);
 
-        var result = await Arrived(changed);
+        var result = await Arrived(changed, byItself: true);
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("DataHashMismatch");
     }

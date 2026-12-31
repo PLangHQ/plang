@@ -161,9 +161,9 @@ public class SensitiveKeyTests
         await Assert.That(((sensitive)(await key.Value())!).Characters).IsEqualTo(left);
     }
 
-    // a row as plang wrote it before the branch: the key is a plain text in it
+    // a row in the form plang wrote before what was signed was kept as bytes: nothing reads it, the app starts fresh
     [Test]
-    public async Task AKeySavedEarlierAsAText_StillWorks_AndShowsTheMask()
+    public async Task AKeySavedInTheOldForm_IsNotRead()
     {
         var store = System.IO.Path.Combine(_dir, ".data", "setting");
         System.IO.Directory.CreateDirectory(store);
@@ -183,11 +183,10 @@ public class SensitiveKeyTests
         var llm = new Llm();
         await using var app = await Start(llm);
 
-        await Done(app, Query);
-        await Done(app, "output.write(Data=%!llm.setting.key%)");
+        var result = await Step(app, Query);
 
-        await Assert.That(llm.Authorization).Contains("Bearer sk-old-made-up");
-        await Assert.That(Output).DoesNotContain("sk-old-made-up");
+        await Assert.That(result.Success).IsFalse().Because("the old row was read");
+        await Assert.That(llm.Authorization).DoesNotContain("Bearer sk-old-made-up");
     }
 
     // a key that was saved as the mask is no key: the user is asked

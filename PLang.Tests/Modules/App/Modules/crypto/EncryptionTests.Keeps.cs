@@ -211,7 +211,7 @@ public partial class EncryptionTests
         var back = await KeptAs("signed", Row);
 
         await Assert.That(await Read(back + ".me.publicKey")).IsEqualTo(key);
-        await NotThere(back + ".me.name");
+        await Assert.That(await Read(back + ".me.name") ?? "").IsEqualTo("");
         await NotThere(back + ".me.created");
     }
 
@@ -226,8 +226,8 @@ public partial class EncryptionTests
 
         var back = await KeptAs("signed", Row);
 
-        await NotThere(back + ".key.name");
-        await NotThere(back + ".key.id");
+        await Assert.That(await Read(back + ".key.name") ?? "").IsEqualTo("");
+        await Assert.That(await Read(back + ".key.id") ?? "").IsEqualTo("");
         await NotThere(back + ".key.created");
     }
 

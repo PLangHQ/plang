@@ -184,24 +184,13 @@ public partial class EncryptionTests
         await Assert.That(await Read("back!signature.identity")).IsEqualTo(hers);
     }
 
-    // hers alone, as it came: what the app couldn't open again it doesn't write. The step says so, and there is no file
+    // hers alone, as it came, with a field nobody reads or without: the app keeps the bytes she signed, so it opens
     [Test]
-    public async Task HerMessageAlone_HoldingAnUnknownField_IsNotSavedEncrypted()
+    [Arguments("foo")]
+    [Arguments("nothing")]
+    public async Task HerMessageAlone_IsSavedEncryptedAndReadBack(string field)
     {
-        var eves = await FromEveHolding("foo");
-        await Arrives(eves, name: "message");
-
-        var saved = await Run("file.save(Path=\"hers.plang\", Value=%message%, Encryption={})");
-
-        await Assert.That(saved.Success).IsFalse().Because("it was saved");
-        await Assert.That(Exists("hers.plang")).IsFalse();
-    }
-
-    // what shows the refusal above is about the field
-    [Test]
-    public async Task HerMessageAlone_AsPlangWritesIt_IsSavedEncryptedAndReadBack()
-    {
-        var eves = await FromEveHolding("nothing");
+        var eves = await FromEveHolding(field);
         await Arrives(eves, name: "message");
 
         await Done("file.save(Path=\"hers.plang\", Value=%message%, Encryption={})");

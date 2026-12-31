@@ -66,10 +66,18 @@ public class NameFromOutsideTests : variable.NeverSetFixture
             await (await there.type.list.Plang.Encode(written, await context.Variable.Get("got"), context, view)).IsSuccess();
             return System.Text.Encoding.UTF8.GetString(written.ToArray());
         }
-        // what goes on is what was signed, name and all (10)
+        // what goes on, and what plang keeps, is what was signed, name and all (10)
         await Assert.That(await Written(global::app.View.Out)).Contains("\"name\":\"Ingi\"");
-        foreach (var view in new[] { global::app.View.Store, global::app.View.Debug })
-            await Assert.That(await Written(view)).DoesNotContain("Ingi").Because(view.ToString()!);
+        var kept = await Written(global::app.View.Store);
+        await Assert.That(kept).Contains("\"name\":\"Ingi\"");
+        await Assert.That(await Written(global::app.View.Debug)).DoesNotContain("Ingi");
+
+        // and no read of what was kept gives it
+        var back = await there.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(kept), context, global::app.View.Store);
+        await Assert.That(back.Success).IsTrue().Because(Why(back));
+        await context.Variable.Set("back", back);
+        await Assert.That(await Read(context, "back.a.b[0].who.publicKey")).IsEqualTo(DeepKey);
+        await Assert.That(await Read(context, "back.a.b[0].who.name") ?? "").IsNotEqualTo("Ingi");
     }
 
     private async Task<string> Sent(global::app.data.@this data)
