@@ -185,6 +185,36 @@ public sealed class Page : IAsyncDisposable
     /// <summary>Clicks the element <paramref name="selector"/> names.</summary>
     public Task Click(string selector) => Evaluate("document.querySelector(a0).click()", selector);
 
+    /// <summary>Clicks it as a person does, with the mouse: the browser then runs what the click brings before it submits a
+    /// form, which it doesn't for <see cref="Click"/>.</summary>
+    public async Task Press(string selector)
+    {
+        var at = await Evaluate("""
+            const element = document.querySelector(a0);
+            element.scrollIntoView();
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return { x: x + width / 2, y: y + height / 2 };
+            """, selector);
+        foreach (var type in new[] { "mousePressed", "mouseReleased" })
+            await Ask("Input.dispatchMouseEvent", new JsonObject
+            {
+                ["type"] = type, ["button"] = "left", ["clickCount"] = 1,
+                ["x"] = at.GetProperty("x").GetDouble(), ["y"] = at.GetProperty("y").GetDouble(),
+            });
+    }
+
+    /// <summary>Presses Enter in the input <paramref name="selector"/> names.</summary>
+    public async Task Enter(string selector)
+    {
+        await Evaluate("document.querySelector(a0).focus()", selector);
+        foreach (var type in new[] { "keyDown", "keyUp" })
+            await Ask("Input.dispatchKeyEvent", new JsonObject
+            {
+                ["type"] = type, ["key"] = "Enter", ["code"] = "Enter", ["windowsVirtualKeyCode"] = 13,
+                ["text"] = type == "keyDown" ? "\r" : "",
+            });
+    }
+
     private Task<JsonElement> Ask(string method, JsonObject parameters)
         => _page!.Ask(method, parameters, TimeSpan.FromSeconds(20));
 

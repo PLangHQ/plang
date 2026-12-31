@@ -177,4 +177,101 @@ public class EventTests
 
         await Assert.That(await page.Until(Errors + ".includes('submit').toString()", "true")).IsEqualTo("true");
     }
+
+    private const string Order = """
+        <form id="f" action="/order" method="post" plang-target="#ready"><input id="name" name="name"><button id="send">send</button></form>
+        """;
+
+    // a click on a submit button is one ask with two moments: the submit takes no error of its own click away, and the next one does
+    [Test]
+    [Arguments("mouse", "#f")]
+    [Arguments("enter", "#f")]
+    [Arguments("script", "#f")]
+    [Arguments("mouse", "body")]
+    public async Task AnErrorOfTheClickThatSubmits_StaysUntilTheNextSubmit(string how, string element)
+    {
+        await using var site = new Site().Page("/", Body + Order);
+        site.Answer("/order", await site.Text("ordered"));
+        await using var page = await Page.Open(site);
+        site.Answer("/bind", await site.EventAfter(element, "click", await site.Element("explode", "#log")), await site.Text("bound"));
+        await page.Click("#bind");
+        await WaitBound(page);
+
+        if (how == "mouse") await page.Press("#send");
+        else if (how == "enter") await page.Enter("#name");
+        else await page.Click("#send");
+
+        const string ready = "return document.querySelector('#ready').textContent";
+        await Assert.That(await page.Until(ready, "ordered")).IsEqualTo("ordered");
+        await Assert.That(await page.Text(Errors)).Contains("explode");
+
+        await page.Evaluate("document.querySelector('#f').requestSubmit()");
+        await Assert.That(await page.Until(Errors, "")).IsEqualTo("");
+    }
+
+    // what the page's own code asks in the click is part of it too: neither the click nor its submit takes that error away
+    [Test]
+    [Arguments("send")]
+    [Arguments("buy")]
+    public async Task AnErrorOfThePagesOwnCode_InTheClick_Stays(string id)
+    {
+        await using var site = new Site().Page("/", Body + Order);
+        site.Answer("/order", await site.Text("ordered"));
+        await using var page = await Bound(site, "#buy", await Append(site, "a"));
+        await WaitBound(page);
+        await page.Evaluate("""
+            app.goal['/own'].on.call.before(() => { throw 'own'; });
+            document.querySelector('#' + a0).addEventListener('click', () => void app.goal['/own'].call());
+            """, id);
+
+        await page.Press("#" + id);
+
+        await Assert.That(await page.Until("return document.querySelector('#ready').textContent + document.querySelector('#log').textContent",
+            id == "send" ? "ordered" : "bounda")).IsEqualTo(id == "send" ? "ordered" : "bounda");
+        await Assert.That(await page.Text(Errors)).IsEqualTo("own");
+    }
+
+    // a click submits once: a later submit that names the same button is another ask
+    [Test]
+    public async Task AnErrorOfASubmit_GoesAtTheNext_ThatNamesTheSameButton()
+    {
+        await using var site = new Site().Page("/", Body + Order);
+        site.Answer("/order", await site.Error("refused"));
+        var ordered = await site.Text("ordered");
+        await using var page = await Page.Open(site);
+        await page.Press("#send");
+        await Assert.That(await page.Until(Errors, "refused")).IsEqualTo("refused");
+
+        site.Answer("/order", ordered);
+        await page.Evaluate("document.querySelector('#f').requestSubmit(document.querySelector('#send'))");
+
+        await Assert.That(await page.Until("return document.querySelector('#ready').textContent", "ordered")).IsEqualTo("ordered");
+        await Assert.That(await page.Text(Errors)).IsEqualTo("");
+    }
+
+    // what holds the whole page has no place beside it: its error stands on the page, and goes with it
+    [Test]
+    [Arguments("body")]
+    [Arguments("html")]
+    public async Task AnErrorOfThePagesOwnElements_StandsOnThePage_AndGoesWithIt(string element)
+    {
+        await using var site = new Site().Page("/", Body);
+        site.Answer("/other", await site.Html("<p id=other>other</p>"));
+        await using var page = await Page.Open(site);
+        site.Answer("/bind", await site.Event(element, "click", await site.Element("explode", "#log")), await site.Text("bound"));
+        await page.Click("#bind");
+        await WaitBound(page);
+
+        const string count = "return String(document.querySelectorAll('body > .plang-error').length)";
+        await page.Click("#log");
+        await Assert.That(await page.Until(count, "1")).IsEqualTo("1");
+        await page.Click("#log");
+        await Task.Delay(200);
+        await Assert.That(await page.Text(count)).IsEqualTo("1");
+
+        await page.Evaluate("await app.goal['/other'].call()");
+
+        await Assert.That(await page.Until("return document.querySelector('#other')?.textContent ?? ''", "other")).IsEqualTo("other");
+        await Assert.That(await page.Text(Errors)).IsEqualTo("");
+    }
 }

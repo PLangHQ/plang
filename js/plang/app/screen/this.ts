@@ -1,4 +1,5 @@
 import type App from '../this.js';
+import Click from './click/this.js';
 import Element from './element/this.js';
 import Form from './element/form/this.js';
 import Link from './element/link/this.js';
@@ -16,6 +17,9 @@ export default class Screen {
     #page: Page | null = null;
     #script: Script | null = null;
     #error: ErrorList | null = null;
+
+    // the last one, until a form is submitted: a click submits once
+    #click: Click | null = null;
 
     constructor(app: App) { this.#app = app; }
 
@@ -39,23 +43,28 @@ export default class Screen {
         const sheet = new CSSStyleSheet();
         sheet.replaceSync(`[hidden][${Element.hidden}] { display: none !important }`);
         document.adoptedStyleSheets.push(sheet);
+        // on its way in: before any code of the page runs on it
+        window.addEventListener('click', event => { this.#click = new Click(event.target, this.error.list); }, true);
         document.addEventListener('click', event => {
+            const before = this.#click?.error;
             const at = event.defaultPrevented ? null : Link.at(event.target, this.#app);
             const link = at?.takes(event) ? at : null;
             if (link !== null) {
                 event.preventDefault();
-                link.clear();
+                link.clear(before);
             }
             void Element.at(event.target, this.#app)?.click(
                 async () => link?.follow() ?? this.#app.actor.user.context.ok(),
-                () => event.preventDefault());
+                () => event.preventDefault(), before);
         });
         document.addEventListener('submit', event => {
+            const click = this.#click?.submits(event.submitter) ? this.#click : null;
+            this.#click = null;
             if (event.defaultPrevented) return;
             const form = new Form(event.target as HTMLFormElement, this.#app, event.submitter);
             if (!form.takes) return;
             event.preventDefault();
-            void form.submit();
+            void form.submit(click?.error);
         });
         // a step to a section of the page that is shown comes here too, and asks for nothing
         window.addEventListener('popstate', () => { if (!page.isShown) void page.follow(); });

@@ -85,6 +85,9 @@ export default class Element implements Bindable, Target {
     /** Whether it is on the page. */
     get isConnected(): boolean { return Reflect.get(Node.prototype, 'isConnected', this.node) as boolean; }
 
+    /** Whether it stands in the page: not gone from it, and not the page itself, what holds it or its head. */
+    get isInPage(): boolean { return document.body !== this.node && document.body.contains(this.node); }
+
     /** Its moments. */
     get on(): ElementOn { return new ElementOn(this, this.app.actor.user.event); }
 
@@ -140,13 +143,14 @@ export default class Element implements Bindable, Target {
     }
 
     /** The person clicks it: its moment comes, then those of what is around it, the nearest first, and when no before stopped it,
-     *  `work`. `stop` is told when one did. The errors of what a click here asked before go first: what this one shows stays. */
-    click(work: () => Promise<Data>, stop: () => void): Promise<Data> {
+     *  `work`. `stop` is told when one did. The errors of what a click here asked before go first, those of `before`: what this one
+     *  shows stays. */
+    click(work: () => Promise<Data>, stop: () => void, before?: readonly ShownError[]): Promise<Data> {
         const path = this.#path;
-        for (const element of path) if (element.on.click.isAsk) element.clear();
+        for (const element of path) if (element.on.click.isAsk) element.clear(before);
         const { context } = this.app.actor.user;
         return path.reduceRight<() => Promise<Data>>(
-            (work, element) => () => element.start(element.on.click, context.ok(), work, null, stop), work)();
+            (next, element) => () => element.start(element.on.click, context.ok(), next, null, stop), work)();
     }
 
     // it and what it stands in, outwards
@@ -158,13 +162,13 @@ export default class Element implements Bindable, Target {
         return path;
     }
 
-    /** The person asks from this element: the errors of what they asked before go. */
-    clear(): void { this.app.screen.error.clear(this); }
+    /** The person asks from this element: the errors of what they asked before go, those of `before`. */
+    clear(before: readonly ShownError[] = this.app.screen.error.list): void { this.app.screen.error.clear(this, before); }
 
-    /** Whether an error of `asker` goes when the person asks from this element: its own; and one on the page, whose asker is the page
-     *  or its code, or is gone and can't ask again. */
+    /** Whether an error of `asker` goes when the person asks from this element: its own; and one that stands on the page, since
+     *  its asker is none in it. */
     covers(asker: Element): boolean {
-        return this.is(asker) || this.app.screen.page.is(asker) || !asker.isConnected;
+        return this.is(asker) || !asker.isInPage;
     }
 
     /** Puts `element`, what an error is shown as, with this one. */
