@@ -1751,19 +1751,64 @@
       "plan": ".bot/plang-js/tester/v13/plan.md",
       "actions": [
         {
-          "paths": ["PLang.Tests/Wire/js/plang"],
+          "paths": [
+            "PLang.Tests/Wire/js/plang"
+          ],
           "type": "review",
           "category": "test",
           "context": "repeat runs, mutation of copies of the built js, probes; the temporary probe file is removed from the tests"
         },
         {
-          "paths": [".bot/plang-js/tester/v13/result.md", ".bot/plang-js/test-report.json"],
+          "paths": [
+            ".bot/plang-js/tester/v13/result.md",
+            ".bot/plang-js/test-report.json"
+          ],
           "type": "create",
           "category": "doc"
         }
       ],
       "timestamp_end": "2026-12-31T14:04:00Z",
-      "after": { "status": "fail", "notes": "two guards can be removed with all 214 tests green; scratch/tester-mut left, its removal needs approval" }
+      "after": {
+        "status": "fail",
+        "notes": "two guards can be removed with all 214 tests green; scratch/tester-mut left, its removal needs approval"
+      }
+    },
+    {
+      "id": "61a87223-0ea9-4dc3-a8c3-648d48e70040",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T14:03:50Z",
+      "timestamp_end": "2026-12-31T14:22:28Z",
+      "intent": "Fix the tester's findings (v13) on plang.js stage 3a",
+      "before": {
+        "assumptions": "tests only, and a rename in js",
+        "risk": "a pin that is green under its own break"
+      },
+      "plan": ".bot/plang-js/coder/v14/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "seven guards pinned, each seen red on its break in a copy of the built js"
+        },
+        {
+          "paths": [
+            "js/plang/app/screen"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "parameter before renamed error"
+        }
+      ],
+      "after": {
+        "status": "done, f654c2779d",
+        "health": "gate: one red, known (root)",
+        "notes": "the entry was written at the end of the session, not at its start"
+      }
     }
   ]
 }

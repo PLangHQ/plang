@@ -1,6 +1,6 @@
 # coder, plang-js
 
-**Version:** v13
+**Version:** v14
 
 **What this is:** plang.js, the browser side of plang 2. Stage 1 reads, holds, writes and signs a Data in plang's own format. Stage 2a puts it on the page: links and forms are sent as signed Data, and the answers are shown. The server is still a stand-in, in the tests.
 
@@ -31,6 +31,8 @@ No C# production code changed. Details, choices, and what in the plan didn't hol
 
 **The second round on stage 3a (v13):** with a real mouse or Enter, the submit still took away the error of the click that caused it, and an error of `<body>` stood outside the page for good. A `Click` now holds the errors that were there when it came, and only those go. An asker that isn't in the page (`isInPage`) has its error on the page. Tests press the browser's real mouse and keys (`Page.Press`, `Page.Enter`): `v13/result.md`.
 
+**The tester on stage 3a (v14):** no wrong behaviour, but seven guards could be taken away with every test green. Each has a test now, seen red on its own break. The errors a clear takes are named `error`. `v14/result.md`.
+
 **Code example:** who asks is said, never read from what is missing.
 
 ```ts
@@ -44,4 +46,4 @@ goal.call(raw)  →  script.clear(); this.start(script, raw)                    
 
 **Before (stage 1, v1 to v3):** built, and passed after a round each from codeanalyzer and the auditor (`v2/result.md`, `v3/result.md`). `StoreUnavailable` stays; a large number written as text is stage 3's.
 
-**Next:** codeanalyzer again. Open for the architect: whether a page's own script's call is "the next ask" (now it clears only its own errors), parts that land out of order in one `plang-target`, a page's `<body>` attributes. Four tests stay skipped until the signature branch. From stage 3a: the lists in `v12/result.md` and `v13/result.md`.
+**Next:** codeanalyzer (a rename), then the tester again. Open for the architect: whether a page's own script's call is "the next ask" (now it clears only its own errors), parts that land out of order in one `plang-target`, a page's `<body>` attributes. Four tests stay skipped until the signature branch. From stage 3a: the lists in `v12/result.md` `v13/result.md` and `v14/result.md`.
