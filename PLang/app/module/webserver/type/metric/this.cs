@@ -67,15 +67,17 @@ public sealed class @this : global::app.type.item.@this
     private long Now()
     {
         var now = (long)_clock.GetElapsedTime(0).TotalMinutes;
-        var old = _minute.TakeWhile(each => each.At <= now - Minutes).ToList();
-        _minute.RemoveRange(0, old.Count);
-        foreach (var each in old)
+        var old = 0;
+        for (; old < _minute.Count && _minute[old].At <= now - Minutes; old++)
         {
-            var hour = each.At / Minutes;
+            var hour = _minute[old].At / Minutes;
             if (_hour.Count == 0 || _hour[^1].At != hour) _hour.Add(new(hour));
-            _hour[^1].Add(each);
+            _hour[^1].Add(_minute[old]);
         }
-        _hour.RemoveAll(each => each.At < now / Minutes - Hours);
+        _minute.RemoveRange(0, old);
+        var gone = 0;
+        while (gone < _hour.Count && _hour[gone].At < now / Minutes - Hours) gone++;
+        _hour.RemoveRange(0, gone);
         return now;
     }
 }

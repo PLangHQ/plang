@@ -41,8 +41,8 @@ public sealed partial class @this
     }
 
     // Reads what is sent, as much of it as any request may send, until `time` is up. What it is refused with, when the visitor
-    // sends too slowly, too much, or not what they said; null when it is here. What goes wrong otherwise is told whoever
-    // reads it.
+    // sends too slowly, too much, or not what they said; null when it is here. What goes wrong otherwise the body
+    // tells whoever reads it.
     private async System.Threading.Tasks.Task<int?> Refused(System.Threading.CancellationToken time)
     {
         _body = new(Message.Body, _size);
@@ -50,7 +50,6 @@ public sealed partial class @this
         catch (System.OperationCanceledException) when (time.IsCancellationRequested) { return 408; }
         catch (global::app.error.AppException ex) when (ex.Error is Refusal) { return ex.Error.Status.Code.ToInt32(); }
         catch (System.Exception ex) when (ex is IOException or System.OperationCanceledException) { return 400; }
-        catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.StackOverflowException)) { }
         return null;
     }
 

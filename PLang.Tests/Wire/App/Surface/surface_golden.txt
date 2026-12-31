@@ -3644,7 +3644,7 @@ type app.module.webserver.setting.request
 
 type app.module.webserver.setting.stop
 
-type app.module.webserver.type.named
+type app.module.webserver.type.name.list
 
 type app.module.webserver.type.request.part
 

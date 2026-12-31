@@ -27,8 +27,8 @@ public class MetricTests : ServerFixture
             await Assert.That(span.P99!.ToDouble()).IsBetween(4321.5 * 0.75, 4321.5 * 1.25);
             await Assert.That(span.Max!.ToDouble()).IsEqualTo(4321.5);
         }
-        // whatever a time is, what is said of it is within a quarter
-        for (var time = 0.06; time < 300_000; time *= 1.07)
+        // whatever a time is, up to the longest a route may be given, what is said of it is within a quarter
+        for (var time = 0.06; time < 86_400_000; time *= 1.07)
         {
             var one = Made();
             one.Count(System.TimeSpan.FromMilliseconds(time), false);
@@ -269,13 +269,13 @@ public class MetricTests : ServerFixture
             routes.Add(route);
             server.Add(route, Ctx);
         }
-        var numbers = typeof(global::app.module.webserver.type.route.@this).GetField("_metric", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var numbers = typeof(global::app.module.webserver.type.route.place.@this).GetField("_metric", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
         var before = Held();
         if (asked) foreach (var route in routes) route.Count(System.TimeSpan.FromMilliseconds(12), false);
         // another route's are its own
         else for (var i = 0; i < 100; i++) await Get(server, "/page");
 
-        await Assert.That(routes.Count(route => numbers.GetValue(route) != null)).IsEqualTo(asked ? count : 0);
+        await Assert.That(routes.Count(route => numbers.GetValue(route.Place) != null)).IsEqualTo(asked ? count : 0);
         await Assert.That(Held() - before).IsLessThan(asked ? count * 1024L : count * 24L);
         System.GC.KeepAlive(routes);
 
@@ -356,6 +356,70 @@ public class MetricTests : ServerFixture
         await Assert.That((await Get(server, "/page")).Body).IsEqualTo("the other");
         await Until(() => server.Metric.Hour.Count.ToInt32() == 2, "the count");
         await Assert.That((await Of(server, "/page"))!.Hour.Count.ToInt32()).IsEqualTo(count + 1);
+    }
+
+    // routes from a table are added again each time it changes: one whose place was taken is let go, and the numbers go on
+    [Test, NotInParallel]
+    [Arguments("the setup has the address too")]
+    [Arguments("only the running server has it")]
+    public async Task ARouteWhosePlaceWasTaken_IsLetGo(string who)
+    {
+        await Saved("Page", "output.write(Data=\"the page\")");
+        var server = await Serve(Route(who.StartsWith("the setup") ? "/page" : "/other", "Page"));
+        await App.actor.list.User.Context.Variable.Set("server", server);
+        var routes = await Added(server, 20);
+
+        await Until(() =>
+        {
+            System.GC.Collect();
+            System.GC.WaitForPendingFinalizers();
+            return routes.Count(each => each.TryGetTarget(out _)) <= 1;
+        }, "the routes to be let go");
+        await Assert.That((await Of(server, "/page"))!.Hour.Count.ToInt32()).IsEqualTo(20);
+    }
+
+    // `count` routes added to the running server at one address, one after the other, each asked once.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private async Task<List<System.WeakReference<global::app.module.webserver.type.route.@this>>> Added(Server server, int count)
+    {
+        var routes = new List<System.WeakReference<global::app.module.webserver.type.route.@this>>();
+        for (var i = 0; i < count; i++)
+        {
+            await (await Run(Route("/page", "Page", ", Webserver=%server%"))).IsSuccess();
+            var route = (await server.Route.Get(new global::app.data.@this("route", server.Route, context: Ctx), "/page", isIndex: true)).Peek();
+            ((global::app.module.webserver.type.route.@this)route!).Count(System.TimeSpan.FromMilliseconds(1), false);
+            routes.Add(new((global::app.module.webserver.type.route.@this)route!));
+        }
+        return routes;
+    }
+
+    // the GET is the setup's and the POST was added once the server ran, or the other way: each is asked for as if one
+    // had added both; at one address and method the running server's is the one
+    [Test]
+    [Arguments("GET", "POST")]
+    [Arguments("POST", "GET")]
+    public async Task ARouteIsAskedByItsAddress_WhoeverAddedIt(string setup, string running)
+    {
+        await Saved("Page", "output.write(Data=\"the page\")");
+        await Saved("Other", "output.write(Data=\"the other\")");
+        string Of(string method, string goal, string more = "") => Route("/order", goal, $", Method=\"{method}\", Unsigned=true{more}");
+        var server = await Serve(Of(setup, "Page"));
+        await App.actor.list.User.Context.Variable.Set("server", server);
+        await (await Run(Of(running, "Page", ", Webserver=%server%"))).IsSuccess();
+        await Get(server, "/order");
+        for (var i = 0; i < 3; i++) await Send(server, "POST", "/order");
+        await Until(() => server.Metric.Hour.Count.ToInt32() == 4, "the counts");
+
+        await Assert.That(await Count("/order")).IsEqualTo(1);
+        await Assert.That(await Count("GET /order")).IsEqualTo(1);
+        await Assert.That(await Count("POST /order")).IsEqualTo(3);
+        // the running server's own, over the setup's
+        await (await Run(Of("GET", "Other", ", Webserver=%server%"))).IsSuccess();
+        await Assert.That((await Get(server, "/order")).Body).IsEqualTo("the other");
+        await Until(() => server.Metric.Hour.Count.ToInt32() == 5, "the count");
+        await Assert.That(await Count("/order")).IsEqualTo(2);
+
+        async Task<int> Count(string address) => (await this.Of(server, address))!.Hour.Count.ToInt32();
     }
 
     // a file sent to a slow visitor: its time in the numbers is until it began to go out

@@ -1,10 +1,10 @@
 namespace app.module.webserver.type.metric.stretch;
 
-/// <summary>What was counted in one stretch of time, a minute or an hour. How long a request took is a count in one of 72
-/// slots, each a quarter wider than the one before, so what is asked of them is right within a slot.</summary>
+/// <summary>What was counted in one stretch of time, a minute or an hour. How long a request took is a count in one of its
+/// slots, each a quarter wider than the one before, so what is asked of them is right within a slot. There are as many as
+/// the longest takes: 72 reach six minutes, and 97 a day.</summary>
 internal sealed class @this(long at)
 {
-    private const int Slots = 72;
     private const double First = 0.05, Wider = 1.25;
 
     // the slots from the first that has any to the last: most routes are asked little, and always take about as long
@@ -30,8 +30,7 @@ internal sealed class @this(long at)
         if (isError) Error++;
         Max = System.Math.Max(Max, time);
         // a slot goes up to its own width, that one with it
-        var slot = time <= First ? 0 : (int)System.Math.Ceiling(System.Math.Log(time / First, Wider));
-        Add(System.Math.Min(slot, Slots - 1), 1);
+        Add(time <= First ? 0 : (int)System.Math.Ceiling(System.Math.Log(time / First, Wider)), 1);
     }
 
     /// <summary>All that <paramref name="other"/> counted too.</summary>

@@ -222,8 +222,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             if (_certificate != null && await _certificate.Read(context) is { Success: false } unread) return unread;
             var ready = call == null ? context.Ok() : await _setup.Start(call, goal, context);
             var setting = _opened = await App.actor.list.User.Context.Setting.Get<setting.@this>();
-            Connection = new(setting.Connection.Concurrent.ToInt32());
-            Turn.Limit = setting.Request.Concurrent.ToInt32();
+            Connection = new(setting.Connection.Concurrent);
+            Turn.Limit = setting.Request.Concurrent;
             // the task first, so whoever reaches the server through its open port can stop it
             lock (_gate)
             {
@@ -293,7 +293,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 lock (_gate)
                     if (_ending == null) (_setup, isTaken) = (next, true);
                 if (!isTaken) return;
-                Turn.Limit = setting.Request.Concurrent.ToInt32();
+                Turn.Limit = setting.Request.Concurrent;
                 await before.Release();
             }
             finally { if (!isTaken) await next.Release(); }

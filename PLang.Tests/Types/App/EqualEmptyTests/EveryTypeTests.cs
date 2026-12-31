@@ -38,7 +38,7 @@ public class EveryTypeTests : System.IAsyncDisposable
         "null", "text", "tag", "app.type.item.prose", "sensitive", "list", "dict", "binary", "base64", "directory",
         "file", "url", "number", "bool", "date", "datetime", "time", "duration", "guid", "choice", "path",
         "size", "culture", "status", "image", "table", "row", "code", "archive", "snapshot", "app.parent",
-        "app.type.item.property.list", "webserver.proxy", "webserver.origin", "app.module.webserver.type.named",
+        "app.type.item.property.list", "webserver.proxy", "webserver.origin", "app.module.webserver.type.name.list",
     ];
 
     private static readonly string[] Structures =
@@ -182,7 +182,7 @@ public class EveryTypeTests : System.IAsyncDisposable
             { Link = filled ? _ => Task.CompletedTask : null }),
         "app.type.item.property.list" => Property(filled),
         // it is abstract: a value of it is one of its kinds
-        "app.module.webserver.type.named" => await Value("webserver.proxy", filled),
+        "app.module.webserver.type.name.list" => await Value("webserver.proxy", filled),
         "webserver.proxy" => await Born(type, filled ? "10.0.0.0/8" : (await Value("list", filled: false)).Peek()!),
         "webserver.origin" => await Born(type, filled ? "https://app.plang.test" : (await Value("list", filled: false)).Peek()!),
         "size" => Held(item.size.@this.Create(filled ? 5 : 0, Ctx)),

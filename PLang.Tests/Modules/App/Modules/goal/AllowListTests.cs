@@ -422,7 +422,7 @@ public class AllowListTests : variable.NeverSetFixture
             "progress", "entity", "held", "webserver", "webserver.path", "webserver.request",
             "webserver.request.pattern", "webserver.ip", "webserver.proxy", "webserver.origin", "webserver.http",
             "webserver.route", "webserver.route.list", "webserver.metric", "webserver.metric.span",
-            "app.module.webserver.type.route.goal", "app.module.webserver.type.route.static", "app.module.webserver.type.named", "app.module.webserver.type.request.part", "input", "modifier", "app.type.item.input.modifier.list", "signature",
+            "app.module.webserver.type.route.goal", "app.module.webserver.type.route.static", "app.module.webserver.type.name.list", "app.module.webserver.type.request.part", "input", "modifier", "app.type.item.input.modifier.list", "signature",
             "app.type.item.signature.list", "app.type.item.signature.contract",
         ]),
         ("a goal is what may name one: see AGoalInsteadOfAName_HasToBeOneOnTheListItself", ["goal", "app.goal.pattern"]),

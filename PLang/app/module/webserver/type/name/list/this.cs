@@ -1,8 +1,8 @@
-namespace app.module.webserver.type.named;
+namespace app.module.webserver.type.name.list;
 
 /// <summary>
-/// Those a setting of a web server names, each by a text (<c>%!webserver.setting.proxy%</c>,
-/// <c>%!webserver.setting.origin%</c>): one text, or a list of them, and written back the same way. What a text names is
+/// The names a setting of a web server is given, each a text (<c>%!webserver.setting.proxy%</c>,
+/// <c>%!webserver.setting.origin%</c>): one text, or a list of them, and written back the same way. What a name is of is
 /// each kind's to read.
 /// </summary>
 public abstract class @this : global::app.type.item.@this

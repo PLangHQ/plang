@@ -7,7 +7,7 @@ namespace app.module.webserver.type.origin;
 /// (<c>https://app.plang.is</c>), or a list of them. None to begin with.
 /// </summary>
 [PlangType("webserver.origin")]
-public sealed class @this : named.@this, global::app.type.item.ICreate<@this>
+public sealed class @this : name.list.@this, global::app.type.item.ICreate<@this>
 {
     /// <summary>A setting holds it: no step names it as a type.</summary>
     public static new bool Internal => true;

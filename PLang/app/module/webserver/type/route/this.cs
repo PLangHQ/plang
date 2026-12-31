@@ -14,15 +14,11 @@ public abstract class @this : global::app.type.item.@this
 
     private readonly Segments _segment;
 
-    // its numbers, none until one was asked for, and the route that took its place, whose numbers they are from then on;
-    // both held by _segment, which is its alone
-    private metric.@this? _metric;
-    private @this? _next;
-
     private protected @this(webserver.@this webserver, Segments segment,
         global::app.type.item.choice.@this<HttpMethod> method, global::app.type.item.@bool.@this unsigned,
         global::app.type.item.size.@this? size, global::app.type.item.duration.@this? timeout) : base(webserver.Types[typeof(@this)])
-        => (Webserver, _segment, Method, Unsigned, Size, Timeout) = (webserver, segment, method, unsigned, size, timeout);
+        => (Webserver, _segment, Method, Unsigned, Size, Timeout, Place)
+            = (webserver, segment, method, unsigned, size, timeout, new(webserver, method.Value, segment));
 
     /// <summary>The server it is of.</summary>
     internal webserver.@this Webserver { get; }
@@ -33,15 +29,8 @@ public abstract class @this : global::app.type.item.@this
     /// <summary>A route is live: a copy of it is it.</summary>
     protected internal override global::app.type.item.@this Clone() => this;
 
-    /// <summary>What it has counted of the requests it answered.</summary>
-    [global::app.LlmBuilder] public metric.@this Metric
-    {
-        get
-        {
-            lock (_segment)
-                return _next != null ? _next.Metric : _metric ??= new(Webserver.Clock, Webserver.Types[typeof(metric.@this)]);
-        }
-    }
+    /// <summary>What was counted of the requests answered in its place.</summary>
+    [global::app.LlmBuilder] public metric.@this Metric => Place.Metric;
 
     /// <summary>The method it is asked by.</summary>
     internal global::app.type.item.choice.@this<HttpMethod> Method { get; }
@@ -69,21 +58,14 @@ public abstract class @this : global::app.type.item.@this
     internal bool IsAt(Segments address) => _segment.IsSame(address);
 
     /// <summary>Where it stands: two of one address and method stand in one place.</summary>
-    internal (HttpMethod Method, Segments Segment) Place => (Method.Value, _segment);
+    internal place.@this Place { get; private set; }
 
     /// <summary>Below 0 when its address is more exact than <paramref name="other"/>'s.</summary>
     internal int CompareTo(@this other) => _segment.CompareTo(other._segment);
 
-    /// <summary>It takes the place of <paramref name="before"/>, and goes on with its numbers; one that is still being
-    /// answered there is counted here.</summary>
-    internal void Follow(@this before)
-    {
-        lock (before._segment)
-        {
-            lock (_segment) _metric = before._next != null ? before._next.Metric : before._metric;
-            before._next = this;
-        }
-    }
+    /// <summary>It takes the place of <paramref name="before"/>, before it is asked anything: it goes on with the numbers
+    /// there, and one that is still being answered by <paramref name="before"/> is counted in them.</summary>
+    internal void Follow(@this before) => Place = before.Place;
 
     /// <summary>Counts a request it let in, that took <paramref name="time"/>; <paramref name="isError"/> says it was answered
     /// 500 or over.</summary>

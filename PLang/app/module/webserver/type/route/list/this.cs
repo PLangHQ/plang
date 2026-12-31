@@ -35,16 +35,17 @@ public sealed class @this : global::app.type.item.@this
     /// one, and another's by its method before the address (<c>["POST /order"]</c>). An address no route is at is missing,
     /// as any member is.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key, bool isIndex)
-        => isIndex && (At(key) ?? _webserver.Setup.Route.At(key)) is { } route ? new global::app.data.@this(key, route, parent: parent)
+        => isIndex && At(key, _webserver.Setup.Route) is { } route ? new global::app.data.@this(key, route, parent: parent)
             : await base.Get(parent, key, isIndex);
 
-    private route.@this? At(string text)
+    // The route `text` names, among these and those of `other`: at one address and method, this one's.
+    private route.@this? At(string text, @this other)
     {
         var space = text.StartsWith('/') ? -1 : text.IndexOf(' ');
         Segments address;
         try { address = new(text[(space + 1)..], Type.Types!); }
         catch (global::app.error.AppException) { return null; }
-        var routes = _route.Where(each => each.IsAt(address)).ToList();
+        var routes = _route.Concat(other._route).Where(each => each.IsAt(address)).ToList();
         return space >= 0 ? routes.FirstOrDefault(each => string.Equals(each.Method.ToString(), text[..space], System.StringComparison.OrdinalIgnoreCase))
             : routes.FirstOrDefault(each => each.Takes("GET")) ?? routes.FirstOrDefault();
     }

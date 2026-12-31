@@ -8,7 +8,7 @@ public sealed class @this
     private int _open;
 
     /// <summary>None yet, of at most <paramref name="concurrent"/>.</summary>
-    internal @this(int concurrent) => _concurrent = concurrent;
+    internal @this(global::app.type.item.number.@this concurrent) => _concurrent = concurrent.ToInt32();
 
     /// <summary>One more is open; false when there are as many as there may be: it is closed with nothing said.</summary>
     public bool Open()

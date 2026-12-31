@@ -14,13 +14,13 @@ internal sealed class @this
     private bool _closed;
 
     /// <summary>How many are given at once.</summary>
-    internal int Limit
+    internal global::app.type.item.number.@this Limit
     {
         set
         {
             lock (_gate)
             {
-                _limit = value;
+                _limit = value.ToInt32();
                 Next();
             }
         }

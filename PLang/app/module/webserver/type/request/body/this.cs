@@ -16,6 +16,9 @@ internal sealed class @this : System.IO.Stream
     // what was read ahead and nobody has read yet; null when nothing was
     private System.IO.MemoryStream? _ahead;
 
+    // what broke it as it was read ahead, told whoever reads that far; null when nothing did
+    private System.Runtime.ExceptionServices.ExceptionDispatchInfo? _failure;
+
     /// <summary>The body <paramref name="from"/> gives, of at most <paramref name="size"/>.</summary>
     internal @this(System.IO.Stream from, global::app.type.item.size.@this size) => (_from, _size) = (from, size);
 
@@ -38,7 +41,8 @@ internal sealed class @this : System.IO.Stream
     }
 
     /// <summary>Reads ahead to its end, or as far as <paramref name="most"/>: one that is over what it may be by then is
-    /// refused, thrown.</summary>
+    /// refused, thrown, and so is one whose visitor has gone or whose time is up. What breaks it otherwise is thrown to
+    /// whoever reads it, after what came before.</summary>
     internal async System.Threading.Tasks.Task Fill(global::app.type.item.size.@this most, System.Threading.CancellationToken ct)
     {
         // the byte that is one too many says that it is
@@ -49,6 +53,11 @@ internal sealed class @this : System.IO.Stream
             while (_count < end && await From(piece.AsMemory(0, (int)System.Math.Min(piece.Length, end - _count)), ct) is > 0 and var read)
                 (_ahead ??= new()).Write(piece, 0, read);
         }
+        catch (System.Exception ex) when (ex is not (global::app.error.AppException or IOException or System.OperationCanceledException
+            or System.OutOfMemoryException or System.StackOverflowException))
+        {
+            _failure = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex);
+        }
         finally { System.Buffers.ArrayPool<byte>.Shared.Return(piece); }
         if (_ahead != null) _ahead.Position = 0;
     }
@@ -58,6 +67,7 @@ internal sealed class @this : System.IO.Stream
 
     private async System.Threading.Tasks.ValueTask<int> From(System.Memory<byte> buffer, System.Threading.CancellationToken ct)
     {
+        _failure?.Throw();
         var read = await _from.ReadAsync(buffer, ct);
         if ((_count += read) <= _size.Value) return read;
         throw new global::app.error.AppException(new Refusal(

@@ -429,6 +429,38 @@ public class IncomingTests : ServerFixture
         await Assert.That(await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Dir, "log.txt"))).IsEqualTo("500");
     }
 
+    // it breaks when some of it is here: whoever reads it is told, and never given the rest as if it were all; a goal that
+    // doesn't read it answers
+    [Test]
+    [Arguments("%!user.data%", 500)]
+    [Arguments("\"the page\"", 200)]
+    public async Task ABodyThatBreaksOnTheWay_IsNeverReadAsWhole(string written, int status)
+    {
+        await Saved("Page", $"output.write(Data={written})");
+        var reported = Reported();
+        var server = await Serve(Route("/page", "Page", ", Method=POST, Unsigned=true"));
+
+        var answer = await Asked(server, "POST", "/page", new BreaksOnce("aaa ", "bbb ", "ccc"), header: ["Host: localhost", "Content-Type: text/plain"]);
+
+        await Assert.That(answer.Status).IsEqualTo(status).Because(answer.Text);
+        await Assert.That(answer.Text).DoesNotContain("ccc");
+        await Assert.That(reported().Contains("made-up-break")).IsEqualTo(status == 500);
+    }
+
+    // Gives its pieces, one a read, but for the second read, which breaks.
+    private sealed class BreaksOnce(params string[] piece) : System.IO.MemoryStream
+    {
+        private int _read;
+
+        public override System.Threading.Tasks.ValueTask<int> ReadAsync(System.Memory<byte> buffer, System.Threading.CancellationToken ct = default)
+        {
+            var at = _read++;
+            if (at == 1) throw new System.ArgumentException("made-up-break");
+            if (at > 1) at--;
+            return new(at < piece.Length ? System.Text.Encoding.UTF8.GetBytes(piece[at], buffer.Span) : 0);
+        }
+    }
+
     private sealed class Broken : System.IO.MemoryStream
     {
         public override System.Threading.Tasks.ValueTask<int> ReadAsync(System.Memory<byte> buffer, System.Threading.CancellationToken ct = default)
