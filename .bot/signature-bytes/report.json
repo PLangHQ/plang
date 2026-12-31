@@ -201,7 +201,7 @@
       "id": "cbd32a82-4bba-41f6-bb35-260a3249e6f3",
       "bot": "coder",
       "timestamp_start": "2026-12-31T12:00:00Z",
-      "timestamp_end": "2026-12-31T17:00:00Z",
+      "timestamp_end": "2026-12-31T15:39:21Z",
       "intent": "signature-bytes stage 2: what plang keeps",
       "before": {
         "assumptions": "the four commits of the plan, in its order",
@@ -275,14 +275,18 @@
       "plan": ".bot/signature-bytes/codeanalyzer/v3/report.md",
       "actions": [
         {
-          "paths": [".bot/signature-bytes/codeanalyzer/v3/report.md"],
+          "paths": [
+            ".bot/signature-bytes/codeanalyzer/v3/report.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "FAIL: a normal file's signature sent as the sender carries the ! notes; two refusals untested; mutations reverted"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "context": "bench row for stage 2"
