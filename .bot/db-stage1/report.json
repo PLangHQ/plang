@@ -5755,6 +5755,45 @@
         "health": "28 of 28 C# red; 14 plang tests could not load, no .pr; no full run",
         "notes": "E16b and E23 wait for an interface and a secret column type"
       }
+    },
+    {
+      "id": "78e5bcdb-49b4-42bc-9b0c-258502a36573",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T10:49:28Z",
+      "timestamp_end": "2026-12-31T10:49:28Z",
+      "intent": "Build events on tables (brief-events.md)",
+      "before": {
+        "assumptions": "The door of 202 is all the core needs",
+        "risk": "The path of one data source; what a step costs with nobody listening"
+      },
+      "plan": ".bot/db-stage1/coder/v40/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/this.cs",
+            "PLang/app/module/db/source.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "db.source is an action, so %!db.source[\"shop\"]% never comes to the door of 202. Shown by a throwaway test, which is removed."
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/coder/v40/plan.md",
+            ".bot/db-stage1/coder/v40/verdict.json"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "The question with three ways, and the plan of the rest."
+        }
+      ],
+      "after": {
+        "status": "question",
+        "health": "No code changed",
+        "notes": "timestamp_start is when the entry was written; the session began earlier. No baseline was run, since nothing was built."
+      }
     }
   ]
 }

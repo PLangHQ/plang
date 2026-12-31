@@ -1,3 +1,20 @@
+# db-stage1, coder: v40 (events on tables: stopped on a question)
+
+**What this is.** The run that builds events on tables (`../architect/plan/brief-events.md`): `after phone in users is updated, call PhoneChanged`.
+
+**What was done.** Only reading, one throwaway test, and the plan (`v40/plan.md`). No production code and no test is changed.
+
+**The verdict is `question`** (`v40/verdict.json`). 202's door is for a name that is none of a module's actions, and `source` is an action of db. So
+`%!db.table["users"]%` can be given a path by it, and `%!db.source["shop"].table["users"]%` can't. The brief says to stop when it takes more than that door.
+
+```
+%!db.source%             -> the action "create data source"
+%!db.source["shop"]%     -> nothing: the action is asked for "shop"
+```
+
+**Next.** An answer on A, B or C in `v40/plan.md` (A is proposed: brackets on an action ask the module's node of the same name), and then the plan there is
+built from its first point. What is easy to get wrong is in the brief, and what SQLite does is in v39, below.
+
 # db-stage1, coder: v39 (what SQLite's preupdate hook does; stage 1 is below)
 
 **What this is.** Events on tables are to be built on `sqlite3_preupdate_hook` (201). SQLite's pages don't say all it does, so a test shows it first

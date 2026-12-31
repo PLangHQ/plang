@@ -1,0 +1,6 @@
+{
+  "status": "question",
+  "hash": "a98108defa43072556be3de1d5222bb5b26b1d70",
+  "summary": "Events on tables: nothing is built yet. The door of 202 gives %!db.table[\"users\"]% but can not give %!db.source[\"shop\"]%: source is already an action of db, so the door is never asked for it. Shown by a throwaway test. The brief says to stop when it takes more than that door. The rest of the plan is in v40/plan.md.",
+  "question": "How is %!db.source[\"shop\"]% reached, when db.source is an action? Proposed (A): brackets on a catalog action ask the module node of the same name, one override of Get in goal/step/action/this.Item.cs, so the path in the plan holds and %!db.source.on.start% stays the action. B: the node comes before the action in module/this.cs, and events on create data source lose their path. C: another word in the path. A and B are changes in the locked core beyond 202."
+}
