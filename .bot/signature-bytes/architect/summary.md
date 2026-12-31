@@ -2,17 +2,31 @@
 
 ## 2026-12-31: planned
 
-The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` at runtime2 d5846d1e7 by reading; nothing is run and nothing is built. `architect` runs the build, on Ingi's yes. It waits for Ingi's yes to the two rows under "The locked core" (3) and to 10, and for security's reading.
+The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` at runtime2 d5846d1e7 by reading; nothing is run and nothing is built. `architect` runs the build, on Ingi's yes. It waits for Ingi's yes to the two rows under "The locked core" (3) and to 10.
 
 | Stage | What | Status |
 |---|---|---|
-| 0 | security reads the design | reading, with `architect`'s 1 to 6 in hand |
+| 0 | security reads the design | passed, with five changes; three things still with security |
 | 1 | the bytes, and first the two rules they must not land without | pending |
 | 2 | what plang keeps | pending, needs 3 |
 | 3 | the signer's words | pending |
 | after | P-384, a branch of its own (8) | not planned |
 
 **`architect` read the plan against the code (seven points); each is in it.** 1, the template hole isn't there: `source`'s constructor gives a value from outside no variables, and `LoadVarsTests` pins it. I had missed it, and had told Ingi it was a danger; corrected in the plan and to Ingi. 2, a value made into another type kept its signature: now a rule (9). 3, the field is for everyone who signed, the app's own `sign` too. 4, the field asks the read's own view, and what a stranger's run may bring is said. 5, `Secret.Open`, `Secret.Opens` and `snapshot.Refusal` lean on the row's own signature: said. 6, the limit of 256 inside a record: a rule and a test. 7, P-384 waits (8).
+
+**Security passes the design with five changes** (`../security/v1/design.md`, read at 61ac5c5c7, by reading). `architect` read each against the code, and so did I:
+
+| # | Security's | In the plan |
+|---|---|---|
+| 1 | the table isn't whole: values no writer would write, `schema`, a type whose name is a file | the last two are in the table, refused today too. The values arrive today, as `architect` and I read it (an unopened value is pasted into the hash): security runs its list on runtime2, and what arrives is a pin |
+| 2 | a key twice: refused in the record, its type, every dict and the unopened slice | the record and its type. In a dict it is older than this branch: the backlog |
+| 3 | bytes nobody read go on: utf-8, depth, size | utf-8 once, in `Wire.ReadBuffered`; depth where the bytes land; no new size cap; a line in the docs |
+| 4 | bind the bytes to the item | another way (11): one member replaces the value and drops the signature. Waits for security's word |
+| 5 | a stranger's run: one test | as it says |
+
+Of its answers: `verify` and `Order` ask the bytes, `Reuse` keeps no signature a value came in under, the signature holds a copy of its own record's bytes, and `p384` is refused by its name.
+
+**Found while reading its first point: the type `variable`** (12). A message that says its value is a `variable` gives a live one, that reads ours. By reading, not run: at the top and in a dict it arrives today, so it is older than this branch, and `from-outside`'s plan has it (part 2, which waits for Ingi). In a program's own property only the hash refuses it, and that this branch would open. I had told Ingi that a text from outside gets none of our variables. That is so for a text, and not the whole answer.
 
 ## Decisions
 
@@ -28,6 +42,8 @@ The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` 
 | 8 | plang learns to check P-384, by the name in the signature; it signs with Ed25519 itself. On a branch of its own after this one, since it adds and changes nothing | Ingi (`plang-js` 17); the branch of its own is `architect`'s, and I agree |
 | 9 | Whoever puts another value in a Data drops its signature: `Declare` when it makes another value; `As<T>(answer)` is called only by tests, and goes | `architect`'s finding |
 | 10 | A name inside what somebody signed goes on in the bytes that are sent on. Nobody reads it, here or further on | **asked of Ingi**: "no name from outside" is Ingi's rule |
+| 11 | After its birth a Data's value is replaced through one private member, which drops the signature. `Keep` is the exception, and a copy takes the value first and the signature after | `architect`'s, in place of security's pair of bytes and item; waits for security's word |
+| 12 | `variable`'s own reader refuses one from outside, wherever it stands. No mark on types, and nothing new in the core. `file` and `goal` stay with `from-outside`, where Ingi hasn't decided | mine; waits for security's probe |
 
 ## Weighed and left
 
@@ -41,3 +57,4 @@ The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` 
 | what I told `architect` first: the Data keeps the bytes | 2 | the signature keeps them |
 | my first shape: the name on the signature's layer | 3 | the name is in the app's own record, under its signature |
 | P-384 as a part of stage 4 | 8 | a branch of its own |
+| 9, how it is done: `Declare` drops it when it makes another value | 11 | one member for every writer, `Declare` among them |
