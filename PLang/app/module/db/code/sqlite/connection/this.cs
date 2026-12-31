@@ -60,12 +60,8 @@ public sealed class @this : IDisposable
             if (statement.IsExplaining) return (hook, null);
             foreach (var name in statement.Act!.Where(act => act.IsTouching).Select(act => act.First!).Distinct(StringComparer.OrdinalIgnoreCase).Where(@event.Has))
             {
-                if (!statement.Table.TryGetValue(name, out var table))
-                {
-                    var its = await schema.Table(name);
-                    statement.Table[name] = table = (its, new(its, type));
-                }
-                hook.Add(new(table.Table, table.Column, statement.Touch(table.Table)));
+                var (table, column) = await statement.Table(name, schema);
+                hook.Add(new(table, column, statement.Touch(table), hook.Act));
             }
             return (hook, null);
         }

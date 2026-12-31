@@ -104,9 +104,15 @@ internal sealed class @this
     /// <summary>What the database's tables were at when it was prepared, with <see cref="Act"/>.</summary>
     internal string? Version { get; init; }
 
-    /// <summary>The tables it touches that an event was on, each with the columns its rows are read by: they are asked for
-    /// once.</summary>
-    internal Dictionary<string, (global::app.module.db.schema.table.@this Table, column.list.@this Column)> Table => _table ??= new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The table <paramref name="name"/>, which it touches and an event is on, and the columns its rows are read by.
+    /// <paramref name="schema"/> is asked for it once.</summary>
+    internal async ValueTask<(global::app.module.db.schema.table.@this Table, column.list.@this Column)> Table(string name, schema.@this schema)
+    {
+        _table ??= new(StringComparer.OrdinalIgnoreCase);
+        if (_table.TryGetValue(name, out var kept)) return kept;
+        var table = await schema.Table(name);
+        return _table[name] = (table, new(table, _type));
+    }
     private Dictionary<string, (global::app.module.db.schema.table.@this Table, column.list.@this Column)>? _table;
 
     /// <summary>The names of its values, without the <c>@</c>, in SQLite's order.</summary>

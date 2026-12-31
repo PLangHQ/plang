@@ -50,15 +50,15 @@ internal sealed class @this(connection.@this connection, actor.context.@this con
     internal async Task<global::app.module.db.schema.table.@this> Table(string name)
     {
         // a column hidden in a virtual table isn't one of its rows'
-        var column = await Ask("select name from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
-        var type = await Ask("select type from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
-        // 2 is worked out at each read, and 3 as the row is written
-        var hidden = await Ask("select hidden from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
-        // an integer, in that word, that is the whole key
-        var rowid = await Ask("select name from pragma_table_info(@name) where pk = 1 and type = 'integer' collate nocase "
-            + "and (select count(*) from pragma_table_info(@name) where pk > 0) = 1", ("name", name));
-        return new(name, [.. column.Select((each, i) => new global::app.module.db.schema.column.@this(each, type[i])
-            { IsComputed = hidden[i] is "2" or "3", IsStored = hidden[i] != "2", IsRowid = rowid.Contains(each) })]);
+        var column = await Row("select name, type, hidden, pk from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
+        var isAlone = column.Count(each => each[3] != "0") == 1;
+        // hidden is 2 for one worked out at each read, and 3 for one worked out as the row is written; the number SQLite knows the
+        // row by is an integer, in that word, that is the whole key
+        return new(name, [.. column.Select(each => new global::app.module.db.schema.column.@this(each[0], each[1])
+        {
+            IsComputed = each[2] is "2" or "3", IsStored = each[2] != "2",
+            IsRowid = isAlone && each[3] != "0" && string.Equals(each[1], "integer", StringComparison.OrdinalIgnoreCase),
+        })]);
     }
 
     /// <summary>What SQLite counts up each time the tables are changed, whoever changes them.</summary>
@@ -196,14 +196,22 @@ internal sealed class @this(connection.@this connection, actor.context.@this con
 
     /// <summary>What <paramref name="sql"/>, plang's own, answers: the first column of each row, as text.</summary>
     internal async Task<List<string>> Ask(string sql, params (string Name, object Value)[] value)
+        => [.. (await Row(sql, value)).Select(row => row[0])];
+
+    // What `sql`, plang's own, answers: each row its columns, as text.
+    private async Task<List<List<string>>> Row(string sql, params (string Name, object Value)[] value)
     {
         var values = value.Aggregate(new dict(context.App.type.list["dict"]), (all, each) => all.Set(each.Name, each.Value));
         var answer = await connection.Do(sql, values, _plang, context);
         if (answer.Error is { } stopped) throw new global::app.error.AppException(stopped);
-        var text = new List<string>();
-        if (answer.Peek() is not global::app.type.table.@this table) return text;
+        var all = new List<List<string>>();
+        if (answer.Peek() is not global::app.type.table.@this table) return all;
         foreach (var row in table.Items(context))
-            text.Add(await ((dict)row.Peek()).Entries(context).First().Peek().Letters(context));
-        return text;
+        {
+            var text = new List<string>();
+            foreach (var column in ((dict)row.Peek()).Entries(context)) text.Add(await column.Peek().Letters(context));
+            all.Add(text);
+        }
+        return all;
     }
 }
