@@ -1,13 +1,19 @@
-# db-stage1, runs 7 to 12: for the builder (run 12)
+# db-stage1, runs 7 to 12: for the builder (the end of run 12)
+
+## New at the end of run 12
+
+- **SQL that begins or ends a transaction, in any db action, ends in** `SqlRefused`: `There are no transactions yet: each step is saved by itself. Take the
+  transaction out of the step.` It's the same when it's the first of a step's actions (`db.execute(Sql="begin transaction"); db.insert(…)`), with
+  `Source="data"`, and in a goal with a `set data source`.
+- **The llm reads that message too, when it's asked again,** and it says to take the transaction out. That is the programmer's to do, so the
+  teaching has to say that the answer stays as it was (your point 4). Look for it when you measure: an answer that drops the `begin transaction` the
+  second time builds with no word.
+- An app with no `Setup.goal` is told that first. So measure in an app that has one.
+- A `/` or a `%` beside a data source's name makes it another: `shop/main` doesn't say `shop`, `%data%` doesn't say `data`.
+- No teaching was changed.
 
 ## New in run 12
 
-- **Build** `test/plan/db/module/db/setup/AnIndexIsUsed.test.goal`, `anindexisused/Setup.goal` and `Start.goal`, and `test/plan/db/start.goal`, which has a
-  new line. What to look for:
-  - `create index on users, email` is `db.create`, `create index <a name> on users(email)`. If it builds as anything else, that is what the
-    test is for: report it, and leave the step's words.
-  - The two `explain query plan …` are `db.query` with the SQL as the step has it.
-  - The two checks are `assert.compare`, `Left=%plan.detail%`, `Operator="contains"`, and `"USING INDEX"` or `"SCAN"` on the right.
 - **A data source's name has to stand in the step as whole words** (point 6): `Source="data"` for `in the database` ends in `NotCovered`, and so for
   `í gagnagrunninum`.
 - No teaching was changed.

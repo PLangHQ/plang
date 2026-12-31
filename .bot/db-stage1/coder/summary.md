@@ -1,48 +1,57 @@
-# db-stage1, coder: v37 (run 12: a data source's name in whole words, and the index)
+# db-stage1, coder: v38 (run 12 and its end: a transaction stops the build, and a data source's name stands by itself)
 
-Code: b0b0e4f66, and a test's mending after it, 4c7b3531e. The gate: `v37/gate-tests.md`. Stage 1 as a whole is below, for somebody new to it, and run 11 after that. Runs 1 to 10 are in this
-file's history and in `v1` to `v35`. The plan is `../architect/plan/start.md`, the decisions are in `../architect/summary.md` (1 to 197).
+Code: b0b0e4f66, 4c7b3531e, and ad015e068 for the run's end. The gate: `v38/gate-tests.md`. Stage 1 as a whole is below, for somebody new to it, and
+run 11 after that. Runs 1 to 10 are in this file's history and in `v1` to `v35`. The plan is `../architect/plan/start.md`, the decisions are in
+`../architect/summary.md` (1 to 198).
 
 # Run 12
 
 ## What the developer sees
 
-| The step | The llm adds | Now |
+| The step | The llm answers | Now |
 |---|---|---|
+| `begin transaction` | SQL that begins one | the build stops: `There are no transactions yet: each step is saved by itself. Take the transaction out of the step.` A run says the same |
 | `select price from sale in the database` | `Source="data"` | the build refuses the answer: `your answer writes "data", which the step doesn't` |
-| `select price from sale in the workshop` | `Source="shop"` | the same, with `"shop"` |
+| `select price from sale, in data source shop/main` | `Source="shop"` | the same, with `"shop"` |
+| `insert into log, line=%data%` | `Source="data"` | the same, with `"data"` |
 | `select price from sale, in data source shop` | `Source="shop"` | built, as before |
 
-## What was done
+## What was done at the run's end
+
+1. **SQL that begins or ends a transaction or a savepoint is refused as what plang doesn't have yet** (198), under every action. The act says
+   itself why it's refused (`Refusal` in `allow/act/this.cs`), so the build and the run say the same. The key stays `SqlRefused`. In an app with no
+   `Setup` the build still says first that `Setup` is missing. That the llm writes such SQL for a step in any language is the builder's teaching.
+2. **A `/` or a `%` beside a data source's name makes it a piece of another one** (193).
+
+The 16 new test cases were red first.
+
+## What was done before that
 
 1. **A data source's name counts as said only as whole words** (193), in the step's check (`goal/step/this.Validate.cs`), and only for a name. A
-   letter or a digit of any language beside it makes it a piece of another word, and so does `_`, which the brief doesn't name: `shop_old` is
-   a table's name, not `shop`. A comma, a quote, a slash, `%` or the end of the step may stand there. The ten new refusals were red first.
-2. **`create index on users, email` has a plang test,** `test/plan/db/module/db/setup/AnIndexIsUsed`, with its line in `start.goal`. Without the index
-   every select still answers right and only gets slower, so the test asks SQLite how it would find the row: by the index, or by reading the
-   whole table. It has no `.pr` yet: that is the builder's. I ran its checks with code given by hand: green with the index, red without it.
+   letter, a digit or `_` beside it, in any language, makes it a piece of another word. A comma, a quote, a full stop, a space or the end of the
+   step may stand there.
+2. **`create index on users, email` has a plang test,** `test/plan/db/module/db/setup/AnIndexIsUsed`, built by the builder. Without the index every
+   select still answers right and only gets slower, so it asks SQLite how it would find the row: by the index, or by reading the whole table.
 3. **Not in the brief: a test of runtime2's that this branch made red.** `ALateSuccess_IsCached_WhenTheDeadlineIsOutermost` worked for 300 ms under a
-   deadline of 100 ms, and on a busy machine the deadline came too late. The suite with the db tests in it was red
-   three times of three in this run, though not in run 11's gate; run once without them, under the same load, it was green. Its work now ends when the deadline has passed.
-   No db class alone brings it out, and by reading the db code holds no thread for long, so I take it for the size of the suite. That is
-   not proven. The line I put in the backlog in run 11 is out again.
+   deadline of 100 ms, and on a busy machine the deadline came too late. The suite with the db tests in it was red three times of three, though
+   not in run 11's gate; run once without them, under the same load, it was green. Its work now ends when the deadline has passed. I take it
+   for the size of the suite, which is not proven: no db class alone brings it out, and by reading the db code holds no thread for long.
 
 ```csharp
 // before: a piece of any word would do
 Text.Contains(name, OrdinalIgnoreCase)
 // now
-Regex.IsMatch(Text, $@"(?<!\w){Regex.Escape(name)}(?!\w)", …)
+Regex.IsMatch(Text, $@"(?<![\w/%]){Regex.Escape(name)}(?![\w/%])", …)
 ```
 
 ## For the architect: found, and not taken
 
-- **Two more ways in which a step seems to say a name,** by the rule as it is. A variable of the same name: `insert into log, line=%data%` lets
-  `Source="data"` through. And the first part of a longer name: `in data source shop/main` lets `Source="shop"` through.
-- **In a language written with no spaces** (Japanese, Chinese) a letter stands right beside the name, so a step that says it is refused. Quotes
-  round the name, or a space, mend it, and the message doesn't say so.
+- **A name in the middle of a variable still counts as said:** `%order.data.total%` lets `Source="data"` through, since a full stop may stand beside
+  a name. By reading the rule; not tried.
+- A step in a language written with no spaces is left as it is, as the brief says.
 
-New name: `Names`, a local function in `Cover`. No locked surface is touched. Smells looked for in the diff: fork, second answer, stray helper,
-creative name.
+New names: `Names`, a local function in `Cover`; `Refusal` on an act, internal to the db module. No locked surface is touched. Smells looked for in
+the diff: fork, second answer, stray helper, creative name.
 
 ## Next
 
