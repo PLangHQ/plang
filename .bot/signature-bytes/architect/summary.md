@@ -9,7 +9,7 @@ The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` 
 | 0 | security reads the design | passed, with five changes; its probes are run. Stage 2 as reshaped is passed too (`../security/v4/design.md`), its one change a pin |
 | first | a `variable` from outside is refused (12), `plan/brief-variable.md` | built (ab5c38ab5), passed by the codeanalyzer and security; merged into runtime2 alone (c37cb067b, 2026-12-31) |
 | 1 | the bytes, and first the two rules they must not land without | complete (279c24d59a); codeanalyzer and security pass |
-| 2 | what plang keeps, in four commits | tests pushed (44 red), the coder builds; the three plang tests wait for plang-builder |
+| 2 | what plang keeps, in four commits | all four built (877e0bc363) and in review; what needs `variable.list.Replace` waits for Ingi |
 | 3 | the signer's words | pending |
 | after | P-384, a branch of its own (8) | not planned |
 
