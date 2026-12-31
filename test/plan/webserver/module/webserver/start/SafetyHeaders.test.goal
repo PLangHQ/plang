@@ -1,0 +1,25 @@
+/ the safety headers are there, and set response header changes one
+SafetyHeaders
+- start webserver, port 0, on start call ConfigureSafe, write to %server%
+- get http://127.0.0.1:%server.port%/page, write to %page%
+- set %sniff% = %page!headers["X-Content-Type-Options"]%
+- assert %sniff% equals "nosniff"
+- set %frame% = %page!headers["X-Frame-Options"]%
+- assert %frame% equals "SAMEORIGIN"
+- get http://127.0.0.1:%server.port%/framed, write to %framed%
+- set %changed% = %framed!headers["X-Frame-Options"]%
+- assert %changed% equals "DENY"
+- set %kept% = %framed!headers["X-Content-Type-Options"]%
+- assert %kept% equals "nosniff"
+- stop webserver %server%
+
+ConfigureSafe
+- add route "/page", call Page
+- add route "/framed", call Framed
+
+Page
+- write out "the page"
+
+Framed
+- set response header "X-Frame-Options" to "DENY"
+- write out "the page"

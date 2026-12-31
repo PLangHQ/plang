@@ -1,0 +1,26 @@
+/ a page of another website may post here only when the app has named it
+Origin
+- delete file 'posted.txt', ignore if not found
+- start webserver, port 0, on start call ConfigureNamed, write to %server%
+- post http://127.0.0.1:%server.port%/post, headers Origin: "https://app.plang.test", body {"text": "hi"}, write to %answer%
+- assert %answer% equals "taken"
+- set %allowed% = %answer!headers["Access-Control-Allow-Origin"]%
+- assert %allowed% equals "https://app.plang.test"
+- delete file 'posted.txt'
+- set %status% = 0
+- post http://127.0.0.1:%server.port%/post, headers Origin: "https://other.plang.test", body {"text": "hi"}, on error call Refused
+- assert %status% equals 403
+- check if 'posted.txt' exists, write to %ran%
+- assert %ran% is false
+- stop webserver %server%
+
+ConfigureNamed
+- set %!webserver.setting.origin% = "https://app.plang.test"
+- add route "/post", POST, no signature, call Take
+
+Take
+- save "posted" to 'posted.txt'
+- write out "taken"
+
+Refused
+- set %status% = %!error.status.code%

@@ -14,14 +14,20 @@
       "plan": ".bot/webserver/security/v5/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/webserver/type/file/this.cs", "PLang/app/module/webserver/type/route/static/file/this.cs"],
+          "paths": [
+            "PLang/app/module/webserver/type/file/this.cs",
+            "PLang/app/module/webserver/type/route/static/file/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "medium",
           "context": "F19 fixed; not run on Windows or macOS"
         },
         {
-          "paths": [".bot/webserver/security/v5/verdict.json", ".bot/webserver/security-report.json"],
+          "paths": [
+            ".bot/webserver/security/v5/verdict.json",
+            ".bot/webserver/security-report.json"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "high",
@@ -2131,14 +2137,21 @@
       "plan": ".bot/webserver/codeanalyzer/v13/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/webserver/type/route/static/file/this.cs", "PLang/app/module/webserver/type/file/this.cs"],
+          "paths": [
+            "PLang/app/module/webserver/type/route/static/file/this.cs",
+            "PLang/app/module/webserver/type/file/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "Read whole; pattern checked on real files; one announced, reverted mutation; throwaway held-memory probe, deleted"
         },
         {
-          "paths": [".bot/webserver/codeanalyzer/v13/report.md", ".bot/webserver/codeanalyzer/v13/verdict.json", ".bot/webserver/codeanalyzer/summary.md"],
+          "paths": [
+            ".bot/webserver/codeanalyzer/v13/report.md",
+            ".bot/webserver/codeanalyzer/v13/verdict.json",
+            ".bot/webserver/codeanalyzer/summary.md"
+          ],
           "type": "create",
           "category": "doc"
         }
@@ -2146,6 +2159,43 @@
       "after": {
         "status": "PASS, next: tester",
         "notes": "Small list for the next stage; letterless-name listing cost is the architect's"
+      }
+    },
+    {
+      "id": "c3d9a1e7-52b4-4f0a-9c6d-8a1b2e7f4d50",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-31T08:12:57Z",
+      "timestamp_end": "2026-12-31T08:42:57Z",
+      "intent": "Tests for webserver stage 6, on the internet (brief-tests-6.md)",
+      "before": {
+        "assumptions": "Code as of 54dfa7e35f",
+        "risk": "Plang cannot read a redirect's address"
+      },
+      "plan": ".bot/webserver/test-designer/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/webserver"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "4 plang tests, unbuilt, and a made up certificate and key"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "rows 76-108 as stubs, all red"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "clean",
+        "notes": "gaps sent to the architect"
       }
     }
   ]

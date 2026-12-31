@@ -30,3 +30,19 @@ plang: the 30 `.test.goal` files under `test/plan/webserver/`, one for each row 
 | 69 to 75 | `W FileEventTests.cs` |
 
 plang: the six tests under `Files` in `test/plan/webserver/start.goal`, and `module/output/write/APart`.
+
+# webserver stage 6: where each row is tested
+
+`W` = `PLang.Tests/Modules/App/Modules/webserver/`. All are stubs.
+
+| Rows | File |
+|---|---|
+| 76 to 81 | `W CertificateTests.cs` |
+| 82 to 88 | `W PlainPortTests.cs` |
+| 89 to 91 | `W ServerNameTests.cs` |
+| 92 to 96 | `W ProxyTests.cs` |
+| 97 to 103 | `W OriginTests.cs` |
+| 104 to 106 | `W SafetyHeaderTests.cs` |
+| 107, 108 | `W ConnectionTests.cs` |
+
+plang: the four tests under `Internet` in `test/plan/webserver/start.goal`.

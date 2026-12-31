@@ -1,0 +1,21 @@
+/ a header that says another ip is believed only from a proxy the app named
+Proxy
+- start webserver, port 0, on start call ConfigureBehindProxy, write to %server%
+- get http://127.0.0.1:%server.port%/ip, headers X-Forwarded-For: "2.2.2.2", write to %behind%
+- assert %behind% contains "2.2.2.2"
+- stop webserver %server%
+- start webserver, port 0, on start call ConfigureOpen, write to %open%
+- get http://127.0.0.1:%open.port%/ip, headers X-Forwarded-For: "2.2.2.2", write to %direct%
+- assert %direct% contains "127.0.0.1"
+- assert %direct% does not contain "2.2.2.2"
+- stop webserver %open%
+
+ConfigureBehindProxy
+- set %!webserver.setting.proxy% = "127.0.0.1"
+- add route "/ip", call SayIp
+
+ConfigureOpen
+- add route "/ip", call SayIp
+
+SayIp
+- write out "%!user.ip%"

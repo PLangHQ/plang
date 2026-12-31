@@ -1,31 +1,24 @@
 # test-designer: webserver
 
-**Version:** v2, the tests for stage 4 (files). v1 was stage 2.
+**Version:** v3, the tests for stage 6 (on the internet). v1 was stage 2, v2 stage 4.
 
 ## What this is
-`add static route` is taught and builds, and its action answers `NotBuiltYet`. These tests say what stage 4 has to do (`brief-tests-4.md`).
+A start step with a certificate answers `NotBuiltYet`. These tests say what stage 6 has to do (`brief-tests-6.md`): https, the plain port and `www.`, server names, `proxy`, `origin`, safety headers, a connection limit.
 
 ## What was done
-- Seven plang tests: the six under `Files` and `module/output/write/APart`, which is new in the index. No `.pr`: they are the builder's.
-- Rows 49 to 75 as stubs (`test-plan.md` says where). The four new classes were built and run: all 122 cases fail. No full sweep; the plang tests weren't run.
-- Fixtures: beside each test, in a `site/` folder, and `test/.well-known/webserver.txt`.
+- Four plang tests: `start/OneAddress`, `start/SafetyHeaders`, `setting/Proxy`, `setting/Origin` (new in the index). No `.pr`: they are the builder's.
+- `start/test-only-certificate.pem` and `test-only-key.pem`: made up for `plang.test`, `www.plang.test`, `localhost`, good until 2126. The only key in the tests.
+- Rows 76 to 108 as stubs (`test-plan.md` says where). The seven new classes were built and run: all 112 cases fail. No full sweep; the plang tests weren't run.
 
 ## To know
-- **Addresses in the plang tests are long** (`/plan/webserver/module/route/static/site/css/**`, not `/css/**`): a test's app has `test/` as its root. They change when the tests move to the concept tree.
-- `.data/` is git-ignored, so `NeverAGoal` makes its own file in `site/.data/` with a `save` step.
-- `Cache` assumes the builder writes `cache 1 year` as 365 days (a duration has no year).
+- **`OneAddress` proves the 308, not where it points.** A goal reads a refused answer's status (`%!error.status.code%`), not its headers: tried `%!data!headers`, `%!error!headers`, `%!error.headers%`. The address is rows 82 and 88.
+- Row 108 and row 93's cases are stubs; the coder writes the bodies.
 
 ## Code example
 ```plang
-- add static route "/plan/webserver/module/route/static/site/css/**"
-- get http://127.0.0.1:%server.port%/plan/webserver/module/route/static/site/page.txt, on error call Refused
-- assert %status% equals 404
+- get http://127.0.0.1:%server.http.port%/a/b?x=1, headers Host: "www.plang.test", don't follow redirects, on error call Sent
+- assert %status% equals 308
 ```
 
-## Not ruled, so not tested
-- The case of a file's name: `%!user.path%` keeps the case asked and compares ignoring it. Is `/img/logo.png` the file `Logo.PNG`?
-- A name stored decomposed on disk (`é` as two characters): the address is composed, so it may not be found.
-- A named pipe or a device in a served folder.
-
 ## Next
-Coder for stage 4; then the builder builds the `.pr` files.
+Coder for stage 6; then the builder builds the `.pr` files.

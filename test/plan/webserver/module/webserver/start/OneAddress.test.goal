@@ -1,0 +1,24 @@
+/ http and www. are sent to the one https address, the path and query kept
+OneAddress
+- delete file 'plain-ran.txt', ignore if not found
+- start webserver, host plang.test, port 0, certificate "test-only-certificate.pem", key "test-only-key.pem", on start call ConfigurePlain, write to %server%
+- set %status% = 0
+- get http://127.0.0.1:%server.http.port%/a/b?x=1, headers Host: "plang.test", don't follow redirects, on error call Sent
+- assert %status% equals 308
+- set %status% = 0
+- get http://127.0.0.1:%server.http.port%/a/b?x=1, headers Host: "www.plang.test", don't follow redirects, on error call Sent
+- assert %status% equals 308
+- check if 'plain-ran.txt' exists, write to %ran%
+- assert %ran% is false
+- stop webserver %server%
+
+ConfigurePlain
+- set %!webserver.setting.http.port% = 0
+- add route "/a/b", call Page
+
+Page
+- save "ran" to 'plain-ran.txt'
+- write out "the page"
+
+Sent
+- set %status% = %!error.status.code%

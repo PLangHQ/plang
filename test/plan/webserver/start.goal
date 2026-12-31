@@ -114,6 +114,8 @@ Internet
 - call /plan/webserver/module/webserver/start/SafetyHeaders
 / a header that says another ip is believed only from a proxy the app named
 - call /plan/webserver/module/webserver/setting/Proxy
+/ a page of another website may post here only when the app has named it
+- call /plan/webserver/module/webserver/setting/Origin
 
 LongRunning
 / count, error, p95 and the rest, for the server and for one route, files apart
