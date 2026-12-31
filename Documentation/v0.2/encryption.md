@@ -57,6 +57,7 @@ Only a `.plang` file holds encryption. Asked of any other file or of a url, the 
 ## What is encrypted, and when
 
 - What is encrypted is the value that is saved. A report made from an encrypted order is open, unless its step says `use encryption`.
+- What you take out of an encrypted value is a value of its own and isn't encrypted. After `set %total% = %order.total%`, saving `%total%` writes it open, unless that step says `use encryption`.
 - What came encrypted opens by itself where it is read: a file of the app's, and a message a friend encrypted for the app. Changed and saved to a `.plang` file, it is encrypted again with the app's default key.
 - Saved to `.json` or sent to a url, it goes out open. The step said to send it.
 - Don't append to a `.plang` file. What is appended lies open after the file's content, and the app can't read it back.
