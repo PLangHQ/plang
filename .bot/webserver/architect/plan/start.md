@@ -153,7 +153,7 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 | port 80 is taken | the server runs, and the `error` channel says it (120) |
 | asked by another name than its `host` | 421 (122). With no `host`, `localhost` and this machine's own numbers are its names |
 | the browser's safety headers | on every answer; https at once for 30 days only over https (46, 125) |
-| a page of another website posts here | 403, unless the app has named that website (124) |
+| a page of another website posts here | 403, unless the app has named that website (124). Its own pages may, behind a proxy too (129) |
 
 ### Limits and trust (35, 36)
 
@@ -164,7 +164,7 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 | `request.concurrent` | the load test says | waits |
 | `request.wait` | 2 s | 503 |
 | `stop.wait` | 30 s | the rest is stopped |
-| `connection.concurrent` | 10,000 | the connection is closed. Read as the port opens (101, 126) |
+| `connection.concurrent` | 10,000 | the connection is closed. Both ports count together. Read as the port opens (101, 126, 131) |
 | `http.port` | 80 when the server's port is 443, else none | the plain port, that only sends to https (120) |
 | `proxy` | none | the proxies whose word is taken for the caller's address, and for https: an address, a network (`10.0.0.0/8`), or a list (123) |
 | `origin` | none | the websites whose pages may call this one, each by its whole address (`https://app.plang.is`) (124) |
@@ -305,7 +305,7 @@ Stages 2 and 4 are through (c531c9d79, f73799fa1). Stage 3 waits for the signatu
 - **The time and the size are of the whole request** (86). The 30 seconds hold reading the body, checking the signature, the goal and what it started `in parallel`. The size is counted as it comes in, and again as it unpacks when the body is compressed. Kestrel's own limits on the headers hold for `X-Signature`.
 - **A cookie is safe unless the step says otherwise** (88): not readable by a script, sent over https only when the server has it, and not sent along from another website's form.
 - **A `require` that requires nothing refuses,** also when what it requires is a variable that is false.
-- **The server's key is never sent,** though it may lie in the app's folder under a route that says `/**` (127).
+- **A key is never sent,** though it may lie in the app's folder under a route that says `/**`: not the server's own, and no `.pem`, `.key`, `.pfx` or `.p12` (127).
 - **Where a visitor is sent is never theirs to say:** the server's own `host` is in it, never the request's.
 - **What a header says of who is asking** (`X-Forwarded-For`, `X-Forwarded-Proto`) is believed only from a proxy the app named.
 - **An error to a visitor** never names a goal, a file, a step or a setting, and `GoalNotAllowed` never says the name that was sent.

@@ -167,8 +167,11 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 124 | A page of a website that isn't in `origin` can't post, put or delete here: 403, and the `error` channel names the website. It can ask with a GET and can't read the answer, as everywhere on the web. One that is named may do both, with its cookies. `*` is refused: a page anybody may read says so itself, with `set response header` | | the architect (36) |
 | 125 | The safety headers are `X-Content-Type-Options: nosniff` and `X-Frame-Options: SAMEORIGIN`, and over https `Strict-Transport-Security: max-age=2592000`. They go with every answer, a file's and an error's too | | the architect (46) |
 | 126 | `connection.concurrent` is 10,000 from the start, and is read as the port opens. The load test says whether it's right | | the architect (101) |
-| 127 | The server's own key is never sent by a static route, wherever it lies | | the architect (112) |
+| 127 | No static route sends a key: a file whose name ends with `.pem`, `.key`, `.pfx` or `.p12`, in any case, and the server's own key whatever it is called. certbot keeps the old keys beside the new one, so the one in use isn't enough. A goal can still `write out file` one | | the architect (112; the test designer found the old keys) |
 | 128 | http/1.1 only, for now: http/2 is measured with the load test, in stage 7. A goal's page still goes unpacked (114) | | the architect |
+| 129 | "Its own website" in 124 is the name and port the visitor asked for (`Host`, once 122 has judged it), and on a server with a certificate only over https. From a named proxy, `https://` and the server's `host` is its own too, since a proxy may put another `Host` in | | the architect (the test designer's question: behind a proxy, each POST from the website's own pages would be a 403) |
+| 130 | The port in `Host` isn't judged, since a machine or a container may send another port on to the server's. The plain port judges the name as the other one does: another name is a 421, never sent on | | the architect (the test designer's questions) |
+| 131 | `connection.concurrent` counts the connections to both ports together | | the architect (the test designer's question) |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 

@@ -2,7 +2,7 @@
 
 For the coder, the builder, codeanalyzer and security. Stage 4 is through (f73799fa1). Stage 3 waits for the signature branch and stage 5 for Ingi, so this one goes first (117). Nothing is merged into runtime2 after it, and docs isn't in it.
 
-**Read first:** `start.md` beside this file, whole; the coder copies it over `test/plan/webserver/start.md` first. The decisions are in `../summary.md`: 117 to 128 are new, and its table "Stage 4 is through" has the rulings. The rows below are in `brief-tests-6.md`, and the test designer has written their tests.
+**Read first:** `start.md` beside this file, whole; the coder copies it over `test/plan/webserver/start.md` first. The decisions are in `../summary.md`: 117 to 131 are new, and its table "Stage 4 is through" has the rulings. The rows below are in `brief-tests-6.md`, and the test designer has written their tests.
 
 ## Coder
 
@@ -23,7 +23,13 @@ For the coder, the builder, codeanalyzer and security. Stage 4 is through (f7379
 
 The new settings are the module's own: `http.port`, `connection.concurrent`, `proxy`, `origin`. A value one can't take is refused by the step that sets it. `code/Kestrel.cs` stays the only file that knows ASP.NET. Look up how Kestrel takes a certificate for each connection with no ASP.NET host around it, rather than going by memory; `IWebserver` is the module's, and may change.
 
-**The tests** are stubs, so you write each body to check everything its comment says. None is removed, renamed or made weaker; if a comment is wrong, ask.
+**The tests** (c0835aae0) are stubs in `CertificateTests`, `PlainPortTests`, `ServerNameTests`, `ProxyTests`, `OriginTests`, `SafetyHeaderTests` and `ConnectionTests`, so you write each body to check everything its comment says. None is removed, renamed or made weaker; if a comment is wrong, ask. Five things were ruled after they were written, so you add a case for each:
+
+- **Its own website, behind a proxy** (129): a POST with `Origin: https://plang.test` to a server on http that is asked as `plang.test`; and one asked by another `Host`, from a named proxy. The goal runs, for both.
+- **Keys** (127): an old `privkey1.pem`, a `.KEY`, a `.pfx` and a `.p12` under `/**` are a 404.
+- **`Host: plang.test:1`** is answered (130).
+- **The plain port, asked by another name** (130): 421, and never sent on. A name in the request's first line counts as the one asked for.
+- **One count for both ports** (131).
 
 If it needs a member on the locked core, internal ones on `app`, `path` and `file` too, stop and ask.
 
