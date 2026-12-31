@@ -1,14 +1,72 @@
 {
   "tester": "tester",
   "branch": "plang-js",
-  "timestamp": "2026-12-31T18:00:00Z",
-  "tested_version": "v14",
+  "timestamp": "2026-12-31T15:59:50.072184Z",
+  "tested_version": "v15",
   "test_run": {
-    "csharp": { "total": 219, "passed": 217, "failed": 0, "skipped": 2, "scope": "PLang.Tests.Js only; the full run is the coder's gate on f654c2779d, no code since (one red there, a test that fails as root)" },
-    "plang": { "total": 601, "passed": 600, "failed": 0, "skipped": 1, "note": "the coder's gate, not rerun; 3a has no module or action, plang tests wait for 3b" }
+    "csharp": {
+      "total": 227,
+      "passed": 225,
+      "failed": 0,
+      "skipped": 2,
+      "note": "PLang.Tests.Js only, run here; full gate is the coder's on c9fcfa9314"
+    },
+    "plang": {
+      "total": 601,
+      "passed": 600,
+      "failed": 0,
+      "skipped": 1,
+      "note": "coder's gate, not re-run"
+    }
   },
-  "coverage": { "changed_files_covered": 0, "changed_files_total": 0, "uncovered_files": [], "note": "no production C# changed; js judged by mutation, tester/v14/coverage.json" },
-  "findings": [],
-  "verdict": "approved",
-  "summary": "plang.js stage 3a: v13's seven findings are closed, each seen red on its break. 219 js tests, 217 pass, 2 skipped (P-384); the three changed classes green 20 times. coder/baseline-failures.txt is missing (process). Security's medium stays open for the architect."
+  "coverage": {
+    "changed_files_covered": 0,
+    "changed_files_total": 0,
+    "uncovered_files": [],
+    "note": "no C# production change; js checked by mutation"
+  },
+  "findings": [
+    {
+      "id": 1,
+      "severity": "major",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Wire/js/plang/LateTests.cs",
+      "code_file": "js/plang/app/screen/element/page/this.ts",
+      "issue": "`first === this.#shown ||` in Page.shows can be removed and all 227 js tests stay green. No test sends a page and then an element or event in the same answer and checks they land.",
+      "impact": "Every answer of the shape 'page, then element/event' silently loses everything after the page: the page it brought is older than #turned.",
+      "suggestion": "Probe_OwnPage in tester/v15/probes.cs.txt; add an event line on the brought page too."
+    },
+    {
+      "id": 2,
+      "severity": "minor",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Wire/js/plang/LateTests.cs",
+      "code_file": "js/plang/app/channel/answer/this.ts",
+      "issue": "`page.isPast(first)` in Answer.move and in Answer.step can each be removed with all tests green: isGone now covers the cases the tests send.",
+      "impact": "While back is still loading, an old answer's navigate moves the address, or its step moves the history again.",
+      "suggestion": "Probe_BackStillLoading (navigate, step)."
+    },
+    {
+      "id": 3,
+      "severity": "minor",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Wire/js/plang/LateTests.cs",
+      "code_file": "js/plang/app/screen/element/page/this.ts",
+      "issue": "Setting #turned only when the address changes leaves all tests green. result.md says a page loaded again at the same address is another page; nothing pins it.",
+      "impact": "A slow write asked for on the page before lands on its reload.",
+      "suggestion": "Probe_SameAddressAgain."
+    },
+    {
+      "id": 4,
+      "severity": "minor",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Wire/js/plang/LateTests.cs",
+      "code_file": "js/plang/app/type/item/event/this.ts",
+      "issue": "result.md says a gone page's element or event says no error; only the element is tested. Resolving the selector's elements before the isGone check stays green.",
+      "impact": "'#nowhere names no element' shown on the next page.",
+      "suggestion": "Probe_GoneEvent_SaysNoError."
+    }
+  ],
+  "verdict": "needs-fixes",
+  "summary": "The code does what v15 says: 227 js tests, 225 pass, 2 skipped; LateTests 30/30; the five probes pass. But five breaks leave every test green, one of them major: an answer's writes on the page it brought are pinned by nothing."
 }

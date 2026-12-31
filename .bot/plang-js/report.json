@@ -2051,6 +2051,35 @@
         "status": "pass",
         "notes": "A1 closed: an answer whose page is gone writes, binds and moves nothing. 4 (medium, with the architect) and 5-7 (low) open."
       }
+    },
+    {
+      "id": "f38fca91-24fd-4a83-b287-e68b4b036a3e",
+      "bot": "tester",
+      "timestamp_start": "2026-12-31T15:25:11.190365Z",
+      "intent": "test review of coder v15 (auditor A1 fix, plang.js 3a)",
+      "before": {
+        "assumptions": "only js and tests changed since v14",
+        "risk": "negative assertions after fixed delays; guards no test pins"
+      },
+      "plan": ".bot/plang-js/tester/v15/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/screen/element/page/this.ts",
+            "js/plang/app/channel/answer/this.ts",
+            "PLang.Tests/Wire/js/plang/LateTests.cs"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "mutations on built js, probes for survivors (temporary test, removed)"
+        }
+      ],
+      "timestamp_end": "2026-12-31T15:59:50.072184Z",
+      "after": {
+        "status": "fail",
+        "notes": "The code does what v15 says: 227 js tests, 225 pass, 2 skipped; LateTests 30/30; the five probes pass. But five breaks leave every test green, one of them major: an answer's writes on the page it brought are pinned by nothing."
+      }
     }
   ]
 }

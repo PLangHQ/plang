@@ -1,0 +1,87 @@
+namespace PLang.Tests.Js;
+
+[ParallelLimiter<Browsers>]
+public class ProbeTmpTests
+{
+    private const string Start = """
+        <a id="home" href="/">home</a><a id="add" href="/add" plang-target="#price">add</a><a id="tab" href="/tab" plang-target="#none">tab</a>
+        <a id="p" href="/p">p</a><p id="price">start</p>
+        """;
+    private const string Shown = "return location.pathname + '|' + document.querySelector('#price')?.textContent";
+
+    // the page an answer brought: what it says of it after lands there
+    [Test]
+    public async Task Probe_OwnPage()
+    {
+        await using var site = new Site().Page("/", Start);
+        site.Answer("/p", await site.Html("""<p id="price">p</p>"""),
+            await site.Element("replace", "#price", await site.Text("p costs 1")));
+        await using var page = await Page.Open(site);
+        await page.Click("#p");
+        await Assert.That(await page.Until(Shown, "/p|p costs 1")).IsEqualTo("/p|p costs 1");
+    }
+
+    [Test]
+    [Arguments("navigate")]
+    [Arguments("step")]
+    public async Task Probe_BackStillLoading(string what)
+    {
+        var rest = new TaskCompletionSource();
+        var back = new TaskCompletionSource();
+        await using var site = new Site().Page("/", Start);
+        var nothing = await site.Element("append", "body", await site.Text(""));
+        var line = what == "navigate" ? await site.Navigate("/cart") : await site.Navigate(step: 1);
+        site.Answer("/add", _ => new Reply(nothing, line) { Rest = rest.Task });
+        site.Answer("/", _ => new Reply(nothing, nothing) { Rest = back.Task });
+        site.Answer("/tab", await site.Navigate("/tab/2"));
+        await using var page = await Page.Open(site);
+        await page.Click("#tab");
+        await Assert.That(await page.Until("return location.pathname", "/tab/2")).IsEqualTo("/tab/2");
+        await page.Click("#add");
+        await site.Request(2);
+        await page.Evaluate("history.back()");
+        await site.Request(3);
+        rest.SetResult();
+        await Task.Delay(400);
+        await Assert.That(await page.Text("return location.pathname")).IsEqualTo("/");
+        back.SetResult();
+    }
+
+    [Test]
+    public async Task Probe_SameAddressAgain()
+    {
+        var rest = new TaskCompletionSource();
+        await using var site = new Site().Page("/", Start);
+        var nothing = await site.Element("append", "body", await site.Text(""));
+        var added = await site.Element("replace", "#price", await site.Text("added"));
+        site.Answer("/add", _ => new Reply(nothing, added) { Rest = rest.Task });
+        site.Answer("/", await site.Html("""<p id="price">again</p>"""));
+        await using var page = await Page.Open(site);
+        await page.Click("#add");
+        await site.Request();
+        await page.Click("#home");
+        await Assert.That(await page.Until(Shown, "/|again")).IsEqualTo("/|again");
+        rest.SetResult();
+        await Task.Delay(400);
+        await Assert.That(await page.Text(Shown)).IsEqualTo("/|again");
+    }
+
+    [Test]
+    public async Task Probe_GoneEvent_SaysNoError()
+    {
+        var rest = new TaskCompletionSource();
+        await using var site = new Site().Page("/", Start);
+        var nothing = await site.Element("append", "body", await site.Text(""));
+        var bind = await site.Event("#nowhere", "click", await site.Goal("/cart/add", "id", await site.Text("a")));
+        site.Answer("/add", _ => new Reply(nothing, bind) { Rest = rest.Task });
+        site.Answer("/p", await site.Html("""<p id="price">p</p>"""));
+        await using var page = await Page.Open(site);
+        await page.Click("#add");
+        await site.Request();
+        await page.Click("#p");
+        await Assert.That(await page.Until(Shown, "/p|p")).IsEqualTo("/p|p");
+        rest.SetResult();
+        await Task.Delay(400);
+        await Assert.That(await page.Text("return String(document.querySelectorAll('.plang-error').length)")).IsEqualTo("0");
+    }
+}

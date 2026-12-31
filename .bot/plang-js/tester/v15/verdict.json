@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "hash": "53cc66c8fcbc15e45a6e1210ea7b517bedbcec79",
+  "summary": "v15: code holds, but a brought page's later element/event lines are pinned by no test (major), and three more guards or claims (minor)"
+}
