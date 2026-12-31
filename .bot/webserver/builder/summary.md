@@ -33,4 +33,7 @@ Nothing built or run here; the coder's gate on `3966e7fe2` has plang 598 pass, 1
 two C# fixes, no teaching, plang test or `.pr` changed. The coder's gate on `e5ff727ea` has plang 598 pass,
 1 skipped, none stale.
 
+**After codeanalyzer v8** (FAIL on `165d23d67`, fixed by the coder in `9f97602dd`): again nothing for the builder;
+one C# fix and its tests. The coder's gate on `9f97602dd` has plang 598 pass, 1 skipped, none stale.
+
 **Next:** codeanalyzer again, then security.
