@@ -1,0 +1,34 @@
+{
+  "branch": "signature-bytes",
+  "sessions": [
+    {
+      "id": "3cdf9e77-e6cb-46f1-b1b5-2ca89107c8a1",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T01:00:00Z",
+      "timestamp_end": "2026-12-31T01:55:00Z",
+      "intent": "A variable that came from outside never reads one of the program own",
+      "before": {
+        "assumptions": "refusing in the reader of variable is enough",
+        "risk": "our own runs or store may hold a variable that has to come back"
+      },
+      "plan": ".bot/signature-bytes/architect/plan/brief-variable.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/variable/serializer/Reader.cs",
+            "PLang/app/type/item/variable/code/Property.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a name in bytes that are not the build own stays unread where it stands and is refused at its use; an added property that cannot be read gives its error"
+        }
+      ],
+      "after": {
+        "status": "built, for review",
+        "health": "all C# suites on the change before the commit: only the standing root red",
+        "notes": "variables kept by plang itself (a saved %!app.variable.list%) are refused at their use too"
+      }
+    }
+  ]
+}

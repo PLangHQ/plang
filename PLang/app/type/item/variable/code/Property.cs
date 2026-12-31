@@ -51,9 +51,10 @@ public sealed class Property : Hop
             // a property a program added to a variable's own value is kept beside it in its binding — read after the
             // value's own, there and wherever the binding's copy went (a list's row); never a `!` property: those are
             // the variable's, read with !
-            if ((!read.Success || !read.IsInitialized) && previous.HasProperty && previous.Property[Name] is { } added)
-                return new global::app.data.@this(Name, await added.Value(), parent: previous);
-            return read;
+            if (read.Success && read.IsInitialized || !previous.HasProperty || previous.Property[Name] is not { } added) return read;
+            var value = await added.Value();
+            // one that can't be read says why, never that there is nothing there
+            return added.Error is { } error ? context.Error(error) : new global::app.data.@this(Name, value, parent: previous);
         }
 
         if (IsSignature) return await Signature(previous);
