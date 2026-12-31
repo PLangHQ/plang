@@ -1,0 +1,6 @@
+Start
+- after insert into orders, call SendReceipt orders=%!data%
+- set %list% = [{"product": "hat"}, {"product": "sock"}, {"product": "shoe"}]
+- insert %list% into orders, product
+- assert %count% equals 3
+- assert %old% is empty

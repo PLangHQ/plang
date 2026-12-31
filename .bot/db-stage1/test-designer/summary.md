@@ -1,29 +1,28 @@
 # test-designer, db-stage1
 
-**Version:** v1
+**Version:** v2
 
-**What this is:** the tests for stage 1 of the database module (SQLite, `table`, data sources, Setup). Nothing of the
-module is built, so the tests are the contract the coder works to.
+**What this is:** the tests for events on tables, the part of the database module built right after stage 1: a goal runs
+for a step that updates, inserts, deletes or selects, with the rows it was. Stage 1 is built and merged; nothing of the
+events is, so these tests are what the coder works to. (v1 was stage 1's own tests.)
 
-**Done:** 79 rows of the plan's stage 1 tests, mapped in `test-plan.md`.
-- 26 plang rows in `test/plan/db/`. They have no `.pr` yet: `plang --test --test.list=plan/db` says 26 could not load.
-- `TableTypeTests.cs`: the three tests of the old rule (`.rows`, `.headers`, `.count`, never `%t.name%`) are replaced by
-  the new one. 22 cases red, 5 green that still hold.
-- The other C# rows are stubs (`Assert.Fail`) in `PLang.Tests/Modules/App/Modules/db/`; each comment says what to set up
-  and what to expect. They compile and are all red.
-- `.gitignore`: what rows 16a and 16c write while they run.
+**Done:** 21 of the plan's 23 event rows; E6 to E8 and E9 inside a transaction wait for stage 3. Table in `v2/result.md`.
+- 14 plang tests in `test/plan/db/module/on/event/`, lines in `test/plan/db/start.goal`. No `.pr`: the builder's.
+- 28 C# cases in `PLang.Tests/Modules/App/Modules/db/EventTests.cs`, with real assertions. All red.
+- `EventSteps.cs`: the binding steps. The path of a table's moment is written once, in `Moment(...)`, since how it is
+  reached (202) isn't settled.
+
+**Not written:** E16b (no interface yet for a database to hand rows to an event) and E23 (no column can hold a secret).
 
 **Code example:**
 ```plang
 Start
-- set data source users/%user.id%
-- insert into log in data source data, line="third"
-- call Second
+- after phone in users is updated, call PhoneChanged user=%!data%
+- update users, set phone="222" where id=%id%
+- assert %message% equals "Anna, your number was 111 and is now 222"
 ```
 ```cs
-// the plan's contract, one assertion focus per test
-[Test] public void CalledUnderAUser_ReadsThatUsers() => Assert.Fail("Not implemented");
+await program.Does(Add("items", 3, "taken"), After("insert", "items", "Changed"));
 ```
 
-**Next:** coder. First the authorizer (`SqlAllowListTests`, row 19b) and `table` (`TableTypeTests`). The words in the
-plang steps are what a developer would write; whether the builder maps them is measured when it is taught.
+**Next:** coder, once Ingi has answered 202. A table's own count in the goal is `%rows!count%`.

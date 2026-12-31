@@ -1,0 +1,6 @@
+Start
+- after insert into orders, call SendReceipt
+- call AddOrder, on error call KeepError
+- assert %message% equals "no mail server"
+- select count(*) from orders, return 1, write to %saved%
+- assert %saved% equals 1

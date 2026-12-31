@@ -1,0 +1,5 @@
+Start
+- insert into salaries, name="Anna", amount=500
+- after select from salaries, call LogAccess rows=%!data%
+- select * from salaries, write to %salaries%
+- assert %read% equals 1

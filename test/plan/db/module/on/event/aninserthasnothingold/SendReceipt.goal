@@ -1,0 +1,3 @@
+SendReceipt
+- set %count% = %orders!count%
+- set %old% = %orders!old%

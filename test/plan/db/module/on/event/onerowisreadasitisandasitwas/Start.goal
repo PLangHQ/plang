@@ -1,0 +1,5 @@
+Start
+- insert into users, name="Anna", phone="111", write to %id%
+- after phone in users is updated, call PhoneChanged user=%!data%
+- update users, set phone="222" where id=%id%
+- assert %message% equals "Anna, your number was 111 and is now 222"

@@ -5707,6 +5707,54 @@
         "health": "47 of 47 of the new cases green; no full run, as asked",
         "notes": "The computed column that is not stored needs a decision"
       }
+    },
+    {
+      "id": "46f80b4c-01a8-4839-83d5-e10ce888582b",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-31T06:54:16Z",
+      "timestamp_end": "2026-12-31T07:25:00Z",
+      "intent": "Write the tests for events on tables (brief-tests-events.md)",
+      "before": {
+        "assumptions": "nothing of the events is built, so every new test is red; 202 (the path) is one helper's business",
+        "risk": "none for the runtime: tests only"
+      },
+      "plan": ".bot/db-stage1/test-designer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/EventTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/EventSteps.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "28 cases for E13 to E22; all red; seen once with the binding off, so what stands before the events works"
+        },
+        {
+          "paths": [
+            "test/plan/db/module/on/event",
+            "test/plan/db/start.goal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "14 plang tests in words; no .pr yet, so the words are not measured against the builder"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/test-designer/v2/result.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "E16b and E23 have no test: nothing to write them against yet"
+        }
+      ],
+      "after": {
+        "status": "done: 21 of 23 rows",
+        "health": "28 of 28 C# red; 14 plang tests could not load, no .pr; no full run",
+        "notes": "E16b and E23 wait for an interface and a secret column type"
+      }
     }
   ]
 }

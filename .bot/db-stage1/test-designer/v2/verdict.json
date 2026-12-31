@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "c144150f72310c2da0af3a775433bc7ce2b1741d", "summary": "Events on tables: 21 of 23 rows have a test, red before the code. E16b (no interface yet for a provider to hand rows) and E23 (no column can hold a secret yet) have none. Details in result.md."}

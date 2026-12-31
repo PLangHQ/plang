@@ -1,0 +1,9 @@
+Start
+- insert into users, name="Anna", phone="111"
+- insert into users, name="Bjorn", phone="222"
+- set %lines% = []
+- after phone in users is updated, call PhoneChanged users=%!data%
+- update users, set phone="999" where id>0
+- assert %lines.count% equals 2
+- assert %lines% contains "Anna 111 999"
+- assert %lines% contains "Bjorn 222 999"

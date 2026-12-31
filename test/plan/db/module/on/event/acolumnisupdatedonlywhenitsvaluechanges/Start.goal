@@ -1,0 +1,13 @@
+Start
+- insert into users, name="Anna", phone="111", write to %id%
+- set %phones% = []
+- after phone in users is updated, call PhoneChanged user=%!data%
+- set %form% = {"phone": "111"}
+- update users with %form% where id=%id%, phone
+- assert %phones.count% equals 0
+- set %form% = {"phone": "222"}
+- update users with %form% where id=%id%, phone
+- assert %phones.count% equals 1
+- set %form% = {"phone": ""}
+- update users with %form% where id=%id%, phone
+- assert %phones.count% equals 2

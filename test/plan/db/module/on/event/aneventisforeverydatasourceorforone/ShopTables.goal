@@ -1,0 +1,2 @@
+ShopTables
+- create table users, columns: name(text)

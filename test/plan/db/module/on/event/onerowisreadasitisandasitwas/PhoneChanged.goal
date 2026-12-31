@@ -1,0 +1,2 @@
+PhoneChanged
+- set %message% = "%user.name%, your number was %user!old.phone% and is now %user.phone%"

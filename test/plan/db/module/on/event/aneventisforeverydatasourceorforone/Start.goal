@@ -1,0 +1,12 @@
+Start
+- set %everywhere% = []
+- set %shop% = []
+- after insert into users, call Everywhere users=%!data%
+- after insert into users in data source shop, call InShop users=%!data%
+- insert into users, name="Anna"
+- insert into users, name="Bjorn", in data source shop
+- assert %everywhere.count% equals 2
+- assert %everywhere% contains "Anna"
+- assert %everywhere% contains "Bjorn"
+- assert %shop.count% equals 1
+- assert %shop% contains "Bjorn"

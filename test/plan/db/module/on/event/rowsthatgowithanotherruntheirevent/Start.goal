@@ -1,0 +1,7 @@
+Start
+- insert into users, name="Anna", write to %id%
+- insert into orders, product="hat", user=%id%
+- insert into orders, product="sock", user=%id%
+- after delete from orders, call OrdersGone orders=%!data%
+- delete from users where id=%id%
+- assert %count% equals 2

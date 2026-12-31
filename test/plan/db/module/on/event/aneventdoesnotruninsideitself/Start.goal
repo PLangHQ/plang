@@ -1,0 +1,8 @@
+Start
+- insert into users, phone="111", write to %id%
+- set %runs% = []
+- after phone in users is updated, call CleanPhone
+- update users, set phone="222" where id=%id%
+- assert %runs.count% equals 1
+- select phone from users where id=%id%, return 1, write to %phone%
+- assert %phone% equals "333"

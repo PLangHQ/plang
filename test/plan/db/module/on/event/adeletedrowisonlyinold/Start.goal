@@ -1,0 +1,5 @@
+Start
+- insert into users, name="Anna", write to %id%
+- after delete from users, call UserGone user=%!data%
+- delete from users where id=%id%
+- assert %gone% equals "Anna"

@@ -1,3 +1,7 @@
+# db, events on tables
+
+Which row is where, and what has no test: `v2/result.md`.
+
 # db, stage 1: what tests what
 
 Rows are the plan's (`../architect/plan/start.md`, "Tests, stage 1"). 79 rows, each has a test.

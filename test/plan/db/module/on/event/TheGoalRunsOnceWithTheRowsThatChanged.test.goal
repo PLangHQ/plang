@@ -1,0 +1,3 @@
+/ the goal runs once for a step, with a table of the rows whose value changed
+TheGoalRunsOnceWithTheRowsThatChanged
+- run app '/plan/db/module/on/event/thegoalrunsoncewiththerowsthatchanged', goal=Start

@@ -1,0 +1,7 @@
+Start
+- insert into users, name="Anna"
+- before delete from users, call CheckDelete
+- call RemoveUsers, on error call KeepError
+- assert %message% equals "not allowed"
+- select count(*) from users, return 1, write to %left%
+- assert %left% equals 1

@@ -1,0 +1,3 @@
+/ what a data source's setup goal inserts starts no event, and the step that needed the setup starts its own
+ASetupGoalsInsertStartsNoEvent
+- run app '/plan/db/module/on/event/asetupgoalsinsertstartsnoevent', goal=Start

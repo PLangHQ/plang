@@ -1,0 +1,11 @@
+Start
+- insert into users, name="Anna", status="new"
+- insert into users, name="Bjorn", status="new"
+- insert into users, name="Carl", status="new"
+- insert into users, name="Dora", status="active"
+- insert into users, name="Egill", status="active"
+- set %runs% = []
+- after status in users is updated, call StatusChanged users=%!data%
+- update users, set status="active" where id>0
+- assert %runs.count% equals 1
+- assert %changed% equals 3

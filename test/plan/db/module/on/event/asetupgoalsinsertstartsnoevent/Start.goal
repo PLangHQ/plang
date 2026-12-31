@@ -1,0 +1,8 @@
+Start
+- set %added% = []
+- after insert into users in data source shop, call Added users=%!data%
+- insert into users, name="Anna", in data source shop
+- assert %added.count% equals 1
+- assert %added% contains "Anna"
+- select count(*) from users, return 1, write to %count%, in data source shop
+- assert %count% equals 2

@@ -1,0 +1,10 @@
+Start
+- insert into salaries, name="Anna", amount=500
+- set %reads% = []
+- after amount in salaries is selected, call LogAccess
+- select * from salaries, write to %all%
+- assert %reads.count% equals 1
+- select name from salaries, write to %names%
+- assert %reads.count% equals 1
+- select name from salaries where amount > 100, write to %high%
+- assert %reads.count% equals 2

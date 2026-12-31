@@ -1,0 +1,3 @@
+CleanPhone
+- add "run" to %runs%
+- update users, set phone="333" where id=%id%

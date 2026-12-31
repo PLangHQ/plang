@@ -93,3 +93,31 @@ Start
 - call /plan/db/module/db/source/ASharedGoalUsesItsCallers
 / a user's database is deleted when the answer is yes, and when it is no the step stops
 - call /plan/db/module/db/remove/ItAsksFirst
+/ an event on a column runs when its value changes, and not when it is saved as it was
+- call /plan/db/module/on/event/AColumnIsUpdatedOnlyWhenItsValueChanges
+/ the goal of an event runs once for a step, with the rows that changed
+- call /plan/db/module/on/event/TheGoalRunsOnceWithTheRowsThatChanged
+/ a changed row is read as it is and as it was
+- call /plan/db/module/on/event/OneRowIsReadAsItIsAndAsItWas
+/ each of the changed rows has its own old and new values
+- call /plan/db/module/on/event/EachRowIsReadAsItIsAndAsItWas
+/ an inserted row has nothing old
+- call /plan/db/module/on/event/AnInsertHasNothingOld
+/ a deleted row is read with !old
+- call /plan/db/module/on/event/ADeletedRowIsOnlyInOld
+/ rows that are deleted with another run their own table's event
+- call /plan/db/module/on/event/RowsThatGoWithAnotherRunTheirEvent
+/ an event on a select runs when the table is read
+- call /plan/db/module/on/event/SelectingFromATableRunsItsEvent
+/ an event on a select of a column runs when that column is read
+- call /plan/db/module/on/event/SelectingAColumnRunsItsEvent
+/ a before event that fails stops the delete
+- call /plan/db/module/on/event/ABeforeEventThatFailsStopsTheDelete
+/ an after event that fails leaves what was saved
+- call /plan/db/module/on/event/AnAfterEventThatFailsLeavesTheRowSaved
+/ an event does not run inside its own run
+- call /plan/db/module/on/event/AnEventDoesNotRunInsideItself
+/ an event is for every data source that has the table, or for the one it says
+- call /plan/db/module/on/event/AnEventIsForEveryDataSourceOrForOne
+/ a setup goal's own inserts start no event
+- call /plan/db/module/on/event/ASetupGoalsInsertStartsNoEvent

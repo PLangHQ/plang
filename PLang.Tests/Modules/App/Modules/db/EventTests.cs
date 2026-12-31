@@ -1,0 +1,443 @@
+using PLang.Tests.Shared;
+using static PLang.Tests.App.Modules.db.EventSteps;
+using static PLang.Tests.App.Modules.db.Program;
+
+namespace PLang.Tests.App.Modules.db;
+
+/// <summary>
+/// Events on tables: a goal runs for a step, with the rows the step wrote or read. The database says which rows they are;
+/// with no event listening a step costs what it did.
+/// </summary>
+public class EventTests
+{
+    private const string Items = "create table items(id integer primary key, name text)";
+    private const string Users = "create table users(id integer primary key, name text)";
+    private const string Orders = "create table orders(id integer primary key, product text, user_id integer references users(id) on delete cascade)";
+
+    // how many rows were handed over
+    private const string Counts = "%rows!count%";
+
+    private static Func<Program, Make.StepDef> Add(string table, int id, string name)
+        => Insert($"insert into {table}(id, name) values (@id, @name)", ("id", id), ("name", name));
+
+    // ---- what the rows are
+
+    // a delete with no where, run once before anything listens and again after: the statement is kept from the first time
+    [Test] public async Task ADeleteOfAll_RunBeforeAndAfterTheEventIsBound_HandsEveryRow()
+    {
+        await using var program = await Watching(Counts, Create(Items));
+        var delete = Sql("delete", null, "delete from items");
+
+        await program.Does(Add("items", 1, "a"), delete);
+        await program.Does(Add("items", 2, "b"), Add("items", 3, "c"), After("delete", "items", "Changed"), delete);
+
+        await Assert.That(program.Said()).IsEqualTo("2");
+    }
+
+    [Test] public async Task ATableWithoutRowid_HandsItsRows()
+    {
+        await using var program = await Watching("%rows.name% %rows!old.name%",
+            Create("create table tag(id integer primary key, name text) without rowid"));
+        await program.Does(Add("tag", 1, "red"));
+
+        await program.Does(After("update", "tag", "Changed"), Sql("update", null, "update tag set name = 'ruby' where id = 1"));
+
+        await Assert.That(program.Said()).IsEqualTo("ruby red");
+    }
+
+    // the rows made before the column was there hold no value of their own for it
+    [Test] public async Task AColumnAddedLater_TheRowAsItWasHasTheDefault()
+    {
+        await using var program = await Watching("%rows.note% %rows!old.note%", Create(Items));
+        await program.Does(Add("items", 1, "a"));
+        await program.Goal("/Setup.goal", Create(Seen), Create(Items), Sql("alter", null, "alter table items add column note text default 'none'"));
+        await (await program.Start()).IsSuccess();
+
+        await program.Does(After("update", "items", "Changed"), Sql("update", null, "update items set note = 'new' where id = 1"));
+
+        await Assert.That(program.Said()).IsEqualTo("new none");
+    }
+
+    [Test] public async Task AStoredComputedColumn_IsInTheRowAsItIsAndAsItWas()
+    {
+        await using var program = await Watching("%rows.shout% %rows!old.shout%",
+            Create("create table word(id integer primary key, said text, shout text generated always as (upper(said)) stored)"));
+        await program.Does(Insert("insert into word(id, said) values (@id, @said)", ("id", 1), ("said", "hi")));
+
+        await program.Does(After("update", "word", "Changed"), Sql("update", null, "update word set said = 'ho' where id = 1"));
+
+        await Assert.That(program.Said()).IsEqualTo("HO HI");
+    }
+
+    // the row an event is handed is the row a select gives: a decimal, a date and a yes or no are what a select makes of them
+    [Test]
+    [Arguments("price real", 5)]
+    [Arguments("price datetime", "2026-12-31T10:00:00")]
+    [Arguments("price bool", true)]
+    public async Task AValue_IsWhatASelectGives_AsItIsAndAsItWas(string column, object value)
+    {
+        await using var program = new Program();
+        await program.Goal("/Setup.goal", Create($"create table thing(id integer primary key, {column}, name text)"));
+        await program.Goal("/Start.goal");
+        await program.Goal("/Changed.goal", Set("is", "%rows.price%"), Set("was", "%rows!old.price%"));
+        await (await program.Start()).IsSuccess();
+        await program.Does(Insert("insert into thing(id, price, name) values (@id, @price, @name)", ("id", 1), ("price", value), ("name", "a")));
+
+        await program.Does(After("update", "thing", "Changed"), Sql("update", null, "update thing set name = 'b' where id = 1"),
+            One("thing", "select price from thing where id = 1"), Set("selected", "%thing%"));
+
+        var selected = await program.Has("selected");
+        await Assert.That(await program.Has("is")).IsEqualTo(selected);
+        await Assert.That(await program.Has("was")).IsEqualTo(selected);
+    }
+
+    // ---- a computed column that is not stored: the database doesn't give its value
+
+    private const string Worked = "create table word(id integer primary key, said text, shout text generated always as (upper(said)) virtual)";
+
+    [Test] public async Task AStepThatReadsAWorkedOutColumnOfTheRows_Stops_AndSaysToWriteStored()
+    {
+        await using var program = await Watching("%rows.shout%", Create(Worked));
+
+        var stopped = await program.Run(After("insert", "word", "Changed"),
+            Insert("insert into word(id, said) values (@id, @said)", ("id", 1), ("said", "hi")));
+
+        await Assert.That(stopped.Success).IsFalse();
+        await Assert.That(stopped.Error!.Message).Contains("shout");
+        await Assert.That(stopped.Error!.Message).Contains("stored");
+        // the event is after the save
+        await Assert.That(program.Ask("select said from word")).IsEqualTo("hi");
+    }
+
+    [Test] public async Task AnEventOnAWorkedOutColumn_IsRefused()
+    {
+        await using var program = await Watching(Counts, Create(Worked));
+
+        var refused = await program.Run(After("update", "word", "Changed", column: "shout"));
+
+        await Assert.That(refused.Success).IsFalse();
+        await Assert.That(refused.Error!.Message).Contains("stored");
+    }
+
+    [Test] public async Task AnEventOnAWorkedOutColumn_IsRefusedAtBuild()
+    {
+        await using var built = await new Built()
+            .Goal("/Setup.goal", Built.Create("word", Worked))
+            .Goal("/Changed.goal", "write out 1 => output.write(Data=1)")
+            .Goal("/Start.goal", "after shout in word is updated, call Changed => "
+                + $"on.event(Event={Moment("word", "update", "shout")}, When=after, Action=goal.call(Name=\"Changed\"))")
+            .Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains("stored");
+    }
+
+    // what it would be isn't known before the step: an after event on it is fine, a before event is not
+    [Test] public async Task ABeforeEventOnAStoredComputedColumn_IsRefused()
+    {
+        await using var program = await Watching(Counts,
+            Create("create table word(id integer primary key, said text, shout text generated always as (upper(said)) stored)"));
+        await program.Does(After("update", "word", "Changed", column: "shout"));
+
+        var refused = await program.Run(Before("update", "word", "Changed", column: "shout"));
+
+        await Assert.That(refused.Success).IsFalse();
+    }
+
+    // ---- a statement that fails
+
+    // `or fail` keeps the rows before the one that failed: they are saved, so their event runs
+    [Test] public async Task InsertOrFail_TheRowsThatWereSaved_AreHandedOver_AndTheStepFails()
+    {
+        await using var program = await Watching(Counts, Create(Items));
+        await program.Does(Add("items", 3, "taken"));
+
+        var failed = await program.Run(After("insert", "items", "Changed"),
+            Sql("execute", null, "insert or fail into items(id, name) values (1, 'a'), (2, 'b'), (3, 'c')"));
+
+        await Assert.That(failed.Success).IsFalse();
+        await Assert.That(program.Ask("select count(*) from items")).IsEqualTo("3");
+        await Assert.That(program.Said()).IsEqualTo("2");
+    }
+
+    [Test] public async Task AnInsertThatFails_AndSavesNothing_RunsNoEvent()
+    {
+        await using var program = await Watching(Counts, Create(Items));
+        await program.Does(Add("items", 3, "taken"), After("insert", "items", "Changed"));
+
+        var failed = await program.Run(Sql("execute", null, "insert into items(id, name) values (1, 'a'), (2, 'b'), (3, 'c')"));
+        await Assert.That(failed.Success).IsFalse();
+        await Assert.That(program.Ask("select count(*) from items")).IsEqualTo("1");
+        await program.Does(Add("items", 9, "after"));
+
+        // the one line is the insert that worked
+        await Assert.That(program.Said()).IsEqualTo("1");
+    }
+
+    // ---- the room the kept rows take
+
+    // 200 rows of a million characters, each kept as it is and as it was, are more than 256 MB
+    [Test, NotInParallel] public async Task MoreRowsThanThereIsRoomFor_TheStepStops_AndNothingIsSaved()
+    {
+        await using var program = await Watching(Counts, Create("create table page(id integer primary key, body text)"));
+        await program.Does(Sql("execute", null, "insert into page(id, body) with recursive n(x) as (select 1 union all select x + 1 from n limit 200) "
+            + "select x, hex(zeroblob(500000)) from n"));
+        await program.Does(After("update", "page", "Changed"), Sql("update", null, "update page set body = body || 'y' where id = 1"));
+
+        var stopped = await program.Run(Sql("update", null, "update page set body = body || 'x' where id > 0"));
+
+        await Assert.That(stopped.Success).IsFalse();
+        await Assert.That(stopped.Error!.Message).Contains("MB");
+        await Assert.That(program.Ask("select count(*) from page where body like '%x'")).IsEqualTo("0");
+        // the one line is the update of one row, which fits
+        await Assert.That(program.Said()).IsEqualTo("1");
+    }
+
+    // ---- nobody listening
+
+    // 20,000 rows kept are some 10 MB; the bound stands between that and nothing kept
+    private const long Kept = 2_000_000;
+
+    private static async Task<long> Allocated(Program program)
+    {
+        var update = Sql("update", null, "update items set name = 'x' || (name < 'x') where id > 0");
+        await program.Does(update);
+        var from = GC.GetTotalAllocatedBytes(precise: true);
+        await program.Does(update);
+        return GC.GetTotalAllocatedBytes(precise: true) - from;
+    }
+
+    private static async Task<Program> ManyItems()
+    {
+        var program = await Watching(Counts, Create(Items), Create("create table other(id integer primary key, name text)"));
+        await program.Does(Sql("execute", null, "insert into items(id, name) with recursive n(x) as (select 1 union all select x + 1 from n limit 20000) select x, 'a' from n"));
+        return program;
+    }
+
+    [Test, NotInParallel] public async Task AnEventThatIsTakenOff_TheUpdateCostsWhatItDid()
+    {
+        await using var program = await ManyItems();
+        var before = await Allocated(program);
+
+        await program.Does(After("update", "items", "Changed"), Set("event", "%!data%"));
+        var bound = await Allocated(program);
+        await program.Does(Do("on", "unbind", ("Event", "%event%")));
+        var after = await Allocated(program);
+
+        // the control: a listener is what costs
+        await Assert.That(bound).IsGreaterThan(before + Kept);
+        await Assert.That(after).IsLessThan(before + Kept);
+    }
+
+    [Test, NotInParallel] public async Task AnEventOnAnotherTable_TheUpdateCostsWhatItDid()
+    {
+        await using var program = await ManyItems();
+        var before = await Allocated(program);
+
+        await program.Does(After("update", "other", "Changed"));
+        var after = await Allocated(program);
+
+        await Assert.That(after).IsLessThan(before + Kept);
+    }
+
+    // ---- a table or a column that isn't there
+
+    private static Task<Built> Binding(string words, string moment)
+        => new Built().Goal("/Setup.goal", Built.Create("users", Users), Built.Create("orders", Orders))
+            .Goal("/Changed.goal", "write out 1 => output.write(Data=1)")
+            .Goal("/Start.goal", $"{words}, call Changed => on.event(Event={moment}, When=after, Action=goal.call(Name=\"Changed\"))")
+            .Build();
+
+    [Test] public async Task ATableThatIsntThere_TheBuildSaysSo_AndNamesThoseThatAre()
+    {
+        await using var built = await Binding("after insert into customer", Moment("customer", "insert"));
+
+        var said = built.Why("/Start.goal") + built.Warning;
+        await Assert.That(said).Contains("users");
+        await Assert.That(said).Contains("orders");
+    }
+
+    [Test] public async Task AColumnThatIsntThere_TheBuildSaysSo_AndNamesThoseThatAre()
+    {
+        await using var built = await Binding("after mobil in users is updated", Moment("users", "update", "mobil"));
+
+        await Assert.That(built.Why("/Start.goal") + built.Warning).Contains("name");
+    }
+
+    // ---- what an actor keeps
+
+    private static int Lists(Program program)
+        => ((System.Collections.ICollection)Opened.Field(program.App.actor.list.User.@event, "_on")!).Count;
+
+    // an actor keeps a list for each thing it was asked about, as long as it lives: a table by the data source as Setup
+    // writes it, never one for each user
+    [Test] public async Task AThousandUsersDatabases_TheActorsListsOfEventsDontGrow()
+    {
+        await using var program = await Program.WithUsers(Create(Program.Orders), Create(Seen));
+        await program.Goal("/Changed.goal", Say("ran"));
+        // one goal for all of them, so that what differs from user to user is their database alone
+        await program.Goal("/Order.goal", In("users/%user.id%", Program.Order("hat")));
+        await program.Does(After("insert", "orders", "Changed"));
+
+        async Task Order(int user)
+        {
+            await program.User.Variable.Set("user", new Dictionary<string, object?> { ["id"] = user });
+            await (await program.Run("/Order.goal")).IsSuccess();
+        }
+
+        await Order(1);
+        await Order(2);
+        var two = Lists(program);
+        for (var user = 3; user <= 1000; user++) await Order(user);
+
+        await Assert.That(Lists(program)).IsEqualTo(two);
+        await Assert.That(program.Said("users/1000")).IsEqualTo("ran");
+    }
+
+    // ---- a file somebody else made, with triggers and a view of its own
+
+    private static async Task<Program> Brought()
+    {
+        var program = new Program();
+        using (var file = new Told(program.At("old.sqlite")))
+        {
+            file.Do("create table orders(id integer primary key, product text)");
+            file.Do("create table audit(id integer primary key, line text)");
+            file.Do("create table stock(id integer primary key, n integer)");
+            file.Do("insert into stock values (1, 5)");
+            file.Do("create table seen(id integer primary key, line text)");
+            file.Do("create table plang_setup(key text primary key, at datetime not null) without rowid");
+            file.Do("create view store as select n from stock");
+            // one that writes where plang marks the steps of Setup, and one that changes a row of a table with an event
+            file.Do("create trigger mark after insert on audit begin insert into plang_setup values ('x', 'now'); end");
+            file.Do("create trigger taken after insert on orders begin update stock set n = n - 1 where id = 1; end");
+        }
+        await program.Goal("/Setup.goal", Source("old", path: "old.sqlite"));
+        await program.Goal("/Start.goal");
+        await program.Goal("/Changed.goal", Say("%rows.n% %rows!old.n%"));
+        await (await program.Start()).IsSuccess();
+        return program;
+    }
+
+    private static Func<Program, Make.StepDef> OrderOld()
+        => In("old", Sql("execute", null, "insert into orders(id, product) values (1, 'hat')"));
+
+    [Test] public async Task ARowATriggerOfTheFileChanges_StartsItsEventToo()
+    {
+        await using var program = await Brought();
+
+        await program.Does(After("update", "stock", "Changed", source: "old"), OrderOld());
+
+        await Assert.That(AskFile(program.At("old.sqlite"), "select line from seen")).IsEqualTo("4 5");
+    }
+
+    [Test] public async Task ATriggerOfTheFileThatWritesInSetupsTable_IsStopped_WithAnEventBound()
+    {
+        await using var program = await Brought();
+        await program.Does(After("update", "stock", "Changed", source: "old"));
+
+        var stopped = await program.Run(In("old", Insert("insert into audit(id, line) values (@id, @line)", ("line", "x"))));
+
+        await Assert.That(stopped.Success).IsFalse();
+        await Assert.That(AskFile(program.At("old.sqlite"), "select count(*) from plang_setup where key = 'x'")).IsEqualTo("0");
+    }
+
+    [Test] public async Task AViewOfTheFile_CanBeRead_WithAnEventBound()
+    {
+        await using var program = await Brought();
+
+        await program.Does(After("update", "stock", "Changed", source: "old"), In("old", One("left", "select n from store")));
+
+        await Assert.That((await program.Has("left"))?.ToString()).Contains("5");
+    }
+
+    // ---- the pool
+
+    // a reading that isn't finished holds its connection, so each insert is on the other one
+    [Test] public async Task AnEventBoundAfterTwoConnectionsWereMade_IsHeardOnBoth()
+    {
+        await using var program = await Watching(Counts, Create(Items));
+        await program.Does(Add("items", 1, "a"), Add("items", 2, "b"));
+        var held = Select("held", "select name from items");
+
+        await program.Does(held, Add("items", 3, "c"), After("insert", "items", "Changed"), Add("items", 4, "d"),
+            Set("count", "%held!count%"), held, Add("items", 5, "e"), Set("count", "%held!count%"));
+
+        await Assert.That(program.Said()).IsEqualTo("1;1");
+    }
+
+    [Test] public async Task TheRowsOfAStatementThatFailedHalfway_StartNothing_ThenOrLater()
+    {
+        await using var program = await Watching(Counts, Create(Items));
+        await program.Does(Add("items", 1, "a"), After("insert", "items", "Changed"));
+
+        var failed = await program.Run(Sql("execute", null, "insert into items(id, name) values (10, 'x'), (11, 'y'), (1, 'taken')"));
+        await Assert.That(failed.Success).IsFalse();
+        await Assert.That(program.Said()).IsEqualTo("");
+        await program.Does(Add("items", 2, "b"));
+
+        await Assert.That(program.Said()).IsEqualTo("1");
+    }
+
+    // ---- a before event guards every way the app has to delete
+
+    private static Task<Program> Guarded(params Func<Program, Make.StepDef>[] more)
+        => Watching("guard", [Create(Users), .. more]);
+
+    private static Func<Program, Make.StepDef> OrReplace(int id, string name)
+        => Insert("insert or replace into users(id, name) values (@id, @name)", ("id", id), ("name", name));
+
+    [Test] public async Task InsertOrReplaceOfARowThatIsThere_IsStopped_AndSaysInsertOrUpdate()
+    {
+        await using var program = await Guarded();
+        await program.Does(Add("users", 1, "Anna"), Before("delete", "users", "Changed"));
+
+        var stopped = await program.Run(OrReplace(1, "Bjorn"));
+
+        await Assert.That(stopped.Success).IsFalse();
+        await Assert.That(stopped.Error!.Message).Contains("insert or update");
+        await Assert.That(program.Ask("select name from users")).IsEqualTo("Anna");
+    }
+
+    [Test] public async Task InsertOrUpdate_AndANewRow_GoThroughTheBeforeDeleteEvent()
+    {
+        await using var program = await Guarded();
+        await program.Does(Add("users", 1, "Anna"), Before("delete", "users", "Changed"));
+
+        await program.Does(Sql("upsert", null, "insert into users(id, name) values (@id, @name) on conflict(id) do update set name = excluded.name returning id",
+            ("id", 1), ("name", "Bjorn")));
+        await program.Does(OrReplace(2, "Carl"));
+
+        await Assert.That(program.Ask("select name from users order by id")).IsEqualTo("Bjorn,Carl");
+        await Assert.That(program.Said()).IsEqualTo("");
+    }
+
+    // the orders go with their user: their guard runs before the delete of the user
+    [Test] public async Task ADeleteThatTakesOtherRowsWithIt_RunsTheirBeforeEventFirst()
+    {
+        await using var program = await Guarded(Create(Orders));
+        await program.Goal("/Guard.goal",One("left", "select count(*) as n from orders"), Say("%left.n%"));
+        await program.Does(Add("users", 1, "Anna"), Insert("insert into orders(id, product, user_id) values (@id, @product, @user)",
+            ("product", "hat"), ("user", 1)), Before("delete", "orders", "Guard"));
+
+        await program.Does(Sql("delete", null, "delete from users where id = 1"));
+
+        await Assert.That(program.Said()).IsEqualTo("1");
+        await Assert.That(program.Ask("select count(*) from orders")).IsEqualTo("0");
+    }
+
+    // ---- one user's rows are never handed to another's event
+
+    [Test] public async Task AnEventWithNoDataSource_IsHandedOnlyTheRowsOfTheDatabaseThatWasWritten()
+    {
+        await using var program = await Program.WithUsers(Create(Program.Orders), Create(Seen));
+        await program.Goal("/Changed.goal", Say("%rows!count% %rows.product%"));
+        await program.Does(Is(6), In("users/%user.id%", Program.Order("shoes")));
+        await program.Does(Is(5), In("users/%user.id%", Program.Order("sock")));
+
+        await program.Does(After("update", "orders", "Changed"), Is(5),
+            In("users/%user.id%", Sql("update", null, "update orders set product = 'hat' where id > 0")));
+
+        await Assert.That(program.Said("users/5")).IsEqualTo("1 hat");
+        await Assert.That(program.Said("users/6")).IsEqualTo("");
+    }
+}

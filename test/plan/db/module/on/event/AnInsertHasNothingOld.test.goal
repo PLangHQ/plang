@@ -1,0 +1,3 @@
+/ an event on insert is handed the new rows, and nothing of how they were
+AnInsertHasNothingOld
+- run app '/plan/db/module/on/event/aninserthasnothingold', goal=Start

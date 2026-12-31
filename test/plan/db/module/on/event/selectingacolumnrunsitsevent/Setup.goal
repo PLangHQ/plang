@@ -1,0 +1,2 @@
+Setup
+- create table salaries, columns: name(text), amount(number)

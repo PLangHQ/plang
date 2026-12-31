@@ -1,0 +1,2 @@
+AddLine
+- add "%user.name% %user!old.phone% %user.phone%" to %lines%

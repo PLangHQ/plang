@@ -1,0 +1,3 @@
+/ an event on a select of a column runs when the column is read, by name, by * or in a where, and not when it isn't
+SelectingAColumnRunsItsEvent
+- run app '/plan/db/module/on/event/selectingacolumnrunsitsevent', goal=Start

@@ -1,0 +1,3 @@
+/ in a foreach over the changed rows, each row has its own values, as they are and as they were
+EachRowIsReadAsItIsAndAsItWas
+- run app '/plan/db/module/on/event/eachrowisreadasitisandasitwas', goal=Start
