@@ -1316,6 +1316,48 @@
         "notes": "next: tester"
       },
       "timestamp_end": "2026-12-31T05:36:00Z"
+    },
+    {
+      "id": "b673f278-62be-4dad-b5fa-641fa48689d4",
+      "bot": "security",
+      "timestamp_start": "2026-12-31T05:38:13Z",
+      "timestamp_end": "2026-12-31T05:38:13Z",
+      "intent": "Review plang.js stage 2a after the auditor (v3)",
+      "before": {
+        "assumptions": "A3 refuses data:, blob: and other origins before signing",
+        "risk": "the merged wire or the prototype reads leave a way round",
+        "note": "entry written at the end; both timestamps are the time of writing"
+      },
+      "plan": ".bot/plang-js/security/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/channel/type/message/this.ts",
+            "js/plang/app/screen/element/this.ts",
+            "js/plang/app/type/item/signature/this.ts",
+            "js/plang/app/type/item/call/goal/this.ts"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "by reading and semgrep; no tests or probes run"
+        },
+        {
+          "paths": [
+            ".bot/plang-js/security/v3/result.md",
+            ".bot/plang-js/security/v3/verdict.json",
+            ".bot/plang-js/security-report.json",
+            ".bot/plang-js/security/summary.md"
+          ],
+          "type": "create",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "finding 3 fixed, no new finding",
+        "notes": "next: auditor"
+      }
     }
   ]
 }

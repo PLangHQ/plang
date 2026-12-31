@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "plang-js",
-  "timestamp": "2026-12-31T03:50:00Z",
+  "timestamp": "2026-12-31T05:38:13Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -64,10 +64,10 @@
         "links and forms: the page's own origin only",
         "fetch mode same-origin refuses other origins and redirects to them",
         "text and errors as text, never html",
-        "16 MiB a line"
+        "16 MiB a line",
+        "only the page's own protocol and origin are asked, checked before signing"
       ],
       "gaps": [
-        "data: URLs pass mode same-origin (finding 3)",
         "no server side yet: nothing verifies, no replay check"
       ]
     }
@@ -116,8 +116,8 @@
       ],
       "exploit_sketch": "app.goal['data:application/plang,'+encodeURIComponent(callLineAppendingHtmlToBody)].call(). Reproduced in Chromium.",
       "proposed_fix": "in Message.#send, before signing: refuse a url whose protocol or origin is not the page's",
-      "status": "open"
+      "status": "fixed"
     }
   ],
-  "summary": "PASS. No critical or high. One medium (3): a data: goal address runs its scripts in the site's origin. Stage 1's finding 2 is fixed, 1 stays accepted."
+  "summary": "PASS. No open finding at critical, high or medium. 3 (data: address) and 2 are fixed, 1 stays accepted."
 }
