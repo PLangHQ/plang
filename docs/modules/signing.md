@@ -1,6 +1,8 @@
 # Signing Module
 
-Sign a value with this app's key, and check a signature. Signing needs the private key, so only the app signs as itself; a value signed elsewhere is checked, not signed again.
+Sign a value with this app's key, and check a signature. Signing needs the private key, so only the app signs as itself. A value signed elsewhere keeps its signature, and a `sign` step adds this app's over it.
+
+A value has two kinds of signer: who signed it (`%x!signature%` the first, `%x!signature.list%` everyone, at most 256) and who sent it (`%x!sender%`). Every send and every save to a `.plang` file is signed by the app that does it; that one is the sender's. See [encryption.md](../../Documentation/v0.2/encryption.md#signed-sent-and-encrypted).
 
 ## Actions
 
@@ -10,7 +12,7 @@ Sign a value.
 
 ```plang
 - sign %data%, write to %signedData%
-- sign %payload% with contracts ['Transfer', 'v2'], write to %signed%
+- sign %payload% with contract 'I accept', write to %signed%
 - sign %doc%, expires in 5 minutes, write to %signed%
 ```
 
@@ -19,10 +21,10 @@ Sign a value.
 | Name | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
 | Data | object | yes | — | The value to sign |
-| Contracts | list | no | — | What the signer asserts |
+| Contract | list | no | — | What the signer asserts, one or more. One that begins with `plang encryption` or `plang snapshot` is plang's own (`ContractReserved`) |
 | Expires | duration | no | — | How long the signature is good |
 
-**Returns:** the value with its signature. `%signed!signature.identity%` is who signed, `%signed!signature.expires%` when it ends.
+**Returns:** the value with its signature. `%signed!signature.identity%` is who signed first, `%signed!signature.created%` when, `%signed!signature.expires%` when it ends, `%signed!signature.contract%` what was asserted (`.contract.list%` for all). Signing twice as one identity leaves one signature of it.
 
 ### verify
 
@@ -30,7 +32,7 @@ Check a signed value.
 
 ```plang
 - verify %signedData%, write to %isValid%
-- verify %signedData% with contracts ['Transfer', 'v2'], write to %isValid%
+- verify %signedData% with contract 'I accept', write to %isValid%
 ```
 
 **Parameters:**
@@ -38,7 +40,7 @@ Check a signed value.
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | Data | object | yes | The signed value |
-| Contracts | list | no | The contracts the signature must assert |
+| Contract | list | no | What the signature must assert. Left out, a signature that asserts nothing passes |
 
 **Returns:** `true`. Otherwise an error:
 
@@ -46,7 +48,7 @@ Check a signed value.
 |-----------|-------|
 | `NoSignature` | The value has no signature |
 | `Expired` | The signature is past its end (`%x!signature.expired%`) |
-| `ContractMismatch` | The signature doesn't assert the contracts asked for |
+| `ContractMismatch` | The first signature doesn't assert what was asked for, or asserts something and nothing was asked |
 
 ## When a signature is checked
 
@@ -83,10 +85,12 @@ To keep a signed value that is checked when it comes back, save the value itself
 
 A signature ends when its signer said it ends (`sign %data%, expires in 30 days`).
 
-A signature that names no end depends on how the value arrives:
+A signature on the data that names no end never ends. What has a time of its own is the sending:
 
-- **A message** (http, a channel) is good for the signing window after it was made: `%!signing.setting.expiry%`, 5 minutes.
-- **A file** is good until it is deleted: any `.plang` file a step saves, a snapshot kept in one included. A signature read from a file says who signed the content, never when it was sent or who gave you the file. Don't take a file a user can write as that signer's request, and don't resume one. To make a signature stop counting, sign with an end.
+- **A message** (http, a channel) is good for the signing window after it was sent: `%!signing.setting.expiry%`, 5 minutes. Its nonce counts once.
+- **A file** is good until it is deleted: any `.plang` file a step saves, a snapshot kept in one included. A signature read from a file says who signed the content, never when it was sent or who gave you the file. Don't take a file a user can write as that signer's request. To make a signature stop counting, sign with an end.
+
+So a signed paper can be sent again, each time in a new message, until it ends.
 
 The signer's own end always counts, at `resume` too. To give a file one:
 

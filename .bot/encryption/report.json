@@ -1238,7 +1238,9 @@
       "plan": ".bot/encryption/codeanalyzer/v13/plan.md",
       "actions": [
         {
-          "paths": [".bot/encryption/codeanalyzer/v13/report.md"],
+          "paths": [
+            ".bot/encryption/codeanalyzer/v13/report.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
@@ -1259,7 +1261,9 @@
       "plan": ".bot/encryption/codeanalyzer/v14/plan.md",
       "actions": [
         {
-          "paths": [".bot/encryption/codeanalyzer/v14/report.md"],
+          "paths": [
+            ".bot/encryption/codeanalyzer/v14/report.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
@@ -1269,6 +1273,30 @@
       "after": {
         "status": "PASS",
         "notes": "open: signed plain number (v14/report.md)"
+      }
+    },
+    {
+      "id": "a12af264-1613-488b-942e-24e8727742f1",
+      "bot": "docs",
+      "timestamp_start": "2026-12-31T00:06:57Z",
+      "timestamp_end": "2026-12-31T00:06:57Z",
+      "intent": "Docs of encryption stage 5.",
+      "plan": ".bot/encryption/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2/encryption.md",
+            "CLAUDE.md",
+            "docs/modules/signing.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "medium"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "Read from code; nothing built or run."
       }
     }
   ]

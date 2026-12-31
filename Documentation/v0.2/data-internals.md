@@ -247,7 +247,7 @@ Fix lives at `TypeConverter.cs` (~line 336): `JsonNode` joins `IDictionary<strin
 
 ## `Data.Signature` never fills itself
 
-`data.Signature` is the signature the Data holds: the one it arrived in, or the one `sign` gave it. Reading the property signs nothing, and it is null for a Data born here. A change to the Data drops it. An unsigned Data is signed only at the moment it is sent as `application/plang`, on a copy (`callbacks.md`, "Sign-if-missing — the plang format does it").
+`data.Signature` is the signature the Data holds: the one it arrived in, or the one `sign` gave it. Reading the property signs nothing, and it is null for a Data born here. A change to the Data drops it. What is sent or saved as `application/plang` is signed at that moment, on a copy, over whatever signatures it holds (`callbacks.md`, "Signed at every send").
 
 ---
 
