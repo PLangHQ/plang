@@ -1,0 +1,12 @@
+{
+  "filter": "NumberSerializerTests",
+  "files": [
+    {
+      "path": "PLang/app/type/item/number/kind/long/this.cs",
+      "method": "Read",
+      "line_rate": 1.0,
+      "branch_rate": 1.0,
+      "note": "Create (line 7) is not run by this filter and is unchanged by the branch."
+    }
+  ]
+}

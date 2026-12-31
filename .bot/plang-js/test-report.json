@@ -1,12 +1,22 @@
 {
   "tester": "tester",
   "branch": "plang-js",
-  "timestamp": "2026-12-30T23:39:00Z",
-  "tested_version": "v2",
+  "timestamp": "2026-12-31T00:01:32.109527+00:00",
+  "tested_version": "v3",
   "test_run": {
-    "note": "Full counts are the coder's gate on d247e357f (same code as c5449929f), not re-run. 4 skipped are Wire's.",
-    "csharp": { "total": 12206, "passed": 12201, "failed": 1, "skipped": 4 },
-    "plang": { "total": 567, "passed": 566, "failed": 0, "skipped": 1 }
+    "note": "Full counts are the coder's gate on a00117b1b (same code as 2288606f0), not re-run. 4 skipped are Wire's.",
+    "csharp": {
+      "total": 12210,
+      "passed": 12205,
+      "failed": 1,
+      "skipped": 4
+    },
+    "plang": {
+      "total": 567,
+      "passed": 566,
+      "failed": 0,
+      "skipped": 1
+    }
   },
   "coverage": {
     "changed_files_covered": 3,
@@ -17,16 +27,107 @@
     ]
   },
   "findings": [
-    { "id": 1, "severity": "major", "type": "missing-coverage", "test_file": "PLang.Tests/Wire/js/plang/ReadTests.cs", "code_file": "js/plang/app/type/item/signature/this.ts", "issue": "No test reads a signature with expires or contracts and writes it back; dropping both leaves all tests green.", "impact": "A server's signature sent back without them no longer verifies.", "suggestion": "Add both to a signed wire and assert the rewrite is the same JSON." },
-    { "id": 2, "severity": "major", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/browser/CdpEventTests.cs", "code_file": "PLang/app/module/browser/type/browser/this.cs", "issue": "The catch filters widened to AppException (Stop, the headless cursor) have no test.", "impact": "Without the filter, browser.stop on a dead pipe fails and leaves Chromium running.", "suggestion": "Stop a browser whose pipe is closed; assert the program has exited." },
-    { "id": 3, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Wire/js/plang/ReadTests.cs", "code_file": "js/plang/app/type/this.ts", "issue": "No test has a strict type; not writing strict stays green.", "impact": "strict lost on the way back.", "suggestion": "Round-trip a type with strict:true." },
-    { "id": 4, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Wire/js/plang/ReadTests.cs", "code_file": "js/plang/app/type/item/serializer/json.ts", "issue": "No test reads a bare object with a value key and no type.", "impact": "A plain dict taken for a record.", "suggestion": "Read a list holding {\"value\":1} and assert it is a dict." },
-    { "id": 5, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Wire/js/plang/KeyTests.cs", "code_file": "js/plang/app/module/signing/code/list.ts", "issue": "The InsecureContext refusal has no test.", "impact": "A page over http fails with an unclear error.", "suggestion": "Set isSecureContext false in the page and assert the key." },
-    { "id": 6, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Wire/js/plang/ReadTests.cs", "code_file": "js/plang/app/type/item/dict/this.ts", "issue": "dict.get is only asked in the stored case.", "impact": "Case-sensitive lookup unnoticed.", "suggestion": "get('NAME') on a dict with name." },
-    { "id": 7, "severity": "minor", "type": "weak-assertion", "test_file": "PLang.Tests/Wire/js/plang/WriteTests.cs", "code_file": "js/plang/app/type/item/number/this.ts", "issue": "The long cases pass whether the browser writes text or a bare number; only the biginteger case tells.", "impact": "A large long written bare, which JSON.parse rounds.", "suggestion": "Assert the written value is a JSON string." },
-    { "id": 8, "severity": "minor", "type": "weak-assertion", "test_file": "PLang.Tests/Wire/js/plang/WriteTests.cs", "code_file": "js/plang/app/type/item/text/this.ts", "issue": "Values and dict text are lowercased before comparing.", "impact": "A change of case passes.", "suggestion": "Lowercase only the bool cases." },
-    { "id": 9, "severity": "minor", "type": "edge-case", "test_file": "PLang.Tests/Wire/js/plang/WriteTests.cs", "code_file": "js/plang/app/type/item/dict/this.ts", "issue": "The browser makes a dict with an @schema key; plang refuses that key.", "impact": "A value the page can make and send but plang cannot take.", "suggestion": "Refuse it at create, or leave it to stage 3." }
+    {
+      "id": 1,
+      "severity": "major",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Wire/js/plang/ReadTests.cs",
+      "code_file": "js/plang/app/type/item/signature/this.ts",
+      "issue": "No test reads a signature with expires or contracts and writes it back; dropping both leaves all tests green.",
+      "impact": "A server's signature sent back without them no longer verifies.",
+      "suggestion": "Add both to a signed wire and assert the rewrite is the same JSON."
+    },
+    {
+      "id": 2,
+      "severity": "major",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Modules/App/Modules/browser/CdpEventTests.cs",
+      "code_file": "PLang/app/module/browser/type/browser/this.cs",
+      "issue": "The catch filters widened to AppException (Stop, the headless cursor) have no test.",
+      "impact": "Without the filter, browser.stop on a dead pipe fails and leaves Chromium running.",
+      "suggestion": "Stop a browser whose pipe is closed; assert the program has exited."
+    },
+    {
+      "id": 3,
+      "severity": "minor",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Wire/js/plang/ReadTests.cs",
+      "code_file": "js/plang/app/type/this.ts",
+      "issue": "No test has a strict type; not writing strict stays green.",
+      "impact": "strict lost on the way back.",
+      "suggestion": "Round-trip a type with strict:true."
+    },
+    {
+      "id": 4,
+      "severity": "minor",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Wire/js/plang/ReadTests.cs",
+      "code_file": "js/plang/app/type/item/serializer/json.ts",
+      "issue": "No test reads a bare object with a value key and no type.",
+      "impact": "A plain dict taken for a record.",
+      "suggestion": "Read a list holding {\"value\":1} and assert it is a dict."
+    },
+    {
+      "id": 5,
+      "severity": "minor",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Wire/js/plang/KeyTests.cs",
+      "code_file": "js/plang/app/module/signing/code/list.ts",
+      "issue": "The InsecureContext refusal has no test.",
+      "impact": "A page over http fails with an unclear error.",
+      "suggestion": "Set isSecureContext false in the page and assert the key."
+    },
+    {
+      "id": 6,
+      "severity": "minor",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Wire/js/plang/ReadTests.cs",
+      "code_file": "js/plang/app/type/item/dict/this.ts",
+      "issue": "dict.get is only asked in the stored case.",
+      "impact": "Case-sensitive lookup unnoticed.",
+      "suggestion": "get('NAME') on a dict with name."
+    },
+    {
+      "id": 7,
+      "severity": "minor",
+      "type": "weak-assertion",
+      "test_file": "PLang.Tests/Wire/js/plang/WriteTests.cs",
+      "code_file": "js/plang/app/type/item/number/this.ts",
+      "issue": "The long cases pass whether the browser writes text or a bare number; only the biginteger case tells.",
+      "impact": "A large long written bare, which JSON.parse rounds.",
+      "suggestion": "Assert the written value is a JSON string."
+    },
+    {
+      "id": 8,
+      "severity": "minor",
+      "type": "weak-assertion",
+      "test_file": "PLang.Tests/Wire/js/plang/WriteTests.cs",
+      "code_file": "js/plang/app/type/item/text/this.ts",
+      "issue": "Values and dict text are lowercased before comparing.",
+      "impact": "A change of case passes.",
+      "suggestion": "Lowercase only the bool cases."
+    },
+    {
+      "id": 9,
+      "severity": "minor",
+      "type": "edge-case",
+      "test_file": "PLang.Tests/Wire/js/plang/WriteTests.cs",
+      "code_file": "js/plang/app/type/item/dict/this.ts",
+      "issue": "The browser makes a dict with an @schema key; plang refuses that key.",
+      "impact": "A value the page can make and send but plang cannot take.",
+      "suggestion": "Refuse it at create, or leave it to stage 3."
+    },
+    {
+      "id": 10,
+      "severity": "minor",
+      "type": "weak-assertion",
+      "test_file": "PLang.Tests/Wire/App/Serialization/NumberSerializerTests.cs",
+      "code_file": "PLang/app/type/item/number/kind/long/this.cs",
+      "issue": "ATextThatIsNoSuchNumber_FailsTheRead asserts only that the read failed.",
+      "impact": "A read failing for another reason passes.",
+      "suggestion": "Assert the error's key."
+    }
   ],
   "verdict": "approved",
-  "summary": "plang.js stage 1 passes: no new red names, 76 browser tests green here and stable over 10 repeats, no confirmed false green, and probes found browser and plang agreeing on stage 1 values apart from the @schema key. Some behaviours have no test; none blocks."
+  "summary": "v3: the long kind's text read matches the parent's on 16 probed inputs and its test goes red without the fix. No new red names, no confirmed false green. The v2 coverage gaps stay open and do not block."
 }

@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "2288606f066ec6d7f49752f6a8faff47b90341f1",
+  "summary": "The long text fix holds: it reads text as the parent did, its test goes red without it, no new red names."
+}
