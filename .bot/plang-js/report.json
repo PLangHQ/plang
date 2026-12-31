@@ -1358,6 +1358,33 @@
         "health": "finding 3 fixed, no new finding",
         "notes": "next: auditor"
       }
+    },
+    {
+      "id": "7f3b1c92-5d4e-4a8b-9e61-2c0a8f4d10e7",
+      "bot": "tester",
+      "timestamp_start": "2026-12-31T05:40:00Z",
+      "intent": "Test review of plang.js stage 2a after the auditor (coder v10): would the tests catch a subtle break?",
+      "before": {
+        "assumptions": "the coder's full gate on b4d32e67c stands; later commits are records only",
+        "risk": "the new guards are tested along one path only"
+      },
+      "plan": ".bot/plang-js/tester/v10/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang.Tests/Wire/js/plang", "js/plang"],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "plang.js tests repeated; built js broken in two batches and restored; no source changed"
+        },
+        {
+          "paths": [".bot/plang-js/tester/v10/result.md", ".bot/plang-js/tester/v10/verdict.json", ".bot/plang-js/tester/v10/coverage.json", ".bot/plang-js/test-report.json", ".bot/plang-js/tester/summary.md"],
+          "type": "create",
+          "category": "doc"
+        }
+      ],
+      "timestamp_end": "2026-12-31T06:22:00Z",
+      "after": { "status": "pass", "health": "A1-A5 pinned; one minor hole", "notes": "full gate not rerun (coder's on b4d32e67c)" }
     }
   ]
 }

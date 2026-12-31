@@ -1,0 +1,5 @@
+{
+  "note": "No C# production file changed in this round, so no C# line coverage. The js has no coverage tool; measured by mutants of the built js.",
+  "red": ["last line dropped", "defaultPrevented click", "defaultPrevented submit", "goal call with no input", "this-site check after signing", "child.id", "node.after", "ampersand unescaped", "two values under a signature", "contract null", "section sent"],
+  "survived": ["replaceChildren direct", "prepend direct", "before direct", "closest direct"]
+}

@@ -1,25 +1,15 @@
 {
   "tester": "tester",
   "branch": "plang-js",
-  "timestamp": "2026-12-31T04:15:26Z",
-  "tested_version": "v8",
+  "timestamp": "2026-12-31T06:20:00Z",
+  "tested_version": "v10",
   "test_run": {
-    "note": "C# and plang counts are the coder's gate on e730b8d13, not rerun. PLang.Tests.Js (145) run 12 times here, all green.",
-    "csharp": {
-      "total": 12279,
-      "passed": 12242,
-      "failed": 1,
-      "skipped": 36
-    },
-    "plang": {
-      "total": 567,
-      "passed": 566,
-      "failed": 0,
-      "skipped": 1
-    }
+    "note": "C# and plang counts are the coder's gate on b4d32e67c, not rerun. PLang.Tests.Js (160: 158 passed, 2 skipped) clean 5 times here, planghost.",
+    "csharp": { "total": 13154, "passed": 13119, "failed": 1, "skipped": 34 },
+    "plang": { "total": 601, "passed": 600, "failed": 0, "skipped": 1 }
   },
   "coverage": {
-    "note": "No C# production change; js measured by mutants (tester/v8/coverage.json)",
+    "note": "No C# production change; js measured by mutants (tester/v10/coverage.json)",
     "changed_files_covered": 0,
     "changed_files_total": 0,
     "uncovered_files": []
@@ -27,65 +17,15 @@
   "findings": [
     {
       "id": 1,
-      "severity": "major",
+      "severity": "minor",
       "type": "missing-coverage",
-      "test_file": "PLang.Tests/Wire/js/plang/SendTests.cs",
-      "code_file": "js/plang/app/screen/this.ts",
-      "issue": "Removing both defaultPrevented guards leaves every test green",
-      "impact": "A click or submit the page cancelled is sent, signed",
-      "suggestion": "A cancelled link and form send nothing; a plain one as control"
-    },
-    {
-      "id": 2,
-      "severity": "major",
-      "type": "edge-case",
       "test_file": "PLang.Tests/Wire/js/plang/ShowTests.cs",
-      "code_file": "js/plang/app/channel/type/message/this.ts",
-      "issue": "Removing the last yield leaves every test green: the stand-in ends every line with a newline",
-      "impact": "A last line without one is dropped in silence",
-      "suggestion": "Answer a line with no newline and see it shown"
-    },
-    {
-      "id": 3,
-      "severity": "minor",
-      "type": "missing-coverage",
-      "test_file": "PLang.Tests/Wire/js/plang/SendTests.cs",
-      "code_file": "js/plang/app/screen/this.ts",
-      "issue": "A click on an element inside a link has no test",
-      "impact": "It would load a page",
-      "suggestion": "Click a span in a link"
-    },
-    {
-      "id": 4,
-      "severity": "minor",
-      "type": "missing-coverage",
-      "test_file": "PLang.Tests/Wire/js/plang/GoalTests.cs",
-      "code_file": "js/plang/app/event/on/this.ts",
-      "issue": "form.on.submit.after has no test",
-      "impact": "It could never run",
-      "suggestion": "Bind it and read what is shown when it runs"
-    },
-    {
-      "id": 5,
-      "severity": "minor",
-      "type": "missing-coverage",
-      "test_file": "PLang.Tests/Wire/js/plang/SendTests.cs",
-      "code_file": "js/plang/app/screen/element/form/this.ts",
-      "issue": "textarea, decimal number, one-choice multiple select, GET submitter name and empty action are untested",
-      "impact": "Wrong data sent",
-      "suggestion": "Add them to AFormsInputs_AreEachWhatTheyAre"
-    },
-    {
-      "id": 6,
-      "severity": "minor",
-      "type": "missing-coverage",
-      "test_file": "PLang.Tests/Wire/js/plang/FailureTests.cs",
-      "code_file": "js/plang/app/channel/type/message/this.ts",
-      "issue": "NotPlang and the altKey click have no test",
-      "impact": "A worse error text; alt-click taken",
-      "suggestion": "Answer HTML; add alt to the browser-owned clicks"
+      "code_file": "js/plang/app/screen/element/this.ts",
+      "issue": "replaceChildren, prepend, before and closest can be called on the node again with every test green",
+      "impact": "A form with an input of that name (a date filter named before) is written to wrongly",
+      "suggestion": "Name inputs before, prepend, replaceChildren in AForm_IsWrittenTo and write with those verbs"
     }
   ],
   "verdict": "approved",
-  "summary": "Every planned row has its test, all green and steady, no new red names, no false green. Two major holes beside them over code that is right today."
+  "summary": "The auditor's A1 to A5 each have a test that goes red when the fix is broken. The one red in the gate is in the baseline. One minor hole over correct code. Process: no coder/baseline-failures.txt."
 }
