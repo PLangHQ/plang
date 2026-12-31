@@ -33,7 +33,8 @@ public partial class OnEvent : IContext
     /// Build-time check: the moment's path is walked hop by hop. A hop that answers an error (a table that isn't there, a
     /// name the item's moments refuse, <c>…on.before</c>) is the answer: it can never bind. One that reaches nothing
     /// surfaces a warning on Channel("builder") naming it — the item may only exist at run (a channel a step before
-    /// it creates). So is a moment its item takes no event on, on the side the step writes.
+    /// it creates), and so does a goal that isn't built yet. A moment its item takes no event on, on the side the step
+    /// writes, is refused.
     /// </summary>
     public async Task<data.@this> Build()
     {
@@ -46,8 +47,9 @@ public partial class OnEvent : IContext
         {
             var on = reached?.Peek() as global::app.@event.on.@this;
             reached = await hop.Start(reached, Context);
-            if (!reached.Success) return reached;
-            if (reached.IsInitialized) continue;
+            // a goal that isn't built yet is there when the step runs
+            if (reached is { Success: false, Error: not { Key: "GoalNotBuilt" } }) return reached;
+            if (reached is { Success: true, IsInitialized: true }) continue;
             if (on != null) return reached;
             await __action.Warn(new global::app.error.@this(
                 $"on.event: '{path.Text}' reaches nothing at '{hop.Text}' at build time — it binds only if that exists when the step runs",

@@ -43,13 +43,17 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     // Whether `name` names it: capitals make no other column.
     private bool Is(string name) => string.Equals(Name, name, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>What it will be isn't known before the statement has run when the database works it out, so nothing is bound
-    /// before an update of it.</summary>
-    public Error? Refused(string moment, global::app.@event.When when)
-        => _isComputed && when == global::app.@event.When.before && string.Equals(moment, "update", StringComparison.OrdinalIgnoreCase)
-            ? new Error($"The column {Name} of {Table.Name} is worked out by the database, so nobody knows before an update whether it changes. "
-                + "Bind the event after the update, or before an update of a column it is worked out from.", "EventRefused", 400)
-            : null;
+    /// <summary>It has the two moments its values come to; the ones every other item has too, it never comes to. What it will be
+    /// isn't known before the statement has run when the database works it out, so nothing is bound before an update of one like
+    /// that.</summary>
+    public Error? Refused(string moment, global::app.@event.When when) => moment.ToLowerInvariant() switch
+    {
+        "update" when _isComputed && when == global::app.@event.When.before
+            => new($"The column {Name} of {Table.Name} is worked out by the database, so nobody knows before an update whether it changes. "
+                + "Bind the event after the update, or before an update of a column it is worked out from.", "EventRefused", 400),
+        "update" or "select" => null,
+        _ => new($"The column {Name} of {Table.Name} has no {moment}: an event is on update or select of it.", "EventRefused", 400),
+    };
 
     public override bool Equals(object? other) => other is @this column && Is(column.Name) && Table.Equals(column.Table);
 

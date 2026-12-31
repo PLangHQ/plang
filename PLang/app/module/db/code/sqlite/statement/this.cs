@@ -37,7 +37,6 @@ internal sealed class @this
         _listed = listed;
         _isListHeld = first is { Code: not raw.SQLITE_DELETE };
         _type = type;
-        _cell = new cell.statement(handle);
         Column = new(handle, type);
         IsReading = Column.Count > 0 && raw.sqlite3_stmt_readonly(handle) != 0;
         _name = new string[raw.sqlite3_bind_parameter_count(handle)];
@@ -136,9 +135,10 @@ internal sealed class @this
     }
 
     /// <summary>The row it stands on.</summary>
-    internal object?[] Row() => Column.Row(_cell);
+    internal object?[] Row() => Column.Row(_cell ??= new cell.statement(Handle));
 
-    private readonly cell.@this _cell;
+    // what its values are read from; none until it has stood on a row
+    private cell.@this? _cell;
 
     /// <summary>Its run is done: it is as it was before, no value held and no row stood on; closed when it isn't kept. One
     /// that is run again for the next row holds its values.</summary>

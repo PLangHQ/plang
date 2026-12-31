@@ -43,7 +43,7 @@ public sealed class @this
     public bool Has(string name)
     {
         var table = Table(name);
-        return _event.Items().Any(each => each.Item.Has(table) || each.Item.Has(table.column));
+        return IsOn(table) || IsOn(table.column);
     }
 
     /// <summary>Whether the rows of the table <paramref name="name"/> are to be handed over once the
@@ -51,8 +51,7 @@ public sealed class @this
     public bool IsAfter(string name, string moment)
     {
         var table = Table(name);
-        return _event.Items().Any(each => Is(each, moment, When.after)
-            && (each.Item.Has(table) || Is(moment, "update") && each.Item.Has(table.column)));
+        return IsOn(table, moment, When.after) || moment == "update" && IsOn(table.column, moment, When.after);
     }
 
     /// <summary>Whether an event that is before the <paramref name="moment"/> of the table <paramref name="name"/> hasn't run for
@@ -60,7 +59,7 @@ public sealed class @this
     public bool IsBefore(string name, string moment)
     {
         var table = Table(name);
-        return !_before.Contains((table, moment)) && _event.Items().Any(each => Is(each, moment, When.before) && each.Item.Has(table));
+        return !_before.Contains((table, moment)) && IsOn(table, moment, When.before);
     }
 
     /// <summary>Runs what is before the things <paramref name="touch"/> says the statement does, each event once for the step. The
@@ -72,7 +71,7 @@ public sealed class @this
         foreach (var each in touch)
             foreach (var (item, moment) in Moment(each))
             {
-                if (!_before.Add((item, moment)) || !Is(item, moment, When.before)) continue;
+                if (!_before.Add((item, moment)) || !IsOn(item, moment, When.before)) continue;
                 var on = await _event.On(item, _context.CancellationToken);
                 var about = new data.@this("", new global::app.goal.step.action.option(_action, _context), context: _context);
                 if (await on[moment]!.before.Start(item, _context, about) is not { } answer || answer is { Success: true, Handled: false }) continue;
@@ -112,7 +111,7 @@ public sealed class @this
 
         async Task Hand(global::app.type.item.@this item, string moment, data.@this data)
         {
-            if (!Is(item, moment, When.after)) return;
+            if (!IsOn(item, moment, When.after)) return;
             var on = await _event.On(item, _context.CancellationToken);
             var done = await on[moment]!.after.Start(item, data, _context);
             if (!done.Success) failed ??= done;
@@ -123,7 +122,7 @@ public sealed class @this
     // statement that writes the column counts.
     private Rows? Changed(Rows rows, Column column)
         => rows.HasOld ? rows.Changed(column.Name)
-            : _touch.Any(touch => Is(touch.Table.Name, column.Table.Name) && touch.Update?.Contains(column.Name, StringComparer.OrdinalIgnoreCase) == true) ? rows : null;
+            : _touch.Any(touch => string.Equals(touch.Table.Name, column.Table.Name, StringComparison.OrdinalIgnoreCase) && touch.Update?.Contains(column.Name, StringComparer.OrdinalIgnoreCase) == true) ? rows : null;
 
     // ---- which events are for what
 
@@ -145,13 +144,11 @@ public sealed class @this
 
     // Those of the columns `name` of `table` that an event of `moment` is on, before it or after it.
     private IEnumerable<Column> Bound(Table table, IEnumerable<string> name, string moment)
-        => _event.Items().Any(each => Is(each.Name, moment) && each.Item.Has(table.column))
-            ? name.Select(each => table.column[each]).Where(column => _event.Items().Any(each => Is(each.Name, moment) && each.Item.Has(column))) : [];
+        => IsOn(table.column, moment) ? name.Select(each => table.column[each]).Where(column => IsOn(column, moment)) : [];
 
-    // Whether an event is on `item`, `when` its `moment`. The actor's list of the item is made only when one is.
-    private bool Is(global::app.type.item.@this item, string moment, When when) => _event.Items().Any(each => Is(each, moment, when) && each.Item.Has(item));
-
-    private bool Is(global::app.@event.@this @event, string moment, When when) => @event.When.Value == when && Is(@event.Name, moment);
-
-    private bool Is(string name, string other) => string.Equals(name, other, StringComparison.OrdinalIgnoreCase);
+    // Whether an event is on `item`: for its `moment`, or any when none is said, and on the side `when`, or either. The actor's
+    // list of the item is made only when one is.
+    private bool IsOn(global::app.type.item.@this item, string? moment = null, When? when = null)
+        => _event.Items().Any(each => (moment == null || string.Equals(each.Name, moment, StringComparison.OrdinalIgnoreCase))
+            && (when == null || each.When.Value == when) && each.Item.Has(item));
 }

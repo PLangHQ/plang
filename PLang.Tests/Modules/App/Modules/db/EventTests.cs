@@ -344,6 +344,11 @@ public class EventTests
     [Test]
     [Arguments("%!db.source.on.start%", "%!db[\"source\"].on.start%")]
     [Arguments("%!db.source[\"data\"].on.start%", ".table[")]
+    // moments every item has, and no table or column ever comes to
+    [Arguments("%!db.table[\"items\"].on.start%", "insert, update, delete")]
+    [Arguments("%!db.table[\"items\"].on.create%", "insert, update, delete")]
+    [Arguments("%!db.source[\"data\"].table[\"items\"].on.error%", "insert, update, delete")]
+    [Arguments("%!db.table[\"items\"].column[\"name\"].on.start%", "update or select")]
     [Arguments("%!db.source[\"shop\"].table[\"items\"].on.insert%", "There is no data source shop: the app's are data")]
     [Arguments("%!db.source[\"data\"].table[\"itmes\"].on.insert%", "There is no table itmes in data: the tables are items")]
     public async Task APathOfADataSource_ThatNoEventCanBeOn_IsRefused_AtBuildAndWhenItRuns(string path, string says)
@@ -375,6 +380,19 @@ public class EventTests
 
         await Assert.That(string.Join("; ", built.Error.Select(goal => $"{goal.Key}: {goal.Value.Message}"))).IsEqualTo("");
         await Assert.That(built.Warning).DoesNotContain("source");
+    }
+
+    // a first build: the goal the event is on is built after the one that binds it
+    [Test] public async Task AnEventOnAGoalThatIsBuiltLater_Builds_WithAWarning()
+    {
+        await using var built = await new Built()
+            .Goal("/Changed.goal", "write out 1 => output.write(Data=1)")
+            .Goal("/Start.goal", "before goal Work, call Changed => on.event(Event=%!app.goal[\"/Work\"].on.start%, When=before, Action=goal.call(Name=\"Changed\"))")
+            .Goal("/Work.goal", "write out 2 => output.write(Data=2)")
+            .Build();
+
+        await Assert.That(built.Error.ContainsKey("/Start.goal")).IsFalse();
+        await Assert.That(built.Warning).Contains("EventUnreached");
     }
 
     /// <summary>A program with <c>items</c> of its own and in the data source <c>shop</c>, whose setup goal has the steps
@@ -639,6 +657,87 @@ public class EventTests
         await program.Does(Sql("update", null, "update items set name = 'c' where id = 1"));
 
         await Assert.That(program.Said()).IsEqualTo("1");
+    }
+
+    // an event on a table of one data source is still on that one alone, and one that says none on every one's
+    [Test]
+    [Arguments("shop", null, "", "1")]
+    [Arguments("shop", "name", "", "1")]
+    [Arguments(null, null, "1", "1")]
+    [Arguments(null, "name", "1", "1")]
+    public async Task AnEvent_ComesBackWithTheSavedRun_OnItsDataSource(string? source, string? column, string saidInData, string saidInShop)
+    {
+        await using var program = await WithShop();
+        await program.Goal("/Changed.goal", Say(Counts));
+        await program.Goal("/Bind.goal", After("update", "items", "Changed", column, source), Set("event", "%!data%"));
+        await program.Does(Add("items", 1, "a"), In("shop", Add("items", 1, "a")));
+        await (await program.Run("/Bind.goal")).IsSuccess();
+        var saved = await program.App.Snapshot(program.User).Saved();
+        await program.Does(Do("on", "unbind", ("Event", "%event%")));
+
+        await program.App.Restore(saved, program.User);
+        var update = Sql("update", null, "update items set name = 'b' where id = 1");
+        await program.Does(update, In("shop", update));
+
+        await Assert.That(program.Said()).IsEqualTo(saidInData);
+        await Assert.That(program.Said("shop")).IsEqualTo(saidInShop);
+    }
+
+    // the name is kept as Setup writes it, and no user's is put in it: not the one's who saved, nor the one's who restores
+    [Test] public async Task AnEventOnATableOfEachUser_ComesBackForThemAll()
+    {
+        await using var program = await Program.WithUsers(Create(Program.Orders), Create(Seen));
+        await program.Goal("/Changed.goal", Say("%rows.product%"));
+        await program.Goal("/Bind.goal", After("insert", "orders", "Changed", source: "users/%user.id%"), Set("event", "%!data%"));
+        await program.Does(Is(7));
+        await (await program.Run("/Bind.goal")).IsSuccess();
+        var saved = await program.App.Snapshot(program.User).Saved();
+        await program.Does(Do("on", "unbind", ("Event", "%event%")));
+
+        await program.App.Restore(saved, program.User);
+        await program.Does(Is(5), In("users/%user.id%", Program.Order("sock")));
+
+        await Assert.That(program.Said("users/5")).IsEqualTo("sock");
+    }
+
+    // ---- the tables are changed by another program after a step was looked at, and before it runs
+
+    /// <summary>Runs <paramref name="step"/>, before which the goal <c>Before</c> runs, and gives <c>items</c> a column meanwhile.</summary>
+    private static async Task WithAColumnMeanwhile(Program program, Func<Program, Make.StepDef> step, CancellationToken stop)
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var there = await program.Meet(1, release.Task);
+        var run = program.Run(step);
+        await there.WaitAsync(stop);
+        SQLitePCL.raw.sqlite3_open_v2(program.Database, out var other, SQLitePCL.raw.SQLITE_OPEN_READWRITE, null);
+        using (other)
+            await Assert.That(SQLitePCL.raw.sqlite3_exec(other, "alter table items add column note text default 'new'")).IsEqualTo(SQLitePCL.raw.SQLITE_OK);
+        release.SetResult();
+        await (await run).IsSuccess();
+    }
+
+    [Test, Timeout(60_000)] public async Task ATableChangedWhileTheBeforeEventRuns_IsWrittenAsItIsNow_AndTheEventRanOnce(CancellationToken stop)
+    {
+        await using var program = await Watching("%rows.name% %rows.note%", Create(Items));
+        await program.Goal("/Before.goal", Say("before"), Sleep(1));
+        await program.Does(Before("insert", "items", "Before"), After("insert", "items", "Changed"));
+
+        await WithAColumnMeanwhile(program, Add("items", 1, "a"), stop);
+
+        await Assert.That(program.Said()).IsEqualTo("before;a new");
+    }
+
+    [Test, Timeout(60_000)] public async Task ATableChangedWhileTheBeforeEventRuns_IsReadAsItIsNow_AndTheEventRanOnce(CancellationToken stop)
+    {
+        await using var program = await Watching(Counts, Create(Items));
+        await program.Goal("/Before.goal", Say("before"), Sleep(1));
+        await program.Does(Add("items", 1, "a"), Before("select", "items", "Before"));
+
+        await WithAColumnMeanwhile(program, One("row", "select * from items where id = 1"), stop);
+        await program.Does(Set("note", "%row.note%"));
+
+        await Assert.That(await program.Has("note")).IsEqualTo("new");
+        await Assert.That(program.Said()).IsEqualTo("before");
     }
 
     // ---- a before event guards every way the app has to delete

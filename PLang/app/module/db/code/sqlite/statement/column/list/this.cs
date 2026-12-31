@@ -7,19 +7,15 @@ namespace app.module.db.code.sqlite.statement.column.list;
 internal sealed class @this
 {
     private readonly column.@this[] _column;
-    // where each stands in what it is read from
-    private readonly int[] _at;
+    // where each stands in what it is read from; null when that is where it stands here
+    private readonly int[]? _at;
 
     /// <summary>The columns <paramref name="statement"/> has now. Two of one name can't both be in a row, so they stop it.</summary>
     internal @this(sqlite3_stmt statement, global::app.type.list.@this type)
     {
         _column = new column.@this[raw.sqlite3_column_count(statement)];
-        _at = new int[_column.Length];
         for (var i = 0; i < _column.Length; i++)
-        {
             _column[i] = sqlite.statement.column.@this.Create(raw.sqlite3_column_name(statement, i).utf8_to_string(), raw.sqlite3_column_decltype(statement, i).utf8_to_string());
-            _at[i] = i;
-        }
         Property = new(_column.Select(column => new global::app.type.property.@this { Name = column.Name, Type = type[column.Type] }), type["row"]);
         if (Property.Count == _column.Length) return;
         var twice = _column.GroupBy(column => column.Name, StringComparer.OrdinalIgnoreCase).First(same => same.Count() > 1).Last().Name;
@@ -50,7 +46,7 @@ internal sealed class @this
         var row = new object?[_column.Length];
         for (var i = 0; i < row.Length; i++)
         {
-            cell.Move(_at[i]);
+            cell.Move(_at?[i] ?? i);
             row[i] = _column[i].Read(cell);
         }
         return row;

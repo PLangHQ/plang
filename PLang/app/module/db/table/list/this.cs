@@ -15,14 +15,16 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>plang keeps it for itself: no step names it as a type.</summary>
     public static bool Internal => true;
 
-    private readonly app.@this _app;
+    /// <summary>The app they are of.</summary>
+    internal app.@this App { get; }
+
     // each table a step touched, made once: as many as the database has
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, table.@this> _table = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Those of <paramref name="source"/>; of every data source of <paramref name="app"/> when it is null.</summary>
     internal @this(Source? source, app.@this app) : base(app.type.list[typeof(@this)])
     {
-        _app = app;
+        App = app;
         Source = source;
         IsBound = @event => @event.Item.Has(this);
     }
@@ -35,7 +37,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     internal Func<global::app.@event.@this, bool> IsBound { get; }
 
     /// <summary>The table <paramref name="name"/>, which the database says is there.</summary>
-    internal table.@this this[string name] => _table.GetOrAdd(name, static (each, tables) => new(each, tables.Source, [], tables._app), this);
+    internal table.@this this[string name] => _table.GetOrAdd(name, static (each, tables) => new(each, tables.Source?.Name, [], tables.App), this);
 
     /// <summary>A name in brackets is a table's.</summary>
     public override async ValueTask<data.@this> Get(data.@this parent, string key, bool isIndex)
@@ -44,7 +46,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         try
         {
             var schema = await (await context.App.goal.list.Setup.source.Held(context)).Table(key, Source, context);
-            return new data.@this(key, new table.@this(key, Source, schema, context.App), parent: parent);
+            return new data.@this(key, new table.@this(key, Source?.Name, schema, App), parent: parent);
         }
         catch (global::app.error.AppException missing) { return context.Error(missing.Error); }
     }
