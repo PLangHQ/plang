@@ -1,1 +1,1 @@
-{"status":"pass","hash":"1202c37b7c638d7fa9c330938296927a0778fba3","summary":"The long text fix holds and reads as the parent did; the owed build bench shows no growth","question":"","next_bot":"docs","next_scope":"plang.js stage 1: js/plang and plang.js.targets"}
+{"status":"pass","hash":"1202c37b7c638d7fa9c330938296927a0778fba3","summary":"The long text fix holds and reads as the parent did; the build step plang.js adds compiles in 0.13 s","question":"","next_bot":"docs","next_scope":"plang.js stage 1: js/plang and plang.js.targets"}

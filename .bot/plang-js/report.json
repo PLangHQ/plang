@@ -546,7 +546,7 @@
           "type": "modify",
           "category": "doc",
           "confidence": "medium",
-          "context": "build part, owed by codeanalyzer; no growth"
+          "context": "build part, owed by codeanalyzer; no earlier planghost row, tsc alone 0.13 s"
         }
       ],
       "after": {

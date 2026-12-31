@@ -22,12 +22,7 @@ Pattern 12 (one question, one answer): `int`, `long` and `decimal` all read a nu
 None new.
 
 ## Bench, `build` part
-| | this branch | lowest planghost build row among the last 25 |
-|---|---|---|
-| clean | 25.8 s | 34.2 s |
-| incremental | 6.8 s | 10.5 s |
-
-Load 2.96. Nothing grew. The parent was not built for its own row.
+Clean 25.8 s, incremental 6.8 s, at load 2.96. This is the first planghost row with build times, and the parent was not built for one, so the row says nothing about growth. What the branch adds to a build is timed directly below.
 
 The clean number may not hold the TypeScript compile: `dotnet msbuild -t:Clean` does not remove `<OutDir>/js/plang`, so the target can be up to date. Timed alone, the compile is 0.13 s (three runs). The compiler's download happens once per checkout and is not timed.
 
