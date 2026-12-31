@@ -7,7 +7,7 @@ Stage 8: `return`, `end goal`, `cancel it` and `redirect` as one mechanism, a gu
 
 ## What was done
 - Stage 8 (e9d469f92f): five plang tests under `HowFarUp`, rows 147 to 167 as stubs; after the architect's rulings, a few more cases.
-- Stage 5: plang tests under `Pages` (eleven), rows 168 to 188 as stubs (`test-plan.md` lists them), `LayoutTests.cs` and `ErrorPageTests.cs`.
+- Stage 5: plang tests under `Pages` (ten), rows 168 to 188 as stubs (`test-plan.md` lists them), `LayoutTests.cs` and `ErrorPageTests.cs`.
 - Changed: `ForeachChainTests` expects `cancel it` with no event to be an error.
 - The classes touched were built and run: every stub fails. No full sweep; the plang tests aren't built or run.
 

@@ -104,5 +104,5 @@ The brief gives no table, so these are numbered here. All are stubs.
 | 187 | `AProgram_GetsNoPage` | `W ErrorPageTests.cs` |
 | 188 | `AfterSomethingWasSent_NoPageIsAdded` | `W ErrorPageTests.cs` |
 
-plang: the eleven tests under `Pages` in `test/plan/webserver/start.goal`.
+plang: the ten tests under `Pages` in `test/plan/webserver/start.goal`.
 After the stage 8 rulings, cases added in `CancelTests`, `GuardStatusTests` and `SlowUploadTests`.
