@@ -1,5 +1,3 @@
-using Disk = global::app.type.item.path.file.@this;
-
 namespace app.module.webserver.type.route.@static;
 
 /// <summary>
@@ -36,7 +34,7 @@ internal sealed class @this : route.@this
         var context = request.Webserver.App.actor.list.User.Context;
         var cache = scope + (_cache == null ? "no-cache"
             : $"max-age={(long)System.Math.Clamp(_cache.Value.TotalSeconds, 0, int.MaxValue)}");
-        var file = new file.@this((Disk)context.Filesystem.root.Combine(request.Path!.Text), request.Message, context, cache, _isWellKnown);
+        var file = new file.@this(request.Path!, request.Message, context, cache, _isWellKnown);
         var found = await file.Found();
         if (found.Success) return await request.Send(file, context);
         // one that isn't there is nobody's trouble

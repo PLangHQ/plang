@@ -1907,6 +1907,20 @@
         "health": "one high",
         "notes": "fix: coder"
       }
+    },
+    {
+      "id": "88b63a7d-7cf1-4f8f-a8c6-9139cf096aa9",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T08:04:50Z",
+      "timestamp_end": null,
+      "intent": "webserver stage 4: another spelling of a file's name passes its guard (security F19, v13)",
+      "before": {
+        "assumptions": "F19 holds as read; it can be closed in the static route's file with the verbs a path has.",
+        "risk": "A check on every static file: its cost on Linux, and a file refused that should be sent."
+      },
+      "plan": ".bot/webserver/coder/v13/plan.md",
+      "actions": [],
+      "after": {}
     }
   ]
 }

@@ -17,13 +17,13 @@ public class FileEventTests : ServerFixture
         for (var i = 0; i < 100; i++) await Assert.That(await Get(server, $"/img/{i}.png")).IsEqualTo((200, $"file {i}"));
 
         await Assert.That(IsThere("ran.txt")).IsFalse();
-        // a file takes about what an app's birth does, so one that made an app would take twice that
+        // a file takes less than two births of an app, and one that made an app would take that and one more: halfway
         var born = await Took(async () => await server.Make(new Answer()).DisposeAsync());
-        await Assert.That(await Took(() => Asked(server, "GET", "/img/1.png"))).IsLessThan(born * 3 / 2);
+        await Assert.That(await Took(() => Asked(server, "GET", "/img/1.png"))).IsLessThan(born * 9 / 4);
         // with one, all that is bound runs, and an app is made for it
         await Assert.That(await Get(server, "/other/a.png")).IsEqualTo((200, "other"));
         await Assert.That(IsThere("ran.txt") && IsThere("other.txt")).IsTrue();
-        await Assert.That(await Took(() => Asked(server, "GET", "/other/a.png"))).IsGreaterThan(born * 3 / 2);
+        await Assert.That(await Took(() => Asked(server, "GET", "/other/a.png"))).IsGreaterThan(born * 9 / 4);
 
         // the bytes `work` allocates, on whatever thread, at its least of twenty
         static async Task<long> Took(System.Func<Task> work)

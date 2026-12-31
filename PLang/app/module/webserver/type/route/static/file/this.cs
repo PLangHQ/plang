@@ -1,4 +1,5 @@
 using System.Globalization;
+using app.Utils;
 using Disk = global::app.type.item.path.file.@this;
 using Place = global::app.type.item.path.file.place.@this;
 using Verb = global::app.type.item.path.verb;
@@ -7,22 +8,24 @@ namespace app.module.webserver.type.route.@static.file;
 
 /// <summary>
 /// A file a static route sends: all of its answer, told with how long a browser may keep it, and not sent again to one that
-/// has it. The visitor names it, so it is judged by where it lies too: a file out of the app, a goal, a .pr and one with a
-/// name that begins with a dot are not there for who asks.
+/// has it. The visitor names it, so it is judged by where it lies too: a file out of the app, a goal, a .pr, one with a
+/// name that begins with a dot, and one asked for by another spelling than its name's are not there for who asks.
 /// </summary>
 internal sealed class @this : type.file.@this
 {
     /// <summary>The folder whose files are for whoever asks, though its name begins with a dot.</summary>
     internal const string WellKnown = ".well-known";
 
+    private readonly type.path.@this _address;
     private readonly string _cache;
     private readonly bool _isWellKnown;
 
-    /// <summary>The file at <paramref name="path"/> for who sent <paramref name="message"/>. <paramref name="cache"/> is what
-    /// a browser is told of keeping it; <paramref name="isWellKnown"/>, that the route says <c>/.well-known</c>
-    /// itself.</summary>
-    internal @this(Disk path, message.@this message, global::app.actor.context.@this context, string cache, bool isWellKnown)
-        : base(path, message, context) => (_cache, _isWellKnown) = (cache, isWellKnown);
+    /// <summary>The file at <paramref name="address"/> under the app's folder, for who sent <paramref name="message"/>.
+    /// <paramref name="cache"/> is what a browser is told of keeping it; <paramref name="isWellKnown"/>, that the route says
+    /// <c>/.well-known</c> itself.</summary>
+    internal @this(type.path.@this address, message.@this message, global::app.actor.context.@this context, string cache, bool isWellKnown)
+        : base((Disk)context.Filesystem.root.Combine(address.Text), message, context)
+        => (_address, _cache, _isWellKnown) = (address, cache, isWellKnown);
 
     // it takes as long as the visitor takes to get it
     internal override bool IsTimed => false;
@@ -37,8 +40,55 @@ internal sealed class @this : type.file.@this
         if (Path.Location(Context.Filesystem) is { } at && !at.IsUnder(Context.Filesystem.root).Value)
             return Context.Error(new global::app.error.PermissionDenied(at, Verb.read));
         var allowed = await base.Allowed();
-        return !allowed.Success || allowed.Peek() is Place place && IsSent(place) ? allowed : Context.Error(Absent);
+        return !allowed.Success || allowed.Peek() is Place place && IsSent(place) && await IsSpelled() ? allowed : Context.Error(Absent);
     }
+
+    // Whether the address spells each name as the disk does, but for its case. A disk may open a file by another spelling of
+    // its name too: with a dot after it, by its short form, with ss for an ß. What guards the file's address reads the
+    // letters, and wouldn't know it by that one.
+    private async System.Threading.Tasks.Task<bool> IsSpelled()
+    {
+        global::app.type.item.path.@this folder = Context.Filesystem.root;
+        foreach (var name in _address.Segment)
+        {
+            var path = folder.Combine(name);
+            // read as another name before any disk is asked
+            if (path.Absolute != PathHelper.Join(folder.Absolute, name)) return false;
+            if (await IsLoose(folder, name) && !await Lists(folder, name)) return false;
+            folder = path;
+        }
+        return true;
+    }
+
+    // Whether the disk may open what is in `folder` by more names than one: it knows `name` in the other case too, or there
+    // is no letter to tell by. One that doesn't has a name one way only, and its folder needn't be read.
+    private async System.Threading.Tasks.Task<bool> IsLoose(global::app.type.item.path.@this folder, string name)
+    {
+        var other = string.Concat(name.Select(c => char.IsAsciiLetter(c) ? (char)(c ^ ' ') : c));
+        if (other == name) return true;
+        var path = folder.Combine(other);
+        // where a link leads out of the app nobody is asked
+        return !IsInside(path) || await path.AsBooleanAsync(Context);
+    }
+
+    // Whether `folder` holds a file or a folder of that name, as it is written there.
+    private async System.Threading.Tasks.Task<bool> Lists(global::app.type.item.path.@this folder, string name)
+    {
+        if (!IsInside(folder)) return false;
+        // an é is written there as one character or as two
+        var pattern = System.Text.Ascii.IsValid(name) ? name : "*";
+        foreach (var entry in new[] { global::app.type.item.path.Entry.file, global::app.type.item.path.Entry.folder })
+        {
+            var listed = await folder.List(pattern, recursive: false, Context, entry);
+            if (listed.Success && !listed.Exits && await listed.Value() is { } entries && entries.Items(Context).Any(each
+                => each.Peek() is global::app.type.item.path.@this at
+                   && string.Equals(at.Name.ToString().Normalize(), name, System.StringComparison.OrdinalIgnoreCase))) return true;
+        }
+        return false;
+    }
+
+    private bool IsInside(global::app.type.item.path.@this path)
+        => path.Location(Context.Filesystem) is { } at && at.IsUnder(Context.Filesystem.root).Value;
 
     // Whether the file at `place`, where the disk opens it, is one that is sent: in the app's folder, no goal and no .pr of
     // one, and nothing on the way to it, nor itself, with a name that begins with a dot, but for /.well-known when the route
