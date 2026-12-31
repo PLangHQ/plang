@@ -27,4 +27,6 @@
 
 **After the codeanalyzer's review of run 1** (FAIL, on `cb3df2a4b`): the builder had nothing to fix, and no teaching changed. The coder added one plang test, `OnStartIsGiven`, built with the builder; its `.pr` passes `address=%page%` as the step says. A missing space in `start.goal`'s next comment is put back. Nothing built or run again here: the coder's gate on `8fd7c8844` has the same 70 reds, plang 581 pass, 16 stale.
 
+**After round 2 of that review** (FAIL, on `d984eb0b1`): two small C# findings, fixed by the coder in `c8c116565`; nothing for the builder. No teaching, plang test or `.pr` changed.
+
 **Next:** codeanalyzer again, then security.
