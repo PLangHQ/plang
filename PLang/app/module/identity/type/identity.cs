@@ -164,12 +164,11 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
             // those under it go on over the bytes they signed, a secret's characters with them, so what is sent is asked for one
             // first: it stops the send, unless the step named it. A type written in its own view (a snapshot) leaves every
             // secret out
-            var crosses = view == null || ReferenceEquals(view.Shown, global::app.View.Out);
-            if (under != null && view != null && crosses && settled.Type?.View == null)
+            if (under != null && view is { Keeps: false } && settled.Type?.View == null)
                 await (view == global::app.View.Out ? global::app.View.Use : view).Look(under.Top.Over(settled), context);
             // over the data itself it is written once: what is hashed is what goes out. What plang keeps is written in its own
             // form, and hashed as that is read back
-            if (under == null && crosses)
+            if (under == null && view is not { Keeps: true })
             {
                 using var stream = new System.IO.MemoryStream();
                 await using (var utf8 = new System.Text.Json.Utf8JsonWriter(stream,

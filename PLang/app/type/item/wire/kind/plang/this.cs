@@ -54,9 +54,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             try
             {
                 if (signature == null) await data.Output(writer, layer: true);
-                // what crosses is the bytes that were signed; what plang keeps, or dumps, is the data as it is now
-                else if (ReferenceEquals(view.Shown, global::app.View.Out)) await signature.Layer(writer);
-                else await signature.Over(data).Output(writer);
+                else await signature.Layer(writer, data);
             }
             // a write that stops halfway leaves nothing of the value in the stream
             catch { utf8.Reset(); throw; }

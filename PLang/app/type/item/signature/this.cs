@@ -473,16 +473,24 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// it.</summary>
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.item.wire.kind.plang.Writer writer)
     {
-        var bytes = Record != null && (writer.View.Keeps || ReferenceEquals(writer.View.Shown, global::app.View.Out));
-        if (bytes && !writer.View.Keeps)
+        var crosses = Crosses(writer.View);
+        if (crosses)
             try { await global::app.View.Use.Look(this, writer.Context); }
-            catch (global::app.type.item.sensitive.InsideException) { bytes = false; }
-        await (bytes ? Layer(writer) : Write((IWriter)writer));
+            catch (global::app.type.item.sensitive.InsideException) { crosses = false; }
+        await (crosses || writer.View.Keeps ? Signed(writer) : Write((IWriter)writer));
     }
 
-    /// <summary>This one and those under it around the record that was signed, byte for byte: what goes out under them, once
-    /// the view it goes out in took what is in it.</summary>
-    internal async System.Threading.Tasks.ValueTask Layer(global::app.type.item.wire.kind.plang.Writer writer)
+    /// <summary>This one and those under it on the wire, around <paramref name="data"/>, which holds them: what crosses is
+    /// the bytes that were signed, once the view took what is in them; what plang keeps, or dumps, is the data as it is
+    /// now.</summary>
+    internal System.Threading.Tasks.ValueTask Layer(global::app.type.item.wire.kind.plang.Writer writer, global::app.data.@this data)
+        => Crosses(writer.View) ? Signed(writer) : Over(data).Write((IWriter)writer);
+
+    // Whether what is written in view goes to others, under the bytes that were signed
+    private bool Crosses(global::app.View view) => Record != null && ReferenceEquals(view.Shown, global::app.View.Out);
+
+    // This one and those under it around the bytes that were signed; with none here, around the data written by itself
+    private async System.Threading.Tasks.ValueTask Signed(global::app.type.item.wire.kind.plang.Writer writer)
     {
         if (Record is not { } record)
         {
