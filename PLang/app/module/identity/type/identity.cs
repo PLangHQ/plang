@@ -52,7 +52,8 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     [Store, Sensitive] public global::app.type.item.sensitive.@this? Secret { get; init; }
 
     /// <summary><paramref name="data"/> signed by this identity: settled in <paramref name="view"/> (none: what crosses to
-    /// others, which a secret inside stops), hashed in the view it is read back in — the one given, else its own type's (a
+    /// others, which a secret inside stops), a step's literal opened when nobody has signed it and the view doesn't keep it as
+    /// written, hashed in the view it is read back in — the one given, else its own type's (a
     /// snapshot's), else what crosses to others, the same — and the signature, born with its bytes by this identity's key, set on that Data: the Data
     /// it signs, never a copy. <paramref name="expires"/> and <paramref name="contract"/> are opened here, where they are
     /// used. It is hashed with <paramref name="hash"/> (none: the app's signing setting's). It goes over what
@@ -149,6 +150,15 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
             // the signatures it held are not this one's to cover, and an encrypted value that arrived in them is a value now:
             // both go before the hash is made of what will be written
             if (over == null || settled.Signature == null) settled.Signature = null;
+            // sending a value on doesn't use it, so content nobody has read crosses as it came. Only what a step wrote is
+            // opened: nobody has signed it, and it is signed as the value it stands for, the form every later read of it
+            // holds. What plang keeps stays as written
+            if (settled.Signature == null && settled.Error == null && view is not { Keeps: true }
+                && settled.Peek() is global::app.type.item.source { IsBuilt: true })
+            {
+                await settled.Value();
+                if (!settled.Success) return context.Error(settled.Error!);
+            }
             var kind = hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value;
             // those under it are over the data as it is: shown with a secret as stars it is another, so a secret stops it. A
             // type written in its own view (a snapshot) leaves every secret out

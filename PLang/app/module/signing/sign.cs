@@ -18,12 +18,14 @@ public partial class sign : IContext
     public partial data.@this<global::app.type.item.duration.@this>? Expires { get; init; }
 
     /// <summary>Signs as the identity the app signs as now, in the view the data's own type is written in (a snapshot's),
-    /// else what crosses to others: over whoever else signed the data, and in place of its own on top. Over a run that was
+    /// else what crosses to others: over whoever else signed the data, and in place of its own on top. A run's first
+    /// signature stays, whoever made it. Over a run that was
     /// changed here it says that it is the app's, since the goal that signs it vouches for the change.</summary>
     public async Task<data.@this> Start()
     {
-        // signing uses the value, so it opens it: a value still held as it arrived (a step's literal, a read not yet
-        // parsed) is signed as the value it stands for, the form every later read of it holds
+        // a step that signs a value uses it, so it opens whatever it is given, unlike a send, which passes on what nobody has
+        // read as it came: a value still held as it arrived (a step's literal, a read not yet parsed) is signed as the
+        // value it stands for, the form every later read of it holds
         await Data!.Value();
         var signed = await (await Context.App.actor.list.System.Identity(Context))
             .Use(identity => identity.Sign(Data!, null, Expires, Contract, Context, over: signatures => signatures.Without(identity),

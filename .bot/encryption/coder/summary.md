@@ -36,6 +36,7 @@
 - **What is about a value** (`%x!note%`, a Data's `Properties`; decision 60) is neither signed nor sent. It is kept in plang's own store, in a saved run and in what the app encrypts for itself. The view says so (`View.Keeps`, asked by `View.Properties`, the readers and the writer), and anywhere else a `properties` field is skipped. To send one it is put on the value (`set %answer.cost% = %answer!cost%`).
 - **A write through `!`** keeps the signatures it isn't under, by the path it took (`Hop.IsAbout`), with no hash. A `.` write drops them.
 - **What is encrypted is signed in the form it reads back in** (`View.Signed`; decision 64): for the app's own key every part is read first, so no message in a value can keep the rest from opening. Where somebody else's signature isn't over the data in that form, the encrypting stops (`SignedFormNotKept`), whoever the key is for.
+- **What a step wrote is opened before the app signs it** (`Identity.Signed`; decision 65): a step's `5` went out as `number`, became `number`/`long` once the receiver read it, and no longer was what was signed. Content nobody has read still goes out as it came. `sign` uses the value, so it opens whatever it is given. All C# suites with it: no new red, no golden moved (6 min 8 s, load 30 to 41).
 - **A contract** makes a signature about something else: it gives no permission, resumes no snapshot and is no setting's row.
 - What was signed before no longer verifies.
 
@@ -50,7 +51,7 @@
 
 ## What is left
 
-- **2b** is built on `encryption-shape`. Decision 60 passed its review (v13); a short review of decision 64 and the last two commits comes before the merge into `encryption`. After that: docs, teaching and the merge into runtime2.
+- **2b** is merged into `encryption` (1fe2d6560); decisions 60 and 64 passed their reviews (v13, v14). Decision 65 is built after them and not reviewed. Then one full run on the last commit, and the merge into runtime2.
 - A message whose signer wrote it another way than plang does (a field plang doesn't know) can't be kept as it came: its row or open file is refused where it is read. That is decision 62, a signature over the bytes.
 - In the backlog: a `!` note on a part of a value (`set %box.form!note%`) is dropped silently, and a list or dict literal drops the note of what is put in it. When the first is fixed, `Hop.IsAbout` has to ask about a run between the signed value and the noted one.
 - When a friend wrote a value can't be asked yet (decision 35, last point): in before the merge.

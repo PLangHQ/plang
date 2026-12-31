@@ -431,14 +431,24 @@
           "category": "code",
           "confidence": "high",
           "context": "decision 60 (2ee8c04ef, d4c2ac90c, da559f137): what is about a value is neither signed nor sent; decision 64 (42b4fe413, 7df189773): what is encrypted is signed in the form it reads back in"
+        },
+        {
+          "paths": [
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/signing/sign.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decision 65: a value a step wrote is opened before the app signs it, so a number is signed with its kind; opening all unsigned data broke 61 rows, since content nobody has read goes out as it came"
         }
       ],
       "after": {
-        "status": "2b is built on encryption-shape, decisions 60 and 64 with it; a short review of 64 comes before the merge into encryption",
-        "health": "full gate at 3f7af5bb1: 12,843 C# with 1 red (the standing root one); plang 600 pass, 1 skipped, 0 fail; the live llm run not done",
+        "status": "2b is merged into encryption (1fe2d6560); decision 65 is built, not reviewed",
+        "health": "all C# suites with decision 65: no new red; the full gate and plang --test not run since 3f7af5bb1",
         "notes": "what was signed before no longer verifies"
       },
-      "timestamp_end": "2026-12-30T23:56:46Z"
+      "timestamp_end": "2026-12-31T00:40:00Z"
     },
     {
       "id": "6f1d3b92-8c47-4a5e-b0e3-2d9a71c4e8f5",
