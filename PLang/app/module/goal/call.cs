@@ -53,7 +53,8 @@ public partial class Call : IContext
     private global::app.error.@this? Unnamed(global::app.type.item.@this value)
     {
         if (value.Rows(Context) is { } rows && rows.All(row => row.Name.Length > 0)) return null;
-        var text = __action?["Parameter"]?.Value?.RawText ?? value.ToString();
+        // as the step wrote it: what a variable holds is nothing to show
+        var text = Parameter!.Peek().ToString();
         return new global::app.error.@this(
             $"Parameter takes a list of named arguments — write each argument as the step names it, [{{<the name before =>: {text}}}]: {text} alone is one value with no name, which binds nothing",
             "ParameterUnnamed", 400);

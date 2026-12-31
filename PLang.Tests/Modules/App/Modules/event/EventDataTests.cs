@@ -354,4 +354,20 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
 
         await Assert.That(Output).Contains("step: output.write(Data=\"marked\");");
     }
+
+    // ── what the event's call is given ──
+
+    // one value where the named arguments go is refused, showing what the step wrote and never what the variable holds
+    [Test]
+    public async Task AParameterWithNoName_IsRefused_AsItWasWritten()
+    {
+        await Goal("Check", "output.write(Data=\"ran\")");
+
+        var result = await Run("variable.set(Name=%x%, Value=\"made-up-value\")",
+            "on.event(Event=%!app.module.file.read.on.start%, When=before, Action=goal.call(Name=\"Check\", Parameter=%x%))",
+            "file.read(Path=\"a.txt\")");
+
+        await Assert.That(result.Error!.Key).IsEqualTo("ParameterUnnamed").Because(Why(result));
+        await Assert.That(result.Error!.Message).Contains("=>: %x%}]: %x% alone").And.DoesNotContain("made-up-value");
+    }
 }

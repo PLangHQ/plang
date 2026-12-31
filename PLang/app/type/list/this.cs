@@ -19,7 +19,8 @@ public sealed partial class @this
     /// made. The types hold no context and no app: a lookup that needs the app's formats takes the caller's context.</summary>
     internal @this() : base(new List<object?>())
     {
-        code = new Code();
+        // the scan reads every class plang ships
+        code = new Code(512);
         Reader = new reader.code(code);
         Scan();
     }

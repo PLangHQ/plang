@@ -120,6 +120,7 @@ public class CallTests
 
         await Assert.That(ran.Success).IsFalse();
         await Assert.That(ran.Error!.Key).IsEqualTo("ParameterUnnamed");
+        await Assert.That(ran.Error!.Message).Contains("=>: %asked%}]: %asked% alone").And.DoesNotContain("Reykjavik");
     }
 
     // a plain list slot given a dict holds it as its one row — only a goal call reads a dict's entries as its rows
