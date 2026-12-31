@@ -1,30 +1,33 @@
-# For the builder: stage 7
+# For the builder: stage 8
 
-No new action and no changed teaching. New are two settings (`request.concurrent`, `request.wait`) and what a server says of itself (`metric`, `route[...]`).
+No new action. `cancel it`, `return` and `end goal` are the actions there were (`on.cancel`, `goal.return`); what is new is how far they go. No teaching is changed.
 
-## Build these three tests
+## Build these five tests
 
-- `test/plan/webserver/module/webserver/metric/CountsAndTimes.test.goal`
-- `test/plan/webserver/module/webserver/setting/Concurrent.test.goal`
-- `test/plan/webserver/module/webserver/setting/APageSeesIt.test.goal`
+- `test/plan/webserver/module/goal/return/LevelsUp.test.goal`
+- `test/plan/webserver/module/on/cancel/BeforeAStep.test.goal`
+- `test/plan/webserver/module/on/cancel/EndsTheGuard.test.goal`
+- `test/plan/webserver/module/route/static/WebFiles.test.goal`
+- `test/plan/webserver/module/webserver/request/AGuardsStatus.test.goal`
 
-They are stale until then. None of them has been run: the C# tests cover the same behaviour. In `CountsAndTimes` I wrote `, status 500` on the `throw`, since one that names no status is a 400, which is no error in the numbers.
+They are stale until then, and none has been run. The C# tests cover the same behaviour. The other new ones in `test/plan/webserver` (error pages, layout, `before page load`) are stage 5's: leave them.
 
 ## Three times each, live
 
 | Step | Should be |
 |---|---|
-| `set %!webserver.setting.request.concurrent% = 100` | `variable.set(Name=%!webserver.setting.request.concurrent%, Value=100)` |
-| `set %p95% = %!webserver.metric.hour.p95%` | `variable.set(Name=%p95%, Value=%!webserver.metric.hour.p95%)` |
-| `set %count% = %!webserver.route["/product/%id%"].metric.day.count%` | `variable.set(Name=%count%, Value=%!webserver.route["/product/%id%"].metric.day.count%)` |
-| `write out %server.metric.hour%` | `output.write(Data=%server.metric.hour%)` |
-
-In the third, `%id%` is a part of the route's name. The run takes the variable as it stands there, in one piece (`MetricTests.ARouteIsAskedByTheAddressTheStepWrote`), whether the step has an `%id%` of its own or not.
+| `end goal` | `goal.return()` |
+| `end goal and previous` | `goal.return(Depth=2)` |
+| `end goal and 1 level up` | `goal.return(Depth=2)` |
+| `return %value%, 2 levels up` | `goal.return(Data=%value%, Depth=2)`, see below |
+| `cancel it` | `on.cancel()` |
+| `cancel it, value = "instead"` | `on.cancel(Value="instead")` |
+| `before request "/admin/**", cancel it` | `on.event(Event=%!webserver.request["/admin/**"].on.start%, When=before, Action=on.cancel())` |
 
 ## What to know
 
-- `metric` has `hour` and `day`, each with `count`, `error`, `p50`, `p90`, `p95`, `p99` and `max`. The times are numbers, in milliseconds. When nothing was asked `count` is 0 and the times are empty.
-- `route["/order"]` is the GET's when several methods have the address; `route["POST /order"]` names another. An address with no route is missing, as any member is.
-- A request is counted just after its answer has left, so a test waits a moment before it reads the number.
-- `request.concurrent` takes a whole number from 1; `0` and `1.5` fail the step.
-- `%!webserver...%` is for a goal the server runs. The step that started the server has `%server...%`.
+- **`Depth` counts the step's own goal:** 1 leaves it, 2 leaves it and the goal that called it. So `end goal and previous` is 2.
+- **`return %value%, 2 levels up`** leaves two goals in `LevelsUp`: `ValueBottom` and `ValueMiddle`. A `Depth=3` ends the test's own goal too: its last asserts never run, though it looks green. Read the `.pr`.
+- **The teaching has no example of a depth.** `return.notes.md` says only "how many goal levels to leave; left out unless the step says how far (1 leaves the current goal)". If a sentence above doesn't build three times of three, that is where an example is missing.
+- **`cancel it` with no goal** is the only action besides a goal call that an event may hold. Any other is refused when the event comes.
+- **`cancel it` with no event running** is an error now: 400, `NothingToCancel`.

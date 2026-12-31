@@ -2892,7 +2892,70 @@
         "risk": "a cancel or a level lost on the way up lets a page past its guard"
       },
       "plan": ".bot/webserver/coder/v19/plan.md",
-      "actions": []
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/call",
+            "PLang/app/event",
+            "PLang/app/goal",
+            "PLang/app/module/on/cancel.cs",
+            "PLang/app/module/variable/remove.cs",
+            "PLang/app/module/loop/foreach.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "levels counted down in call.Leave only; a cancel is a return up to the event's frame; Handled spent by whoever takes the answer"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/request",
+            "PLang/app/module/webserver/type/webserver/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a guard's status of 400 or more ends the request; places for bodies still arriving"
+        },
+        {
+          "paths": [
+            "PLang/app/type/code/this.cs",
+            "PLang/app/type/item/binary/this.cs",
+            "PLang/app/type/item/image/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "five web file types"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/event",
+            "PLang.Tests/Modules/App/Modules/webserver",
+            "PLang.Tests/Types/App/EqualEmptyTests/EveryFormatTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "rows 147 to 167; mutations for 147, 156, 159, 165 all caught"
+        },
+        {
+          "paths": [
+            "PLang/app/event/call/this.cs"
+          ],
+          "type": "decision",
+          "category": "code",
+          "confidence": "high",
+          "context": "an event runs a goal call or on.cancel, no other action: any action would go round the goal call's allow list"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate on 9f3479f8d7: one baseline red and stage 5's 44 stubs",
+        "notes": "the builder builds five plang tests"
+      },
+      "timestamp_end": "2026-12-31T15:31:00Z"
     }
   ]
 }
