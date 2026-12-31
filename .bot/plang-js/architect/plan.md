@@ -48,7 +48,7 @@ app                      the root
 app/actor                user (holds the key, signs), service (the server)
 app/actor/context        has app; every Data is born with one
 app/data                 name, type, value, properties, signature
-app/type/item/…          text, html, number, dict, list, file, signature, error, event, call, element, channel, ask
+app/type/item/…          text, html, number, dict, list, file, signature, error, event, call, element, channel, ask, navigate
 app/event                a moment, before or after, and what runs
 app/goal                 app.goal[address], an object with call and its events
 app/screen/element       an element of the page, and the kinds form and link
@@ -120,6 +120,8 @@ The heavier way, a review after each stage: it signs, and it takes what comes fr
 Stage 1 is carved: `stage-1-data.md`, its tests in `plan/`. Ingi: "Yes, start", test designer first.
 
 Stage 2 is in two (37): **2a**, the browser against a stand-in server (`stage-2a-page.md`), now; **2b**, the real server, the service worker, file inputs and the plang tests, after `webserver` 3 and 5.
+
+Stage 3 is in two as well: **3a**, the browser against the stand-in (`stage-3a-server.md`); **3b**, plang writing these. `ask` leaves stage 3 for `webserver`'s `ask` branch.
 
 For stage 2: bot containers run as root, so their Chromium needs `--no-sandbox`, which `os/system/browser/Headless.goal` doesn't pass; the image's link alone won't make `browser.start` run there.
 
