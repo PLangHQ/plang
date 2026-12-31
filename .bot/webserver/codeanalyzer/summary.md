@@ -1,24 +1,24 @@
 # webserver, codeanalyzer
 
-**Version:** v6, stage 2 run 2 (918a8baab..bcad7ca0c). **Verdict: FAIL, the coder** (nothing for the builder alone).
-Details in `v6/report.md`.
+**Version:** v7, stage 2 run 2 (the fixes after v6, to e43450d3e). **Verdict: FAIL, the coder** (nothing for the builder).
+Details in `v7/report.md`.
 
 **What this is.** Plang answers on the web: what a visitor sends, the answer's status, headers, cookies and redirect,
 what a visitor is told of an error, and goals before and after a request.
 
-**What was done.** Read the run's C#, followed a redirect's return through every way a goal is run, probed with a
-throwaway C# test (deleted), benched birth and request with the held-memory rest (row in `Tools/Bench/record.md`).
+**What was done.** Read the coder's answer to v6, probed its edges with a throwaway C# test (deleted), compared with the
+old `after.cs` line, benched birth and request. v6's four findings are closed; the first one's fix (my proposal) loses
+a failed step's error.
 
 **To fix**
 
-1. `event/on/after.cs:37` drops a redirect's return: the page goes on.
-2. `%!user.path.query%`'s refusal answers 500, the body's 400.
-3. `request/pattern` settles an address by its own copy of `path`'s rule.
-4. Root request +70 KB over run 1: tell it by its parts, a row in the decisions.
+1. `event/on/after.cs:37`: report a failure before a returning answer replaces it (tried).
+2. `webserver/type/request`: the visitor's refusal is known by comparing with the last one kept: make it a kind of error.
+3. Architect: the decisions row for run 2's +40 KB (`coder/v8/result.md`).
 
 **Example**
 
-```
-now:     if (!answer.Success) result = answer;                     // after.cs: a redirect is lost
-fixed:   if (!answer.Success || answer.Returned) result = answer;  // tried with probes
+```csharp
+if (answer.Returned && !result.Success) await context.Actor!.Channel.Report(result);
+if (!answer.Success || answer.Returned) result = answer;
 ```

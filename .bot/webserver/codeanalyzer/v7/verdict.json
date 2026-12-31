@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "e43450d3e82c88a0b5a77d9365768c17d6859fe2",
+  "summary": "A failed step's error is lost when an after event redirects or returns out (run: 200 empty, nothing on the error channel; the line v6 proposed); a second unreadable part turns a 400 into a 500."
+}
