@@ -4,7 +4,8 @@ import AppException from '../../../error/exception.js';
 import Error from '../../../error/this.js';
 import type { Bindable } from '../../../event/this.js';
 import type App from '../../../this.js';
-import ElementOn from '../on/this.js';
+import FormOn from '../form/on/this.js';
+import Form from '../form/this.js';
 import Element, { type Target } from '../this.js';
 
 /** What a CSS selector names: one element of the page or many, now and later. */
@@ -20,8 +21,8 @@ export default class Selector implements Bindable, Target {
         catch { throw this.#refusal('is no CSS selector', 'SelectorInvalid', 400); }
     }
 
-    /** The moments of the elements it names, one that comes to the page later too. */
-    get on(): ElementOn { return new ElementOn(this, this.#app.actor.user.event); }
+    /** The moments of the elements it names, one that comes to the page later too: `submit` comes of the forms. */
+    get on(): FormOn { return new FormOn(this, this.#app.actor.user.event); }
 
     /** Whether it names the element `item`. */
     has(item: object): boolean { return item instanceof Element && item.matches(this.#selector); }
@@ -30,7 +31,7 @@ export default class Selector implements Bindable, Target {
     get named(): readonly Element[] {
         const nodes = [...document.querySelectorAll(this.#selector)];
         if (nodes.length === 0) throw this.#refusal('names no element on the page', 'ElementNotFound', 404);
-        return nodes.map(node => new Element(node, this.#app));
+        return nodes.map(node => node instanceof HTMLFormElement ? new Form(node, this.#app) : new Element(node, this.#app));
     }
 
     /** `verb` is asked of each element it names, or of the first when it is of one. */

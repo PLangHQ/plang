@@ -27,24 +27,16 @@ export default class Navigate extends Item {
     static create(): null { return null; }
 
     override async land(data: Data, answer: Answer): Promise<Data> {
-        if (this.#address === null) history.go(await this.#step(data));
-        else answer.move(new Goal(this.#address, answer.app), await this.#said(data, 'replace') === 'true');
+        if (this.#address === null) answer.step(await this.#step(data));
+        else answer.move(new Goal(this.#address, answer.app), (await data.property.get('replace')?.item())?.isTruthy ?? false);
         return data;
     }
 
-    // as history counts: -1 is back, 1 forward, 0 loads the page anew
     async #step(data: Data): Promise<number> {
-        const step = await this.#said(data, 'step');
-        if (step === null || !/^-?\d+$/.test(step))
+        const step = await (await data.property.get('step')?.item())?.letters(data.context);
+        if (step === undefined || !/^-?\d+$/.test(step))
             throw new AppException(new Error('a navigate says an address, or a whole number as its step', 'ValueRequired', 400));
         return Number(step);
-    }
-
-    async #said(data: Data, name: string): Promise<string | null> {
-        const property = data.property.get(name);
-        const value = await property?.value();
-        if (property?.error) throw new AppException(property.error);
-        return !value || value.type.isNull ? null : value.letters(data.context);
     }
 
     async letters(): Promise<string> { return this.#address ?? ''; }

@@ -40,11 +40,14 @@ export default class Screen {
         sheet.replaceSync(`[hidden][${Element.hidden}] { display: none !important }`);
         document.adoptedStyleSheets.push(sheet);
         document.addEventListener('click', event => {
-            const link = event.defaultPrevented ? null : Link.at(event.target, this.#app);
-            const isFollowed = link?.takes(event) ?? false;
-            if (isFollowed) event.preventDefault();
+            const at = event.defaultPrevented ? null : Link.at(event.target, this.#app);
+            const link = at?.takes(event) ? at : null;
+            if (link !== null) {
+                event.preventDefault();
+                link.clear();
+            }
             void Element.at(event.target, this.#app)?.click(
-                async () => link !== null && isFollowed ? link.follow() : this.#app.actor.user.context.ok(),
+                async () => link?.follow() ?? this.#app.actor.user.context.ok(),
                 () => event.preventDefault());
         });
         document.addEventListener('submit', event => {

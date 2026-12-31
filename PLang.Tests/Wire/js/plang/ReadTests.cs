@@ -335,4 +335,19 @@ public class ReadTests : IAsyncDisposable
             """, wire);
         await Assert.That(said).IsEqualTo("list|text|" + wire);
     }
+
+    // as plang's own IsTruthy
+    [Test]
+    public async Task AValuesTruth_IsAsPlangSays()
+    {
+        object?[] values = [null, false, true, "", "false", 0L, 0.0m, 5L, new List<object?>(), new List<object?> { 1L },
+            new Dictionary<string, object?>(), new Dictionary<string, object?> { ["a"] = 1L }];
+        foreach (var value in values)
+        {
+            var data = Of(value);
+            var expected = (await data.Value())!.IsTruthy();
+            var said = await _page.Text("return String((await plang.read(a0).value()).isTruthy)", await data.Written(global::app.View.Out));
+            await Assert.That(said).IsEqualTo(expected ? "true" : "false").Because($"{value?.GetType().Name} {value}");
+        }
+    }
 }

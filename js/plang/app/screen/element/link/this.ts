@@ -20,10 +20,8 @@ export default class Link extends Element {
             && this.attribute('download') === null && this.isPlangs(this.#address, this.attribute('target')) && !this.#isSection;
     }
 
-    follow(): Promise<Data> {
-        this.clear();
-        return new Goal(this.#address, this.app).start(this);
-    }
+    /** Asks for its address. What the person asked from it before is cleared at the click, before anything of this one runs. */
+    follow(): Promise<Data> { return new Goal(this.#address, this.app).start(this); }
 
     // `#` alone too: it is the page's top, or a script's button
     get #isSection(): boolean { return this.#address.includes('#') && new Goal(this.#address, this.app).isCurrent; }

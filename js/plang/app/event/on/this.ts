@@ -16,16 +16,18 @@ export default abstract class On<T> {
         this.#event = event;
     }
 
+    /** Whether the person asks something when it comes. */
+    get isAsk(): boolean { return this.#event.isAsk(this.#item, this.#name); }
+
     before(run: Run<T>): void { this.#event.add(new Event(this.#item, this.#name, 'before', run)); }
     after(run: Run<T>): void { this.#event.add(new Event(this.#item, this.#name, 'after', run)); }
 
-    /** Binds `run` when a word that arrived says: `before` or `after`. */
+    /** Binds `run`, what the person asks for at this moment, when a word that arrived says: `before` or `after`. */
     bind(when: string, run: Run<T>): void {
-        switch (when.toLowerCase()) {
-            case 'before': this.before(run); break;
-            case 'after': this.after(run); break;
-            default: throw new AppException(new Error(`an event runs before or after, and never '${when}'`, 'EventInvalid', 400));
-        }
+        const word = when.toLowerCase();
+        if (word !== 'before' && word !== 'after')
+            throw new AppException(new Error(`an event runs before or after, and never '${when}'`, 'EventInvalid', 400));
+        this.#event.add(new Event(this.#item, this.#name, word, run, true));
     }
 
     /** What the moment about `about` comes to when a before stopped it. */

@@ -92,7 +92,7 @@ public sealed class Site : IAsyncDisposable
         return call.ToJsonString();
     }
 
-    /// <summary>A <c>call</c> that names an element, which a call no longer does.</summary>
+    /// <summary>A <c>call</c> that names an element, which no call does.</summary>
     public async Task<string> CallOfAnElement(string verb, string element, string line)
     {
         var call = await Record("call", new Dictionary<string, object?> { ["element"] = element, ["verb"] = verb });
@@ -100,12 +100,18 @@ public sealed class Site : IAsyncDisposable
         return call.ToJsonString();
     }
 
-    /// <summary>An <c>event</c>: on the moment <paramref name="on"/> of <paramref name="element"/>, run
+    /// <summary>An <c>event</c> that runs before its moment.</summary>
+    public Task<string> Event(string element, string on, params string[] action) => EventRecord(element, on, "before", action);
+
+    /// <summary>An <c>event</c> that runs after it.</summary>
+    public Task<string> EventAfter(string element, string on, params string[] action) => EventRecord(element, on, "after", action);
+
+    /// <summary>An <c>event</c>: <paramref name="when"/> the moment <paramref name="on"/> of <paramref name="element"/>, run
     /// <paramref name="action"/>, each a record the server could send on its own, in their order.</summary>
-    public async Task<string> Event(string element, string on, params string[] action)
+    private async Task<string> EventRecord(string element, string on, string when, string[] action)
     {
         var record = await Record("event",
-            new Dictionary<string, object?> { ["element"] = element, ["on"] = on, ["when"] = "before" });
+            new Dictionary<string, object?> { ["element"] = element, ["on"] = on, ["when"] = when });
         record["value"]!["action"] = new JsonObject
         {
             ["type"] = new JsonObject { ["name"] = "list" },

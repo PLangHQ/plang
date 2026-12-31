@@ -46,6 +46,13 @@ export default class Data {
         return this.success ? this.#item : this.context.app.type.create(null, this.context);
     }
 
+    /** Its value, or null when that is null. One that can't be read is thrown: for whoever can't go on without it. */
+    async item(): Promise<Item | null> {
+        const value = await this.value();
+        if (this.error) throw new AppException(this.error);
+        return value.type.isNull ? null : value;
+    }
+
     /** This Data failed with `error`. */
     fail(error: Error): void { this.#item = error; }
 

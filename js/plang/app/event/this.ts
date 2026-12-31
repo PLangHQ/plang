@@ -11,5 +11,7 @@ export type Run<T> = (about: T) => unknown;
 
 /** What is bound: run before or after a moment of what it is bound on. */
 export default class Event<T> {
-    constructor(readonly item: Bindable, readonly name: string, readonly when: 'before' | 'after', readonly run: Run<T>) { }
+    /** `isAsk`: what it runs is asked for by the person, as a link's goal is. What the page's own code runs is not. */
+    constructor(readonly item: Bindable, readonly name: string, readonly when: 'before' | 'after', readonly run: Run<T>,
+        readonly isAsk = false) { }
 }

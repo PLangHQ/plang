@@ -139,12 +139,23 @@ export default class Element implements Bindable, Target {
         for (const element of [...writer.fragment.children]) this.app.screen.error.add(new ShownError(element, this, answer));
     }
 
-    /** It is clicked: its moment comes, then that of what is around it, and when no before stopped it, `work`. `stop` is told when one
-     *  did. */
+    /** The person clicks it: its moment comes, then those of what is around it, the nearest first, and when no before stopped it,
+     *  `work`. `stop` is told when one did. The errors of what a click here asked before go first: what this one shows stays. */
     click(work: () => Promise<Data>, stop: () => void): Promise<Data> {
-        const parent = Reflect.get(Node.prototype, 'parentElement', this.node) as globalThis.Element | null;
-        const around = Element.at(parent, this.app);
-        return this.start(this.on.click, this.app.actor.user.context.ok(), () => around ? around.click(work, stop) : work(), null, stop);
+        const path = this.#path;
+        for (const element of path) if (element.on.click.isAsk) element.clear();
+        const { context } = this.app.actor.user;
+        return path.reduceRight<() => Promise<Data>>(
+            (work, element) => () => element.start(element.on.click, context.ok(), work, null, stop), work)();
+    }
+
+    // it and what it stands in, outwards
+    get #path(): readonly Element[] {
+        const path: Element[] = [this];
+        const parent = (node: globalThis.Element): globalThis.Element | null =>
+            Reflect.get(Node.prototype, 'parentElement', node) as globalThis.Element | null;
+        for (let node = parent(this.node); node !== null; node = parent(node)) path.push(new Element(node, this.app));
+        return path;
     }
 
     /** The person asks from this element: the errors of what they asked before go. */

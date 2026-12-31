@@ -34,6 +34,8 @@ export default class List extends Item {
     /** The element at `index`, or null. */
     at(index: number): Data | null { return this.#element[index] ?? null; }
 
+    override get isTruthy(): boolean { return this.#element.length > 0; }
+
     async letters(context: Context): Promise<string> {
         const words: string[] = [];
         for (const element of this.#element) words.push(await (await element.value()).letters(context));

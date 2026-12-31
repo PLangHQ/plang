@@ -48,13 +48,19 @@ export default class Answer {
     /** Whether the page has left the address this was asked for. */
     get isLeft(): boolean { return (this.#moved !== null || this.#wasCurrent) && !this.place.isCurrent; }
 
-    /** Moves the page to the address of `goal`, in place of the entry it stands on when `isReplaced`. What it shows after is at that
-     *  address. */
+    /** Moves the page to the address of `goal`, in place of the entry it stands on when `isReplaced`, unless the person has gone on.
+     *  What it shows after is at that address. */
     move(goal: Goal, isReplaced: boolean): void {
         goal.check();
-        this.app.screen.page.move(goal, isReplaced);
+        const { page } = this.app.screen;
+        if (page.isPast(this.first)) return;
+        page.move(this.first, goal, isReplaced);
         this.first.#moved = goal;
     }
+
+    /** Moves the page `count` steps through the browser's history (-1 is back, 1 forward, 0 loads it anew), unless the person has gone
+     *  on. */
+    step(count: number): void { if (!this.app.screen.page.isPast(this.first)) history.go(count); }
 
     /** Lands `data` where the asker's answers go: the first in place of what is there, the ones after it behind it. */
     async land(data: Data): Promise<void> {

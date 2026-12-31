@@ -46,6 +46,9 @@ export default class Num extends Item {
         return whole >= LongMin && whole <= LongMax ? 'long' : 'biginteger';
     }
 
+    /** Whether it is another number than 0: a digit of it is, before any exponent. */
+    override get isTruthy(): boolean { return /^[^eE]*[1-9]/.test(this.#digits); }
+
     async letters(): Promise<string> { return this.#digits; }
 
     async output(writer: Writer): Promise<void> {

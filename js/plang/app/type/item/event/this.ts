@@ -24,16 +24,13 @@ export default class Event extends Dict {
     }
 
     async #action(): Promise<readonly Data[]> {
-        const action = this.get('action');
-        const list = await action?.value();
-        if (action?.error) throw new AppException(action.error);
+        const list = await this.get('action')?.item();
         if (!(list instanceof List)) throw new AppException(new Error("an event's action is a list", 'ValueRequired', 400));
         return list.list;
     }
 
     // each when the one before it is done. One that fails is shown, and stops what comes after it: the rest, and the moment itself
     async #run(element: Element, action: readonly Data[]): Promise<boolean> {
-        element.clear();
         const answer = new Answer(new Goal(location.href, element.app), element);
         for (const data of action) if (!(await answer.arrived(data)).success) return false;
         return true;

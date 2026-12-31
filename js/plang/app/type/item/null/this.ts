@@ -18,6 +18,8 @@ export default class Null extends Item {
 
     override async show(): Promise<void> { }
 
+    override get isTruthy(): boolean { return false; }
+
     async letters(): Promise<string> { return 'null'; }
 
     async output(writer: Writer): Promise<void> { writer.null(); }

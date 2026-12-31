@@ -39,13 +39,13 @@ export default class Dict extends Item {
 
     /** The characters of the entry `name`. One that isn't there, is null or can't be read is refused. */
     async word(name: string, context: Context): Promise<string> {
-        const entry = this.get(name);
-        const value = await entry?.value();
-        if (entry?.error) throw new AppException(entry.error);
-        if (value && !value.type.isNull) return value.letters(context);
+        const value = await this.get(name)?.item();
+        if (value) return value.letters(context);
         const article = /^[aeiou]/.test(this.type.name) ? 'an' : 'a';
         throw new AppException(new Error(`${article} ${this.type.name} says no ${name}`, 'ValueRequired', 400));
     }
+
+    override get isTruthy(): boolean { return this.#entry.size > 0; }
 
     async letters(context: Context): Promise<string> {
         const words: string[] = [];

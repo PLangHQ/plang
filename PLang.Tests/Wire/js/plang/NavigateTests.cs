@@ -116,4 +116,29 @@ public class NavigateTests
         await Assert.That(await page.Until("return document.body.textContent + '|' + location.pathname", "the cart|/cart"))
             .IsEqualTo("the cart|/cart");
     }
+
+    // the person has gone on to another page: what is shown there keeps its address
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ANavigate_ThatComesLate_MovesNothing(bool step)
+    {
+        var rest = new TaskCompletionSource();
+        await using var site = new Site().Page("/", """<a id="slow" href="/slow">slow</a><a id="fast" href="/fast">fast</a>""");
+        var nothing = await site.Element("append", "body", await site.Text(""));
+        var navigate = step ? await site.Navigate(step: -1) : await site.Navigate("/cart");
+        site.Answer("/slow", _ => new Reply(nothing, navigate) { Rest = rest.Task });
+        site.Answer("/fast", await site.Text("the fast page"));
+        await using var page = await Page.Open(site);
+        const string shown = "return document.body.textContent + '|' + location.pathname";
+
+        await page.Click("#slow");
+        await site.Request();
+        await page.Click("#fast");
+        await Assert.That(await page.Until(shown, "the fast page|/fast")).IsEqualTo("the fast page|/fast");
+        rest.SetResult();
+        await Task.Delay(400);
+
+        await Assert.That(await page.Text(shown)).IsEqualTo("the fast page|/fast");
+    }
 }

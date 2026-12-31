@@ -17,6 +17,8 @@ export default class Text extends Item {
 
     static create(raw: unknown, type: Type): Text | null { return typeof raw === 'string' ? new Text(raw, type) : null; }
 
+    override get isTruthy(): boolean { return this.#characters !== ''; }
+
     async letters(): Promise<string> { return this.#characters; }
 
     async output(writer: Writer): Promise<void> { writer.string(this.#characters); }

@@ -123,4 +123,58 @@ public class EventTests
 
         await Assert.That(await page.Until(Errors + ".includes('sneeze').toString()", "true")).IsEqualTo("true");
     }
+
+    // one submit is one ask: what its events run after it takes no error of it away
+    [Test]
+    [Arguments("after", "refused")]
+    [Arguments("both", "explode")]
+    public async Task AnErrorOfASubmit_StaysWhenItsEventsRunAfter(string when, string expected)
+    {
+        await using var site = new Site().Page("/", Body + """<form id="f" action="/order" method="post" plang-target="#ready"></form>""");
+        site.Answer("/order", await site.Error("refused"));
+        var after = await site.EventAfter("#f", "submit", await Append(site, "a"));
+        var bound = await site.Text("bound");
+        if (when == "after") site.Answer("/bind", after, bound);
+        else site.Answer("/bind", await site.Event("#f", "submit", await site.Element("explode", "#log")), after, bound);
+        await using var page = await Page.Open(site);
+        await page.Click("#bind");
+        await WaitBound(page);
+
+        await page.Evaluate("document.querySelector('#f').requestSubmit()");
+
+        await Assert.That(await page.Until(Log, "a")).IsEqualTo("a");
+        await Assert.That(await page.Text(Errors)).Contains(expected);
+    }
+
+    // the next click on what asks something takes the errors of the one before; a click on anything else takes none
+    [Test]
+    public async Task AnErrorOfAClick_StaysUntilTheNextClickThere()
+    {
+        await using var site = new Site().Page("/", Body);
+        await using var page = await Bound(site, "#buy", await site.Goal("/cart/add"));
+        site.Answer("/cart/add", await site.Error("first"));
+        var second = await site.Error("second");
+        await WaitBound(page);
+
+        await page.Click("#buy");
+        await Assert.That(await page.Until(Errors, "first")).IsEqualTo("first");
+        await page.Click("#log");
+        await Task.Delay(200);
+        await Assert.That(await page.Text(Errors)).IsEqualTo("first");
+        site.Answer("/cart/add", second);
+        await page.Click("#buy");
+        await Assert.That(await page.Until(Errors, "second")).IsEqualTo("second");
+    }
+
+    [Test]
+    public async Task ASubmit_OfWhatIsNoForm_IsAnError()
+    {
+        await using var site = new Site().Page("/", Body);
+        site.Answer("/bind", await site.Event("#buy", "submit", await Append(site, "a")));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#bind");
+
+        await Assert.That(await page.Until(Errors + ".includes('submit').toString()", "true")).IsEqualTo("true");
+    }
 }

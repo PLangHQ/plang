@@ -10,6 +10,9 @@ export default class Page extends Element {
     // whose answer is shown; null when the browser loaded it
     #shown: Answer | null = null;
 
+    // when what the person last went to was asked for, on the page's own clock
+    #since = 0;
+
     get #current(): string { return location.pathname + location.search; }
 
     /** Whether what is shown is what the address says. */
@@ -22,11 +25,16 @@ export default class Page extends Element {
     /** The person went back or forward: the page at the address is asked for. */
     follow(): Promise<Data> {
         this.clear();
+        this.#since = performance.now();
         return new Goal(location.href, this.app).start(this);
     }
 
-    /** Moves to the address of `goal`, and asks for nothing: what is shown is at that address now. */
-    move(goal: Goal, isReplaced: boolean): void {
+    /** Whether the person has gone on from what `first` answers: what it brings is for a page they have left. */
+    isPast(first: Answer): boolean { return first.isLeft || first.started < this.#since; }
+
+    /** Moves to the address of `goal`, as `first` says, and asks for nothing: what is shown is at that address now. */
+    move(first: Answer, goal: Goal, isReplaced: boolean): void {
+        this.#since = first.started;
         if (isReplaced) history.replaceState(null, '', goal.url);
         else history.pushState(null, '', goal.url);
         this.#address = this.#current;
@@ -37,7 +45,7 @@ export default class Page extends Element {
         const { first, place } = answer;
         const writer = await this.draw(data);
         const isFirst = verb === 'replace';
-        if (isFirst ? first.isLeft || first.started < (this.#shown?.started ?? 0) : first !== this.#shown) return;
+        if (isFirst ? this.isPast(first) : first !== this.#shown) return;
         if (isFirst) this.#turn(answer, writer.fragment);
         this.place(verb, writer.fragment);
         this.app.screen.error.stand(first);
@@ -49,6 +57,7 @@ export default class Page extends Element {
     // the address goes first: what the part runs reads its own
     #turn({ first, place }: Answer, part: DocumentFragment): void {
         this.#shown = first;
+        this.#since = first.started;
         this.app.screen.error.keep(first);
         if (!place.isCurrent) {
             history.pushState(null, '', place.url);

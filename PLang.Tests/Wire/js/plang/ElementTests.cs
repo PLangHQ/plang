@@ -77,7 +77,7 @@ public class ElementTests
             """, "true")).IsEqualTo("true"));
     }
 
-    // what 2a sent as a call of an element is an element now: a call says a goal
+    // a call says a goal
     [Test]
     public async Task ACall_WhoseValueNamesAnElement_IsAnError_AndWritesNothing()
     {

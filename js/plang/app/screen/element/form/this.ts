@@ -2,6 +2,7 @@ import type Data from '../../../data/this.js';
 import Goal from '../../../goal/this.js';
 import type App from '../../../this.js';
 import Element from '../this.js';
+import FormOn from './on/this.js';
 
 /** A form: its data is a dict of its inputs, and submitted, it calls the goal its action names. */
 export default class Form extends Element {
@@ -13,6 +14,8 @@ export default class Form extends Element {
         super(node, app);
         this.#submitter = submitter;
     }
+
+    override get on(): FormOn { return new FormOn(this, this.app.actor.user.event); }
 
     /** Whether submitting it is plang's. One with a file to send stays the browser's. */
     get takes(): boolean {

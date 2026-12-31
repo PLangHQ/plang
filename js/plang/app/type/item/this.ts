@@ -13,6 +13,9 @@ export default abstract class Item {
     /** The failure this value is, or null: only an error is one. */
     get error(): Error | null { return null; }
 
+    /** What it is when asked yes or no. */
+    get isTruthy(): boolean { return true; }
+
     /** The value itself, read when it wasn't yet. */
     async value(_context: Context): Promise<Item> { return this; }
 

@@ -17,6 +17,8 @@ export default class Bool extends Item {
 
     static create(raw: unknown, type: Type): Bool | null { return typeof raw === 'boolean' ? new Bool(raw, type) : null; }
 
+    override get isTruthy(): boolean { return this.#is; }
+
     async letters(): Promise<string> { return this.#is ? 'true' : 'false'; }
 
     async output(writer: Writer): Promise<void> { writer.bool(this.#is); }
