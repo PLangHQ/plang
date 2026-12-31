@@ -6220,6 +6220,35 @@
         "status": "fail",
         "notes": "To the coder: variable Names does not read hop.Inside"
       }
+    },
+    {
+      "id": "4525bc79-7ba5-48c8-a6fa-ea1e65246671",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T14:35:00Z",
+      "intent": "Review coder v44 and builder v21 on events on tables",
+      "before": {
+        "assumptions": "v39's finding is fixed by v44; builder v21 reports a new fault",
+        "risk": "A per-user data source event can't be written in words"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v40/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/db-stage1/codeanalyzer/v40/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "v44 holds; Cover misses variables inside event paths (probed, probe removed). FAIL, next: coder."
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "db part, load 2.76; select one level."
+        }
+      ],
+      "after": { "status": "fail", "health": "one major fault at build", "notes": "next: coder" },
+      "timestamp_end": "2026-12-31T14:54:00Z"
     }
   ]
 }

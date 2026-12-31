@@ -1,6 +1,6 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v39 (re-review of coder v43). **Status: FAIL → coder.** Code `80730ae0da`. Report: `v39/report.md`.
+**Version:** v40 (coder v44, builder v21). **Status: FAIL → coder.** Code `a5b5755430`. Report: `v40/report.md`.
 
 ## What this is
 
@@ -9,21 +9,18 @@ select, handed the rows.
 
 ## What was done
 
-v38's findings are fixed (restored event keeps its data source, table and column refuse foreign moments, `IsOn`, tests).
-Open, for the coder: `on.event`'s build (`module/on/event.cs:51`) refuses any path holding a `%variable%`, though it binds
-and runs, and a goal whose `.pr` is in an old format. v38 missed the first. db bench: bytes level; "select one" read
-45.5 us once (38 before), not confirmed because of load.
+v39's finding is fixed. Open, for the coder: `Cover` (`goal/step/this.Validate.cs:57-80`) does not see a variable inside
+an event's path, so `after insert into items in data source users/%user.id%` and `after insert into %name%` are refused
+at build. The builder needs no change. The db bench holds (select one is 39.0 us; v39's 45.5 was load).
 
 ## Code example
 
-```csharp
-// every hop error is final, one key excepted by name
-if (reached is { Success: false, Error: not { Key: "GoalNotBuilt" } }) return reached;
 ```
-
-The wanted rule: a hop holding a variable isn't walked at build (warning), a goal not usable yet is a warning, a literal
-name that isn't there is still refused.
+%!db.table[%name%]              hop.Inside = %name%
+%!db.source["users/%user.id%"]  hop.Inside = empty: a text key, so ask the parser about its text
+```
 
 ## For v2+ after review
 
-v38 asked for `GoalNotBuilt` to stay a warning; the coder did exactly that. The wider rule above is what was missing.
+v39 asked for a path with a variable to build. v44 does it for `on.event`'s own walk; its tests' words did not hold the
+variable, so `Cover` was never asked.

@@ -1,0 +1,1 @@
+{"status": "fail", "fix": "coder", "hash": "a5b5755430ad0e2575c86278178899d2bf08e0b7", "summary": "v44 does what v39 asked and the db bench holds, but Cover does not see a variable inside an event path, so a step written in words with users/%user.id% or [%name%] is refused at build; a text key has an empty hop.Inside, so reading Inside alone is not enough."}
