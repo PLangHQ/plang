@@ -1912,15 +1912,48 @@
       "id": "88b63a7d-7cf1-4f8f-a8c6-9139cf096aa9",
       "bot": "coder",
       "timestamp_start": "2026-12-31T08:04:50Z",
-      "timestamp_end": null,
+      "timestamp_end": "2026-12-31T08:11:31Z",
       "intent": "webserver stage 4: another spelling of a file's name passes its guard (security F19, v13)",
       "before": {
         "assumptions": "F19 holds as read; it can be closed in the static route's file with the verbs a path has.",
         "risk": "A check on every static file: its cost on Linux, and a file refused that should be sent."
       },
       "plan": ".bot/webserver/coder/v13/plan.md",
-      "actions": [],
-      "after": {}
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/route/static/file/this.cs",
+            "PLang/app/module/webserver/type/route/static/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "A static file is sent only when the address spells each name as the disk does, in any case. The disk is asked whether it takes other spellings, not the OS. Medium: not run on Windows or macOS."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver/SpellingTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "A made-up disk that takes loose spellings; eight cases red with the check off."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver/FileEventTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "The byte bound that tells no app was made is halfway again: a file takes 54 KB now, with an app at least 86."
+        }
+      ],
+      "after": {
+        "status": "done: F19 fixed in e262f45ec",
+        "health": "gate: one red, which the baseline has too; plang tests 639 pass, 1 skipped",
+        "notes": "Nothing on the locked core. F20 and F15 are the architect's and Ingi's. Next: codeanalyzer, security."
+      }
     }
   ]
 }

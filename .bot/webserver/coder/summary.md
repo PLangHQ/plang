@@ -1,6 +1,6 @@
 # webserver, coder
 
-**Version:** v12, stage 4: files, after the codeanalyzer's review of v11. The details are in `v11/result.md` and `v12/result.md`; stage 2 is v3 to v10.
+**Version:** v13, stage 4: files, after security's review. The details are in `v11/result.md`, `v12/result.md` (the codeanalyzer's review) and `v13/result.md`; stage 2 is v3 to v10.
 
 **What this is.** Plang answers on the web. Until now only a goal could answer an address. Now the app's own files can, and a goal can guard them:
 
@@ -29,6 +29,15 @@ A picture is sent with no app made for it. A film runs `Guard` first, each time,
 
 **What stage 2 left, done first:** a pattern with `%id%` in it covers what its route does (F16); values are escaped in every xml template (F17); a rendered svg is its characters, sent or saved (F18); `action.IsParallel` answers for `webserver.start` and `event/call`.
 
+**What security found in v12, and what changed (F19):** some disks open a file by other letters than its name's (`/video./film.mp4` on Windows, `ss` for `ß` on macOS), and the guard on `/video/**` doesn't know it by those. A static file is now sent only when the address spells each name as the disk does, in any case (`IsSpelled`); any other is a 404:
+
+```csharp
+// route/static/file: the gate said yes, it is none of what is never sent, and it is asked for by its name
+allowed.Peek() is Place place && IsSent(place) && await IsSpelled() ? allowed : Context.Error(Absent)
+```
+
+It is tested on a made-up disk that takes such spellings. Nobody has run it on Windows or macOS.
+
 **What the review of v11 found, and what changed:** `/a:b.goal` was served, and is a 404 now. The request's time was lost when a send threw and started over when it didn't; it is a type of its own. The file was two kinds told apart by a null; it is two types. A file was made ready in two places; it is one.
 
 ```csharp
@@ -49,11 +58,11 @@ return await _answer.Send(file, context, context.CancellationToken);
 - `.ico`, `.mjs`, `.wasm` and `.vtt` go as `application/octet-stream`: formats are locked (backlog).
 - A pipe or a device can't be told from a file; one is never opened, and goes out as empty.
 
-**The gate:** `./dev.sh full` on `fa6d3453f` (what follows it is only reports).
+**The gate:** `./dev.sh full` on `e262f45ec` (what follows it is only reports).
 
 | Suite | Total | Red |
 |---|---|---|
-| Modules | 8319 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
+| Modules | 8333 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
 | Types, Wire, Data, Generator, Runtime | 1452, 721, 987, 207, 1691 | 0 |
 | plang --test | 640 | 0 (639 pass, 1 skipped, 0 stale) |
 
@@ -61,6 +70,6 @@ return await _answer.Send(file, context, context.CancellationToken);
 
 **What's left:**
 
-- The codeanalyzer reads v12, then security. The builder has nothing to do.
-- Nothing is run on Windows or on a disk that ignores case.
-- F14 waits for stage 6, F15 for Ingi. This isn't merged into runtime2.
+- The reviews read v13. The builder has nothing to do.
+- Nothing is run on Windows or macOS. There each static file asks for a list of its folders, whose cost isn't measured.
+- F20 (a guard that only sets 403 sends the film) is the architect's, F14 waits for stage 6, F15 for Ingi. The codeanalyzer's two small ones (its v11) are the next stage's. This isn't merged into runtime2.
