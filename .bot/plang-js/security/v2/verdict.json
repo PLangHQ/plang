@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "ef1ab1f7dc9f1ac1e352bcf49aae75fc5522aeb4",
+  "summary": "No critical or high. One medium, reproduced: app.goal[address] takes a data: URL as an answer and runs its scripts in the site's origin (message/this.ts). Next: coder."
+}

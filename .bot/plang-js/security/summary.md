@@ -1,17 +1,21 @@
 # security, plang-js
 
-**Version:** v1. **Verdict: PASS** on `8b926a624`; next is the auditor.
+**Version:** v2. **Verdict: PASS** on `ef1ab1f7d`, with one medium: next is the coder.
 
-**What this is:** review of plang.js stage 1: the browser side that reads, writes and signs a Data in plang's format (`js/plang`, `plang.js.targets`, two number kinds, a cdp fix).
+**What this is:** review of plang.js stage 2a: links and forms sent as signed Data, answers shown on the page (html,
+with scripts run), goals, events and errors. The server is a stand-in in the tests.
 
-**What was done:** read the whole of `js/plang`, the build and the C# diff; checked the compiler's pinned hashes against npm. No critical, high or medium finding. Details: `v1/result.md`, `../security-report.json`. Tests were not run.
+**What was done:** semgrep, read of the message, screen, goal, call and type code, one Chromium probe (removed after).
+v1's finding 2 is fixed. Details: `v2/result.md`, `../security-report.json`. The branch's tests were not run.
 
-**Open (low, for stages 2 and 3):** a received signature is unchecked and unmarked; a signed Data that changes is still sent as signed.
+**Open:**
+- Medium (finding 3): a `data:` goal address is taken as an answer and its scripts run in the site's origin. Fix in
+  `Message.#send`: refuse what isn't the page's own protocol and origin, before signing.
+- For `webserver` 3 / 2b: a signed GET is no consent; replay is unsettled (`v2/result.md`).
 
-**Code example** (what finding 2 rests on):
+**Code example** (the guard that isn't enough):
 
 ```ts
-// encode: a held signature writes the record it kept, not the Data as it is now
-if (data.signature) await data.signature.output(writer);
-else await data.output(writer, true);
+// data: passes this mode, so it is not "this site only"
+const request: RequestInit = { method, cache: 'no-store', mode: 'same-origin' };
 ```

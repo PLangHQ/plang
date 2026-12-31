@@ -1030,6 +1030,44 @@
         "health": "FailureTests 32 green; sweep red is the baseline one",
         "notes": "the entry was written at the end of the session, not at its start"
       }
+    },
+    {
+      "id": "78279982-0cdd-43e1-b45e-606b4b10b11e",
+      "bot": "security",
+      "timestamp_start": "2026-12-31T03:30:00Z",
+      "timestamp_end": "2026-12-31T03:50:00Z",
+      "intent": "Security review of plang.js stage 2a",
+      "before": {
+        "assumptions": "stage 1 passed at 8b926a624",
+        "risk": "answers from a server run as html beside the user's key"
+      },
+      "plan": ".bot/plang-js/security/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "one medium, reproduced with a temporary test that was removed"
+        },
+        {
+          "paths": [
+            ".bot/plang-js/security-report.json",
+            ".bot/plang-js/security/v2/verdict.json"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "PASS, next coder"
+        }
+      ],
+      "after": {
+        "status": "PASS with one medium, next coder",
+        "health": "branch tests not run by security",
+        "notes": "the entry was written at the end of the session, not at its start; start time is approximate"
+      }
     }
   ]
 }

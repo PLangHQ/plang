@@ -1,36 +1,75 @@
 {
   "analyst": "security",
   "branch": "plang-js",
-  "timestamp": "2026-12-30T22:49:00Z",
+  "timestamp": "2026-12-31T03:50:00Z",
   "phase": "both",
   "attack_surface": [
     {
       "area": "wire-reader (js/plang)",
       "exposure": "plang-format text from the server, parsed by a hand-written reader",
       "trust_boundary": "Plang.decode",
-      "mitigations": ["64-level depth limit on every object and array", "types come from a fixed list, unknown ones refused", "dicts and properties are Maps (no prototype pollution)", "a wire name is never taken", "failures answer as an error Data"],
-      "gaps": ["no size cap: stage 1 has no transport; stage 2's channel must set one"]
+      "mitigations": [
+        "64-level depth limit on every object and array",
+        "types come from a fixed list, unknown ones refused",
+        "dicts and properties are Maps (no prototype pollution)",
+        "a wire name is never taken",
+        "failures answer as an error Data"
+      ],
+      "gaps": [
+        "no size cap: stage 1 has no transport; stage 2's channel must set one"
+      ]
     },
     {
       "area": "keys and signing (js/plang)",
       "exposure": "The user's private key in IndexedDB; identity.sign(data)",
       "trust_boundary": "Any script of the page's origin can sign with the key (it cannot read it)",
-      "mitigations": ["private key not extractable", "insecure context refused", "two tabs agree on one key", "an unanswering database fails instead of making a new key", "the algorithm is inside the signed claims"],
-      "gaps": ["no audience, method or url in the signature (planned, webserver stage 3)", "a received signature is not checked (decision 29)"]
+      "mitigations": [
+        "private key not extractable",
+        "insecure context refused",
+        "two tabs agree on one key",
+        "an unanswering database fails instead of making a new key",
+        "the algorithm is inside the signed claims"
+      ],
+      "gaps": [
+        "no audience, method or url in the signature (planned, webserver stage 3)",
+        "a received signature is not checked (decision 29)"
+      ]
     },
     {
       "area": "build (plang.js.targets)",
       "exposure": "A native compiler downloaded from registry.npmjs.org and run during the build",
       "trust_boundary": "The downloaded archive",
-      "mitigations": ["version pinned", "SHA-512 checked before the archive takes its place, and again on each Tsc run", "https"],
+      "mitigations": [
+        "version pinned",
+        "SHA-512 checked before the archive takes its place, and again on each Tsc run",
+        "https"
+      ],
       "gaps": []
     },
     {
       "area": "number text (C#)",
       "exposure": "long and decimal kinds now also read a number written as a string",
       "trust_boundary": "application/plang decode",
-      "mitigations": ["invariant-culture TryParse, strict number styles", "FormatException is caught where a lazy value is materialized (type/item/source.cs:257)"],
+      "mitigations": [
+        "invariant-culture TryParse, strict number styles",
+        "FormatException is caught where a lazy value is materialized (type/item/source.cs:257)"
+      ],
       "gaps": []
+    },
+    {
+      "area": "page (js/plang, stage 2a)",
+      "exposure": "answers are shown on the page, html with its scripts run; each send is signed with the user's key",
+      "trust_boundary": "the address a goal is called by, and what answers there",
+      "mitigations": [
+        "links and forms: the page's own origin only",
+        "fetch mode same-origin refuses other origins and redirects to them",
+        "text and errors as text, never html",
+        "16 MiB a line"
+      ],
+      "gaps": [
+        "data: URLs pass mode same-origin (finding 3)",
+        "no server side yet: nothing verifies, no replay check"
+      ]
     }
   ],
   "findings": [
@@ -41,7 +80,10 @@
       "vector": "A signed layer that arrives is held as data.signature with no check of its hash, signature or time. Decision 29 accepts that for now, but nothing on the Data says it is unchecked.",
       "preconditions": "Later code (events, stage 3) reads data.signature !== null, or signature.identity, as proof",
       "impact": "Latent: a forged identity would be believed. No consumer today.",
-      "affected_files": ["js/plang/app/data/schema/signature.ts", "js/plang/app/type/item/signature/this.ts"],
+      "affected_files": [
+        "js/plang/app/data/schema/signature.ts",
+        "js/plang/app/type/item/signature/this.ts"
+      ],
       "exploit_sketch": "decode a signature layer with any identity and any signature string; data.signature.identity answers that key",
       "proposed_fix": "No code now. Stage 3's design says that presence is not verification; checking comes with decision 28.",
       "status": "accepted-risk"
@@ -53,11 +95,29 @@
       "vector": "encode writes the record the signature kept, not the Data as it now is. A Data that failed after signing (fail(), or a value that could not be read) is still sent with the content as signed.",
       "preconditions": "A Data changes between sign() and encode()",
       "impact": "The server receives and accepts content the sender's Data no longer says. Found by reading, not reproduced.",
-      "affected_files": ["js/plang/app/type/item/wire/kind/plang/this.ts", "js/plang/app/data/this.ts", "js/plang/app/module/identity/type/identity.ts"],
+      "affected_files": [
+        "js/plang/app/type/item/wire/kind/plang/this.ts",
+        "js/plang/app/data/this.ts",
+        "js/plang/app/module/identity/type/identity.ts"
+      ],
       "exploit_sketch": "await user.identity.sign(d); d.fail(e); await plang.encode(d, context) -> the old record",
       "proposed_fix": "When the send is built (stage 2): sign a copy per send, as C# does. That also stops a second send of one Data repeating its nonce.",
+      "status": "fixed"
+    },
+    {
+      "id": 3,
+      "severity": "medium",
+      "category": "code-execution",
+      "vector": "app.goal[address] with a data: URL: fetch's same-origin mode lets it through, the text is read as an answer, its html's scripts run",
+      "preconditions": "the address holds text from outside (e.g. app.goal[location.hash.slice(1)]), or a server's goal call names one",
+      "impact": "script in the site's origin, able to sign as the user",
+      "affected_files": [
+        "js/plang/app/channel/type/message/this.ts"
+      ],
+      "exploit_sketch": "app.goal['data:application/plang,'+encodeURIComponent(callLineAppendingHtmlToBody)].call(). Reproduced in Chromium.",
+      "proposed_fix": "in Message.#send, before signing: refuse a url whose protocol or origin is not the page's",
       "status": "open"
     }
   ],
-  "summary": "PASS. No critical, high or medium finding. The reader is bounded and picks types from a fixed list, the key cannot be exported, and the compiler's six pinned hashes match the npm registry. Two low items are for stages 2 and 3. Tests were not run by security."
+  "summary": "PASS. No critical or high. One medium (3): a data: goal address runs its scripts in the site's origin. Stage 1's finding 2 is fixed, 1 stays accepted."
 }
