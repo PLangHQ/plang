@@ -11,6 +11,9 @@ public class BuiltGoalWalkTests
     // the top folders whose built files aren't the runtime's and the tests': what's held for them or by them
     private static readonly string[] Apart = [".git", ".bot", ".build", "PLang.Tests", "Publish", "TestBuild", "docs", "scratch"];
 
+    // where a run of a plang test copies its app: what is left there isn't the repo's, and git doesn't see it
+    private const string Running = "/test/plan/db/module/db/setup/astepaddedbetween/running/";
+
     private static string RepoRoot()
     {
         var folder = System.AppContext.BaseDirectory;
@@ -25,7 +28,7 @@ public class BuiltGoalWalkTests
             .Where(top => !Apart.Contains(System.IO.Path.GetFileName(top)))
             .SelectMany(top => System.IO.Directory.EnumerateFiles(top, "*.pr", System.IO.SearchOption.AllDirectories))
             .Select(file => file.Replace('\\', '/'))
-            .Where(file => !file.EndsWith("/app.pr") && !file.Contains("/bin/") && !file.Contains("/obj/"))
+            .Where(file => !file.EndsWith("/app.pr") && !file.Contains("/bin/") && !file.Contains("/obj/") && !file.Contains(Running))
             .Order(StringComparer.Ordinal).ToList();
 
     [Test]

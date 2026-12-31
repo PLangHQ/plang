@@ -473,8 +473,10 @@ internal sealed class @this : list.@this
             yield return new Error($"The {kind} database can't say which columns the SQL touches, so the .pr doesn't either.", "ColumnsUnknown", 400);
             yield break;
         }
+        // a step writes a % that opens no variable as \%, and the SQL may have it without the \
+        var plain = step.Text.Replace("\\%", "%");
         foreach (var text in touch.Text)
-            if (text.Any(char.IsLetter) && !step.Text.Contains(text, StringComparison.OrdinalIgnoreCase))
+            if (text.Any(char.IsLetter) && !plain.Contains(text.Replace("\\%", "%"), StringComparison.OrdinalIgnoreCase))
                 yield return new Error($"The SQL has the text '{text}', which the step doesn't say.", "TextNotSaid", 400);
 
         // a step written in formal says its columns in the SQL alone

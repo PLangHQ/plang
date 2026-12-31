@@ -132,6 +132,9 @@ public class BuildStepTests
     [Arguments("select name from users with no status", "select name from users where status = ''")]
     [Arguments("select name and status from users", "select name || ', ' || status from users")]
     [Arguments("select name from users with a phone of today", "select name from users where phone > datetime('now', 'start of day')")]
+    // a step writes a % that is no variable's as \%
+    [Arguments("select name from users where name like '\\%apple\\%'", "select name from users where name like '\\%apple\\%'")]
+    [Arguments("select name from users where name like '\\%apple pie%'", "select name from users where name like '\\%apple pie%'")]
     public async Task ATextTheStepSays_OrThatIsNoWord_DoesNot(string words, string sql)
         => await Assert.That(await Taken(words, "select", sql)).DoesNotContain("TextNotSaid");
 

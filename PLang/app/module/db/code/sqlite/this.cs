@@ -83,9 +83,16 @@ public sealed partial class @this : IDisposable
     /// <summary>Whether it is another's, whose one connection is lent to whoever comes to this one.</summary>
     internal bool IsLent { get; private init; }
 
-    /// <summary>Whether all of its setup has run on it, as somebody found since it was opened.</summary>
-    internal bool IsReady { get => _isReady; set => _isReady = value; }
-    private volatile bool _isReady;
+    // the data sources whose setup was found done on it, each as its app has it: two apps may have one with other steps, and
+    // both come to this database. It keeps none of them alive
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<source.@this, source.@this> _ready = new();
+
+    /// <summary>Whether all that sets up <paramref name="source"/> has run on it, as somebody found since it was opened. One
+    /// that is lent is ready for whoever is handed it: a setup is what runs there.</summary>
+    internal bool IsReady(source.@this source) => IsLent || _ready.TryGetValue(source.Root, out _);
+
+    /// <summary>All that sets up <paramref name="source"/> has run on it.</summary>
+    internal void Ready(source.@this source) => _ready.TryAdd(source.Root, source.Root);
 
     /// <summary>When a step last came to it (<see cref="Environment.TickCount64"/>); 0 for one nobody came to yet.</summary>
     internal long Used { get; private set; }
@@ -187,7 +194,7 @@ public sealed partial class @this : IDisposable
     internal async Task<data.@this> Whole(Func<@this, Task<data.@this>> work, actor.context.@this context)
     {
         using var connection = await Take(context);
-        return await connection.Write(() => connection.Lend(pool => work(new(_medium, pool, _id) { IsLent = true, IsReady = true }), context), context);
+        return await connection.Write(() => connection.Lend(pool => work(new(_medium, pool, _id) { IsLent = true }), context), context);
     }
 
     // ---- what an action does here: a run goes by these, and so does a build. Null for one that isn't of the kind, so an

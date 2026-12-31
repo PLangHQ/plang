@@ -484,4 +484,46 @@ public class DataSourceSetupTests
         }
         await Assert.That(System.IO.Directory.Exists(program.At(".data/.db"))).IsFalse();
     }
+
+    // ---- whether it is done, for apps that share a database
+
+    // what the first app's setup did there says nothing of the second's; the new step only writes a row, so no SQL would fail
+    [Test] public async Task AStepAddedBetweenTwoAppsOfOneTest_RunsForTheSecond()
+    {
+        await using var program = new Program();
+        await program.Goal("/UserTables.goal", Create(Orders), Order("setup"));
+        await program.Goal("/Setup.goal", Source(User, "UserTables"));
+        await program.Goal("/Start.goal", In("users/5", Order("5")),
+            In("users/5", One("rows", "select group_concat(product, ' ') from (select product from orders order by id)")),
+            Do("file", "save", ("Path", "rows.txt"), ("Value", "%rows%")));
+        await using var test = await global::PLang.Tests.Parent.App(program.Folder).OneTest();
+        async Task Start()
+        {
+            await using var app = global::PLang.Tests.Root.Sub(test.actor.list.User, program.Folder);
+            await (await app.Start()).IsSuccess();
+        }
+        await Start();
+        await program.Goal("/UserTables.goal", Create(Orders), Order("setup"), Order("added"));
+
+        await Start();
+
+        await Assert.That(await System.IO.File.ReadAllTextAsync(program.At("rows.txt"))).IsEqualTo("setup 5 added 5");
+    }
+
+    // Setup's .pr is gone, so whoever looked for the setup goal again would be told so: a step doesn't, one user after another,
+    // nor does an app made for a request, whose data sources are its maker's
+    [Test] public async Task OnceItIsDone_NobodyLooksForItsGoalAgain()
+    {
+        await using var program = await Program.WithUsers();
+        await (await program.Run(In("users/5", Order("5")), In("users/6", Order("6")))).IsSuccess();
+        System.IO.File.Delete(program.At(".build/setup.pr"));
+
+        await (await program.Run(In("users/5", Order("5")), In("users/6", Order("6")))).IsSuccess();
+        await using var app = global::PLang.Tests.Root.Sub(program.App.actor.list.User, program.Folder);
+        await (await program.Run(app.actor.list.User.Context, In("users/5", Order("5")), In("users/6", One("seen", "select count(*) from orders")))).IsSuccess();
+
+        await Assert.That(program.Ask("users/5", Products)).IsEqualTo("5,5,5");
+        // and one that isn't set up yet does look
+        await Assert.That((await program.Run(In("users/7", Order("7")))).Error!.Key).IsEqualTo("GoalNotBuilt");
+    }
 }

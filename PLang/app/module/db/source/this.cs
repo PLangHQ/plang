@@ -62,7 +62,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     // The database of `source` whose name has the values `part`.
     private @this(@this source, IReadOnlyList<string> part) : this(source.Name, source.Path, source.Kind, source.Setup, source.App)
-        => Part = part;
+        => (Part, _root) = (part, source.Root);
+
+    /// <summary>The one among the app's data sources that it is of: itself, unless it was made for the values in a name. It
+    /// stands for the setup goal of all of them, as long as Setup says it as it does.</summary>
+    internal @this Root => _root ?? this;
+    private readonly @this? _root;
 
     /// <summary>The database of it that <paramref name="name"/>, a name a step says and one of its, is for: with the values it
     /// has now for <paramref name="context"/>.</summary>

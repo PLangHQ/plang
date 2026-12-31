@@ -140,7 +140,7 @@ public sealed class Sqlite : IDatabase, IDisposable
     // its setup goal makes, on a database that is gone after.
     private Task<data.@this> Read<T>(T action, source.@this source, Func<database, T, Task<data.@this>> work) where T : ISql
         => On(source, action.Context, (Sqlite: this, action, source, work), static (database, at)
-            => database.IsReady ? at.work(database, at.action) : at.Sqlite.First(database, at.action, at.source, at.work));
+            => database.IsReady(at.source) ? at.work(database, at.action) : at.Sqlite.First(database, at.action, at.source, at.work));
 
     // The same, on `database` before it is known to be there and set up.
     private async Task<data.@this> First<T>(database database, T action, source.@this source, Func<database, T, Task<data.@this>> work) where T : ISql
@@ -151,7 +151,7 @@ public sealed class Sqlite : IDatabase, IDisposable
             await Missing(database, source, context);
             return source.Setup == null ? await work(_empty, action) : await Passing(action, source, work);
         }
-        if (!database.IsReady) await Ready(database, source, context);
+        if (!database.IsReady(source)) await Ready(database, source, context);
         return await work(database, action);
     }
 
@@ -159,7 +159,7 @@ public sealed class Sqlite : IDatabase, IDisposable
     // is to be done, at the moment it asks for: what it is handed for that is null when there is nothing to do.
     private Task<data.@this> Write<T>(T action, source.@this source, Func<database, T, Func<Task>?, Task<data.@this>> work) where T : ISql
         => On(source, action.Context, (Sqlite: this, action, source, work), static (database, at)
-            => at.work(database, at.action, database.IsReady ? null : at.Sqlite.Made(database, at.source, at.action.Context)));
+            => at.work(database, at.action, database.IsReady(at.source) ? null : at.Sqlite.Made(database, at.source, at.action.Context)));
 
     // What `work`, handed `at`, answers on the database of `source`. Where it didn't work out, and the file of that database turned
     // out not to be at its name any more, nothing of it was saved, and it is done on the one that is there now.
@@ -186,7 +186,7 @@ public sealed class Sqlite : IDatabase, IDisposable
             await Missing(database, source, context);
             await database.Make(context);
         }
-        if (!database.IsReady) await Ready(database, source, context);
+        if (!database.IsReady(source)) await Ready(database, source, context);
     };
 
     // Goes on when `database`, that of `source`, which isn't there, is one plang makes now, and none is there by nearly its name.
@@ -232,7 +232,7 @@ public sealed class Sqlite : IDatabase, IDisposable
             }, context);
             if (!answer.Success) throw new global::app.error.AppException(answer.Error!);
         }
-        database.IsReady = true;
+        database.Ready(source);
     }
 
     // The database of `source`, which isn't closed until `Leave` says this one is done with it.
