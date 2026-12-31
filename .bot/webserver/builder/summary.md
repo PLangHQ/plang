@@ -25,4 +25,8 @@ redirect, what a visitor is told of an error, and goals before and after a reque
 → on.event(Event=%!webserver.request["/admin/**"].on.start%, When="before", Action=goal.call(Name="Guard"))
 ```
 
-**Next:** codeanalyzer (with the bench) and security, on the whole of run 2.
+**After codeanalyzer v6** (FAIL on `bcad7ca0c`, fixed by the coder in `3966e7fe2`): nothing for the builder. The
+review calls the builder's part fine, and the fixes changed no action, option, teaching, plang test or `.pr`.
+Nothing built or run here; the coder's gate on `3966e7fe2` has plang 598 pass, 1 skipped, none stale.
+
+**Next:** codeanalyzer again, then security.
