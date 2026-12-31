@@ -40,8 +40,15 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         global::app.type.item.@this? nested = null;
         object? schema = null;
         global::app.type.schema.@this? kept = null;
+        // the fields it has said, a bit each: two readers could each take another one
+        var said = 0;
         while (reader.NextName(out var field))
         {
+            var bit = field switch { "name" => 1, "kind" => 2, "strict" => 4, "template" => 8, "schema" => 16, _ => 0 };
+            if ((said & bit) != 0)
+                throw new global::app.error.DeclinedException(new global::app.error.@this(
+                    $"a type says each field once, and here '{field}' is said twice", "SignatureInvalid", 400));
+            said |= bit;
             switch (field)
             {
                 case "name" when reader.Source is { Variable.Count: > 0 } && reader.Peek() == global::app.type.format.TokenKind.String:

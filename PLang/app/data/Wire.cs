@@ -67,6 +67,9 @@ public class Wire
     // this; the bytes ARE the buffer.
     public @this? ReadBuffered(byte[] bytes)
     {
+        // the json reader checks no text it isn't asked for, and one asked for would read as replacement marks
+        if (!System.Text.Unicode.Utf8.IsValid(bytes))
+            throw new JsonException("the bytes are no utf-8, and plang's format is written in it");
         var reader = new Utf8JsonReader(bytes, new JsonReaderOptions { MaxDepth = MaxReadDepth + Over(bytes) });
         reader.Read();
         return ReadCore(ref reader, bytes);

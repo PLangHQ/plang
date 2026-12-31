@@ -50,13 +50,28 @@ public sealed class @this : global::app.data.schema.ISchemaReader
         IReadOnlyList<global::app.type.item.variable.@this>? variables = null;
         Encryption? encryption = null;
 
+        // the fields the record has said, a bit each
+        var said = 0;
+
+        // What a record says is taken only in a view that writes it; anywhere else the field is nobody's, whoever signed it
         reader.BeginObject();
         while (reader.NextName(out var key))
         {
-            switch (key.ToLowerInvariant())
+            var field = key.ToLowerInvariant();
+            var bit = field switch
+            {
+                Data.WireSchema => 1, "name" => 2, "type" => 4, "value" => 8, "variable" => 16, "properties" => 32,
+                "property" => 64, Encryption.Schema => 128, _ => 0
+            };
+            // two readers could each take another one
+            if ((said & bit) != 0)
+                throw new global::app.error.DeclinedException(new global::app.error.@this(
+                    $"a record says each field once, and here '{field}' is said twice", "SignatureInvalid", 400));
+            said |= bit;
+            switch (field)
             {
                 case "name":
-                    name = reader.Null() ? "" : reader.String();
+                    name = reader.Null() ? "" : reader.View.Name(new Data(reader.String(), context: context)) ?? "";
                     break;
                 case "type":
                     // The type is the structured entity {name, kind?, strict?}. A bare string
@@ -85,11 +100,11 @@ public sealed class @this : global::app.data.schema.ISchemaReader
                     if (typeRef is not { IsNull: false }) throw new UntypedValueException(name, reader.RawValue());
                     raw = reader.Slice();
                     break;
-                case "variable":
+                case "variable" when reader.View.Keeps:
                     variables = new global::app.type.item.variable.serializer.Entry().Read(ref reader);
                     break;
                 // what is about the value: only what plang keeps says it (a run, whose type has a view of its own, and a row
-                // of its store), and anywhere else the field is nobody's, since no signature covers it
+                // of its store)
                 case "properties" when (typeRef?.View ?? reader.View).Keeps:
                     properties = Properties.Read(ref reader);
                     break;
@@ -97,8 +112,7 @@ public sealed class @this : global::app.data.schema.ISchemaReader
                     // the properties a program added to the value: the list reads itself
                     property = global::app.type.item.property.list.@this.Read(ref reader);
                     break;
-                // what the value came encrypted with: only what plang keeps says it (a run at rest, a row of its store), and
-                // anywhere else the field is nobody's
+                // what the value came encrypted with: only what plang keeps says it (a run at rest, a row of its store)
                 case Encryption.Schema when reader.View.Keeps:
                     encryption = global::app.data.schema.@this.Instance.Reader(Encryption.Schema).Read(ref reader).Encryption;
                     break;
@@ -112,7 +126,7 @@ public sealed class @this : global::app.data.schema.ISchemaReader
         {
             // An authored row marked a template names its variables; one without the list is an older
             // .pr (rebuild), never parsed on load.
-            if (reader.Source?.Type.Template != null && typeRef!.Template != null && variables == null)
+            if (reader.View.Keeps && reader.Source?.Type.Template != null && typeRef!.Template != null && variables == null)
                 throw new global::app.error.PrFormatOutdatedException($"'{name}' is a template without its variable list", reader.Source);
             // The value as written is a source of its own: its row's type and variables, whose bytes these are the
             // read's. Its slice is read with it as the source.
