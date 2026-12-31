@@ -2256,6 +2256,37 @@
         "health": "gate: one red, known (root)",
         "notes": "the entry was written at the end of the session, not at its start"
       }
+    },
+    {
+      "id": "945ce240-521d-4fe9-b50b-fd670534f511",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T17:10:31Z",
+      "intent": "Review coder v18 on plang.js stage 3a",
+      "before": {
+        "assumptions": "js and tests only",
+        "risk": "enabling a disabled button for requestSubmit changes what page code sees; the wider click selector changes which click is held"
+      },
+      "plan": ".bot/plang-js/codeanalyzer/v18/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app/screen/click/this.ts",
+            "js/plang/app/screen/element/form/this.ts",
+            "PLang.Tests/Wire/js/plang/HeldClickTests.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "v17 fixed; three narrow findings, probed in Chromium; HeldClickTests 33/33"
+        }
+      ],
+      "timestamp_end": "2026-12-31T17:13:31Z",
+      "verdict": "FAIL",
+      "next_bot": "coder",
+      "after": {
+        "status": "fail",
+        "notes": "next: coder, or architect backlogs. Image button of a post form is not sent; disabled image on get; restore overwrites page's re-enable"
+      }
     }
   ]
 }

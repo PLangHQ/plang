@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "62ee17a884d3fce77fbe7febcf9d1fdfa2a92e5b", "summary": "v17 fixed. An image button of a post form is never sent (stage 2a, rare); disabled image on get is another shape; the new restore overwrites a page's re-enable. All narrow. Next: coder, or architect backlogs."}
