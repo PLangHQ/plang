@@ -589,6 +589,26 @@ public class MatchTests
         await Assert.That(result.Error!.Message).DoesNotContain("%Name% is in the step");
     }
 
+    // A variable the step writes on its own is missing though it stands inside a path of the answer, when the step writes
+    // that path too
+    [Test]
+    [Arguments("set %seen[%i%]% = %i%", "variable.set(Name=%seen[%i%]%, Value=true)", false)]
+    [Arguments("set %seen[%i%]% = %i%", "variable.set(Name=%seen[%i%]%, Value=%i%)", true)]
+    [Arguments("write out %i% and %names[%i%]%", "output.write(Data=%names[%i%]%)", false)]
+    [Arguments("write out %i% and %names[\"n/%i%\"]%", "output.write(Data=%names[\"n/%i%\"]%)", false)]
+    [Arguments("write out %names[%i%]%", "output.write(Data=%names[%i%]%)", true)]
+    public async Task AVariableTheStepWritesAloneAndInsideAPath_IsInTheAnswerTwice(string words, string answer, bool isWhole)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step(words));
+        await Picked(goal, app.actor.list.System.Context, (0, answer[..answer.IndexOf('(')]));
+
+        var result = await Match(goal, $"[0] {answer}", app.actor.list.System.Context);
+
+        if (isWhole) await result.IsSuccess();
+        else await Assert.That(result.Error?.Message ?? "").Contains("%i% is in the step but not in your answer");
+    }
+
     // The answer names the step's variable by its path through the app's variables: the path selects `count`, so the
     // step's %count% is in the answer, though its text isn't.
     [Test]

@@ -101,6 +101,13 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     public override int GetHashCode() => global::app.type.item.variable.list.@this.Comparer.GetHashCode(Name);
 
+    /// <summary>The variables written inside its path, and inside theirs: in brackets, among a method's values, and in a
+    /// text there, which may be a name written with them (<c>["users/%user.id%"]</c>). What the text says, not what a run
+    /// reads: a text key is taken as written there.</summary>
+    internal IEnumerable<@this> Inside
+        => Code.Items().SelectMany(hop => hop.Inside.Concat(new parser.@this(hop.Text, Type.Types!).Variable))
+            .Distinct().SelectMany(variable => variable.Inside.Prepend(variable));
+
     /// <summary>Whether this variable names <paramref name="variable"/>: it is that one (as variables compare, by name),
     /// or it is a path (<c>%!app.variable["count"].on.set%</c>) whose hops, each only a lookup, reach that variable — the
     /// app's variables answering what their key selects. A path whose read runs something (<see cref="code.@this.Runs"/>)

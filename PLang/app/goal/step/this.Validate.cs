@@ -20,10 +20,7 @@ public sealed partial class @this
         // what no action of it can say: whether it may be a step of its goal, when that sets up a data source
         if (invalid == null && await context.App.goal.list.Setup.source.Build(this) is { } build) invalid = await build.Validate(this);
         if (invalid == null) return null;
-        var causes = new List<global::app.error.@this> { invalid };
-        var first = causes[0];
-        return new global::app.error.StepError(
-            $"step {Index} '{Text}': {string.Join("; ", causes.Select(c => c.Message))}", this, first.Key, first.Status) { list = causes };
+        return new global::app.error.StepError($"step {Index} '{Text}': {invalid.Message}", this, invalid.Key, invalid.Status) { list = [invalid] };
     }
 
     // A quoted literal ("…", or '…' when not inside a word, so `don't` is not one); a number that stands
@@ -55,9 +52,10 @@ public sealed partial class @this
         // variables compare
         var step = new global::app.type.item.variable.parser.@this(Text, context.App.type.list);
         var code = new global::app.type.item.variable.parser.@this(answer, context.App.type.list);
-        // each with those written inside its path: the answer says %name% in %!db.table[%name%].on.insert% too
-        var said = step.Variable.SelectMany(Written).Distinct().ToList();
-        var answered = code.Variable.SelectMany(Written).Distinct().ToList();
+        // each with those written inside its path: the answer says %name% in %!db.table[%name%].on.insert% too. Inside a path
+        // the step writes itself it is that path's: `set %seen[%i%]% = %i%` has a %i% of its own to be answered
+        var said = step.Variable.Concat(step.Variable.SelectMany(v => v.Inside)).Distinct().ToList();
+        var answered = code.Variable.Concat(code.Variable.Where(a => !step.Variable.Contains(a)).SelectMany(a => a.Inside)).Distinct().ToList();
         // whether one of the code's variables names v — v itself, or a path through the app's variables that selects it
         async System.Threading.Tasks.Task<bool> Named(global::app.type.item.variable.@this v)
         {
@@ -138,13 +136,6 @@ public sealed partial class @this
                     && !literals.Any(l => l.Contains(t, System.StringComparison.OrdinalIgnoreCase))))
                     problems.Add($"step {Index}: your answer writes \"{t}\"{(t == text ? "" : $" in \"{text}\"")}, which the step doesn't — leave out what the step doesn't give");
         return problems;
-
-        // `variable`, and those written inside its path: in brackets or among a method's values, and in a text there, which
-        // may be a name that is written with them (["users/%user.id%"])
-        IEnumerable<global::app.type.item.variable.@this> Written(global::app.type.item.variable.@this variable)
-            => variable.Code.Items().SelectMany(hop => hop.Inside
-                    .Concat(new global::app.type.item.variable.parser.@this(hop.Text, context.App.type.list).Variable))
-                .Distinct().SelectMany(Written).Prepend(variable);
 
         // Whether the step's words have `name` as a name of its own. A letter, digit or _ of any language beside it makes it a
         // piece of another word, a / a piece of a longer name (shop/main), and a % a piece of a variable (%data%).
