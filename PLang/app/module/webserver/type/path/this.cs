@@ -56,26 +56,14 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         {
             if (_field != null) return _field;
             var fields = new request.field.list.@this(Type.Types!);
-            try
-            {
-                foreach (var pair in new Microsoft.AspNetCore.WebUtilities.QueryStringEnumerable(_query))
-                    fields.Add(pair.DecodeName().ToString(), pair.DecodeValue().ToString());
-            }
-            catch (global::app.error.AppException ex)
-            {
-                throw new global::app.error.AppException(System.Threading.Interlocked.CompareExchange(ref _refused, ex.Error, null) ?? ex.Error);
-            }
+            foreach (var pair in new Microsoft.AspNetCore.WebUtilities.QueryStringEnumerable(_query))
+                fields.Add(pair.DecodeName().ToString(), pair.DecodeValue().ToString());
             return _field = fields.Dict();
         }
     }
 
     // the query's names, read when they are first asked for
     private global::app.type.item.dict.@this? _field;
-
-    /// <summary>Why its query can't be read, the one error every asker is given; null until one has asked, and when it
-    /// can.</summary>
-    internal global::app.error.@this? Refused => _refused;
-    private global::app.error.@this? _refused;
 
     public override string ToString() => Text;
 

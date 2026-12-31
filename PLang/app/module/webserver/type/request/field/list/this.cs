@@ -32,10 +32,10 @@ internal sealed class @this
     private void Add(string name, global::app.type.item.@this value)
     {
         if (++_count > Most)
-            throw new global::app.error.AppException(new global::app.error.@this($"the request sends more than {Most} fields", "RequestUnreadable", 400));
+            throw new global::app.error.AppException(new Refusal($"the request sends more than {Most} fields"));
         // plang's own mark on what it writes: no visitor's field is one
         if (string.Equals(name, "@schema", System.StringComparison.OrdinalIgnoreCase))
-            throw new global::app.error.AppException(new global::app.error.@this("the request sends a field named @schema, a name plang keeps", "RequestUnreadable", 400));
+            throw new global::app.error.AppException(new Refusal("the request sends a field named @schema, a name plang keeps"));
         if (!_field.TryGetValue(name, out var values)) _field[name] = values = new();
         values.Add(value);
     }

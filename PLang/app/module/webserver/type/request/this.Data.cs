@@ -13,9 +13,6 @@ public sealed partial class @this
     private readonly System.Threading.CancellationTokenSource _open = new();
     private System.Threading.Tasks.Task<global::app.data.@this>? _reading;
 
-    // why what was sent can't be read
-    private global::app.error.@this? _refused;
-
     // Gives `user` what was sent. The headers are taken now, while they are this request's; the body is read when it is
     // asked for.
     private void Send(global::app.actor.@this user)
@@ -61,16 +58,14 @@ public sealed partial class @this
     {
         try { return context.Ok(await read()); }
         catch (System.OperationCanceledException) { return context.Error(Ended()); }
-        catch (global::app.error.AppException ex) { return context.Error(_refused = ex.Error); }
-        catch (System.Exception ex) when (ex is IOException or InvalidDataException
+        catch (global::app.error.AppException ex) when (ex.Error is Refusal) { return context.Error(ex.Error); }
+        catch (System.Exception ex) when (ex is global::app.error.AppException or IOException or InvalidDataException
             or System.Text.Json.JsonException or System.InvalidOperationException)
         {
-            return context.Error(_refused = Unreadable("what the request sends doesn't read as what it says it is", ex));
+            return context.Error(new Refusal("what the request sends doesn't read as what it says it is")
+                { Exception = ex, list = [global::app.error.@this.FromException(ex)] });
         }
     }
-
-    private global::app.error.@this Unreadable(string why, System.Exception? ex = null)
-        => new(why, "RequestUnreadable", 400) { Exception = ex };
 
     // The headers by their names; one sent several times is one, its values after each other, as http has it.
     private global::app.type.item.dict.@this Header(IReadOnlyList<KeyValuePair<string, string>> header, global::app.type.list.@this types)
@@ -135,14 +130,14 @@ public sealed partial class @this
     private async System.Threading.Tasks.Task<global::app.type.item.@this> Parts(System.IO.Stream body, MediaTypeHeaderValue content, global::app.type.list.@this types)
     {
         var boundary = HeaderUtilities.RemoveQuotes(content.Boundary).ToString();
-        if (boundary.Length is 0 or > 70) throw new global::app.error.AppException(Unreadable("the form doesn't say what stands between its parts"));
+        if (boundary.Length is 0 or > 70) throw new global::app.error.AppException(new Refusal("the form doesn't say what stands between its parts"));
         var fields = new field.list.@this(types);
         var form = new MultipartReader(boundary, body);
         while (await form.ReadNextSectionAsync(_open.Token) is { } section)
         {
             if (!ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var part)
                 || HeaderUtilities.RemoveQuotes(part.Name).ToString() is not { Length: > 0 } name)
-                throw new global::app.error.AppException(Unreadable("a part of the form has no name"));
+                throw new global::app.error.AppException(new Refusal("a part of the form has no name"));
             using var bytes = new System.IO.MemoryStream();
             await section.Body.CopyToAsync(bytes, _open.Token);
             if (part.FileName.HasValue || part.FileNameStar.HasValue) fields.Add(name, bytes.ToArray());

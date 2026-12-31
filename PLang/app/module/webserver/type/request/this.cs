@@ -246,7 +246,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // when it is of what the visitor sent. Any other is the app's own trouble, whatever its status is: a goal or a variable
     // that isn't there is no address that isn't.
     private int Code(global::app.error.@this error)
-        => (error.IsThrown || ReferenceEquals(error, _refused) || ReferenceEquals(error, Path?.Refused)) && error.Status.Code.ToInt32() is >= 400 and <= 599 and var status ? status : 500;
+        => (error.IsThrown || error is Refusal) && error.Status.Code.ToInt32() is >= 400 and <= 599 and var status ? status : 500;
 
     // What the visitor is told of an error: what a step threw is said to them; of any other, the number it is found by.
     private string Told(global::app.error.@this error) => error.IsThrown ? error.Message : error.Id;

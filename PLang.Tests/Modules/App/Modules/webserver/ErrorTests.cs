@@ -94,4 +94,20 @@ public class ErrorTests : ServerFixture
         await Assert.That(await Get(server, "/fine")).IsEqualTo((200, "fine"));
         await Assert.That((await Get(server, "/page")).Status).IsEqualTo(500);
     }
+
+    // an event after a step returns out of the page's goal: the error of a step that failed is on the channel all the same,
+    // and one the step ignored isn't
+    [Test]
+    [Arguments("", true)]
+    [Arguments("; on.error(Ignore=true)", false)]
+    public async Task AFailedStep_IsOnTheChannel_WhenAnEventAfterItReturnsOut(string clause, bool isTold)
+    {
+        await Saved("Out", "goal.return(Depth=2)");
+        await Saved("Page", "file.read(Path=\"nothing.txt\")" + clause, "output.write(Data=\"page\")");
+        var reported = Reported();
+        var server = await Serve(Route("/page", "Page"), "on.event(Event=%!app.module.file.read.on.start%, When=after, Action=goal.call(Name=\"Out\"))");
+
+        await Assert.That(await Get(server, "/page")).IsEqualTo((200, ""));
+        await Assert.That(reported().Contains("nothing.txt")).IsEqualTo(isTold).Because(reported());
+    }
 }

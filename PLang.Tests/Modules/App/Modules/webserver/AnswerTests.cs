@@ -203,6 +203,7 @@ public class AnswerTests : ServerFixture
     [Arguments("in a recovery with a retry after it")]
     [Arguments("in an event before one of its steps")]
     [Arguments("in an event after one of its steps")]
+    [Arguments("in an event after a step that fails")]
     [Arguments("in an event after a variable's set")]
     [Arguments("in an event after a goal it calls")]
     [Arguments("before the request")]
@@ -225,6 +226,7 @@ public class AnswerTests : ServerFixture
             "in a recovery" => $"error.throw(Message=\"no\"); on.error(Recovery=[{moves}])",
             "in a recovery with a retry after it" => $"file.read(Path=\"made.txt\"); on.error(RetryCount=1, Order=\"GoalFirst\", Recovery=[{moves}])",
             "in an event before one of its steps" or "in an event after one of its steps" => sleep,
+            "in an event after a step that fails" => "file.read(Path=\"nothing.txt\")",
             "in an event after a variable's set" => "variable.set(Name=%x%, Value=1)",
             "in an event after a goal it calls" => "goal.call(Name=\"Fine\")",
             _ => "output.write(Data=\"page\")",
@@ -239,10 +241,12 @@ public class AnswerTests : ServerFixture
         await Saved("Log", "file.save(Path=\"log.txt\", Value=\"%!event!item.status%\")");
         var moment = where switch
         {
+            "in an event after a step that fails" => "%!app.module.file.read.on.start%",
             "in an event after a variable's set" => "%!app.variable[\"x\"].on.set%",
             "in an event after a goal it calls" => "%!app.goal[\"Fine\"].on.start%",
             _ => "%!app.module.timer.sleep.on.start%",
         };
+        var reported = Reported();
         var server = await Serve(Route("/page", "Page"), On("before", where == "before the request" ? "Moves" : "Guard"), On("after", "Log"),
             where.Contains("event") ? $"on.event(Event={moment}, When={(where.Contains("before") ? "before" : "after")}, Action={moves})" : "variable.set(Name=%none%, Value=1)");
 
@@ -259,6 +263,8 @@ public class AnswerTests : ServerFixture
             await Assert.That(IsThere("after.txt")).IsFalse();
             foreach (var file in new[] { "log.txt", "made.txt" }) System.IO.File.Delete(System.IO.Path.Combine(Dir, file));
         }
+        // the step that failed is told, though the visitor was sent on
+        await Assert.That(reported().Contains("nothing.txt")).IsEqualTo(where == "in an event after a step that fails").Because(reported());
     }
 
     // a goal called before the request that cancels it: the page's goal never starts

@@ -27,7 +27,7 @@ internal sealed class @this : System.IO.Stream
             case "br": unpacked = new BrotliStream(this, CompressionMode.Decompress); break;
             case "deflate": unpacked = new ZLibStream(this, CompressionMode.Decompress); break;
             default:
-                throw new global::app.error.AppException(new global::app.error.@this(
+                throw new global::app.error.AppException(new Refusal(
                     "the request's body is packed in a way that isn't unpacked here: gzip, br and deflate are", "EncodingUnsupported", 415));
         }
         return new @this(unpacked, _size);
@@ -37,7 +37,7 @@ internal sealed class @this : System.IO.Stream
     {
         var read = await _from.ReadAsync(buffer, ct);
         if ((_count += read) <= _size.Value) return read;
-        throw new global::app.error.AppException(new global::app.error.@this(
+        throw new global::app.error.AppException(new Refusal(
             $"the request sends more than it may here: {_size}", "RequestTooLarge", 413));
     }
 

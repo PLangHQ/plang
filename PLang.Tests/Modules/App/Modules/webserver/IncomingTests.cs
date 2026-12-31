@@ -362,4 +362,18 @@ public class IncomingTests : ServerFixture
         catch (System.IO.IOException) { }
         return System.Text.Encoding.UTF8.GetString(read.ToArray());
     }
+
+    // two parts that can't be read, both ignored: each is still the visitor's when it is asked for again
+    [Test]
+    [Arguments("%!user.data.x%", "%!user.cookie.x%")]
+    [Arguments("%!user.cookie.x%", "%!user.data.x%")]
+    public async Task EachPartThatCantBeRead_IsA400(string first, string second)
+    {
+        await Saved("Page", $"variable.set(Name=%a%, Value=\"{first}\"); on.error(Ignore=true)",
+            $"variable.set(Name=%b%, Value=\"{second}\"); on.error(Ignore=true)", $"output.write(Data=\"{first}\")");
+        var server = await Serve(Route("/page", "Page", ", Method=POST, Unsigned=true"));
+
+        var (status, body) = await Send(server, "POST", "/page", new StringContent("{", null, "application/json"), "Cookie: @schema=1");
+        await Assert.That((status, IsNumber(body))).IsEqualTo((400, true)).Because(body);
+    }
 }
