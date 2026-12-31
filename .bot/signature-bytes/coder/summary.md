@@ -1,6 +1,6 @@
 # signature-bytes: coder's summary
 
-**Version:** stage 2 of `../architect/plan/start.md` (what plang keeps). Stage 1 (the bytes) passed its reviews. Stage 2 is whole except one change that waits for Ingi, see "What is left".
+**Version:** stage 2 of `../architect/plan/start.md` (what plang keeps). Stage 1 (the bytes) passed its reviews. Stage 2 is whole.
 
 ## What this is
 
@@ -12,6 +12,7 @@ A signature was checked by writing the value again and hashing that, so it held 
 - **Credentials in what is said about an http answer are `****`** (`d101e8b050`).
 - **The app's own record around the layer somebody signed** (`abc6948b3f`). `data/inside/this.cs` finds, writes, reads and puts back what is about values inside a signed one. `signature.Check` hashes the bytes; nothing is written again to check it. `identity.Signed` signs the app's record.
 - **A normal `.plang` file keeps `!`** (`877e0bc363`; `View.cs`, `channel/type/file/this.cs`, `identity.Signed`, `wire/kind/plang/this.cs`). `View.Saved` is what a file's channel asks for, `View.File` what it is written in. With a `!`, the value is signed as it is sent, and the app's record goes around it, both as one act (one nonce, one time). Only the app that signed the file reads its `!`. With no `!`, the file is a message, as before.
+- **A write that is only about a value keeps who signed it** (`2ea212432c`, golden `e0e08cc25a`, decision 29): `variable.list.Replace` takes the Data the write made, and the binding takes its signatures with its value.
 - An llm answer read from a normal `.plang` file is continued: the module's `message` and `tool.call` have `[Out]`.
 - `%x!note%` on a `.plang` file nobody has opened yet opens it (`type/item/content/this.cs`).
 
@@ -35,6 +36,7 @@ A signature was checked by writing the value again and hashing that, so it held 
 
 ## What is left
 
-- `variable.list.Replace` takes a Data, so that a `!` set inside a signed value keeps the signature. It is on the locked core and waits for Ingi's yes. Red until then: `ANoteSetInsideASignedValue_KeepsItsSignature`, `WhatBobSigned_Kept_ComesBackAsHeSignedIt` (two rows). A golden re-pin comes with it.
-- `./dev.sh full` once, on the last commit.
+- Codeanalyzer's round on stage 2.
 - Stage 3.
+
+Not done, on purpose: security (v6) asked that `!` is believed only under the app's own signature in the store's view too (`wire/kind/plang/this.cs`). No row of ours would lose anything, but the settings are read in that view, and whose signature is the app's is itself a setting: one planted row in the settings' store then fails the whole load of the settings. Today it loads.

@@ -201,7 +201,7 @@
       "id": "cbd32a82-4bba-41f6-bb35-260a3249e6f3",
       "bot": "coder",
       "timestamp_start": "2026-12-31T12:00:00Z",
-      "timestamp_end": "2026-12-31T15:20:00Z",
+      "timestamp_end": "2026-12-31T17:00:00Z",
       "intent": "signature-bytes stage 2: what plang keeps",
       "before": {
         "assumptions": "the four commits of the plan, in its order",
@@ -243,12 +243,23 @@
           "category": "code",
           "confidence": "high",
           "context": "a normal .plang file keeps what is about its value"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable/list/this.cs",
+            "PLang/app/type/item/variable/code/this.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "variable.list.Replace takes the Data (29)"
         }
       ],
       "after": {
-        "status": "done but for variable.list.Replace, which waits for approval",
-        "health": "plang tests 649 pass, 1 skipped; C# red: 3 waiting on Replace, 1 row to turn, 1 red only as root",
-        "notes": "the gate is not run yet; timestamp_start is approximate"
+        "status": "stage 2 done",
+        "health": "the gate runs on the commit this is in; its counts are in the reply to the architect",
+        "notes": "timestamps are approximate"
       }
     }
   ]
