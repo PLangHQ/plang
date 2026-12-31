@@ -1,0 +1,46 @@
+import type App from '../this.js';
+import Form from './element/form/this.js';
+import Link from './element/link/this.js';
+import ElementList from './element/list/this.js';
+import Page from './element/page/this.js';
+import type Selector from './element/selector/this.js';
+import indexer from '../indexer.js';
+
+/** The page: its elements, and what the person does on it. */
+export default class Screen {
+    readonly #app: App;
+    #element: (ElementList & { readonly [selector: string]: Selector }) | null = null;
+    #page: Page | null = null;
+
+    constructor(app: App) { this.#app = app; }
+
+    /** The page's elements, by CSS selector: `app.screen.element["#cart"]`. */
+    get element(): ElementList & { readonly [selector: string]: Selector } {
+        return this.#element ??= indexer(new ElementList(this.#app));
+    }
+
+    /** The page itself: where an answer lands that says no place. */
+    get page(): Page { return this.#page ??= new Page(document.body, this.#app); }
+
+    /** From now on the page's links and forms, and the browser's back and forward, go through plang. */
+    start(): void {
+        const page = this.page;
+        document.addEventListener('click', event => {
+            const node = event.target instanceof globalThis.Element ? event.target.closest(Link.selector) : null;
+            if (node === null || event.defaultPrevented) return;
+            const link = new Link(node, this.#app);
+            if (!link.takes(event)) return;
+            event.preventDefault();
+            void link.follow();
+        });
+        document.addEventListener('submit', event => {
+            if (event.defaultPrevented) return;
+            const form = new Form(event.target as HTMLFormElement, this.#app, event.submitter);
+            if (!form.takes) return;
+            event.preventDefault();
+            void form.submit();
+        });
+        // a step to a section of the page that is shown comes here too, and asks for nothing
+        window.addEventListener('popstate', () => { if (!page.isShown) void this.#app.goal.get(location.href).call(); });
+    }
+}

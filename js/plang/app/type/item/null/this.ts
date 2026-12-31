@@ -12,6 +12,11 @@ export default class Null extends Item {
         return raw === null || raw === undefined ? new Null(type) : null;
     }
 
+    /** Nothing arrived, so nothing on the page changes. */
+    override async land(): Promise<void> { }
+
+    override async show(): Promise<void> { }
+
     async letters(): Promise<string> { return 'null'; }
 
     async output(writer: Writer): Promise<void> { writer.null(); }

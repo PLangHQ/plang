@@ -49,4 +49,20 @@ public class GoalTests
 
         await Assert.That(ran).IsEqualTo("all,one;all;list");
     }
+
+    [Test]
+    public async Task ACallOfAGoal_InAnAnswer_CallsIt_WithItsProperties()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/buy" plang-target="#out">buy</a><div id="out"></div>""");
+        site.Answer("/buy", await site.Goal("/cart/show", "id", await site.Text("five")));
+        site.Answer("/cart/show", await site.Text("the cart"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+        var request = await site.Request(2);
+
+        await Assert.That(request.Method + " " + request.Path).IsEqualTo("POST /cart/show");
+        await Assert.That(request.Entry("id")).IsEqualTo("text|five");
+        await Assert.That(await page.Until("return document.querySelector('#out').textContent", "the cart")).IsEqualTo("the cart");
+    }
 }

@@ -173,4 +173,57 @@ public class SendTests
 
         await Assert.That(string.Join(",", site.Requests.Select(r => r.Path))).IsEqualTo("/b");
     }
+
+    // one name on several is a list, whatever number is chosen; an input named as a form's own member hides nothing
+    [Test]
+    public async Task AFormsInputs_AreEachWhatTheyAre()
+    {
+        await using var site = new Site().Page("/", """
+            <form id="f" action="/save" method="post" plang-target="#out">
+              <input name="action" value="ship"><input type="hidden" name="filled">
+              <input type="number" name="id" value="9007199254740993"><input type="number" name="none">
+              <input type="checkbox" name="news">
+              <input type="checkbox" name="size" value="s" checked><input type="checkbox" name="size" value="m">
+              <input type="radio" name="color" value="red"><input type="radio" name="color" value="blue" checked>
+              <select name="land"><option>is</option><option selected>no</option></select>
+              <input name="off" value="x" disabled>
+              <button name="way" value="slow">a</button><button id="b" name="way" value="fast">b</button>
+            </form>
+            """ + Out);
+        site.Answer("/save", await site.Text("saved"));
+        await using var page = await Page.Open(site);
+
+        await page.Evaluate("app.screen.element['#f'].on.submit.before(() => { document.querySelector('[name=filled]').value = 'before'; })");
+        await page.Click("#b");
+        var request = await site.Request();
+
+        await Assert.That(request.Path).IsEqualTo("/save");
+        foreach (var (name, expected) in new[]
+                 {
+                     ("action", "text|ship"), ("filled", "text|before"), ("id", "number|9007199254740993"), ("news", "bool|false"),
+                     ("color", "text|blue"), ("land", "text|no"), ("way", "text|fast"),
+                 })
+            await Assert.That(request.Entry(name)).IsEqualTo(expected);
+        var held = request.Signed.GetProperty("value").GetProperty("value");
+        await Assert.That(held.GetProperty("size").GetProperty("value").GetArrayLength()).IsEqualTo(1);
+        await Assert.That(held.GetProperty("none").ValueKind).IsEqualTo(JsonValueKind.Null);
+        await Assert.That(held.TryGetProperty("off", out _)).IsFalse();
+    }
+
+    [Test]
+    public async Task ABeforeThatThrows_SendsNothing_AndIsShown()
+    {
+        await using var site = new Site().Page("/", """<form id="a" action="/a" method="post"></form>""");
+        site.Answer("/a");
+        await using var page = await Page.Open(site);
+
+        await page.Evaluate("""
+            app.goal['/a'].on.call.before(() => { throw new Error('not today'); });
+            document.querySelector('#a').requestSubmit();
+            """);
+
+        const string shown = "return String(document.querySelector('#a').nextElementSibling?.textContent.includes('not today'))";
+        await Assert.That(await page.Until(shown, "true")).IsEqualTo("true");
+        await Assert.That(site.Requests.Count).IsEqualTo(0);
+    }
 }

@@ -26,12 +26,12 @@ export default class Identity {
     /** The public key. */
     async key(): Promise<string> { return this.#store === null ? this.#publicKey : (await this.#keyPair(this.#store)).publicKey; }
 
-    /** `data`, signed: it holds the signature. A signing that fails answers why. */
-    async sign(data: Data): Promise<Data> {
+    /** `data`, signed: it holds the signature. `contracts`: what it is signed for. A signing that fails answers why. */
+    async sign(data: Data, contracts: readonly string[] | null = null): Promise<Data> {
         try {
             if (this.#store === null)
                 return data.context.error(new Error(`the identity ${this.#publicKey} has no private key here`, 'NoPrivateKey', 404));
-            data.signature = await Signature.sign(data, this, await this.#keyPair(this.#store));
+            data.signature = await Signature.sign(data, this, await this.#keyPair(this.#store), contracts);
             return data;
         }
         catch (thrown) { return data.context.error(Error.from(thrown)); }

@@ -1,4 +1,7 @@
 import type Context from '../actor/context/this.js';
+import type Message from '../channel/type/message/this.js';
+import type Data from '../data/this.js';
+import type ScreenWriter from '../screen/writer.js';
 import type Reader from '../type/item/kind/json/reader.js';
 import Item from '../type/item/this.js';
 import Status from '../type/item/status/this.js';
@@ -23,6 +26,9 @@ export default class Error extends Item {
 
     /** Read as soon as it arrives: a received failure is known at once. */
     static readonly eager = true;
+
+    /** The class of the element an error is shown as. */
+    static readonly shown = 'plang-error';
 
     readonly status: Status;
     readonly id: string;
@@ -76,6 +82,18 @@ export default class Error extends Item {
             }
         }
         return new Error(message, key, status, { id, createdUtc, fixSuggestion, helpfulLinks, list });
+    }
+
+    /** It is shown beside what asked. */
+    override land(_data: Data, message: Message): Promise<void> { return message.asker.fail(this); }
+
+    /** An element of class `plang-error`, saying the message. */
+    override async show(writer: ScreenWriter): Promise<void> {
+        const element = document.createElement('div');
+        element.className = Error.shown;
+        element.setAttribute('role', 'alert');
+        element.textContent = this.message;
+        writer.element(element);
     }
 
     async letters(_context: Context): Promise<string> { return `[${this.key}] ${this.message}`; }

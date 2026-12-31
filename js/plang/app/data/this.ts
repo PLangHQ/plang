@@ -3,6 +3,8 @@ import AppException from '../error/exception.js';
 import Error from '../error/this.js';
 import type Item from '../type/item/this.js';
 import PropertyList from '../type/item/property/list/this.js';
+import type ScreenWriter from '../screen/writer.js';
+import type Message from '../channel/type/message/this.js';
 import type Signature from '../type/item/signature/this.js';
 import type Writer from '../type/item/wire/kind/plang/writer.js';
 import type Type from '../type/this.js';
@@ -46,6 +48,21 @@ export default class Data {
 
     /** This Data failed with `error`. */
     fail(error: Error): void { this.#item = error; }
+
+    /** Another Data of the same value and properties, holding no signature. */
+    copy(): Data { return new Data(this.name, this.#item, this.context, this.#property); }
+
+    /** It arrived in the answer to `message`: its value does what it is for. */
+    async land(message: Message): Promise<void> {
+        const value = await this.value();
+        await (this.error ?? value).land(this, message);
+    }
+
+    /** Shows its value on the screen; a failed Data shows why. */
+    async show(writer: ScreenWriter): Promise<void> {
+        const value = await this.value();
+        await (this.error ?? value).show(writer);
+    }
 
     /** Writes itself: its type, value and property. `layer`: it begins a layer of plang's format. */
     async output(writer: Writer, layer = false): Promise<void> {

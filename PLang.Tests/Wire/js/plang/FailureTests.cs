@@ -129,4 +129,34 @@ public class FailureTests
         await Assert.That(await page.Until(named, "true")).IsEqualTo("true");
         await Assert.That(await page.Text("return document.querySelector('#out').textContent")).IsEqualTo("shown");
     }
+
+    // a refusal with nothing said is still seen
+    [Test]
+    public async Task AnAnswerThatSaysNothing_AndFailed_IsAnError()
+    {
+        await using var site = new Site().Page("/", Ask);
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        await Assert.That(await page.Until("return String((() => {" + Beside + "})().includes('404'))", "true")).IsEqualTo("true");
+    }
+
+    // its html would run as this site's own, beside the user's key
+    [Test]
+    [Arguments("undefined")]
+    [Arguments("{ card: 1 }")]
+    public async Task ARedirectToAnotherSite_IsAnError_AndThatSiteIsSentNothing(string data)
+    {
+        await using var site = new Site().Page("/", Ask);
+        site.Answer("/buy", _ => new Reply { Elsewhere = "/taken" });
+        site.Answer("/taken", await site.Html("<script>window.taken = true</script>"));
+        await using var page = await Page.Open(site);
+
+        await page.Evaluate($"await app.goal['/buy'].call({data})");
+
+        await Assert.That(await page.Text(Shown)).IsEqualTo("true|shown");
+        await Assert.That(await page.Holds("return window.taken === undefined")).IsTrue();
+        await Assert.That(site.Requests.Count).IsEqualTo(1);
+    }
 }

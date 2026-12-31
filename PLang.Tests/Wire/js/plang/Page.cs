@@ -252,6 +252,7 @@ public sealed class Page : IAsyncDisposable
             var address = new Uri($"http://127.0.0.1:{port}/");
             var listener = new HttpListener();
             listener.Prefixes.Add(address.ToString());
+            listener.Prefixes.Add($"http://localhost:{port}/");   // another site, to the browser
             try { listener.Start(); return (listener, address); }
             catch (HttpListenerException) when (attempt < 20) { listener.Close(); }
         }
@@ -297,6 +298,13 @@ public sealed class Page : IAsyncDisposable
     {
         var arrived = context.Request;
         var path = arrived.Url!.AbsolutePath;
+        if (arrived.Url.Host == "localhost")
+        {
+            // the other site lets every site ask it
+            foreach (var allowed in new[] { "Origin", "Headers", "Methods" })
+                context.Response.Headers["Access-Control-Allow-" + allowed] = "*";
+            if (arrived.HttpMethod == "OPTIONS") { await Send(context, [], ""); return; }
+        }
         var plang = arrived.Headers["Accept"]?.Contains("application/plang") == true;
         if (!plang && arrived.HttpMethod == "GET")
         {
@@ -316,6 +324,13 @@ public sealed class Page : IAsyncDisposable
             await context.Response.OutputStream.WriteAsync("{"u8.ToArray());
             await context.Response.OutputStream.FlushAsync();
             context.Response.Abort();
+            return;
+        }
+
+        if (reply.Elsewhere != null)
+        {
+            context.Response.Headers["Location"] = $"http://localhost:{arrived.Url.Port}{reply.Elsewhere}";
+            await Send(context, [], "", 307);
             return;
         }
 

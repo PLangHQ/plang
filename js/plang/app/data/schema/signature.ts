@@ -6,8 +6,8 @@ import type Data from '../this.js';
 export default class SignatureReader {
     readonly schema = 'signature';
 
-    read(reader: Reader): Data {
-        const signature = Signature.read(reader);
+    read(reader: Reader, name: string): Data {
+        const signature = Signature.read(reader, null, name);
         signature.data.signature = signature;
         return signature.data;
     }

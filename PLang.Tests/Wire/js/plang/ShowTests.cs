@@ -125,4 +125,57 @@ public class ShowTests
         await Assert.That(await page.Text("return document.querySelector('#out').children.length + '|' + String(window.ran)"))
             .IsEqualTo("0|undefined");
     }
+
+    // the lines of one answer are one content: the first takes the place of what is there, the next stands behind it
+    [Test]
+    public async Task TheLinesOfAnAnswer_StandTogetherInItsPlace()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/said" plang-target="#out">go</a><div id="out">old</div>""");
+        site.Answer("/said", await site.Text("one"), await site.Text("two"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+        await Assert.That(await page.Until("return document.querySelector('#out').textContent", "onetwo")).IsEqualTo("onetwo");
+        await page.Click("#go");
+        await site.Request(2);
+        await Task.Delay(300);
+        await Assert.That(await page.Text("return document.querySelector('#out').textContent")).IsEqualTo("onetwo");
+    }
+
+    [Test]
+    public async Task APageAskedForEarlier_NeverTakesThePlaceOfTheLater()
+    {
+        var rest = new TaskCompletionSource();
+        await using var site = new Site().Page("/", """<a id="slow" href="/slow">slow</a><a id="fast" href="/fast">fast</a>""");
+        // the first line shows nothing, so the page comes with the second
+        var nothing = await site.Call("append", "#fast", await site.Text(""));
+        var slow = await site.Text("the slow page");
+        site.Answer("/slow", _ => new Reply(nothing, slow) { Rest = rest.Task });
+        site.Answer("/fast", await site.Text("the fast page"));
+        await using var page = await Page.Open(site);
+        const string shown = "return document.body.textContent.trim() + '|' + location.pathname";
+
+        await page.Evaluate("document.querySelector('#slow').click(); document.querySelector('#fast').click()");
+        await Assert.That(await page.Until(shown, "the fast page|/fast")).IsEqualTo("the fast page|/fast");
+        rest.SetResult();
+        await Task.Delay(300);
+
+        await Assert.That(await page.Text(shown)).IsEqualTo("the fast page|/fast");
+    }
+
+    // the browser says a step to a section as it says back and forward
+    [Test]
+    public async Task AStepToASection_AsksForNothing()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="#reviews">go</a><h2 id="reviews">Reviews</h2>""");
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+        await Assert.That(await page.Until("return location.hash", "#reviews")).IsEqualTo("#reviews");
+        await page.Evaluate("history.back()");
+        await Assert.That(await page.Until("return location.hash", "")).IsEqualTo("");
+        await Task.Delay(300);
+
+        await Assert.That(site.Requests.Count).IsEqualTo(0);
+    }
 }

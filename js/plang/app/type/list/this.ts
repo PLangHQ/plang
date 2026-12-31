@@ -1,7 +1,9 @@
 import type Context from '../../actor/context/this.js';
 import AppException from '../../error/exception.js';
 import Error from '../../error/this.js';
+import Code from '../code/this.js';
 import Bool from '../item/bool/this.js';
+import Call from '../item/call/this.js';
 import Dict from '../item/dict/this.js';
 import type Reader from '../item/kind/json/reader.js';
 import List from '../item/list/this.js';
@@ -14,7 +16,7 @@ import Plang from '../item/wire/kind/plang/this.js';
 import Type, { type ItemClass } from '../this.js';
 
 // a type's class, beside its folder
-const classes: readonly ItemClass[] = [Null, Text, Num, Bool, List, Dict, Signature, Error];
+const classes: readonly ItemClass[] = [Null, Text, Num, Bool, List, Dict, Signature, Code, Call, Error];
 
 /** The app's types, each made at its first ask. */
 export default class TypeList {

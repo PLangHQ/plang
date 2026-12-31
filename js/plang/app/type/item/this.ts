@@ -1,5 +1,8 @@
 import type Context from '../../actor/context/this.js';
+import type Message from '../../channel/type/message/this.js';
+import type Data from '../../data/this.js';
 import type Error from '../../error/this.js';
+import type ScreenWriter from '../../screen/writer.js';
 import type Type from '../this.js';
 import type Writer from './wire/kind/plang/writer.js';
 
@@ -15,6 +18,12 @@ export default abstract class Item {
 
     /** Its characters. */
     abstract letters(context: Context): Promise<string>;
+
+    /** `data`, holding this value, arrived in the answer to `message`: a value is shown where that says. */
+    land(data: Data, message: Message): Promise<void> { return message.land(data); }
+
+    /** What it looks like on the screen: its characters. */
+    async show(writer: ScreenWriter): Promise<void> { writer.text(await this.letters(writer.context)); }
 
     /** Writes itself. */
     abstract output(writer: Writer): Promise<void>;

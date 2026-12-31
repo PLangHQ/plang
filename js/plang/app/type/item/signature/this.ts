@@ -41,8 +41,8 @@ export default class Signature extends Item {
 
     get algorithm(): string { return this.#claim.algorithm; }
 
-    /** `data` as it is now, signed by `identity` with its key. */
-    static async sign(data: Data, identity: Identity, key: KeyPair): Promise<Signature> {
+    /** `data` as it is now, signed by `identity` with its key. `contracts`: what it is signed for. */
+    static async sign(data: Data, identity: Identity, key: KeyPair, contracts: readonly string[] | null): Promise<Signature> {
         const writer = new Writer(data.context, 1);   // the record stands in the signature's own level
         await data.output(writer, true);
         const record = writer.text;
@@ -53,7 +53,7 @@ export default class Signature extends Item {
             // as plang writes a time: seven decimals, and the offset
             created: new Date().toISOString().replace('Z', '0000+00:00'),
             expires: null,
-            contracts: null,
+            contracts,
             hash: { type: 'sha256', value: Signature.#base64(digest) },
         };
         const bytes = await key.sign(Signature.#signed(claim, key.publicKey));
@@ -72,15 +72,16 @@ export default class Signature extends Item {
 
     static create(): null { return null; }
 
-    static read(reader: Reader): Signature {
+    /** `name`: what whoever reads it calls the Data under it. */
+    static read(reader: Reader, _type: Type | null = null, name = ''): Signature {
         let algorithm = '', nonce = '', created = '', identity = '', signature = '', record = '';
         let expires: string | null = null;
         let contracts: string[] | null = null;
         const hash = { type: '', value: '' };
 
         reader.beginObject();
-        for (let name = reader.nextName(); name !== null; name = reader.nextName()) {
-            switch (name.toLowerCase()) {
+        for (let key = reader.nextName(); key !== null; key = reader.nextName()) {
+            switch (key.toLowerCase()) {
                 case 'type': algorithm = reader.string(); break;
                 case 'nonce': nonce = reader.string(); break;
                 case 'created': created = reader.string(); break;
@@ -106,7 +107,7 @@ export default class Signature extends Item {
         }
         if (algorithm === '' || identity === '' || signature === '' || record === '' || hash.type === '')
             throw new AppException(new Error('a signature says its type, identity, hash, signature and value', 'SignatureInvalid', 400));
-        const data = new DataReader().read(new JsonReader(record, reader.context));
+        const data = new DataReader().read(new JsonReader(record, reader.context), name);
         return new Signature({ algorithm, nonce, created, expires, contracts, hash }, Identity.create(identity), data, record, signature);
     }
 
