@@ -65,10 +65,11 @@ public sealed class @this : global::app.type.item.note.IAbout
         object? answer;
         switch (Member)
         {
-            case PropertyInfo property: answer = property.GetValue(owner); break;
+            // what a member throws comes out as it is thrown: a program's error is still itself
+            case PropertyInfo property: answer = property.GetValue(owner, BindingFlags.DoNotWrapExceptions, null, null, null); break;
             case MethodInfo method:
-                answer = method.Invoke(owner, method.GetParameters()
-                    .Select(p => p.ParameterType == typeof(global::app.actor.context.@this) ? context : p.DefaultValue).ToArray());
+                answer = method.Invoke(owner, BindingFlags.DoNotWrapExceptions, null, method.GetParameters()
+                    .Select(p => p.ParameterType == typeof(global::app.actor.context.@this) ? context : p.DefaultValue).ToArray(), null);
                 break;
             default: return context.NotFound(Name);
         }

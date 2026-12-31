@@ -201,16 +201,20 @@ public class AnswerTests : ServerFixture
     [Arguments("in a loop")]
     [Arguments("in a recovery")]
     [Arguments("in a recovery with a retry after it")]
-    [Arguments("in an event on one of its steps")]
+    [Arguments("in an event before one of its steps")]
+    [Arguments("in an event after one of its steps")]
+    [Arguments("in an event after a variable's set")]
+    [Arguments("in an event after a goal it calls")]
     [Arguments("before the request")]
     [Arguments("in a goal the guard calls")]
-    [Arguments("in an event on one of the guard's steps")]
+    [Arguments("in an event before one of the guard's steps")]
+    [Arguments("in an event after one of the guard's steps")]
     [Arguments("in a goal the guard calls with a cache")]
     public async Task ARedirect_EndsTheRequestsGoal(string where)
     {
         await Saved("Moves", "file.save(Path=\"made.txt\", Value=\"made\")", "response.cookie(Name=\"a\", Value=\"b\")", "response.redirect(Url=\"/login\")",
             "file.save(Path=\"after.txt\", Value=\"x\")");
-        await Saved("Fine", "output.write(Data=\"fine\")");
+        await Saved("Fine", "variable.set(Name=%fine%, Value=true)");
         const string moves = "goal.call(Name=\"Moves\")";
         const string sleep = "timer.sleep(Duration=\"1ms\")";
         await Saved("Page", where switch
@@ -220,19 +224,27 @@ public class AnswerTests : ServerFixture
             "in a loop" => "loop.foreach(Collection=[1, 2]); " + moves,
             "in a recovery" => $"error.throw(Message=\"no\"); on.error(Recovery=[{moves}])",
             "in a recovery with a retry after it" => $"file.read(Path=\"made.txt\"); on.error(RetryCount=1, Order=\"GoalFirst\", Recovery=[{moves}])",
-            "in an event on one of its steps" => sleep,
+            "in an event before one of its steps" or "in an event after one of its steps" => sleep,
+            "in an event after a variable's set" => "variable.set(Name=%x%, Value=1)",
+            "in an event after a goal it calls" => "goal.call(Name=\"Fine\")",
             _ => "output.write(Data=\"page\")",
         }, "file.save(Path=\"after.txt\", Value=\"x\")", "output.write(Data=\"page\")");
         await Saved("Guard", where switch
         {
             "in a goal the guard calls" => moves,
-            "in an event on one of the guard's steps" => sleep,
+            "in an event before one of the guard's steps" or "in an event after one of the guard's steps" => sleep,
             "in a goal the guard calls with a cache" => moves + "; on.cache(Duration=\"10m\", Key=\"guard\")",
             _ => "variable.set(Name=%guarded%, Value=true)",
-        }, "variable.set(Name=%passed%, Value=true)");
+        }, where.Contains("the guard") ? "file.save(Path=\"after.txt\", Value=\"x\")" : "variable.set(Name=%passed%, Value=true)");
         await Saved("Log", "file.save(Path=\"log.txt\", Value=\"%!event!item.status%\")");
+        var moment = where switch
+        {
+            "in an event after a variable's set" => "%!app.variable[\"x\"].on.set%",
+            "in an event after a goal it calls" => "%!app.goal[\"Fine\"].on.start%",
+            _ => "%!app.module.timer.sleep.on.start%",
+        };
         var server = await Serve(Route("/page", "Page"), On("before", where == "before the request" ? "Moves" : "Guard"), On("after", "Log"),
-            where.Contains("event") ? $"on.event(Event=%!app.module.timer.sleep.on.start%, When=before, Action={moves})" : "variable.set(Name=%none%, Value=1)");
+            where.Contains("event") ? $"on.event(Event={moment}, When={(where.Contains("before") ? "before" : "after")}, Action={moves})" : "variable.set(Name=%none%, Value=1)");
 
         // asked twice: what a cache kept of the first answers the second
         for (var i = 0; i < 2; i++)

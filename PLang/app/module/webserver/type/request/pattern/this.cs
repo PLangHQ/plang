@@ -22,7 +22,11 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     internal @this(webserver.@this webserver, string text, global::app.type.@this type) : base(type)
     {
         _webserver = webserver;
-        _text = Settled(text);
+        // a request's path is settled, so one that goes back with .. says no address there is
+        if (!text.StartsWith('/') || (text + "/").Contains("/../") || text.Contains('\\'))
+            throw new global::app.error.AppException(new global::app.error.@this(
+                $"'{text}' covers no address: a pattern begins with / and has no .. in it, as /order/**", "PatternRefused", 400));
+        _text = new path.@this(text, webserver.App.type.list[typeof(path.@this)]).Text;
         _glob = new(_text, System.StringComparison.OrdinalIgnoreCase);
     }
 
@@ -58,15 +62,4 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         => obj is @this other && ReferenceEquals(_webserver, other._webserver) && string.Equals(_text, other._text, System.StringComparison.OrdinalIgnoreCase);
 
     public override int GetHashCode() => System.StringComparer.OrdinalIgnoreCase.GetHashCode(_text);
-
-    // The pattern as a request's path is settled: its characters as one form, no empty name and no . in it. One that doesn't
-    // begin with / or that goes back with .. covers no path there is.
-    private static string Settled(string text)
-    {
-        var name = text.Normalize().Split('/').Where(name => name is not ("" or ".")).ToList();
-        if (!text.StartsWith('/') || name.Contains("..") || text.Contains('\\'))
-            throw new global::app.error.AppException(new global::app.error.@this(
-                $"'{text}' covers no address: a pattern begins with / and has no .. in it, as /order/**", "PatternRefused", 400));
-        return "/" + string.Join('/', name);
-    }
 }

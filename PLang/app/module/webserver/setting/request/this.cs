@@ -5,14 +5,14 @@ namespace app.module.webserver.setting.request;
 public sealed class @this : global::app.type.item.setting.@this
 {
     /// <summary>Born holding its type — the app's list hands it its own class.</summary>
-    public @this(global::app.type.@this type) : base(type) { }
+    public @this(global::app.type.@this type) : base(type)
+        => Size = new global::app.type.item.size.si.@this(16_000, type.Types!["size"].Kinded("si"));
 
     /// <summary>A settings class is a type but never LLM vocabulary — kept out of the catalog.</summary>
     public static bool Internal => true;
 
     /// <summary>The most a request may send — <c>%!webserver.setting.request.size%</c>. 16 kb.</summary>
-    [Out, Store, global::app.module.Default("16 kb")]
-    public global::app.type.item.size.@this Size { get; set; } = null!;
+    [Out, Store] public global::app.type.item.size.@this Size { get; set; }
 
     /// <summary>How long a request may take, whole — <c>%!webserver.setting.request.timeout%</c>. 30 seconds.</summary>
     [Out, Store] public global::app.type.item.duration.@this Timeout { get; set; } = System.TimeSpan.FromSeconds(30);

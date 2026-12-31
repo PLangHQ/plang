@@ -2,8 +2,8 @@ namespace app.@event.on;
 
 /// <summary>
 /// What starts after a moment: every event, whatever the others answer — what ran can't be cancelled. An event that
-/// fails makes the result its error, and the ones after it start on that. A success says nothing; the result passes on
-/// as is.
+/// fails makes the result its error, and the ones after it start on that; so does one whose return goes on out of the
+/// event's goal (a redirect's). Any other success says nothing; the result passes on as is.
 /// </summary>
 public sealed class after : side
 {
@@ -34,7 +34,7 @@ public sealed class after : side
             using var run = context.Enter(@event);
             if (run == null) continue;
             var answer = await @event.Start(item, result, context);
-            if (!answer.Success) result = answer;
+            if (!answer.Success || answer.Returned) result = answer;
         }
         return result;
     }

@@ -11,13 +11,13 @@ internal sealed class @this
     private readonly System.TimeSpan? _expires;
     private readonly Site _site;
     private readonly bool _isReadable;
-    private readonly bool _isOpen;
+    private readonly bool _http;
 
     /// <summary>The cookie <paramref name="name"/> holding <paramref name="value"/>, kept for <paramref name="expires"/> or
     /// until the browser is closed, sent as <paramref name="site"/> says; a page's script reads it when it
-    /// <paramref name="isReadable"/>, and it goes over http too when it <paramref name="isOpen"/>.</summary>
-    internal @this(string name, string value, System.TimeSpan? expires, Site site, bool isReadable, bool isOpen)
-        => (_name, _value, _expires, _site, _isReadable, _isOpen) = (name, value, expires, site, isReadable, isOpen);
+    /// <paramref name="isReadable"/>, and it goes over http too with <paramref name="http"/>.</summary>
+    internal @this(string name, string value, System.TimeSpan? expires, Site site, bool isReadable, bool http)
+        => (_name, _value, _expires, _site, _isReadable, _http) = (name, value, expires, site, isReadable, http);
 
     /// <summary>Why it can't be sent, null when it can: a name or a value with a line break in it would be a header of
     /// whoever wrote it. The value is never told: it may be a secret's.</summary>
@@ -37,7 +37,7 @@ internal sealed class @this
         if (_expires is { } expires)
             header += "; Max-Age=" + ((long)System.Math.Max(0, expires.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (!_isReadable) header += "; HttpOnly";
-        if (isSecure && !_isOpen) header += "; Secure";
+        if (isSecure && !_http) header += "; Secure";
         return header + "; SameSite=" + _site switch { Site.strict => "Strict", Site.none => "None", _ => "Lax" };
     }
 }

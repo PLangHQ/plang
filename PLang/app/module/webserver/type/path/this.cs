@@ -31,6 +31,11 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         _segment = Settled(Decoded(at < 0 ? target : target[..at]));
     }
 
+    /// <summary>The path the characters of <paramref name="text"/> are, on no server and with no query. One that leaves the
+    /// root is refused, thrown.</summary>
+    internal @this(string text, global::app.type.@this type) : base(type)
+        => (_query, _address, _segment) = ("", "", Settled(text.Normalize()));
+
     /// <summary>A path is one text: it is written so.</summary>
     public override bool IsLeaf => true;
 
@@ -51,14 +56,26 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         {
             if (_field != null) return _field;
             var fields = new request.field.list.@this(Type.Types!);
-            foreach (var pair in new Microsoft.AspNetCore.WebUtilities.QueryStringEnumerable(_query))
-                fields.Add(pair.DecodeName().ToString(), pair.DecodeValue().ToString());
+            try
+            {
+                foreach (var pair in new Microsoft.AspNetCore.WebUtilities.QueryStringEnumerable(_query))
+                    fields.Add(pair.DecodeName().ToString(), pair.DecodeValue().ToString());
+            }
+            catch (global::app.error.AppException ex)
+            {
+                throw new global::app.error.AppException(System.Threading.Interlocked.CompareExchange(ref _refused, ex.Error, null) ?? ex.Error);
+            }
             return _field = fields.Dict();
         }
     }
 
     // the query's names, read when they are first asked for
     private global::app.type.item.dict.@this? _field;
+
+    /// <summary>Why its query can't be read, the one error every asker is given; null until one has asked, and when it
+    /// can.</summary>
+    internal global::app.error.@this? Refused => _refused;
+    private global::app.error.@this? _refused;
 
     public override string ToString() => Text;
 
@@ -77,14 +94,13 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private bool Is(string text)
     {
         if (!text.StartsWith('/')) return false;
-        try { return Is(Settled(text.Normalize())); }
+        try { return Equals(new @this(text, Type)); }
         catch (global::app.error.AppException) { return false; }
     }
 
     // the one place two paths are compared
-    private bool Is(string[] segment) => _segment.SequenceEqual(segment, System.StringComparer.OrdinalIgnoreCase);
-
-    public override bool Equals(object? obj) => obj is @this other && Is(other._segment);
+    public override bool Equals(object? obj)
+        => obj is @this other && _segment.SequenceEqual(other._segment, System.StringComparer.OrdinalIgnoreCase);
 
     public override int GetHashCode() => System.StringComparer.OrdinalIgnoreCase.GetHashCode(Text);
 
@@ -100,14 +116,14 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     // character outside ASCII that wasn't encoded, a control character or a \ is no path.
     private static string Decoded(string target)
     {
-        if (!target.StartsWith('/')) throw Refused();
+        if (!target.StartsWith('/')) throw Unreadable();
         var bytes = new byte[target.Length];
         var count = 0;
         for (var i = 0; i < target.Length; i++)
         {
-            if (target[i] > 127) throw Refused();
+            if (target[i] > 127) throw Unreadable();
             if (target[i] != '%') { bytes[count++] = (byte)target[i]; continue; }
-            if (i + 2 >= target.Length || !char.IsAsciiHexDigit(target[i + 1]) || !char.IsAsciiHexDigit(target[i + 2])) throw Refused();
+            if (i + 2 >= target.Length || !char.IsAsciiHexDigit(target[i + 1]) || !char.IsAsciiHexDigit(target[i + 2])) throw Unreadable();
             bytes[count++] = System.Convert.ToByte(target.Substring(i + 1, 2), 16);
             i += 2;
         }
@@ -115,8 +131,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         // an é written as one character or as two is the same é. Bytes that are no UTF-8, and a character Unicode keeps
         // for no one (U+FFFE), are an ArgumentException
         try { text = new System.Text.UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes, 0, count).Normalize(); }
-        catch (System.ArgumentException) { throw Refused(); }
-        if (text.Any(c => char.IsControl(c) || c == '\\')) throw Refused();
+        catch (System.ArgumentException) { throw Unreadable(); }
+        if (text.Any(c => char.IsControl(c) || c == '\\')) throw Unreadable();
         return text;
     }
 
@@ -129,12 +145,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         {
             if (name is "" or ".") continue;
             if (name != "..") { settled.Add(name); continue; }
-            if (settled.Count == 0) throw Refused();
+            if (settled.Count == 0) throw Unreadable();
             settled.RemoveAt(settled.Count - 1);
         }
         return settled.ToArray();
     }
 
-    private static global::app.error.AppException Refused()
+    private static global::app.error.AppException Unreadable()
         => new(new global::app.error.@this("the address can't be read as a path", "PathUnreadable", 400));
 }

@@ -266,4 +266,24 @@ public class AddressTests : ServerFixture
 
         await Assert.That(await Get(server, "/list" + query)).IsEqualTo((200, read));
     }
+
+    // a query that can't be read is the visitor's, by whichever name a goal asks for it, and however often
+    [Test]
+    [Arguments("%!user.data.from%", "?%40schema=1&from=2")]
+    [Arguments("%!user.path.query.from%", "?%40schema=1&from=2")]
+    [Arguments("%!user.data.from%", "too many")]
+    [Arguments("%!user.path.query.from%", "too many")]
+    public async Task AQueryThatCantBeRead_IsA400_ByEitherName(string name, string query)
+    {
+        await Saved("Page", $"output.write(Data=\"{name}\")");
+        await Saved("Again", $"variable.set(Name=%from%, Value=\"{name}\"); on.error(Ignore=true)", $"output.write(Data=\"{name}\")");
+        var server = await Serve(Route("/list", "Page"), Route("/again", "Again"));
+        if (query == "too many") query = "?" + string.Join('&', Enumerable.Range(0, 1025).Select(i => $"a{i}=1"));
+
+        foreach (var path in new[] { "/list", "/again" })
+        {
+            var (status, body) = await Get(server, path + query);
+            await Assert.That((status, IsNumber(body))).IsEqualTo((400, true)).Because(body);
+        }
+    }
 }

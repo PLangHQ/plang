@@ -102,11 +102,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     private async System.Threading.Tasks.Task Respond()
     {
-        var server = Webserver.App.actor.list.User.Context;
+        var context = Webserver.App.actor.list.User.Context;
         try { Path = new path.@this(_message.Target, Webserver.Address, Webserver.App.type.list[typeof(path.@this)]); }
         catch (global::app.error.AppException) { await Refuse(400); return; }
 
-        var routes = Webserver.Route.At(Path, server);
+        var routes = Webserver.Route.At(Path, context);
         if (routes.Count == 0) { await Refuse(404); return; }
         var (route, given) = routes.FirstOrDefault(each => each.Route.Takes(Method));
         if (route == null)
@@ -118,7 +118,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         // what writes is signed, so it is known who asks: nobody's signature is taken yet
         if (Method is not ("GET" or "HEAD") && !route.Unsigned.IsTruthy()) { await Refuse(401); return; }
 
-        var setting = (await server.Setting.Get<setting.@this>()).Request;
+        var setting = (await context.Setting.Get<setting.@this>()).Request;
         _size = route.Size ?? setting.Size;
         _timeout = System.TimeSpan.FromMilliseconds(System.Math.Clamp((route.Timeout ?? setting.Timeout).Value.TotalMilliseconds, 0, int.MaxValue));
         if (_message.Length > _size.Value) { await Refuse(413); return; }
@@ -142,8 +142,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
         var life = context.CancellationToken;
         using var time = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(life);
-        var up = new System.Threading.Tasks.TaskCompletionSource(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
-        using var told = time.Token.Register(() => { Cut(app); up.TrySetResult(); });
+        var timeout = new System.Threading.Tasks.TaskCompletionSource(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+        using var registration = time.Token.Register(() => { Cut(app); timeout.TrySetResult(); });
         time.CancelAfter(_timeout);
         context.PushCancellation(time);
 
@@ -153,7 +153,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         var isLate = running.ContinueWith(_ => time.IsCancellationRequested, System.Threading.CancellationToken.None,
             System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously, System.Threading.Tasks.TaskScheduler.Default);
         global::app.data.@this result;
-        if (await System.Threading.Tasks.Task.WhenAny(isLate, up.Task) == isLate && !await isLate || life.IsCancellationRequested)
+        if (await System.Threading.Tasks.Task.WhenAny(isLate, timeout.Task) == isLate && !await isLate || life.IsCancellationRequested)
         {
             result = await running;
             await End(() => result.Success ? _answer.End() : _answer.End(Code(result.Error!), Told(result.Error!)));
@@ -174,8 +174,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         using var after = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(life);
         after.CancelAfter(_timeout);
         context.PushCancellation(after);
-        var saved = await Answer(() => on.after.Start(this, result, context).AsTask(), context);
-        if (!saved.Success && !ReferenceEquals(saved.Error, result.Error)) await context.Actor.Channel.Report(saved);
+        var answer = await Answer(() => on.after.Start(this, result, context).AsTask(), context);
+        if (!answer.Success && !ReferenceEquals(answer.Error, result.Error)) await context.Actor.Channel.Report(answer);
         await Settle(app, after.Token);
     }
 
@@ -246,7 +246,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // when it is of what the visitor sent. Any other is the app's own trouble, whatever its status is: a goal or a variable
     // that isn't there is no address that isn't.
     private int Code(global::app.error.@this error)
-        => (error.IsThrown || ReferenceEquals(error, _refused)) && error.Status.Code.ToInt32() is >= 400 and <= 599 and var status ? status : 500;
+        => (error.IsThrown || ReferenceEquals(error, _refused) || ReferenceEquals(error, Path?.Refused)) && error.Status.Code.ToInt32() is >= 400 and <= 599 and var status ? status : 500;
 
     // What the visitor is told of an error: what a step threw is said to them; of any other, the number it is found by.
     private string Told(global::app.error.@this error) => error.IsThrown ? error.Message : error.Id;
