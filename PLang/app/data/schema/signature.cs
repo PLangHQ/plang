@@ -120,9 +120,10 @@ public sealed class signature : ISchemaReader
         private Identity _identity;
         private System.DateTimeOffset _created;
         private System.DateTimeOffset? _expires;
-        // the hash's kind is what the layer says — none said, the signature is refused, never a kind guessed
-        private string? _kind;
         private byte[] _hash = [];
+        // these as the characters the signer signed. The hash's kind is what the layer says — none said, the signature is
+        // refused, never a kind guessed
+        private Signature.Word _word = new("", "", "", "");
         private binary _signature;
         private contract? _contract;
 
@@ -146,8 +147,14 @@ public sealed class signature : ISchemaReader
             {
                 case "type": _algorithm = new(reader.String(), _text); break;
                 case "nonce": _nonce = new(reader.String(), _text); break;
-                case "created": _created = reader.DateTimeOffset(); break;
-                case "expires": _expires = reader.Null() ? null : reader.DateTimeOffset(); break;
+                case "created":
+                    _created = reader.DateTimeOffset();
+                    _word = _word with { Created = reader.String() };
+                    break;
+                case "expires":
+                    _expires = reader.Null() ? null : reader.DateTimeOffset();
+                    _word = _word with { Expires = _expires == null ? "" : reader.String() };
+                    break;
                 case "identity": _identity = Identity.Create(new text(reader.String(), _text), _identity.Type)!; break;
                 case "contract":
                     var words = new System.Collections.Generic.List<string>();
@@ -160,8 +167,12 @@ public sealed class signature : ISchemaReader
                     reader.BeginObject();
                     while (reader.NextName(out var name))
                     {
-                        if (name == "type") _kind = reader.String();
-                        else if (name == "value") _hash = Signature.SafeBase64(reader.String());
+                        if (name == "type") _word = _word with { Kind = reader.String() };
+                        else if (name == "value")
+                        {
+                            _word = _word with { Hash = reader.String() };
+                            _hash = Signature.SafeBase64(_word.Hash);
+                        }
                         else reader.Skip();
                     }
                     reader.EndObject();
@@ -177,18 +188,18 @@ public sealed class signature : ISchemaReader
         {
             // the signed hash's kind, as the layer names it: none named, or a name that is no kind of hash, is no signature
             // that can be checked
-            if (string.IsNullOrEmpty(_kind))
+            if (_word.Kind.Length == 0)
                 throw new global::app.error.DeclinedException(new global::app.error.@this(
                     "a signature's hash names no kind (its hash.type) — it can't be checked", "SignatureInvalid", 400));
             var types = _context.App.type.list;
             // the hash type names its own kind
-            if (types[typeof(hash)].kind[_kind] is not global::app.module.crypto.type.hash.kind.@this kind)
+            if (types[typeof(hash)].kind[_word.Kind] is not global::app.module.crypto.type.hash.kind.@this kind)
                 throw new global::app.error.DeclinedException(new global::app.error.@this(
-                    $"a signature's hash is of a kind there is none of: '{_kind}'", "SignatureInvalid", 400));
+                    $"a signature's hash is of a kind there is none of: '{_word.Kind}'", "SignatureInvalid", 400));
             var datetime = types[typeof(datetime)];
             return new(types["signature"].Kinded(_algorithm.ToString()), value, _algorithm, _nonce, new datetime(_created, datetime),
                 _identity, new hash(_hash, kind, types["hash"].Kinded(kind.Name)), _signature,
-                _expires is { } expires ? new datetime(expires, datetime) : null, _contract, arrival, under, view, record);
+                _expires is { } expires ? new datetime(expires, datetime) : null, _contract, arrival, under, view, record, _word);
         }
     }
 }

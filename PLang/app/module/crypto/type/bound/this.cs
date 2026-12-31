@@ -1,8 +1,9 @@
-namespace app.module.crypto.type.encryption.bound;
+namespace app.module.crypto.type.bound;
 
 /// <summary>
-/// What closed bytes are bound to: a form with its version, and the fields of that form, each after its length, so no two
-/// sets of fields are ever the same bytes. Bytes closed with one open with the same one alone.
+/// What a key's math is bound to: a form with its version, and the fields of that form, each after its length in four bytes,
+/// the largest first, so no two sets of fields are ever the same bytes. Bytes closed with one open with the same one alone,
+/// and a signature over one holds for no other.
 /// </summary>
 internal sealed class @this
 {

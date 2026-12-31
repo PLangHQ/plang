@@ -180,15 +180,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         return digest?.DigestEquals(Hash) == true ? null : Refused(bearer, "Data hash does not match signed hash", "DataHashMismatch");
     }
 
-    /// <summary>What one over this signs: a tag no Data's digest begins with, everything this one's signer signed, and its
-    /// signature. The data is bound by the hash in there, so it isn't hashed again.</summary>
+    /// <summary>What one over this signs: a form no record begins with, everything this one's signer signed, and its
+    /// signature's own bytes. The data is bound by the hash in there, so it isn't hashed again.</summary>
     internal hash Digest(global::app.module.crypto.type.hash.kind.@this kind)
-    {
-        var digest = kind.Digest();
-        digest.Add("plang signature over signature 1", System.Text.Encoding.UTF8.GetString(ToSigningBytes()),
-            System.Convert.ToBase64String(Signature.Value));
-        return digest.Hash;
-    }
+        => hash.Of(new global::app.module.crypto.type.bound.@this("plang signature over signature 1", ToSigningBytes(),
+            Signature.Value).Bytes, kind);
 
     // Why this one's signature isn't its signer's over its signing bytes, or null when it is
     private global::app.error.@this? Proven(global::app.data.@this bearer, global::app.actor.context.@this context)
@@ -304,7 +300,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>A signature as it arrived by a read: <paramref name="arrival"/> is that read, which checks it before it
     /// answers, and <paramref name="under"/> the signature it is over; over none, <paramref name="record"/> is what it is over
-    /// as it stood where it was read, written in <paramref name="view"/> (none: the one the read is in).</summary>
+    /// as it stood where it was read, written in <paramref name="view"/> (none: the one the read is in).
+    /// <paramref name="word"/> is what its signer wrote; none for one made here, whose words are what it is made of.</summary>
     internal @this(
         global::app.type.@this type,
         global::app.data.@this value,
@@ -319,9 +316,13 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         Arrival? arrival,
         @this? under = null,
         global::app.View? view = null,
-        byte[]? record = null)
+        byte[]? record = null,
+        Word? word = null)
         : base(type)
     {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        _word = word ?? new(created.Value.ToString("O", culture), expires?.Value.ToString("O", culture) ?? "",
+            hash.Algorithm?.Name ?? "", hash.ToBase64());
         _arrival = arrival;
         _record = record;
         // written in any other than plang's own store's or a file's, it is the data as the app sends it; a run says itself what
@@ -485,7 +486,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         for (var signature = this; signature != null; signature = signature.Under) w.EndObject();
     }
 
-    // This one's own fields, inside the object that is open
+    // This one's own fields, inside the object that is open: its signer's words, as they were signed
     private async System.Threading.Tasks.ValueTask Fields(IWriter w)
     {
         w.Name(global::app.data.@this.WireSchema); w.String(WireSchemaSignature);
@@ -493,16 +494,16 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         // ({@schema:archive, type:gzip}, {@schema:encryption, type:aes-…}).
         w.Name("type"); await Algorithm.Output(w);
         w.Name("nonce"); await Nonce.Output(w);
-        w.Name("created"); await Created.Output(w);
-        if (_expires is { } exp) { w.Name("expires"); await exp.Output(w); }
+        // a time that wasn't said is left out, so what is written can be read
+        if (_word.Created.Length > 0) { w.Name("created"); w.String(_word.Created); }
+        if (_word.Expires.Length > 0) { w.Name("expires"); w.String(_word.Expires); }
         // who signed, by what finds it — its public key; never the identity whole, so no view writes a private key
         w.Name("identity"); await (await Identity.Key(w.Context))!.Output(w);
         if (Contract is { } contract) { w.Name("contract"); await contract.Output(w); }
-        // hash sub-object {type, value} — read straight off the typed hash.
         w.Name("hash");
         w.BeginObject();
-        w.Name("type"); w.String(Hash.Algorithm?.Name ?? "");
-        w.Name("value"); w.String(Hash.ToBase64());
+        w.Name("type"); w.String(_word.Kind);
+        w.Name("value"); w.String(_word.Hash);
         w.EndObject();
         w.Name("signature"); await Signature.Output(w);
     }
