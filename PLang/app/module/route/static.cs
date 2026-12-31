@@ -23,23 +23,25 @@ public partial class Static : IContext
     {
         // a time that can't be read stops the step: a browser would be told another than the one written
         var cache = Cache == null ? null : await Cache.Value();
-        return await global::app.module.webserver.type.webserver.@this.Of(Context).Use(Webserver, Context,
-            webserver => Path.Use(async paths =>
+        return await Path.Use(async paths =>
+        {
+            var types = Context.App.type.list;
+            var route = new List<global::app.module.webserver.type.route.@static.@this>();
+            foreach (var path in paths.Items(Context))
             {
-                var types = Context.App.type.list;
-                var route = new List<global::app.module.webserver.type.route.@static.@this>();
-                foreach (var path in paths.Items(Context))
+                var read = await path.Use<type.address.@this>(async written => await (await written.Named(Context)).Use(address =>
                 {
-                    var added = await path.Use<type.address.@this>(async written => await (await written.Named(Context)).Use(address =>
-                    {
-                        route.Add(new(address.Segment(types), cache, types));
-                        return Task.FromResult(Context.Ok());
-                    }));
-                    if (!added.Success || added.Exits) return added;
-                }
-                // all of them, or none when one is no address
+                    route.Add(new(address.Segment(types), cache, types));
+                    return Task.FromResult(Context.Ok());
+                }));
+                if (!read.Success || read.Exits) return read;
+            }
+            // all of them, or none when one is no address
+            return await global::app.module.webserver.type.webserver.@this.Of(Context).Use(Webserver, Context, webserver =>
+            {
                 foreach (var each in route) webserver.Route.Add(each);
-                return Context.Ok();
-            }));
+                return Task.FromResult(Context.Ok());
+            });
+        });
     }
 }
