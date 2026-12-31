@@ -34,12 +34,6 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private System.Threading.Tasks.Task? _ending;
     private global::app.task.@this? _task;
 
-    // the call of its `on start` goal, the goal whose step wrote it, and a context with what the step's variables were then:
-    // each run of it is given the same. Null when it has none, or none has run
-    private global::app.goal.step.action.@this? _call;
-    private global::app.goal.@this? _caller;
-    private global::app.actor.context.@this? _given;
-
     // what the server is set up as, by the last run of the goal that went well
     private volatile setup.@this _setup;
 
@@ -226,13 +220,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         try
         {
             if (_certificate != null && await _certificate.Read(context) is { Success: false } unread) return unread;
-            var ready = context.Ok();
-            if (call != null)
-            {
-                (_call, _caller) = (call, goal);
-                if (await Give(call, context) is { Success: false } ungiven) return ungiven;
-                ready = await _setup.Start(call, _given!, goal);
-            }
+            var ready = call == null ? context.Ok() : await _setup.Start(call, goal, context);
             var setting = _opened = await App.actor.list.User.Context.Setting.Get<setting.@this>();
             Connection = new(setting.Connection.Concurrent.ToInt32());
             Turn.Limit = setting.Request.Concurrent.ToInt32();
@@ -257,21 +245,6 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             return opened;
         }
         finally { if (!started) await DisposeAsync(); }
-    }
-
-    // Keeps what `call` reads as it is in `context` now, in a context of the server's own: a value never changes, so each
-    // run is given what the first was, whatever the variables hold by then.
-    private async System.Threading.Tasks.Task<global::app.data.@this> Give(global::app.goal.step.action.@this call, global::app.actor.context.@this context)
-    {
-        _given = new(_actor.App, _actor, parentToken: _life.Token, filesystem: context.Filesystem);
-        var variables = call.Variable(context).ToList();
-        foreach (var name in variables.Concat(variables.SelectMany(variable => variable.Code.Items().SelectMany(hop => hop.Inside)))
-                     .Select(variable => variable.Code.Root.Name).Where(name => !name.StartsWith('!')).Distinct(System.StringComparer.OrdinalIgnoreCase))
-        {
-            var value = await context.Variable.Get(name);
-            if (value.IsInitialized && await _given.Variable.Set(name, value) is { Success: false } refused) return refused;
-        }
-        return context.Ok();
     }
 
     // Asks whether a goal that ran in the setup has changed, beside what asks: at most once a second, one at a time.
@@ -300,7 +273,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             var isTaken = false;
             try
             {
-                var ready = _setup.Unread is { } unread ? user.Context.Error(unread) : await next.Start(_call!, _given!, await Caller());
+                var ready = _setup.Unread is { } unread ? user.Context.Error(unread) : await next.Start(_setup);
                 // one that asks something has nobody to answer it
                 if (ready is { Success: true, Exits: true }) ready = user.Context.Error(new global::app.error.@this(
                     "it asks something, and nobody is there to answer once the server runs", "NobodyToAnswer", 400));
@@ -330,17 +303,6 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             await user.Channel.Report(user.Context.Error(global::app.error.@this.FromException(ex)));
         }
         finally { System.Threading.Volatile.Write(ref _asked, Clock.GetTimestamp()); }
-    }
-
-    // The goal whose step started the server, as its file has it now; as it was when that can't be read, or has none of the
-    // name.
-    private async System.Threading.Tasks.Task<global::app.goal.@this> Caller()
-    {
-        var root = _caller!;
-        while (root.Parent is { } parent) root = parent;
-        if (root.Path is not { } path || (await _actor.App.goal.list.Load(path)) is not { Success: true } loaded
-            || loaded.Peek() is not global::app.goal.@this now) return _caller!;
-        return now.Child.Items().Prepend(now).FirstOrDefault(goal => string.Equals(goal.Name, _caller!.Name, System.StringComparison.OrdinalIgnoreCase)) ?? _caller!;
     }
 
     // Tells what of `setting`, those `next` sets, was read as the ports opened, and is another now than it was then.

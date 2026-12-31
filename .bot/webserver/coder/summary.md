@@ -1,70 +1,80 @@
 # webserver, coder
 
-**Version:** v16, stage 6: on the internet, after the codeanalyzer's first round. Details in `v15/result.md` and `v16/result.md`; files (stage 4) are v11 to v14, incoming and the answer v3 to v10.
+**Version:** v17, stage 7: long running. Details in `v17/result.md`. Earlier stages: files are v11 to v14, the internet v15 and v16, incoming and the answer v3 to v10.
 
-**What this is.** Plang answers on the web. Until now a server was safe only on the developer's own machine. Now it can stand on the internet: it answers https, sends plain http and `www.` to its one address, and answers nobody who asks for another name.
+**What this is.** A web server that stays up for weeks. Its setup goal runs again when it changes, with no restart; it counts what it answers; and it runs only so many goals at once, so a rush makes visitors wait in line instead of stopping the server.
 
 ```plang
-Start
-- start webserver, host plang.is, port 443, certificate "/cert/chain.pem", key "/cert/key.pem", on start call Configure
-
 Configure
-- set %!webserver.setting.proxy% = "10.0.0.1"
-- set %!webserver.setting.origin% = "https://app.plang.is"
-- add route "/order", POST, no signature, call Order
+- set %!webserver.setting.request.concurrent% = 64
+- add route "/product/%id%", call Product
+- add route "/status", call Status
+
+Status
+- write out %!webserver.metric.hour%
+- write out %!webserver.route["/product/%id%"].metric.day.p95%
 ```
 
-**How it is built** (`PLang/app/module/webserver/`):
+## For the architect to look at first
 
-- `type/certificate`: says itself whether it changed and whether it can be used. A renewed one is taken within about a second, with no restart. Its key is never sent, told or kept as text.
-- `type/host`: what the name a visitor asked by is to the server: the same, its `www.`, or another's (421).
-- `type/http`: `%server.http%`, where it answers plain http. The provider's listener is behind it, never seen by a program.
-- `type/address`: reads an address as somebody writes it, for `proxy` and `ip` both.
-- `type/proxy`, `type/ip`: whose word is taken for who asks. Nobody's until the app names one.
-- `type/origin`, `type/request/origin`: which website's page sent a request. Another's may read nothing and post nothing (403), unless the app names it.
-- `type/connection`: one count of what is open, for both ports.
-- `type/answer`: `Header` is what every head says.
-- `setting/`: `http.port`, `connection.concurrent`, `proxy`, `origin`. A value one can't take fails the step that sets it.
-- `code/Kestrel.cs` is still the only file that knows ASP.NET.
+**`request.concurrent` is 16, and that is low for an app that calls an llm.** The rule in the brief gives 16. But a goal that waits for somebody else takes no cpu, and is held to the same 16:
 
-The order a request is judged in is `Respond` in `type/request/this.cs`. Nothing of the app's runs before a name, a path and a route have been found:
-
-```csharp
-// a proxy the app named may ask by any name
-var name = IsProxied ? host.Fit.same : Webserver.Name.Of(Message.Host);
-if (name == host.Fit.other) { await End(421); return; }
-```
-
-**What the codeanalyzer flagged (v14), and what changed:** `write out %server%` failed on every server with a plain port, since `%server.http%` was the provider's own object. Now it is a plang value:
-
-```csharp
-public listener.@this? Http { get; private set; }   // before: 'Kestrel+Listener' has no wire contract
-public http.@this? Http { get; private set; }       // now: {"port": 80}
-```
-
-A server at `::1` behind a proxy takes its own pages' posts, and a proxy written `::ffff:127.0.0.1` is believed. The four small findings are fixed too.
-
-**Done first:** runtime2 merged in (`460e1f79a`), and what stage 4 left (`7e378773d`: an ended answer is never cut off, one whose end stands still is let go).
-
-**Say it out loud:** three of row 89's cases (no `Host`, two, a broken one) are a 400 from Kestrel over HTTP/1.1, not a 421. Nothing runs and nothing is sent, and our own server says 421 to all seven. Kestrel has no way to let them through.
-
-**What to know before going on:**
-
-- `host 0.0.0.0` takes any name, and opens no plain port.
-- An https server on `localhost` says HSTS too, so a browser then wants https from all of localhost for 30 days. The architect's to say.
-- A copy or a hard link of the server's key under another name is sent like any file.
-- The private `Apply` of settings (locked core, behaviour only) lets an option's setter refuse a value.
-- Nothing is run on Windows or macOS.
-
-**The gate:** `./dev.sh full` on `5c23a0868`; what follows it is only reports.
-
-| Suite | Total | Red |
+| `request.concurrent` | page, 256 at a time | a goal that waits 100 ms, 256 at a time |
 |---|---|---|
-| Modules | 9562 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
-| Types, Wire, Data, Generator, Runtime | 1479, 726, 1024, 207, 1671 | 0 |
-| plang --test | 690 | 0 (689 pass, 1 skipped, 0 stale) |
+| 16 | 689 a second | **145 a second, p50 1.7 s** |
+| 64 | 584 | 562 |
+| 256 | 658 | 1,738 |
 
-**What's left:**
+With 16, the 17th visitor of an app whose pages take an llm 10 seconds gets a 503 after 2. A higher number costs a page little: the three differ by about as much as two runs do. I kept 16 since that is the rule; I would take 64. It is one number, in `setting/request/this.cs`.
 
-- The codeanalyzer's second round, then security, with F14.
-- F15 and F20 wait for Ingi. The birth bytes of stage 6 are in the backlog. This isn't merged into runtime2.
+**How the 16 was read.** The server's own limit was out of the way (10,000), and 1 to 256 visitors asked over http, on planghost (i5-11300H, 8 cpus), with the asker on the same machine:
+
+| At once | 1 | 4 | 8 | 12 | 16 | 24 | 32 | 64 | 256 |
+|---|---|---|---|---|---|---|---|---|---|
+| text, a second | 796 | 3,031 | 3,859 | 3,953 | 3,947 | 4,015 | 3,937 | 3,824 | 3,219 |
+| page | 382 | 861 | 981 | **1,036** | 884 | 845 | 768 | 757 | 759 |
+| post | 516 | 1,153 | 1,279 | 1,157 | **1,415** | 1,245 | 1,376 | 1,307 | 1,015 |
+| page, p50 ms | 2.3 | 4.5 | 7.5 | 11.8 | 17.0 | 27.9 | 41.1 | 82.7 | 330 |
+
+A text gives no more past 8 to 12, a page past 12, a post past 16. After that each only takes longer. It is two for each cpu, so another machine has another number.
+
+10,000 open and silent connections hold: 7 kB each over http, 14 kB over https, and a page beside them is answered in 9 and 28 ms.
+
+## How it is built (`PLang/app/module/webserver/type/`)
+
+- `setup`: one run of the `on start` goal and all it made: its app (events, settings), its routes, the goals that ran in it. A request holds the one it came to from birth to end; the last to let go ends it. A new one is made beside it and put in its place in one write.
+- `metric`: 72 slots of length for each minute of the last hour and each hour of the last day. A route counts itself, `route/goal` its server too. A route nobody asked holds nothing.
+- `route`, `route.list`: plang values now, so `%server.route["/order"]%` can be asked.
+- `turn`: the server's turns (`turn.list`), and the one a request holds. `using` gives it back however the request ends.
+- `request/body`: reads ahead up to the server's `request.size`, before the turn is waited for.
+
+The whole of a request's life with a turn, in `request/this.cs`:
+
+```csharp
+using var time = _time = new time.@this(_timeout, life);
+if (await Refused(time.Token) is { } status) { await End(status); return; }   // too slow 408, too much 413
+using var turn = _turn = new turn.@this(Webserver.Turn);
+if (!await turn.Take(_wait, time.Token)) { await Late(); return; }            // 503, Retry-After: 1
+if (_answer.IsGone) { await End(503); return; }
+await using var app = Setup.Make(_answer);
+```
+
+## What I settled
+
+- **HSTS** (132): a server on this machine never says it, unless the visitor came by https through a proxy the app named.
+- **`http.port` "takes a restart"** is said only when the server is https: else the port is never opened.
+- **A setup that fails** is tried again when any goal it calls changes, one it never came to included.
+- **`route[...]`** is matched as the step wrote it, the type too (`%id%(number)`). The names of the values don't matter.
+- **A file guarded by an event** gives its turn back as it goes out. What runs `after request` takes one again and waits as long as it needs.
+- **Not counted:** what is refused before a goal runs, a 408, and a visitor who left while waiting. A 503 for want of a turn is counted, as an error.
+- **A server that stops** gives those who wait a 503 and says nothing on the `error` channel.
+- **An older test changed with 147:** `TheTimeHoldsTheWholeRequest("slow body")` said 503 with the goal begun. It is a 408 now, and no goal runs.
+- **A plang test changed:** in `CountsAndTimes.test.goal`, `throw "made to fail"` is now `…, status 500`. A throw that names no status is a 400, which is no error in the numbers.
+- **`webserver.type.named`** (my own, from `0a374f7ef`) was open to the builder as a type. It is internal now.
+
+## What to know before going on
+
+- **A page loses a quarter when many wait.** 1,030 a second with 16 visitors, 736 with 64, though 16 run in both. A text loses nothing. I don't know why; it is in the backlog.
+- **What a visitor can make the server hold:** 16 kb for each connection while it sends or waits, so 160 MB at 10,000. For security.
+- The three new plang tests are stale until the builder builds them.
+- Nothing is run on Windows or macOS.

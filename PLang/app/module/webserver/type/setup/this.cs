@@ -18,6 +18,12 @@ internal sealed class @this
     // how many hold it, the server the first
     private int _held = 1;
 
+    // the call it ran, the goal whose step wrote that, and a context with what the step's variables were when the server
+    // started: a value never changes, so each run is given the same. Null until it has run
+    private Call? _call;
+    private Goal? _caller;
+    private global::app.actor.context.@this? _given;
+
     // the goals it stands on, each as it was when it ran, the one the server calls first
     private IReadOnlyList<goal.@this> _goal = [];
 
@@ -66,10 +72,40 @@ internal sealed class @this
         await App.DisposeAsync();
     }
 
-    /// <summary>Runs the goal <paramref name="call"/> calls from <paramref name="caller"/>, as the user of its app, what the
-    /// call gives it read in <paramref name="given"/>; and knows from then on which goals ran.</summary>
-    internal async System.Threading.Tasks.Task<global::app.data.@this> Start(Call call, global::app.actor.context.@this given, Goal caller)
+    /// <summary>Runs the goal <paramref name="call"/> calls from <paramref name="caller"/>, as the user of its app, given what
+    /// the call reads as it is in <paramref name="context"/> now.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Start(Call call, Goal caller, global::app.actor.context.@this context)
     {
+        var given = new global::app.actor.context.@this(_actor.App, _actor, parentToken: _life, filesystem: context.Filesystem);
+        var variables = call.Variable(context).ToList();
+        foreach (var name in variables.Concat(variables.SelectMany(variable => variable.Code.Items().SelectMany(hop => hop.Inside)))
+                     .Select(variable => variable.Code.Root.Name).Where(name => !name.StartsWith('!')).Distinct(System.StringComparer.OrdinalIgnoreCase))
+        {
+            var value = await context.Variable.Get(name);
+            if (value.IsInitialized && await given.Variable.Set(name, value) is { Success: false } refused) return refused;
+        }
+        return await Run(call, caller, given);
+    }
+
+    /// <summary>Runs what <paramref name="before"/> ran, given the same, from the goal that calls it as that is now.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Start(@this before)
+        => await Run(before._call!, await before.Caller(), before._given!);
+
+    // The goal whose step started the server, as its file has it now; as it was when that can't be read, or has none of the
+    // name.
+    private async System.Threading.Tasks.Task<Goal> Caller()
+    {
+        var root = _caller!;
+        while (root.Parent is { } parent) root = parent;
+        if (root.Path is not { } path || (await _actor.App.goal.list.Load(path)) is not { Success: true } loaded
+            || loaded.Peek() is not Goal now) return _caller!;
+        return now.Child.Items().Prepend(now).FirstOrDefault(goal => string.Equals(goal.Name, _caller!.Name, System.StringComparison.OrdinalIgnoreCase)) ?? _caller!;
+    }
+
+    // Runs it, what the call gives the goal read in `given`; and knows from then on which goals ran.
+    private async System.Threading.Tasks.Task<global::app.data.@this> Run(Call call, Goal caller, global::app.actor.context.@this given)
+    {
+        (_call, _caller, _given) = (call, caller, given);
         var goals = _actor.App.goal.list;
         var called = await call.Pick(given, goals, caller);
         var ran = new List<Goal>();

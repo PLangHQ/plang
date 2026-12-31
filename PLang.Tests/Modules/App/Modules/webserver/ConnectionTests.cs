@@ -56,11 +56,14 @@ public class ConnectionTests : ServerFixture
         var server = await ServeSecure([Setting("connection.concurrent", "2"), Setting("http.port", "0"), Route("/page", "Page")]);
 
         var (secure, _, _) = await Secure(server.Port.ToInt32());
-        // that port closes when it has answered, so the one that is open there has asked nothing
-        using var plain = await Visit(server.Http!.Port.ToInt32());
-
-        using var third = await Visit(server.Http.Port.ToInt32());
-        await Assert.That(await Says(third)).IsEqualTo("");
+        // that port closes when it has answered, so neither asks anything. Which of the two is counted first is the server's
+        // to say: the other is closed, with nothing said
+        using var one = await Visit(server.Http!.Port.ToInt32());
+        using var other = await Visit(server.Http.Port.ToInt32());
+        var heard = new[] { one, other }.Select(async visitor => await visitor.GetStream().ReadAsync(new byte[1])).ToList();
+        var closed = await Task.WhenAny(heard).WaitAsync(System.TimeSpan.FromSeconds(10));
+        await Assert.That(await closed).IsEqualTo(0);
+        await Assert.That(heard.Count(each => each.IsCompleted)).IsEqualTo(1);
         await Assert.That(async () => await Secure(server.Port.ToInt32())).Throws<System.IO.IOException>();
 
         await secure.DisposeAsync();
