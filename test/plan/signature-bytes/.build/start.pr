@@ -1,0 +1,81 @@
+{
+  "name": "Start",
+  "comment": "signature-bytes: a signature covers the bytes as sent, and what plang keeps holds them as they were. This goal is\nthe plan's index and its proof: each comment a behaviour, the step under it runs its test. The plan is\n.bot/signature-bytes/architect/plan/start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call /plan/signature-bytes/module/file/save/ASignedOrderKeepsItsNotes",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "comment": "a signed order saved to a file keeps its notes, and verifies",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/signature-bytes/module/file/save/ASignedOrderKeepsItsNotes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call /plan/signature-bytes/module/crypto/encrypt/ASignedOrderSavedEncryptedStillVerifies",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "comment": "a signed order saved encrypted for the app verifies",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/signature-bytes/module/crypto/encrypt/ASignedOrderSavedEncryptedStillVerifies"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call /plan/signature-bytes/module/variable/set/ANoteOnALine",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "comment": "a note set on a line of an order is there",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/signature-bytes/module/variable/set/ANoteOnALine"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "4af907f019dad5e55441a88a8d346c5d19e62dde23c955a6fee5cd6f4691730a"
+}

@@ -1634,3 +1634,7 @@ of one goal are 5 rows.
 | 2026-12-31 | encryption | 68ef3fc39 | test/module/signing/sign/signers/bob/Sign.goal | 4 | 0 | 0 | 0 | moved to the concept tree; the same actions as before at every step |
 | 2026-12-31 | encryption | 68ef3fc39 | test/module/signing/sign/signers/carol/Sign.goal | 4 | 0 | 0 | 0 | moved to the concept tree; the same actions as before at every step |
 | 2026-12-31 | encryption | 68ef3fc39 | test/plan/encryption/start.goal | 39 | 0 | 0 | 0 | moved to the concept tree; the same actions as before at every step |
+| 2026-12-31 | signature-bytes | 8aae416c5 | test/plan/signature-bytes/module/file/save/ASignedOrderKeepsItsNotes.test.goal | 11 | 0 | 0 | 0 | every step as written |
+| 2026-12-31 | signature-bytes | 8aae416c5 | test/plan/signature-bytes/module/crypto/encrypt/ASignedOrderSavedEncryptedStillVerifies.test.goal | 8 | 0 | 0 | 0 | every step as written |
+| 2026-12-31 | signature-bytes | 8aae416c5 | test/plan/signature-bytes/module/variable/set/ANoteOnALine.test.goal | 3 | 0 | 0 | 0 | every step as written |
+| 2026-12-31 | signature-bytes | 8aae416c5 | test/plan/signature-bytes/start.goal | 3 | 0 | 0 | 0 | every step as written |
