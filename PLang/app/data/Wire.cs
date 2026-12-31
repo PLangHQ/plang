@@ -75,19 +75,28 @@ public class Wire
         return ReadCore(ref reader, bytes);
     }
 
-    // How many signatures lie over the outermost's value, one inside the other: the value's own levels are counted without
-    // them. No more than may be, so the reader that meets one more says so
+    // How many levels lie over the value's record and aren't its own: the signatures under the outermost, one inside the
+    // other, and the app's record when that holds them. No more than may be, so the reader that meets one more says so
     private int Over(byte[] bytes)
     {
-        const int most = global::app.type.item.signature.list.@this.Max;
+        const int most = global::app.type.item.signature.list.@this.Max + 1;
         var probe = new Utf8JsonReader(bytes, new JsonReaderOptions { MaxDepth = MaxReadDepth + most });
+        // the outermost is a level of the value's
         var count = -1;
+        // whether the record right under the outermost was passed, and holds a signature
+        bool isRecord = false, isHeld = false;
         while (count < most && probe.Read() && probe.TokenType == JsonTokenType.StartObject
             && probe.Read() && probe.TokenType == JsonTokenType.PropertyName && probe.ValueTextEquals(@this.WireSchema)
-            && probe.Read() && probe.TokenType == JsonTokenType.String
-            && probe.ValueTextEquals(global::app.type.item.signature.@this.WireSchemaSignature))
+            && probe.Read() && probe.TokenType == JsonTokenType.String)
         {
-            count++;
+            var isSignature = probe.ValueTextEquals(global::app.type.item.signature.@this.WireSchemaSignature);
+            if (!isSignature && (isRecord || count != 0)) break;
+            if (isSignature)
+            {
+                count += isRecord && !isHeld ? 2 : 1;
+                isHeld = isRecord;
+            }
+            else isRecord = true;
             while (probe.Read() && probe.TokenType == JsonTokenType.PropertyName && !probe.ValueTextEquals("value"))
             {
                 probe.Read();
@@ -124,8 +133,9 @@ public class Wire
         try
         {
             // _context is non-null (born-in-ctor); the Store read routes through the typed wire
-            // reader that binds nested typed entries.
-            var jr = new global::app.type.item.kind.json.Reader(reader, buffer, View, _context) { Arrival = Arrival };
+            // reader that binds nested typed entries. What nobody signed arrived under nothing.
+            var jr = new global::app.type.item.kind.json.Reader(reader, buffer, View, _context)
+                { Arrival = schema == global::app.type.item.signature.@this.WireSchemaSignature ? Arrival : null };
             var bodyData = global::app.data.schema.@this.Instance.Reader(schema).Read(ref jr);
             reader = jr.Inner;
             return bodyData;

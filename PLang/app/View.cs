@@ -41,12 +41,6 @@ public abstract class View
     /// <summary>A run's state at rest.</summary>
     public static readonly View Snapshot = new snapshot();
 
-    // what arrived, as it came
-    private static readonly View Whole = new whole();
-
-    // what arrived, each part of it read
-    private static readonly View Opened = new opened();
-
     private View() { }
 
     /// <summary>The view whose members this one shows: by default itself. What a type shows is kept by it, so a view made
@@ -84,14 +78,6 @@ public abstract class View
     /// <summary>The view a step's own send of what this one writes goes in: what it writes for others is sent (a secret the
     /// step names whole), any other is itself (what plang keeps).</summary>
     internal virtual View Sent => this;
-
-    /// <summary>The view what arrived in this one is held to its signature in: as it came, each secret by the characters
-    /// that came, stopping at none. By default this one.</summary>
-    internal virtual View Arrived => this;
-
-    /// <summary>The view what is encrypted, written in this one, is signed in: the form it is hashed in when it is decrypted
-    /// and read. By default as it crosses, bytes nobody has read as they came.</summary>
-    internal virtual View Signed => Whole;
 
     /// <summary>Whether what is written in this view holds a secret's characters because the step named it: a send's view
     /// answers for its own send.</summary>
@@ -479,9 +465,6 @@ public abstract class View
         internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
             => writer.String(secret.Characters);
 
-        // bytes written for others are read to be written here, so what is signed is what they were read as
-        internal override View Signed => Opened;
-
         internal override string? Name(global::app.data.@this data) => data.Name;
 
         internal override bool Keeps => true;
@@ -670,9 +653,6 @@ public abstract class View
         }
 
         internal override View Sent => Send;
-
-        // shown as the mask, a secret changed on the way would hash as the one sent
-        internal override View Arrived => Whole;
 
         // a view made from this one (a send's) shows the members Out shows
         internal override View Shown => Out;
@@ -885,31 +865,6 @@ public abstract class View
         }
 
         public override string ToString() => "Send";
-    }
-
-    // what Out writes, with each secret as its characters are, a hidden one's too, and nothing stopping the write: a
-    // message is hashed in it where it arrives, as it came
-    private class whole : @out
-    {
-        internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
-            => writer.String(secret.Characters);
-
-        // Out's bytes hold their secrets' characters, or what the sender showed
-        internal override System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
-            => new(ReferenceEquals(slice.Type.View ?? Out, slice.View));
-
-        public override string ToString() => "whole";
-    }
-
-    // what whole writes, but bytes written for others are read and their value writes itself, as plang writes it: a field no
-    // reader reads isn't in it, nor a space between. Those of a type written in a view of its own (a snapshot) are that
-    // view's, and stand
-    private sealed class opened : whole
-    {
-        internal override System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
-            => new(ReferenceEquals(slice.Type.View, slice.View));
-
-        public override string ToString() => "opened";
     }
 
     private sealed class debug : View

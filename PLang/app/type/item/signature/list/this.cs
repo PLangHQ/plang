@@ -29,9 +29,37 @@ public sealed class @this : global::app.type.item.@this
     /// signed the data.</summary>
     internal signature.@this? Sender { get; }
 
-    /// <summary>The outermost their data is in: the sender's, when it lies over these as they are now, else the last of
-    /// these.</summary>
-    internal signature.@this Outermost => Sender?.Under is { } under && ReferenceEquals(under, _top) ? Sender : Top;
+    /// <summary>The one the data is written under: the one the app made now over its own record, which holds these, else the
+    /// last of these.</summary>
+    internal signature.@this Outermost => Sender is { Arrived: false } ? Sender : Top;
+
+    /// <summary>How deep a json writer goes to write the data under <see cref="Outermost"/>: a level more for each of these
+    /// when they lie in the app's own record, and one for that record.</summary>
+    internal int Depth => Outermost.Depth + (ReferenceEquals(Outermost, _top) ? 0 : All.Length + 1);
+
+    // Each that lies over no other's signature but its own chain: the sender's, and these where the sender's isn't over them
+    // but over a record that holds them
+    private System.Collections.Generic.IEnumerable<signature.@this> Apart
+        => Sender is not { } sender || ReferenceEquals(sender, _top) ? [Top]
+            : ReferenceEquals(sender.Under, _top) ? [sender] : [sender, Top];
+
+    /// <summary>Why these, as they arrived on <paramref name="data"/>, don't hold for it, null when they all do: the sender's
+    /// first, so a damaged copy costs one signature's work.</summary>
+    internal async System.Threading.Tasks.Task<global::app.error.@this?> Check(global::app.data.@this data)
+    {
+        foreach (var signature in Apart)
+            if (await signature.Check(data) is { } refused) return refused;
+        return null;
+    }
+
+    /// <summary>Why these don't cover <paramref name="data"/>, which they came out of an encryption on, their time aside; null
+    /// when they do.</summary>
+    internal global::app.error.@this? Holds(global::app.data.@this data)
+    {
+        foreach (var signature in Apart)
+            if (signature.Holds(data, data.Context) is { } refused) return refused;
+        return null;
+    }
 
     /// <summary>What <c>%x!signature%</c> is of a value nobody signed: nothing alone, and its <c>.list</c> has no rows. A Data
     /// never holds this one. Born holding the app's <paramref name="type"/> signature.</summary>
@@ -61,22 +89,22 @@ public sealed class @this : global::app.type.item.@this
         => count <= Max ? null : new global::app.error.ActionError(
             $"no more than {Max} signatures can lie over each other on data, and these would be {count}", "SignatureTooDeep", 400);
 
-    /// <summary>The one <paramref name="data"/>, which these are on, is written under again in <paramref name="view"/>, null
-    /// when the app signs it anew: what is sent always is, and what plang keeps (its store, a snapshot) unless the outermost
-    /// can be read back as the one over it. That is the one it came in under, or an only one that isn't over it as it
-    /// crosses, as its owner signed a row: changed after signing, it is refused where it is read. An encrypted value that was
-    /// read is always signed anew, since the one it came in under may say that the app closed it; and so is a snapshot, since
-    /// one on it may say that it is the app's run.</summary>
-    internal async System.Threading.Tasks.Task<signature.@this?> Reuse(global::app.data.@this data, global::app.View view,
-        global::app.actor.context.@this context)
+    /// <summary>Puts what the app's own record, checked, says of the values inside <paramref name="data"/> on them; why, when
+    /// it can't. Nothing where the data came in no such record.</summary>
+    internal async System.Threading.Tasks.Task<global::app.error.@this?> Inside(global::app.data.@this data)
     {
-        if (!view.Keeps) return null;
-        if (data.Peek() is global::app.module.crypto.type.encryption.@this { Arrived: true } || data.Type?.View != null) return null;
-        var outermost = Outermost;
-        if (outermost.Under != null) return ReferenceEquals(outermost, Sender) ? outermost : null;
-        if (await outermost.Covers(data, view, context) == null) return outermost;
-        return !outermost.IsRow && await outermost.Covers(data, global::app.View.Out.Arrived, context) != null ? outermost : null;
+        if (Sender is not { Under: null, Record: { } record } || ReferenceEquals(Sender, _top)
+            || !ReferenceEquals(Sender.View, global::app.View.Store)) return null;
+        return await new global::app.data.inside.@this(record, data.Context).Put(data);
     }
+
+    /// <summary>Whether <paramref name="data"/>, which these are on, is written in <paramref name="view"/> under the one it
+    /// has, and not signed anew by the app: only a row that was signed for plang's own store (a setting, a permission its
+    /// giver signed), whoever signed it. An encrypted value that was read is always signed anew, since the one it came in
+    /// under may say that the app closed it; and so is a run, since one on it may say that it is the app's.</summary>
+    internal bool Stays(global::app.data.@this data, global::app.View view)
+        => ReferenceEquals(view, global::app.View.Store) && Top is { Under: null, IsRow: true }
+           && data.Peek() is not global::app.module.crypto.type.encryption.@this { Arrived: true } && data.Type?.View == null;
 
     /// <summary>Those but the ones <paramref name="identity"/> made on top, up to the first of somebody else's, which one
     /// over it covers; null when none is left.</summary>

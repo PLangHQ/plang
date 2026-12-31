@@ -120,8 +120,9 @@ public sealed class Argon2id : @this
     {
         if (await key.Decrypt(this, context) is not { } plain) return null;
         if (await plain.Value() is not { } bytes) return plain;
-        var read = new global::app.data.Wire(global::app.View.Out, context).ReadBuffered(bytes.Value);
-        if (read is not { Success: true, Signature.Top: { } signature } || await signature.Holds(read, context) != null) return null;
+        var read = new global::app.data.Wire(global::app.View.Out, context)
+            { Arrival = new global::app.type.item.signature.@this.Arrival(global::app.View.Out) }.ReadBuffered(bytes.Value);
+        if (read is not { Success: true, Signature: { Sender: { } signature } signatures } || signatures.Holds(read) != null) return null;
         return key.IsFor(signature) ? read : null;
     }
 }

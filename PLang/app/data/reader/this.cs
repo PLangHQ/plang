@@ -47,6 +47,8 @@ public sealed class @this : global::app.data.schema.ISchemaReader
         // closes: the "variable" list written after it is what the value is born with.
         global::app.type.item.@this? value = null;
         byte[]? raw = null;
+        // The value as somebody signed it: their layer, whole
+        byte[]? layer = null;
         IReadOnlyList<global::app.type.item.variable.@this>? variables = null;
         Encryption? encryption = null;
 
@@ -61,7 +63,7 @@ public sealed class @this : global::app.data.schema.ISchemaReader
             var bit = field switch
             {
                 Data.WireSchema => 1, "name" => 2, "type" => 4, "value" => 8, "variable" => 16, "properties" => 32,
-                "property" => 64, Encryption.Schema => 128, _ => 0
+                "property" => 64, Encryption.Schema => 128, inside.@this.Name => 256, _ => 0
             };
             // two readers could each take another one
             if ((said & bit) != 0)
@@ -95,6 +97,13 @@ public sealed class @this : global::app.data.schema.ISchemaReader
                         value = context.App.type.list["null"].Empty(context);
                         break;
                     }
+                    // the layer somebody signed, which says the value's type itself: only right under the signature that
+                    // arrived
+                    if (typeRef is not { IsNull: false } && reader.Arrival != null && IsSigned(reader))
+                    {
+                        layer = reader.Slice();
+                        break;
+                    }
                     // Loud, never a guess — plang is strongly typed. The build's retry hands this
                     // message to the LLM, so it says what every row must carry.
                     if (typeRef is not { IsNull: false }) throw new UntypedValueException(name, reader.RawValue());
@@ -122,6 +131,23 @@ public sealed class @this : global::app.data.schema.ISchemaReader
             }
         }
         reader.EndObject();
+        if (layer != null)
+        {
+            // what the value is, the layer says alone
+            if (property != null || variables != null || (said & 4) != 0)
+                throw new global::app.error.DeclinedException(new global::app.error.@this(
+                    "beside a signed layer a record says only the name, what is about the value and what it came encrypted with",
+                    "SignatureInvalid", 400));
+            // read as what crosses, whatever this record is read in: nothing in their bytes says what only plang keeps
+            var utf8 = new System.Text.Json.Utf8JsonReader(layer, isFinalBlock: true, new JsonReaderState(reader.Inner.CurrentState.Options));
+            utf8.Read();
+            var json = new global::app.type.item.kind.json.Reader(utf8, layer, global::app.View.Out, context, reader.Source);
+            var signed = global::app.data.schema.@this.Instance.Reader(global::app.type.item.signature.@this.WireSchemaSignature).Read(ref json);
+            signed.Name = name;
+            signed.Encryption ??= encryption;
+            if (properties != null) signed.Properties = properties;
+            return signed;
+        }
         if (raw != null)
         {
             // An authored row marked a template names its variables; one without the list is an older
@@ -159,6 +185,12 @@ public sealed class @this : global::app.data.schema.ISchemaReader
         if (properties != null || property != null) typedNull.Attachment = new(properties, property);
         return typedNull;
     }
+
+    // Whether what the reader is at is a signature's layer
+    private bool IsSigned(global::app.type.item.kind.json.Reader probe)
+        => probe.Peek() == global::app.type.format.TokenKind.Object && probe.NextName(out var first) && first == Data.WireSchema
+           && probe.Peek() == global::app.type.format.TokenKind.String
+           && probe.String() == global::app.type.item.signature.@this.WireSchemaSignature;
 }
 
 /// <summary>A value row that carries no type — plang is strongly typed, so this is loud, never a

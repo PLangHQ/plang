@@ -25,7 +25,7 @@ public partial class verify : IContext
         if (bearer is { Success: false } && (bearer.Signature == null || !bearer.Peek().IsFinal)) return Context.Error<global::app.type.item.@bool.@this>(bearer.Error!);
         // a value that is a signature is what is verified, never the signature of what it stands in
         if (value is global::app.type.item.signature.@this kept)
-            return await kept.Check(Context) is { } refused ? Context.Error<global::app.type.item.@bool.@this>(refused) : await Asked(kept);
+            return kept.Check(Context) is { } refused ? Context.Error<global::app.type.item.@bool.@this>(refused) : await Asked(kept);
         if (bearer?.Signature?.First is not { } signature)
             return Context.Error<global::app.type.item.@bool.@this>(new global::app.error.ActionError("Data has no signature", "NoSignature", 400));
         // its window is a live fact, asked now

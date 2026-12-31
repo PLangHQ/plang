@@ -33,12 +33,12 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         try
         {
             (data, view) = await view.Judge(data, context);
-            // What the app sends is signed by the app at the I/O boundary, over those on the data; what plang keeps may stay
-            // under the one it has, which its signatures say. Skipped with no actor (an internal write). What the wire signs
-            // is this write, not the Data it carries: a copy is signed, so the Data stays as it was, a later read of it changes
-            // no layer, and each send signs afresh, with its own nonce.
-            var signature = data.Signature?.Outermost;
-            if (context.Actor != null && (data.Signature == null || await data.Signature.Reuse(data, view, context) == null))
+            // What the app sends is signed by the app at the I/O boundary, over those on the data, and so is the app's own
+            // record of what it keeps; a row signed for plang's store stays under its signature. Skipped with no actor (an
+            // internal write). What the wire signs is this write, not the Data it carries: a copy is signed, so the Data stays
+            // as it was, a later read of it changes no layer, and each send signs afresh, with its own nonce.
+            var signature = data.Signature;
+            if (context.Actor != null && signature?.Stays(data, view) != true)
             {
                 // signed by the identity the app signs as now, in the view being written
                 var copy = data.Copy();
@@ -47,14 +47,16 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
                 // A Data that should cross signed and couldn't be is the write's failure — never sent unsigned. A failed
                 // result signs as itself, so what tells is the signature it holds.
                 if (signed.Signature == null) return signed;
-                (data, signature) = (signed, signed.Signature.Top);
+                (data, signature) = (signed, signed.Signature);
             }
             await using var utf8 = new Utf8JsonWriter(stream, new JsonWriterOptions { MaxDepth = signature?.Depth ?? 0 });
             var writer = new Writer(utf8, view, context);
             try
             {
                 if (signature == null) await data.Output(writer, layer: true);
-                else await signature.Layer(writer, data);
+                // a dump shows the data as it is, each secret masked, and is no bytes anybody signed
+                else if (ReferenceEquals(view, global::app.View.Debug)) await signature.Outermost.Output(writer);
+                else await signature.Outermost.Signed(writer);
             }
             // a write that stops halfway leaves nothing of the value in the stream
             catch { utf8.Reset(); throw; }
@@ -93,7 +95,8 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             // The signatures the read set are checked here, before the read answers: their hashes, their signers, their
             // times and, arrived from another actor, their nonces. One that doesn't hold is the read's failure, and nothing
             // is bound.
-            if (read.Sender is { } sender && await sender.Check(read) is { } refused) return context.Error(refused);
+            if (read.Signature is { } signature && await signature.Check(read) is { } refused) return context.Error(refused);
+            if (read.Signature is { } signed && await signed.Inside(read) is { } lost) return context.Error(lost);
 
             // Between actors (the Out view) a Data rides signed — this format signs every one it writes — so
             // content that arrives without a signature is refused. plang's own store (Store) keeps what it wrote.

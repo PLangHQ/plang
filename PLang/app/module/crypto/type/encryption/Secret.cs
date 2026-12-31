@@ -87,10 +87,12 @@ public sealed class Secret : @this
     {
         if (!string.Equals(key.Id, Key, System.StringComparison.Ordinal)) return null;
         if (await key.Decrypt(this, context) is not { } bytes) return null;
-        var read = new global::app.data.Wire(global::app.View.Store, context).ReadBuffered(bytes);
-        if (read is not { Success: true, Signature.Top: { } signature } || await signature.Holds(read, context) != null
+        var read = new global::app.data.Wire(global::app.View.Store, context)
+            { Arrival = new global::app.type.item.signature.@this.Arrival(global::app.View.Store) }.ReadBuffered(bytes);
+        if (read is not { Success: true, Signature: { Sender: { } signature } signatures } || signatures.Holds(read) != null
             || !key.IsFor(signature)) return null;
         var setting = await context.Setting.Get<global::app.module.crypto.setting.@this>();
-        return await setting.IsOwn(signature, context) ? read : null;
+        if (!await setting.IsOwn(signature, context)) return null;
+        return await signatures.Inside(read) is { } lost ? context.Error(lost) : read;
     }
 }

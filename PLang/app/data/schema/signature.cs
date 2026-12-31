@@ -26,8 +26,6 @@ public sealed class signature : ISchemaReader
         var context = reader.Context;
         // the signatures over each other, the outermost first, read in a loop: the stack stays as it is however many there are
         var layers = new System.Collections.Generic.List<Fields> { new(context) };
-        // The inner data is born with the read's context (the data reader does the same) — the
-        // verify re-hashes it through the wire, which needs the actor context.
         Data inner = context.Ok((object?)null);
         // what the innermost is over, as it stands: a copy, so no signature keeps the message it came in
         byte[]? record = null;
@@ -56,9 +54,14 @@ public sealed class signature : ISchemaReader
                     {
                         // read by its own layer's reader, from the very bytes that are hashed
                         record = reader.Slice();
-                        var utf8 = new System.Text.Json.Utf8JsonReader(record);
+                        var utf8 = new System.Text.Json.Utf8JsonReader(record, isFinalBlock: true,
+                            new System.Text.Json.JsonReaderState(reader.Inner.CurrentState.Options));
                         utf8.Read();
-                        var json = new global::app.type.item.kind.json.Reader(utf8, record, reader.View, context, reader.Source);
+                        // the record right under the one that arrived is in its view, and may hold somebody's signed layer. One
+                        // under more is what the first of them wrote for others, wherever it is kept
+                        var isUnder = layers.Count == 1 || reader.Arrival == null;
+                        var json = new global::app.type.item.kind.json.Reader(utf8, record, isUnder ? reader.View : global::app.View.Out, context, reader.Source)
+                            { Arrival = isUnder ? reader.Arrival : null };
                         inner = layer.Read(ref json);
                         break;
                     }
@@ -76,18 +79,22 @@ public sealed class signature : ISchemaReader
         // The outermost arrives by this read, in the view it is read in and from where its content was read: from another
         // actor (Out), a callback included, it arrives once, and when its signer named no expiry a message is good for the
         // signing setting's window, a file for good; from plang's own store it keeps what its signer signed and covers the
-        // value's stored form. One under it, or read inside an encryption (nobody gave the read an arrival), was sent by
-        // nobody: it ends where its signer said.
+        // record as the store writes it. One under it, or on a value kept in something else (nobody gave the read an
+        // arrival), was sent by nobody: it ends where its signer said. That one is over what others were sent, unless its
+        // record says what only plang keeps.
+        var view = reader.Arrival == null && reader.View.Keeps && (inner.Name.Length > 0 || inner.HasProperties || inner.Encryption != null)
+            ? global::app.View.Store : global::app.View.Out;
         Signature? signature = null;
         for (var i = layers.Count - 1; i >= 0; i--)
-            signature = layers[i].Born(inner, (i == 0 ? reader.Arrival : null) ?? new Signature.Arrival(reader.View), signature,
+            signature = layers[i].Born(inner, (i == 0 ? reader.Arrival : null) ?? new Signature.Arrival(view), signature,
                 signature == null ? record : null);
 
         // The read stays sync: the Data born in this read holds the signatures it arrived under, which the door that
         // started the read checks before it answers.
-        // The one that arrived is who sent it, and those under it are on the data. Data nobody had signed keeps its sender's
-        // as its own.
-        inner.Signature = reader.Arrival == null ? new list(signature!) : new list(signature!.Under ?? signature, signature);
+        // The one that arrived is who sent it, and those under it, or in the record it is over, are on the data. Data nobody
+        // had signed keeps its sender's as its own.
+        inner.Signature = reader.Arrival == null ? new list(signature!)
+            : new list(inner.Signature?.Top ?? signature!.Under ?? signature, signature);
         return inner;
     }
 
@@ -173,10 +180,6 @@ public sealed class signature : ISchemaReader
                 throw new global::app.error.DeclinedException(new global::app.error.@this(
                     $"a signature's hash is of a kind there is none of: '{_kind}'", "SignatureInvalid", 400));
             var datetime = types[typeof(datetime)];
-            // where plang keeps it the record may be in the store's own form, with a name and what is about the value in it.
-            // It is the signed one only when it says none of those and is what was hashed
-            if (arrival.View.Keeps && (ReferenceEquals(arrival.Over, global::app.View.Store) || value.Name.Length > 0 || value.HasProperties || value.Encryption != null
-                || record != null && !hash.Of(record, kind).Bytes.AsSpan().SequenceEqual(_hash))) record = null;
             return new(types["signature"].Kinded(_algorithm.ToString()), value, _algorithm, _nonce, new datetime(_created, datetime),
                 _identity, new hash(_hash, kind, types["hash"].Kinded(kind.Name)), _signature,
                 _expires is { } expires ? new datetime(expires, datetime) : null, _contract, arrival, under, record: record);

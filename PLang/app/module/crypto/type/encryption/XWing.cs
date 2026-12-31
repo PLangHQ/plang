@@ -99,8 +99,9 @@ public sealed class XWing : @this
     internal override async System.Threading.Tasks.Task<Binding?> Open(key.@this key, actor.context.@this context)
     {
         if (await key.Decrypt(this, context) is not { } bytes) return null;
-        var read = new global::app.data.Wire(global::app.View.Out, context).ReadBuffered(bytes);
-        if (read is not { Success: true, Signature.Top: { } signature } || await signature.Holds(read, context) != null
+        var read = new global::app.data.Wire(global::app.View.Out, context)
+            { Arrival = new global::app.type.item.signature.@this.Arrival(global::app.View.Out) }.ReadBuffered(bytes);
+        if (read is not { Success: true, Signature: { Sender: { } signature } signatures } || signatures.Holds(read) != null
             || !Identity.Equals(signature.Identity)) return null;
         return key.IsFor(signature) ? read : null;
     }

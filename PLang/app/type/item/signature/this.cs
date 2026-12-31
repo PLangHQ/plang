@@ -77,19 +77,18 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>The signature this one is over; none when it is over the data itself.</summary>
     internal @this? Under { get; }
 
-    /// <summary>The record that was signed, byte for byte: what its hash is over, and what is sent on under it. The one next
-    /// to the data holds it, a copy of its own that no message is kept for, and one over it asks that one. None where plang
-    /// keeps the data in its own form: the record is then written again to be checked.</summary>
-    private byte[]? Record => Under == null ? _record : Under.Record;
+    /// <summary>The record that was signed, byte for byte: what its hash is over, and what is written under it, wherever it
+    /// goes. The one next to the data holds it, a copy of its own that no message is kept for, and one over it asks that
+    /// one.</summary>
+    internal byte[]? Record => Under == null ? _record : Under.Record;
     private readonly byte[]? _record;
 
-    /// <summary>The view what it is over was signed in, and is held to it in: one made here, as plang's own store writes it
-    /// when it was made for a row there, else as the app sends it; one that was read, as its read says.</summary>
-    internal global::app.View View => _arrival?.Over ?? _view;
-    private readonly global::app.View _view = global::app.View.Use;
+    /// <summary>The view the record it is over was written in: plang's own store's, for what the app keeps, else as the app
+    /// sends it. What is in the store's stays in the app, since what is about the value is in those bytes.</summary>
+    internal global::app.View View { get; }
 
-    /// <summary>Whether it came off a row of plang's own store, over it as the store wrote it.</summary>
-    internal bool IsRow => Arrived && ReferenceEquals(View, global::app.View.Store);
+    /// <summary>Whether it was made for a row of plang's own store: here, or it came off one.</summary>
+    internal bool IsRow => ReferenceEquals(View, global::app.View.Store) && _arrival is not { IsTop: false };
 
     /// <summary>It was read, not made here.</summary>
     internal bool Arrived => _arrival != null;
@@ -129,7 +128,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             if (Late(bearer, await signature.End(context)) is { } late) return late;
         if (_arrival is not { } arrival) return null;
         foreach (var signature in chain)
-            if (await signature.Covers(bearer, context) is { } uncovered) return uncovered;
+            if (signature.Covers(bearer) is { } uncovered) return uncovered;
         if (Proven(bearer, context) is { } unproven) return unproven;
 
         // a message whose signer named no end and that has no window is refused; a file has none and is good
@@ -144,18 +143,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>Why this signature, as a value (kept, read back, or just made), and those it is over do not hold for the
     /// <see cref="Data"/> under them — null when they all hold: the ends their signers signed, the hashes, the math. A
     /// nonce and a message's window are an arrival's, so asked again it answers the same.</summary>
-    internal async System.Threading.Tasks.Task<global::app.error.@this?> Check(global::app.actor.context.@this context)
-    {
-        return Due(Data) ?? await Holds(Data, context);
-    }
+    internal global::app.error.@this? Check(global::app.actor.context.@this context) => Due(Data) ?? Holds(Data, context);
 
     /// <summary>Why this signature and those it is over do not cover <paramref name="bearer"/>, their time aside: the
     /// hashes, from the data outwards, and the math. Null when they do.</summary>
-    internal async System.Threading.Tasks.Task<global::app.error.@this?> Holds(global::app.data.@this bearer,
-        global::app.actor.context.@this context)
+    internal global::app.error.@this? Holds(global::app.data.@this bearer, global::app.actor.context.@this context)
     {
         foreach (var signature in Chain)
-            if (await signature.Covers(bearer, context) is { } uncovered) return uncovered;
+            if (signature.Covers(bearer) is { } uncovered) return uncovered;
         foreach (var signature in Chain)
             if (signature.Proven(bearer, context) is { } forged) return forged;
         return null;
@@ -176,25 +171,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             ? Refused(bearer, $"Signature has expired (at {at.Value:O})", "Expired")
             : null;
 
-    // Why its hash is not what it is over: the signature under it, else the record that was signed, else bearer written in
-    // the view it was signed in
-    private System.Threading.Tasks.Task<global::app.error.@this?> Covers(global::app.data.@this bearer, global::app.actor.context.@this context)
-        => _record is { } record && Hash.Algorithm is { } kind
-            ? System.Threading.Tasks.Task.FromResult(Covers(bearer, hash.Of(record, kind))) : Covers(bearer, View, context);
-
-    /// <summary>Why this one's hash is not what it is over: the signature under it, else <paramref name="bearer"/> written in
-    /// the view of its own type (a snapshot's), else in <paramref name="view"/>. Null when it is.</summary>
-    internal async System.Threading.Tasks.Task<global::app.error.@this?> Covers(global::app.data.@this bearer, global::app.View view,
-        global::app.actor.context.@this context)
+    // Why its hash is not what it is over, the signature under it, else the record that was signed; null when it is
+    private global::app.error.@this? Covers(global::app.data.@this bearer)
     {
         if (Hash.Algorithm is not { } kind) return Refused(bearer, "The signed hash names no kind — it can't be checked", "DataHashMismatch");
-        return Covers(bearer, Under?.Digest(kind) ?? await bearer.Digest(bearer.Type?.View ?? view, kind, context));
+        if (Hash.Bytes.Length == 0) return Refused(bearer, "Missing data hash", "DataHashMismatch");
+        var digest = Under?.Digest(kind) ?? (_record is { } record ? hash.Of(record, kind) : null);
+        return digest?.DigestEquals(Hash) == true ? null : Refused(bearer, "Data hash does not match signed hash", "DataHashMismatch");
     }
-
-    // Why its hash is not digest, or null when it is
-    private global::app.error.@this? Covers(global::app.data.@this bearer, hash digest)
-        => Hash.Bytes.Length == 0 ? Refused(bearer, "Missing data hash", "DataHashMismatch")
-            : digest.DigestEquals(Hash) ? null : Refused(bearer, "Data hash does not match signed hash", "DataHashMismatch");
 
     /// <summary>What one over this signs: a tag no Data's digest begins with, everything this one's signer signed, and its
     /// signature. The data is bound by the hash in there, so it isn't hashed again.</summary>
@@ -320,7 +304,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>A signature as it arrived by a read: <paramref name="arrival"/> is that read, which checks it before it
     /// answers, and <paramref name="under"/> the signature it is over; over none, <paramref name="record"/> is what it is over
-    /// as it stood where it was read.</summary>
+    /// as it stood where it was read, written in <paramref name="view"/> (none: the one the read is in).</summary>
     internal @this(
         global::app.type.@this type,
         global::app.data.@this value,
@@ -340,8 +324,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     {
         _arrival = arrival;
         _record = record;
-        // made in any other than plang's own store's, it is over the data as the app sends it
-        if (ReferenceEquals(view, global::app.View.Store)) _view = view;
+        // written in any other than plang's own store's, it is the data as the app sends it
+        View = ReferenceEquals(view ?? arrival?.View, global::app.View.Store) ? global::app.View.Store : global::app.View.Out;
         Under = under;
         Data = value;
         Algorithm = algorithm;
@@ -353,11 +337,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         _expires = expires;
         Contract = contract;
     }
-
-    /// <summary>This layer and those under it over <paramref name="bearer"/> — the Data that holds it, as it is now, written
-    /// by itself and not as it was signed: how plang keeps it, with what is about it.</summary>
-    internal @this Over(global::app.data.@this bearer)
-        => new(Type, bearer, Algorithm, Nonce, Created, Identity, Hash, Signature, _expires, Contract, _arrival, Under?.Over(bearer), _view);
 
     // The read this signature arrived by, shared by every layer over it; none for one signed here
     private readonly Arrival? _arrival;
@@ -371,7 +350,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         {
             View = view;
             _location = location;
-            _top = true;
+            IsTop = true;
         }
 
         /// <summary>One read in <paramref name="view"/> under the signature that arrived, or inside an encryption: what it
@@ -384,17 +363,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         /// <summary>The view the signature was read in: plang's own store's, or another actor's (Out).</summary>
         internal global::app.View View { get; }
 
-        // whether it is the one over the whole content
-        private readonly bool _top;
-
-        /// <summary>The view what it is over is held to it in. The one over the whole content was made for the view it was
-        /// read in, so the one on a row of plang's own store is over the row as the store writes it; one under another, or
-        /// inside an encryption, is over the data as it crosses, wherever it is kept.</summary>
-        internal global::app.View Over => (_top ? View : global::app.View.Out).Arrived;
+        /// <summary>Whether it is the one over the whole content.</summary>
+        internal bool IsTop { get; }
 
         /// <summary>Whether it crossed from an actor to be read here, in a message or in a file: its nonce counts once. One
         /// off plang's own store, or under another, did not.</summary>
-        internal bool HasCrossed => _top && View == global::app.View.Out;
+        internal bool HasCrossed => IsTop && View == global::app.View.Out;
 
         /// <summary>Whether it was sent to the app (a message, a url), so of those that crossed, one not read from where things
         /// are kept (a file): what the app closed for itself doesn't open there.</summary>
@@ -429,23 +403,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     public override bool IsTruthy() => true;
 
     /// <summary>Two are equal when they are the same signing: the same bytes signed (who, when, over which hash), the same
-    /// signature over them, and the same record under each, by its digest: of the bytes that were signed, else of the Data
-    /// as a signature is made over it, where a secret stops the question. The claims alone would let a copy with another
+    /// signature over them, and the same bytes of the record under each. The claims alone would let a copy with another
     /// value pass for the original: a signature that is a value was checked by nobody. They have no order.</summary>
-    protected override async System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this other,
+    protected override System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this other,
         global::app.actor.context.@this context)
-    {
-        if (other is not @this signature || Hash.Algorithm is not { } kind
-            || !ToSigningBytes().AsSpan().SequenceEqual(signature.ToSigningBytes())
-            || !Signature.Value.AsSpan().SequenceEqual(signature.Signature.Value)) return global::app.data.Comparison.NotEqual;
-        return (await Recorded(kind, context)).DigestEquals(await signature.Recorded(kind, context))
-            ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual;
-    }
-
-    // The digest of the record these are over: of its bytes, else of the Data written as a signature is made over it
-    private async System.Threading.Tasks.ValueTask<hash> Recorded(global::app.module.crypto.type.hash.kind.@this kind,
-        global::app.actor.context.@this context)
-        => Record is { } record ? hash.Of(record, kind) : await Data.Digest(Data.Type?.View ?? global::app.View.Use, kind, context);
+        => new(ReferenceEquals(this, other) || other is @this { Record: { } signed } signature && Record is { } record
+            && ToSigningBytes().AsSpan().SequenceEqual(signature.ToSigningBytes())
+            && Signature.Value.AsSpan().SequenceEqual(signature.Signature.Value) && record.AsSpan().SequenceEqual(signed)
+            ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
 
     /// <summary>The CLR exit door hands back the attested inner Data.</summary>
     internal override object? Clr(System.Type target)
@@ -480,17 +445,13 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         await (crosses || writer.View.Keeps ? Signed(writer) : Write((IWriter)writer));
     }
 
-    /// <summary>This one and those under it on the wire, around <paramref name="data"/>, which holds them: what crosses is
-    /// the bytes that were signed, once the view took what is in them; what plang keeps, or dumps, is the data as it is
-    /// now.</summary>
-    internal System.Threading.Tasks.ValueTask Layer(global::app.type.item.wire.kind.plang.Writer writer, global::app.data.@this data)
-        => Crosses(writer.View) ? Signed(writer) : Over(data).Write((IWriter)writer);
+    // Whether what is written in view goes to others, under the bytes that were signed: what the app keeps never does
+    private bool Crosses(global::app.View view) => Record != null && !ReferenceEquals(Chain[0].View, global::app.View.Store)
+        && ReferenceEquals(view.Shown, global::app.View.Out);
 
-    // Whether what is written in view goes to others, under the bytes that were signed
-    private bool Crosses(global::app.View view) => Record != null && ReferenceEquals(view.Shown, global::app.View.Out);
-
-    // This one and those under it around the bytes that were signed; with none here, around the data written by itself
-    private async System.Threading.Tasks.ValueTask Signed(global::app.type.item.wire.kind.plang.Writer writer)
+    /// <summary>This one and those under it on the wire, around the bytes that were signed; with none here, around the data
+    /// written by itself. Whoever writes it out has asked the view whether it takes what is in them.</summary>
+    internal async System.Threading.Tasks.ValueTask Signed(global::app.type.item.wire.kind.plang.Writer writer)
     {
         if (Record is not { } record)
         {

@@ -44,25 +44,18 @@ public partial class @this
             await copy.Value();
             if (!copy.Success) return copy;
 
-            // signed as the data crosses: the signature may go on with the data once it is open. For others that is as it is
-            // written here; for the app's own key it is written with what is about it, and signed without
+            // signed as it is closed: for others the signature may go on with the data once it is open, and for the app's own
+            // key it is over the app's record of it, with what is about it
             var signed = await (await _context.App.actor.list.System.Identity(_context))
-                .Use(identity => identity.Sign(copy, view.Keeps ? view.Signed : view, null, key.Asserted(_context), _context, over: signatures => signatures));
+                .Use(identity => identity.Sign(copy, view, null, key.Asserted(_context), _context, over: signatures => signatures));
             if (signed.Signature is not { } signature) return signed;
-            // for the app's own key every part in the value is read before it is written: signed by somebody who
-            // wrote it another way (a field no reader reads, a space), it wouldn't be what they signed when it is decrypted
-            if (view.Keeps && !ReferenceEquals(signature.First, signature.Top)
-                && await signature.First.Covers(signed, view.Signed, _context) != null)
-                return _context.Error(new global::app.error.ActionError(
-                    $"What {signature.First.Identity.PublicKey} signed isn't written the way plang writes it. Encrypted, it would no longer be what they signed, so it could never be decrypted: nothing was encrypted.",
-                    "SignedFormNotKept", 400));
             // written under that signature here, since plang's format never sends one from inside an encryption out
             using var bytes = new System.IO.MemoryStream();
             await using (var utf8 = new System.Text.Json.Utf8JsonWriter(bytes,
-                new System.Text.Json.JsonWriterOptions { MaxDepth = signature.Top.Depth }))
-                await signature.Top.Layer(new global::app.type.item.wire.kind.plang.Writer(utf8, view, _context), signed);
+                new System.Text.Json.JsonWriterOptions { MaxDepth = signature.Depth }))
+                await signature.Outermost.Signed(new global::app.type.item.wire.kind.plang.Writer(utf8, view, _context));
             var setting = await _context.Setting.Get<global::app.module.crypto.setting.@this>();
-            var closed = await key.Encrypt(bytes.ToArray(), signature.Top.Identity, algorithm, setting, _context);
+            var closed = await key.Encrypt(bytes.ToArray(), signature.Outermost.Identity, algorithm, setting, _context);
             if (await closed.Value() is not { } encryption) return closed;
             if (encryption.IsOver(setting))
                 return _context.Error(new global::app.error.ActionError(

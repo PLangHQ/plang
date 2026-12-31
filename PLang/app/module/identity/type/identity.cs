@@ -53,11 +53,11 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
 
     /// <summary><paramref name="data"/> signed by this identity: settled in <paramref name="view"/> (none: what crosses to
     /// others, which a secret inside stops), a step's literal opened when nobody has signed it and the view doesn't keep it as
-    /// written, written once in that view, the bytes hashed and kept to be sent (what plang keeps: hashed in the view it is
-    /// read back in) — and the signature, born with its bytes by this identity's key, set on that Data: the Data
+    /// written, written once in that view, the bytes hashed and kept to be written out — and the signature, born with its bytes by this identity's key, set on that Data: the Data
     /// it signs, never a copy. <paramref name="expires"/> and <paramref name="contract"/> are opened here, where they are
     /// used. It is hashed with <paramref name="hash"/> (none: the app's signing setting's). It goes over what
-    /// <paramref name="over"/> answers of the signatures the data holds; none given, it covers the data alone and they go. With
+    /// <paramref name="over"/> answers of the signatures the data holds, and in plang's own store over a record of the app's
+    /// that holds the data under them; none given, it covers the data alone and they go. With
     /// no contract given it asserts what <paramref name="asserted"/> answers of the value. One with no private key here
     /// (another's, read off a signature) can't sign.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this> Sign(global::app.data.@this data, global::app.View? view,
@@ -128,6 +128,8 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         global::app.module.crypto.type.hash.@this digest;
         Signatures? under;
         byte[]? record = null;
+        // whether the signature is over the app's own record, which holds the data as those before it signed it
+        var isKept = ReferenceEquals(view, global::app.View.Store);
         try
         {
             settled = await data.Settle(view ?? global::app.View.Use);
@@ -144,13 +146,14 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                     ? await run.Under(settled, signatures, over, context) : over(signatures);
             // as many as may stand on the data can be sent and encrypted: the signature of that lies over them, uncounted
             if (under != null && Signatures.Refusal(under.All.Length) is { } refused) return context.Error(refused);
-            // one made for a row of plang's store is over it as the store writes it: where the data crosses in another
-            // form, it goes no further
-            if (under?.First is { } row && ReferenceEquals(row.View, global::app.View.Store) && await row.Covers(settled, global::app.View.Out.Arrived, context) != null)
-                under = settled.Signature = null;
+            // one made for a row of plang's store is over what is about the value too, which only the app sees: it goes no
+            // further
+            if (under?.First is { } row && ReferenceEquals(row.View, global::app.View.Store)) under = settled.Signature = null;
             // the signatures it held are not this one's to cover, and an encrypted value that arrived in them is a value now:
             // both go before the hash is made of what will be written
             if (over == null || settled.Signature == null) settled.Signature = null;
+            // written in the app's own record, the data is under those this one goes with and no other
+            else if (isKept) settled.Signature = under == null ? null : new Signatures(under.Top, settled.Sender);
             // sending a value on doesn't use it, so content nobody has read crosses as it came. Only what a step wrote is
             // opened: nobody has signed it, and it is signed as the value it stands for, the form every later read of it
             // holds. What plang keeps stays as written
@@ -165,19 +168,22 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
             // first: it stops the send, unless the step named it. A type written in its own view (a snapshot) leaves every
             // secret out
             if (under != null && view is { Keeps: false } && settled.Type?.View == null)
-                await (view == global::app.View.Out ? global::app.View.Use : view).Look(under.Top.Over(settled), context);
-            // over the data itself it is written once: what is hashed is what goes out. What plang keeps is written in its own
-            // form, and hashed as that is read back
-            if (under == null && view is not { Keeps: true })
+            {
+                var crossing = view == global::app.View.Out ? global::app.View.Use : view;
+                await crossing.Look((global::app.type.item.@this?)settled.Error ?? settled.Peek(), context);
+                if (settled.HasProperty) await crossing.Look(settled.Property, context);
+            }
+            // over the data itself, or the app's own record, it is written once: what is hashed is what is written
+            if (under == null || isKept)
             {
                 using var stream = new System.IO.MemoryStream();
                 await using (var utf8 = new System.Text.Json.Utf8JsonWriter(stream,
-                    new System.Text.Json.JsonWriterOptions { MaxDepth = global::app.type.item.kind.json.Writer.Deepest }))
+                    new System.Text.Json.JsonWriterOptions { MaxDepth = global::app.type.item.kind.json.Writer.Deepest + (under?.All.Length + 1 ?? 0) }))
                     await settled.Output(new global::app.type.item.wire.kind.plang.Writer(utf8, view ?? global::app.View.Use, context), layer: true);
                 record = stream.ToArray();
                 digest = global::app.module.crypto.type.hash.@this.Of(record, kind);
             }
-            else digest = under?.Top.Digest(kind) ?? await settled.Digest(view!, kind, context);
+            else digest = under.Top.Digest(kind);
         }
         // a secret inside: the field, by the name the step gave what holds it
         catch (global::app.type.item.sensitive.InsideException inside)
@@ -207,8 +213,8 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
                 asserted(settled.Peek()) is not { } contract ? null : new global::app.type.item.signature.contract.@this(contract,
                     context.App.type.list[typeof(global::app.type.item.signature.contract.@this)]),
-                under?.Top, view, record);
-            settled.Signature = new Signatures(signature, settled.Sender);
+                isKept ? null : under?.Top, view, record);
+            settled.Signature = isKept && under != null ? new Signatures(under.Top, signature) : new Signatures(signature, isKept ? null : settled.Sender);
             return settled;
         }
         // the key's math refuses a key that isn't one (NSec's own throw, which carries no Error)

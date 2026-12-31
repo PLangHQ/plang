@@ -13,24 +13,6 @@ namespace app.data;
 public partial class @this
 {
     /// <summary>
-    /// The digest of this Data as it crosses the wire in <paramref name="view"/> — the bytes its own <see cref="Output"/>
-    /// writes at a layer (its <c>@schema</c>, type and value, its properties where the view shows them; no signature, and
-    /// never its name, in any view),
-    /// hashed by <paramref name="kind"/>. What a signature binds: sign and verify both write the same bytes, so they
-    /// agree, whatever the Data is named where it is read. What binds a signed value to its place is its type, which the
-    /// hash covers: an own setting's type is its class, and its class has one address (the type's name), so a signed
-    /// row moved to another slot reads as the class it is, never as the slot's. A value hashed for a person
-    /// (<c>crypto.hash</c>) is its own bytes, not these.
-    /// </summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.module.crypto.type.hash.@this> Digest(View view,
-        global::app.module.crypto.type.hash.kind.@this kind, global::app.actor.context.@this context)
-    {
-        var digest = kind.Digest();
-        await digest.Add(this, view, context);
-        return digest.Hash;
-    }
-
-    /// <summary>
     /// Data writes ITSELF to the wire — it owns its <c>@schema</c> layer (its identity), then its
     /// <c>type</c>, then the underlying <c>value</c> (delegated to the item), then <c>properties</c>, in the
     /// views that show them.
@@ -42,6 +24,8 @@ public partial class @this
         // holds variables kept as written (Store), used (Out), or both (Debug). What crosses writes the record of the
         // Data the value resolves to — its type, not the template's.
         // One that is closed is no record: where it is written whole, its value is the layer. What the view shows beside it
-        // has no place in that layer, so with any it is a value in a record as any other.
-        => layer && IsClosed && writer.View.Properties(this) == null && !HasProperty ? _item.Output(writer) : writer.View.Write(this, writer, layer);
+        // has no place in that layer, nor has who signed it where plang keeps it, so with any it is a value in a record as
+        // any other.
+        => layer && IsClosed && writer.View.Properties(this) == null && !HasProperty
+           && (_signature == null || !ReferenceEquals(writer.View, View.Store)) ? _item.Output(writer) : writer.View.Write(this, writer, layer);
 }

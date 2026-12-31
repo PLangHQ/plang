@@ -125,7 +125,7 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
             if (IsOver(await context.Setting.Get<global::app.module.crypto.setting.@this>())) return failed;
             if ((key == null ? await Open(context) : await Open(key, context)) is not { } opened) return failed;
             if (!opened.Success) return opened;
-            if (opened.Signature!.Top.Under is { } under) opened.Signature = new global::app.type.item.signature.list.@this(under);
+            opened.Signature = new global::app.type.item.signature.list.@this(opened.Signature!.Top);
             opened.Name = "";
             // it came out of this encryption, so what it came with before this closed it goes; one still closed is that value
             if (!ReferenceEquals(opened.Encryption, opened.Peek())) opened.Encryption = null;
