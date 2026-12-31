@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "db-stage1",
-  "timestamp": "2026-12-31T02:06:16Z",
+  "timestamp": "2026-12-31T03:53:39Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -364,7 +364,7 @@
       ],
       "exploit_sketch": "goal: set data source shop; delete from notes where id=%id%, with notes only in data; the writer answers Source=data: it builds",
       "proposed_fix": "in Validate(ISql): refuse when a step that is not formal has a Source whose written name is not in step.Text (ignoring case). db module only, no core surface. A name that is also a word of the step still passes",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 21,
@@ -379,7 +379,21 @@
       "exploit_sketch": "create data source old, path data/old.sqlite; run; rename to archive; build; start",
       "proposed_fix": "a design call for the backlog: a new data source takes over a kept path when no step of Setup says the old one",
       "status": "open"
+    },
+    {
+      "id": 22,
+      "severity": "low",
+      "category": "injection",
+      "vector": "The data source name check is a substring match on the step words",
+      "preconditions": "the llm answer adds a Source that happens to be a piece of the step text (data in database or data source, a table name)",
+      "impact": "the step runs on another database, if it has the same table, with no word",
+      "affected_files": [
+        "PLang/app/goal/step/this.Validate.cs"
+      ],
+      "exploit_sketch": "select price from sale, in data source stock; answer Source=data: it builds (probed)",
+      "proposed_fix": "match a name as a whole word; the words data source remain a case",
+      "status": "open"
     }
   ],
-  "summary": "db-stage1 run 10 (42800bea2): pass. 18 and 19 fixed. One medium open (20: nothing in code holds Source to the step words), and lows."
+  "summary": "Run 11: pass. 20 fixed, one new low (22)."
 }
