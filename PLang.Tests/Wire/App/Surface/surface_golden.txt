@@ -3636,6 +3636,10 @@ type app.module.terminal.setting
 
 type app.module.webserver.setting
 
+type app.module.webserver.setting.connection
+
+type app.module.webserver.setting.http
+
 type app.module.webserver.setting.request
 
 type app.module.webserver.setting.stop
@@ -4037,6 +4041,7 @@ type warning
 type webserver
   .host : text
   .port : number
+  .http : clr
   .request : webserver.request.pattern
   .setting : app.module.webserver.setting
 
@@ -4045,10 +4050,14 @@ type webserver.ip
   .ip6 : text
   .proxy : text
 
+type webserver.origin
+
 type webserver.path
   .text : text
   .url : text
   .query : dict
+
+type webserver.proxy
 
 type webserver.request
   .path : webserver.path

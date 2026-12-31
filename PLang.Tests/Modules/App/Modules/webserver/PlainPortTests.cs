@@ -168,6 +168,21 @@ public class PlainPortTests : ServerFixture
         await Assert.That(Status(raw)).IsEqualTo(200).Because(raw);
     }
 
+    // %server.http.port% is the port that was opened; a server with no plain port has no %server.http%
+    [Test]
+    public async Task AProgramReadsThePlainPort()
+    {
+        var both = await ServeBoth();
+        await Ctx.Variable.Set("both", both);
+        await Ctx.Variable.Set("one", await Serve(Route("/a/b", "Page")));
+
+        await (await Run("file.save(Path=\"port.txt\", Value=\"%both.http.port%\")")).IsSuccess();
+        await (await Run("file.save(Path=\"none.txt\", Value=\"[%one.http%]\")")).IsSuccess();
+
+        await Assert.That(await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Dir, "port.txt"))).IsEqualTo($"{both.Http!.Port}");
+        await Assert.That(await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Dir, "none.txt"))).IsEqualTo("[]");
+    }
+
     // both ports are closed
     [Test]
     public async Task Stop_ClosesBothPorts()
