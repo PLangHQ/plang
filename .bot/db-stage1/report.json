@@ -6008,6 +6008,70 @@
         "health": "events work on the paths tested; three behaviour faults",
         "notes": "next: coder. The session was entered at the end, not at its start."
       }
+    },
+    {
+      "id": "6bd53d34-67eb-4263-b40f-500b314013c5",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T13:30:32Z",
+      "intent": "Fix codeanalyzer's v38: a restored event, moments that never run, a goal built later, a missing test, one question asked once, held bytes",
+      "before": {
+        "assumptions": "the report holds; its findings were run",
+        "risk": "a saved event's shape changes"
+      },
+      "plan": ".bot/db-stage1/coder/v43/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/table"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The table keeps the name of its data source with a saved event, and refuses moments it has not."
+        },
+        {
+          "paths": [
+            "PLang/app/module/on/event.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A goal not built yet is the warning."
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/event/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "One member asks whether an event is bound."
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/statement"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A kept statement holds nothing for events until it needs it."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/EventTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "A test for each finding, seen red."
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "see .bot/db-stage1/coder/v43/gate-tests.md",
+        "notes": "About 0.6 KB of the 1.3 KB for each open database is kept, with its reason in v43/result.md."
+      },
+      "timestamp_end": "2026-12-31T13:44:36Z"
     }
   ]
 }

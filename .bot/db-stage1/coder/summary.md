@@ -1,3 +1,27 @@
+# db-stage1, coder: v43 (events on tables, after the review)
+
+**What this is.** Codeanalyzer failed v42 on five points in the events on tables, and asked where 1.3 KB for each open database came from.
+
+**What was done.**
+
+- **A saved event** on a table of one data source comes back on that one. It came back on every one, so a goal got another database's rows.
+- **A table and a column** refuse the moments no row comes to (`on.start`), at build and at run.
+- **An event on a goal that is built later** is a warning again, so a first build goes through.
+- **A table changed by another program** between the look and the run has its two tests.
+- **One member** (`IsOn`) asks whether an event is bound.
+- **An open database** holds 17.4 KB, from 18.1. The rest of the growth has its reason in `v43/result.md`.
+
+```csharp
+// before: kept by its name alone, and read back as the table of every data source
+internal Source? Source { get; }
+// now: the name Setup writes, kept with a saved event
+[Store] public Source? Source { get; }
+```
+
+**Next.** Codeanalyzer again, then security (finding 1 is in its area).
+
+**To know.** `v43/result.md`. The gate: `v43/gate-tests.md`.
+
 # db-stage1, coder: v42 (`%!db.source%` is the data sources)
 
 **What this is.** An event can be on a table in one data source. For that `%!db.source%` had to be the data sources, and not the action that makes one (208).

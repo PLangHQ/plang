@@ -26,10 +26,11 @@ What the build says now, and the llm reads when it's asked again:
 | a column that isn't there; it names those there are | `ColumnNotFound` |
 | a data source that isn't there; it names those there are | `DataSourceNotFound` |
 | an event on the data sources, or on one of them and no table | `EventRefused` |
+| a moment a table or a column doesn't have (`on.start`); it says those it has | `EventRefused` |
 | an event on a computed column that isn't stored | `ColumnNotStored` |
 | a before event on an update of a computed column | `EventRefused` |
 
-- An error on the way of any event's path now refuses the step at build. A name that finds nothing is a warning, as before.
+- An error on the way of any event's path refuses the step at build. A name that finds nothing is a warning, and so is a goal that isn't built yet.
 - The 14 tests in `test/plan/db/module/on/event/` have no `.pr`. Each one's behaviour was run through C#, from
   formal steps, and holds.
 - `ADeletedRowIsOnlyInOld` is now `ADeletedRowIsReadAsItWas`, so `test/plan/db/.build/start.pr` calls the old name until it is built again.
