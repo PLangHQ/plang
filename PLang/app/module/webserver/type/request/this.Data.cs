@@ -15,7 +15,7 @@ public sealed partial class @this
 
     // Gives `user` what was sent. The headers are taken now, while they are this request's; the body is read when it is
     // asked for.
-    private void Send(global::app.actor.@this user)
+    private void Give(global::app.actor.@this user)
     {
         var context = user.Context;
         var types = context.App.type.list;

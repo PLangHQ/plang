@@ -49,13 +49,13 @@ internal sealed class @this : type.file.@this
     protected override async System.Threading.Tasks.Task<global::app.data.@this?> Refused()
     {
         global::app.type.item.path.@this folder = Context.Filesystem.root;
-        foreach (var (at, name) in _address.Segment.Index())
+        foreach (var (index, name) in _address.Segment.Index())
         {
             var path = folder.Combine(name);
             // read as another name before any disk is asked
             if (path.Absolute != PathHelper.Join(folder.Absolute, name)) return Context.Error(Absent);
             // the last name is the file's, each before it a folder's
-            var entry = at == _address.Segment.Count - 1 ? global::app.type.item.path.Entry.file : global::app.type.item.path.Entry.folder;
+            var entry = index == _address.Segment.Count - 1 ? global::app.type.item.path.Entry.file : global::app.type.item.path.Entry.folder;
             if (await IsLoose(folder, name) && await Unlisted(folder, name, entry) is { } refused) return refused;
             folder = path;
         }
@@ -82,7 +82,9 @@ internal sealed class @this : type.file.@this
         // wider than the name: a pattern minds the case on some systems, and an é is written there as one character or as two
         var pattern = string.Concat(name.Select(c => char.IsAsciiLetter(c) ? '?' : char.IsAscii(c) ? c : '*'));
         var listed = await folder.List(pattern, recursive: false, Context, entry);
-        if (!listed.Success || listed.Exits) return listed;
+        if (!listed.Success) return listed;
+        // a question about it has nobody here to answer it
+        if (listed.Exits) return Context.Error(new global::app.error.PermissionDenied(folder, Verb.read));
         return await listed.Value() is { } entries && entries.Items(Context).Any(each => each.Peek() is global::app.type.item.path.@this path
             && string.Equals(path.Name.ToString().Normalize(), name, System.StringComparison.OrdinalIgnoreCase)) ? null : Context.Error(Absent);
     }

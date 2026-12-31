@@ -175,14 +175,18 @@ public abstract class @this
     }
 
     /// <summary>Ends it now, its time up: as <see cref="End(int, string?, string?)"/> ends one nothing was written to, and one
-    /// already written to is cut off, so the visitor sees it isn't whole.</summary>
+    /// already written to is cut off, so the visitor sees it isn't whole. One that has ended stays as it is.</summary>
     internal async System.Threading.Tasks.Task Cut(int status, string text)
     {
-        // a write that stands still holds what leaves: cutting it off lets it go
-        if (_kind != null) Cut();
-        await _leaving.WaitAsync();
+        // a write that stands still holds what leaves, the last one too: cutting it off lets it go
+        if (!await _leaving.WaitAsync(0))
+        {
+            if (_kind != null || _ended) Cut();
+            await _leaving.WaitAsync();
+        }
         try
         {
+            if (_ended) return;
             if (_kind != null) { _ended = true; Cut(); return; }
         }
         finally { _leaving.Release(); }

@@ -220,8 +220,9 @@ public abstract class ServerFixture : variable.NeverSetFixture
         public override System.IO.Stream Body => body ?? System.IO.Stream.Null;
     }
 
-    /// <summary>An answer that keeps what it is given, each time <paramref name="sending"/> has run.</summary>
-    internal sealed class Answer(System.Func<Task>? sending = null) : global::app.module.webserver.type.answer.@this
+    /// <summary>An answer that keeps what it is given, each time <paramref name="sending"/> has run; <paramref name="cutting"/>
+    /// runs when it is cut off.</summary>
+    internal sealed class Answer(System.Func<Task>? sending = null, System.Action? cutting = null) : global::app.module.webserver.type.answer.@this
     {
         private readonly System.IO.MemoryStream _bytes = new();
         private IReadOnlyList<KeyValuePair<string, string>> _header = [];
@@ -248,6 +249,12 @@ public abstract class ServerFixture : variable.NeverSetFixture
 
         protected override Task Close() => Task.CompletedTask;
 
-        protected override void Cut() { }
+        public bool IsCut { get; private set; }
+
+        protected override void Cut()
+        {
+            IsCut = true;
+            cutting?.Invoke();
+        }
     }
 }

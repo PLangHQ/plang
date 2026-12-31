@@ -88,6 +88,33 @@ public class AnswerTests : ServerFixture
         await Until(() => reported().Contains("line break"), "the refusal on the error channel");
     }
 
+    // its time is up as it ends: what was sent whole isn't cut off
+    [Test]
+    public async Task AnEndedAnswer_IsNotCutOff()
+    {
+        var answer = new Answer();
+        await answer.Write(Ctx.App.type.list["text"].kind, (_, stream) => { stream.Write("page"u8); return Task.FromResult(Ctx.Ok()); }, Ctx, default);
+        await answer.End();
+
+        await answer.Cut(503, "late");
+
+        await Assert.That((answer.IsCut, answer.Status, answer.Text)).IsEqualTo((false, 200, "page"));
+    }
+
+    // an end nobody takes stands still, and is let go when its time is up
+    [Test]
+    public async Task AnEndThatStandsStill_IsLetGo()
+    {
+        var still = new TaskCompletionSource();
+        var answer = new Answer(() => still.Task, () => still.TrySetResult());
+        var ending = answer.End(500, "number");
+
+        await answer.Cut(503, "late").WaitAsync(System.TimeSpan.FromSeconds(10));
+        await ending.WaitAsync(System.TimeSpan.FromSeconds(10));
+
+        await Assert.That((answer.IsCut, answer.Status)).IsEqualTo((true, 500));
+    }
+
     // HttpOnly and SameSite=Lax; over https Secure as well (asked of the cookie itself, no certificate needed)
     [Test]
     [Arguments(false)]
