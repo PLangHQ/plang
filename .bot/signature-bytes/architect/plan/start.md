@@ -153,7 +153,7 @@ An identity's and a key's own rows are signed for the row, so they lose nothing.
 | 7 | `hash.type`, then `hash.value` | the same |
 | 8 | each `contract`, in its order | the same |
 
-Each field is its length in four bytes, the largest first, then its utf-8 bytes. That is what `crypto/type/encryption/bound` already does for what is closed: it moves up to `crypto/type/bound` and serves both. A signature over another signature signs the same way: the form `plang signature over signature 1`, the bytes the one under it signed, and its signature.
+Each field is its length in four bytes, the largest first, then its utf-8 bytes. That is what `crypto/type/encryption/bound` already does for what is closed: it moves up to `crypto/type/bound` and serves both. A signature over another signature signs the same way: the form `plang signature over signature 1`, the bytes the one under it signed, and its signature (its 64 bytes, not their base64: 30).
 
 ## What comes from outside (first in stage 1)
 
