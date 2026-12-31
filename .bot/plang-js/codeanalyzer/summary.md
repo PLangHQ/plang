@@ -1,24 +1,21 @@
 # codeanalyzer, plang-js
 
-**Version:** v7. **Verdict: PASS** on `2733dd3d0` (stage 2a, round 4); next is the tester.
+**Version:** v8. **Verdict: FAIL** on `cb018a5b8` (stage 2a, after the auditor); next is the coder.
 
 **What this is:** review of plang.js stage 2a, the browser side that sends a page's links and forms as signed Data and
-shows what comes back (`js/plang`, against a stand-in server in the tests).
+shows what comes back (`js/plang`, against a stand-in server in the tests). This round: the auditor's A1 to A5 and the
+merge of runtime2's wire.
 
-**What was done:** v6's two findings are fixed: an answer's errors stand again after each whole line
-(`channel/type/message/this.ts`), and who asks is an element, the page's own code too (`app.screen.script`), with back
-and forward as `Page.follow`. Details: `v7/report.md`.
+**What was done:** A1 to A5 hold. Two small findings, details in `v8/report.md`:
+1. `isPlangs` (`screen/element/this.ts`) and `Message.#send` answer "is this this site's?" differently: a `blob:` link is
+   taken, then refused (probed). One member on `Goal`, asked by both; a test that a `blob:` link is not prevented.
+2. `Signature.under` is read only by `ReadTests.cs:192`: remove it.
 
-**Code example:**
+**Code example** (the fix for 1):
 
 ```ts
-finally { this.app.screen.error.stand(this.first); }   // Message.#arrived: the one place every line passes
+// goal/this.ts — a blob: has this site's origin, so the protocol counts too
+get isThisSite(): boolean { return this.url.protocol === location.protocol && this.url.origin === location.origin; }
 ```
 
-**Not counted:** `screen.script` reads as a `<script>` element; `Page.land`'s earlier `stand` has no test.
-
-**Open, for the architect:** an `after` of a call in the answer can't take plang's error away; an element call's error
-value is not in the list; parts landing out of order in one `plang-target`; a page's `<body>` attributes; what a `before`
-answers; `on.click`.
-
-**Before:** v1 failed stage 1, v2 passed it, v3 to v6 failed stage 2a.
+**Before:** v1 failed stage 1, v2 passed it, v3 to v6 failed stage 2a, v7 passed it.

@@ -1192,6 +1192,43 @@
         "health": "gate on 95f4d2bc3: one red, known (ATeachingFileThatCantBeRead...)",
         "notes": "the entry was written at the end of the session, not at its start"
       }
+    },
+    {
+      "id": "15626bd1-784e-4efa-bdb5-241a23ad5aa0",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T04:40:00Z",
+      "intent": "Review plang.js stage 2a after the auditor (2774ad568, 95f4d2bc3)",
+      "before": {
+        "assumptions": "A1-A5 done, gate green but one known red",
+        "risk": "a DOM member still read off a node; signed bytes not matching plang's"
+      },
+      "plan": ".bot/plang-js/codeanalyzer/v8/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app",
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probe (blob: link) and deletion test (Signature.under), both reverted; bench sweep and ptest"
+        },
+        {
+          "paths": [
+            ".bot/plang-js/codeanalyzer/v8/report.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "context": "FAIL, next coder: two small findings"
+        }
+      ],
+      "after": {
+        "status": "FAIL, next: coder",
+        "health": "A1-A5 hold; sweep red in Modules as before",
+        "notes": "plang --test 4.4 to 7.2 s, from the runtime2 merge's tests"
+      },
+      "timestamp_end": "2026-12-31T05:14:00Z"
     }
   ]
 }
