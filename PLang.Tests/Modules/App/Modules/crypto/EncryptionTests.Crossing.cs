@@ -97,15 +97,19 @@ public partial class EncryptionTests
         await NotThere("got.x!note");
     }
 
-    // the store writes the value its way, which isn't the way it was signed: the read says so, and nothing of it is taken
+    // the store keeps the bytes that were signed, however they are written: it is read back
     [Test]
-    public async Task AMessageInOtherJson_KeptInTheStore_IsRefusedByItsRead()
+    public async Task AMessageInOtherJson_KeptInTheStore_IsReadBack()
     {
+        var bob = await PublicKey(Bob);
         await Arrives(await Signed(OtherJson));
         var row = await Written("got", global::app.View.Store);
 
         var read = await Bare(row, "kept");
 
-        await Assert.That(read.Error?.Key).IsEqualTo("DataHashMismatch").Because(read.Error?.Message ?? "it was read");
+        await Assert.That(read.Success).IsTrue().Because($"{read.Error?.Key}: {read.Error?.Message}");
+        await Ctx.Variable.Set("kept", read);
+        await Assert.That(await Read("kept.total")).IsEqualTo("42");
+        await Assert.That(await Read("kept!signature.identity")).IsEqualTo(bob);
     }
 }

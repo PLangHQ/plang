@@ -630,10 +630,10 @@ public partial class EncryptionTests
         await GoesOn("got", goesOn: true);
     }
 
-    // what a row says its value came encrypted with is under no signature, so one put there by hand opens nothing: the row
-    // of somebody the app trusts still holds what they signed
+    // what a row says its value came encrypted with is under its signature: one put there by hand is a changed row, also
+    // on the row of somebody the app trusts
     [Test]
-    public async Task ARowOfATrustedSigner_WithAMarkPutOnIt_HoldsWhatTheySigned()
+    public async Task ARowOfATrustedSigner_WithAMarkPutOnIt_IsRefused()
     {
         var mark = await LayerOfSecret();
         var other = App("other");
@@ -645,9 +645,9 @@ public partial class EncryptionTests
         var row = JsonNode.Parse(await signed.AsSigned(global::app.View.Store))!;
         Unsigned(row).AsObject()["encryption"] = mark;
 
-        await (await Bare(row.ToJsonString())).IsSuccess();
+        var read = await Bare(row.ToJsonString());
 
-        await Assert.That(await Read("got.buyer")).IsEqualTo("Bob");
+        await Assert.That(read.Error?.Key).IsEqualTo("DataHashMismatch").Because(read.Error?.Message ?? "it was read");
     }
 
     // each save encrypts what was read under a signature of the app's, and the one from the save before goes

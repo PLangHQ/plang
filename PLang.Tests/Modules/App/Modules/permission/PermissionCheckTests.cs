@@ -439,7 +439,8 @@ public class PermissionCheckTests
         await honest.IsSuccess();
         var by = honest.Signature!.First;
         var claimed = new global::app.type.item.signature.@this(by.Type, by.Data, by.Algorithm, by.Nonce, by.Created, me,
-            by.Hash, by.Signature, contract: by.Contract);
+            by.Hash, by.Signature, by.Expires, by.Contract, arrival: null,
+            record: global::PLang.Tests.Shared.SignatureExtensions.Recorded(honest));
         var forged = global::PLang.Tests.Shared.SignatureExtensions.Holding(honest, claimed);
 
         await Hold(app, honest);

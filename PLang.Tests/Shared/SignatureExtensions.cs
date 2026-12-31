@@ -27,6 +27,11 @@ public static class SignatureExtensions
 
     private const string RecordStart = "{\"@schema\":\"data\"";
 
+    /// <summary>The bytes <paramref name="signed"/>'s signature is over, for a test that rebuilds the signature with one
+    /// claim changed: the record stays the one that was signed.</summary>
+    public static byte[] Recorded(this global::app.data.@this signed)
+        => System.Text.Encoding.UTF8.GetBytes(Record(signed.AsSigned().GetAwaiter().GetResult()));
+
     /// <summary>The record in a message, as it stands there: from its <c>{</c> to its <c>}</c>.</summary>
     public static string Record(byte[] message)
     {
