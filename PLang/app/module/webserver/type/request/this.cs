@@ -154,7 +154,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             && string.Equals(Message.Header["X-Forwarded-Proto"].LastOrDefault()?.Split(',')[^1].Trim(), "https", System.StringComparison.OrdinalIgnoreCase);
         // the port that isn't https only sends to the one that is
         var isPlain = Webserver.IsSecure && !Message.IsSecure;
-        if (IsSecure && !isPlain) _answer.Header.Add("Strict-Transport-Security", "max-age=2592000");
+        // a browser that hears it asks by https on every port of the name: on this machine those are the developer's others,
+        // unless a proxy stands there for somebody else
+        if (IsSecure && !isPlain && (IsProxied || !Webserver.Name.IsLocal)) _answer.Header.Add("Strict-Transport-Security", "max-age=2592000");
+        // whoever is sent on has nothing more to ask there
+        if (isPlain) _answer.Header.Add("Connection", "close");
         var origin = new origin.@this(this, setting.Origin);
         // what a page may read is another answer for each website, for whoever keeps it on the way
         if (!await setting.Origin.IsEmpty(context)) _answer.Header.Add("Vary", "Origin");

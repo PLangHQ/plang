@@ -2,7 +2,7 @@
 
 A web server is a module in plang 2. An app starts one with a step, says which addresses it answers and which goal each one runs, and changes that while it runs.
 
-**Status, 2026-12-31:** stage 1 is through (aaddcabcd), and so is the first of stage 2's two runs (73fd3294f): a server starts, answers a GET by running a goal, and stops. Run 2 is next: what comes in and what goes out. The decisions, with Ingi's words, are in `.bot/webserver/architect/summary.md`; a number in parentheses here is one of them. The briefs are in `.bot/webserver/architect/plan/`. This plan is kept there too; `test/plan/webserver/start.md` is a copy the coder makes at the start of each run.
+**Status, 2026-12-31:** stages 1, 2, 4 and 6 are through (3741d1fd5): a server answers with goals and files, on the internet, and knows nobody yet. Stage 7 is next. The decisions, with Ingi's words, are in `.bot/webserver/architect/summary.md`; a number in parentheses here is one of them. The briefs are in `.bot/webserver/architect/plan/`. This plan is kept there too; `test/plan/webserver/start.md` is a copy the coder makes at the start of each run.
 
 ## Why
 
@@ -138,8 +138,12 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 | | What happens |
 |---|---|
 | a goal file changes | the new one runs within a second, also when another goal calls it (39, 78) |
-| `ConfigureWebserver` changes | it runs again, and its new routes, events and settings take over in one go; if it fails, the old ones stay and the error is on the `error` channel |
-| `%plang.metric.hour.p95%`, `%!webserver.route["/search"].metric.day.count%` | (41, 42) |
+| `ConfigureWebserver` changes, or a goal it calls | it runs again, and its new routes, events and settings take over in one go, with nobody waiting for it (138). If it fails, the old ones stay and the error is on the `error` channel |
+| a request that runs just then, or waits for its turn | ends with the route, events and settings that were there when it came (145) |
+| a file or a table that `ConfigureWebserver` reads changes | nothing by itself: the app adds the route to the running server (149) |
+| a route was added on the running server | it stays, and holds at its address over the setup's (139) |
+| the change is to the ports or to `connection.concurrent` | the `error` channel says that it takes a restart (140) |
+| `%plang.metric.hour.p95%`, `%!webserver.route["/search"].metric.day.count%` | `count`, `error` (a status of 500 or more), `p50`, `p90`, `p95`, `p99` and `max` in ms, for the last hour and the last 24 hours (41, 42). The server's are its goals'; each static route has its own (143) |
 
 ### On the internet
 
@@ -160,9 +164,9 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 | Setting, `%!webserver.setting.…%` | From the start | Over it |
 |---|---|---|
 | `request.size` | 16 kb | 413, cut off as soon as it's over |
-| `request.timeout` | 30 s | the goal is stopped, 503. A visitor who leaves doesn't stop it (100) |
-| `request.concurrent` | the load test says | waits |
-| `request.wait` | 2 s | 503 |
+| `request.timeout` | 30 s | the goal is stopped, 503. What the visitor sends is within it: whoever is too slow gets a 408, and no goal runs (147). A visitor who leaves doesn't stop it (100) |
+| `request.concurrent` | the load test says | waits for its turn. A file takes none while it is sent (141) |
+| `request.wait` | 2 s | 503, and no goal runs |
 | `stop.wait` | 30 s | the rest is stopped |
 | `connection.concurrent` | 10,000 | the connection is closed. Both ports count together. Read as the port opens (101, 126, 131) |
 | `http.port` | 80 when the server's port is 443, else none | the plain port, that only sends to https (120) |
@@ -281,9 +285,9 @@ Each ends with its tests green and a review, security's too, before the next one
 | 4 | **Files.** Static routes, types, 304, parts, `cache`, compressing, an event on a file | css, images, film |
 | 5 | **Pages.** The layout, `before page load` (75), the error pages (Ingi sees the design first) | a website |
 | 6 | **On the internet.** The certificate, port 80, `www.`, the safety headers, `proxy`, `origin`, a limit on connections (101) | https |
-| 7 | **Long running.** Reload, stopping, the numbers, the shared cache, the load test, which sets `request.concurrent` | a server that stays up |
+| 7 | **Long running.** The setup goal again when it changes, the numbers, how many at once, the load test, which sets `request.concurrent`. The shared cache comes when Ingi has said what it is kept under | a server that stays up |
 
-Stages 2 and 4 are through (c531c9d79, f73799fa1). Stage 3 waits for the signature branch, and 5 for Ingi, so **6 is next** (117).
+Stages 2, 4 and 6 are through (c531c9d79, f73799fa1, 3741d1fd5). Stage 3 waits for the signature branch, and 5 for Ingi, so **7 is next** (137).
 
 **To settle before its stage:**
 
@@ -291,13 +295,13 @@ Stages 2 and 4 are through (c531c9d79, f73799fa1). Stage 3 waits for the signatu
 - **3: the types a visitor's body may name.** Security ran it: a signed body that says `path` arrives as a live path, and a step that reads it reads the server's own file. The web takes text, number, bool, datetime, list, dict and binary, at every depth, and the rest is a 400. What another plang app may send stays with `from-outside`, where Ingi hasn't decided.
 - **3: a server behind a proxy.** A request is signed for `https://plang.is`, and the server itself answers `http://plang.is:8080`. What the named proxy says (123) has to be in the address it compares with.
 - **5, with Ingi: the design of the error pages, and which database a visitor's page reads.** `set data source users/%user.id%` in `LoadUser` is gone when the page's goal starts (the database's decision 61).
-- **7: what a shared `cache for 10 min` is kept under.** By reading (`goal/step/action/this.Fingerprint.cs`): the key holds the actor's name, which is `User` for everybody, and what the step itself is given, never what a goal it calls reads. So `call ShowProduct, cache for 10 min` would show product 5 to whoever asks for 6, and one visitor's page to another (security, F9).
+- **The shared cache, with Ingi: what `cache for 10 min` is kept under when many visitors share it.** Not in stage 7's run. By reading (`goal/step/action/this.Fingerprint.cs`): the key holds the actor's name, which is `User` for everybody, and what the step itself is given, never what a goal it calls reads. So `call ShowProduct, cache for 10 min` would show product 5 to whoever asks for 6, and one visitor's page to another (security, F9).
 
 ## What must hold
 
 - **One path.** `/order//5`, `/ORDER/5`, `/order%2F5` and `/x/../order/5` never pass a `before request to /order/**` that `/order/5` doesn't.
 - **A file is asked for as a path in plang,** so the gate judges it and a link out of the app isn't followed for a visitor. A question to a person is never asked for a request: it's a refusal.
-- **Nothing of one request is seen by another.** What `cache for 10 min` keeps is shared, so it is settled before stage 7 what it is kept under (above). Until then a request's app keeps its own, and nothing is shared.
+- **Nothing of one request is seen by another.** What `cache for 10 min` keeps is to be shared, once it's settled what it is kept under (above). Until then a request's app keeps its own, and nothing is shared.
 - **A caller can't make the server remember more and more:** numbers are kept by route, never by what was asked; used signatures go when they are too old, and a nonce longer than 64 characters is refused.
 - **Nobody is nobody.** With no signature `%!user.identity%` and `%Identity%` are empty, in a system goal too, and never the app's own (81).
 - **Nothing in an address can name what is plang's:** a value in the path has one plain name, with no `!`, dot or index, and not `Identity` or `MyIdentity` (80).

@@ -79,8 +79,11 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>Whether it answers https. Whether a request came over it is the request's to say.</summary>
     internal bool IsSecure => _certificate != null;
 
-    /// <summary>Whether the file at <paramref name="place"/> is the key of its certificate.</summary>
-    internal bool IsKey(global::app.type.item.path.file.place.@this place) => _certificate?.IsKey(place, App.filesystem) == true;
+    /// <summary>Whether the file at <paramref name="place"/> is the key of its certificate, or of another server's of the
+    /// app.</summary>
+    internal bool IsKey(global::app.type.item.path.file.place.@this place) => _list.Items().Append(this).Any(each => each.Holds(place));
+
+    private bool Holds(global::app.type.item.path.file.place.@this key) => _certificate?.IsKey(key, App.filesystem) == true;
 
     /// <summary>The app its <c>on start</c> goal runs in, whose events and settings are the server's.</summary>
     internal global::app.@this App { get; }
@@ -95,12 +98,14 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     internal string Address => new System.UriBuilder(IsSecure ? "https" : "http", Name.Text, _listener.Port)
         .Uri.GetLeftPart(System.UriPartial.Authority);
 
-    public override string ToString() => $"{Host}:{_listener.Port}";
+    // its host as it stands before a port: as the step wrote it, a number of version 6 in [ ]
+    private string At => Host.ToString().Contains(':') ? Name.ToString() : Host.ToString();
+
+    public override string ToString() => $"{At}:{_listener.Port}";
 
     /// <summary>Whether <paramref name="host"/> names it: its host, or its host and port.</summary>
     internal bool IsNamed(string host)
-        => string.Equals(host, Host.ToString(), System.StringComparison.OrdinalIgnoreCase)
-           || string.Equals(host, ToString(), System.StringComparison.OrdinalIgnoreCase);
+        => new[] { Host.ToString(), At, ToString() }.Contains(host, System.StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The server <paramref name="context"/> runs for, a goal of its own or one that answers its request; null when
     /// none does.</summary>

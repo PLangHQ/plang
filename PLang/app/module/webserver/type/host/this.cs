@@ -37,8 +37,8 @@ internal sealed class @this
     /// <summary>Whether it is every address there is, and so no name.</summary>
     internal bool IsAny => System.Net.IPAddress.Any.Equals(_address) || System.Net.IPAddress.IPv6Any.Equals(_address);
 
-    // this machine's own, which no other machine gets to
-    private bool IsLocal => _address != null ? System.Net.IPAddress.IsLoopback(_address) : Text == "localhost";
+    /// <summary>Whether it is this machine's own, which no other machine gets to.</summary>
+    internal bool IsLocal => _address != null ? System.Net.IPAddress.IsLoopback(_address) : Text == "localhost";
 
     /// <summary>What <paramref name="asked"/>, the name a visitor asked by, is to the server this names; null, they asked by
     /// none.</summary>

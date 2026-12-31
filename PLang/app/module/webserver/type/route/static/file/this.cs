@@ -110,10 +110,22 @@ internal sealed class @this : type.file.@this
         return true;
     }
 
-    // Whether a disk may open a goal, a .pr or a key by `name`: in any case, with dots and spaces after it, and on either
-    // side of a `:`, which one disk has before a stream of the file and the next takes as any other letter.
-    private bool IsKept(string name) => name.Split(':').Select(part => part.TrimEnd('.', ' '))
-        .Any(part => part[System.Math.Max(part.LastIndexOf('.'), 0)..].ToLowerInvariant() is ".goal" or ".pr" or ".pem" or ".key" or ".pfx" or ".p12");
+    // how the name ends of what is never sent, and of what an editor or a person keeps beside a file as it was
+    private static readonly string[] Kept = [".goal", ".pr", ".pem", ".key", ".pfx", ".p12"];
+    private static readonly string[] Backup = [".bak", ".old", ".orig", ".save", ".tmp", "~"];
+
+    // Whether a disk may open a goal, a .pr or a key by `name`, or a backup of one: in any case, with dots and spaces after
+    // it, and on either side of a `:`, which one disk has before a stream of the file and the next takes as any other letter.
+    private bool IsKept(string name) => name.Split(':').Any(part =>
+    {
+        while (true)
+        {
+            part = part.TrimEnd('.', ' ');
+            if (Backup.FirstOrDefault(end => part.EndsWith(end, System.StringComparison.OrdinalIgnoreCase)) is not { } backup)
+                return Kept.Any(end => part.EndsWith(end, System.StringComparison.OrdinalIgnoreCase));
+            part = part[..^backup.Length];
+        }
+    });
 
     protected override void Head(header.list.@this header, string? encoding, bool isAsked)
     {

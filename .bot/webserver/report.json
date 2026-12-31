@@ -2517,6 +2517,18 @@
         "health": "clean",
         "notes": "gaps sent to the architect"
       }
+    },
+    {
+      "id": "18d81375-8763-4d8a-a6d0-bbc216a5cca4",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T10:10:00Z",
+      "intent": "Webserver stage 7, long running: the setup again, the numbers, how many at once, the load test",
+      "before": {
+        "assumptions": "the gate on 5c23a0868 stands; runtime2 hasn't moved",
+        "risk": "a request that sees half of a new setup, or a turn that is never given back"
+      },
+      "plan": ".bot/webserver/coder/v17/plan.md",
+      "actions": []
     }
   ]
 }

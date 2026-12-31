@@ -49,6 +49,8 @@ public sealed class Kestrel : IWebserver
             // how much a request may send, and how long it may take over it, is the server's to hold
             options.Limits.MaxRequestBodySize = null;
             options.Limits.MinRequestBodyDataRate = null;
+            // one that says nothing, before its first request or after an answer, and one that never ends its headers
+            options.Limits.KeepAliveTimeout = options.Limits.RequestHeadersTimeout = System.TimeSpan.FromSeconds(30);
             if (host == null || string.Equals(host, "localhost", System.StringComparison.OrdinalIgnoreCase))
             {
                 // a free port can't be asked for on both of this machine's own addresses at once

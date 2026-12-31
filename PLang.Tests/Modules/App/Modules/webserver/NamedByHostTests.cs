@@ -37,4 +37,20 @@ public class NamedByHostTests : ServerFixture
         await Assert.That((await Get(server, "/three")).Status).IsEqualTo(404);
         await Assert.That(await Get(other, "/three")).IsEqualTo((200, "here"));
     }
+
+    // a server at a number of version 6 is named by it, bare and in [ ], and with its port
+    [Test]
+    [Arguments("::1")]
+    [Arguments("[::1]")]
+    [Arguments("[::1]:<port>")]
+    public async Task AVersion6Server_IsNamedByItsNumber(string named)
+    {
+        var server = await ServeAt("::1", []);
+        var port = server.Port.ToInt32();
+
+        await Assert.That(server.ToString()).IsEqualTo($"[::1]:{port}");
+        await (await Run($"webserver.stop(Webserver=\"{named.Replace("<port>", $"{port}")}\")")).IsSuccess();
+
+        await Assert.That(await Connects(System.Net.IPAddress.IPv6Loopback, port)).IsFalse();
+    }
 }

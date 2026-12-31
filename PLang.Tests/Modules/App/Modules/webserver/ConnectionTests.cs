@@ -54,8 +54,8 @@ public class ConnectionTests : ServerFixture
         var server = await ServeSecure([Setting("connection.concurrent", "2"), Setting("http.port", "0"), Route("/page", "Page")]);
 
         var (secure, _, _) = await Secure(server.Port.ToInt32());
+        // that port closes when it has answered, so the one that is open there has asked nothing
         using var plain = await Visit(server.Http!.Port.ToInt32());
-        await Assert.That(await Says(plain)).StartsWith("HTTP/1.1 308");
 
         using var third = await Visit(server.Http.Port.ToInt32());
         await Assert.That(await Says(third)).IsEqualTo("");
