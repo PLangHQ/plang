@@ -234,4 +234,140 @@ public class FailureTests
 
         await Assert.That(await page.Holds("return document.querySelector('.plang-error') === null")).IsTrue();
     }
+
+    private const string Errors = "return [...document.querySelectorAll('.plang-error')].map(e => e.textContent).join()";
+
+    private const string Cart = """<a id="go" href="/add" plang-target="#cart">add</a>""";
+
+    [Test]
+    public async Task AnEventThatFails_OfACallInAnAnswer_IsSeen_ThoughALineReplacesTheAsker()
+    {
+        await using var site = new Site().Page("/", $"""<h1>Shop</h1><div id="cart">{Cart}</div>""");
+        site.Answer("/add", await site.Goal("/x", "id", await site.Text("five")), await site.Html("<p>updated</p>" + Cart));
+        await using var page = await Page.Open(site);
+        await page.Evaluate("app.goal['/x'].on.call.before(() => { throw new Error('not today'); })");
+
+        await page.Click("#go");
+        await Assert.That(await page.Until("return String(!!document.querySelector('#cart p'))", "true")).IsEqualTo("true");
+
+        await Assert.That(await page.Until(Errors, "Error: not today")).IsEqualTo("Error: not today");
+    }
+
+    // a script of the part holds the answer; the error is seen meanwhile, and the ask that clears it clears it for good
+    [Test]
+    public async Task AnErrorClearedWhileAPartsScriptLoads_NeverComesBack()
+    {
+        var rest = new TaskCompletionSource();
+        await using var site = new Site().Script("/slow.js", "window.ran = 1", rest.Task)
+            .Page("/", $"""<h1>Shop</h1><a id="other" href="/other" plang-target="#out">other</a><p id="out"></p><div id="cart">{Cart}</div>""");
+        site.Answer("/add", await site.Error("out of stock"), await site.Html("""<p>updated</p><script src="/slow.js"></script>""" + Cart));
+        site.Answer("/other", await site.Text("other"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+        await Assert.That(await page.Until("return String(!!document.querySelector('#cart p'))", "true")).IsEqualTo("true");
+        await Assert.That(await page.Until(Errors, "out of stock")).IsEqualTo("out of stock");
+        await page.Click("#other");
+        await Assert.That(await page.Until(Errors, "")).IsEqualTo("");
+        rest.SetResult();
+        await Assert.That(await page.Until("return String(window.ran)", "1")).IsEqualTo("1");
+        await Task.Delay(300);
+
+        await Assert.That(await page.Text(Errors)).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task APartBetweenAnAskerAndItsError_DoesntPartThem()
+    {
+        await using var site = new Site().Page("/", Ask);
+        site.Answer("/buy", await site.Error("out of stock"), await site.Call("after", "#go", await site.Html("<span>part</span>")));
+        await using var page = await Page.Open(site);
+
+        for (var asked = 1; asked <= 3; asked++)
+        {
+            await page.Click("#go");
+            await Assert.That(await page.Until("return String(document.querySelectorAll('span').length)", asked.ToString())).IsEqualTo(asked.ToString());
+            await Assert.That(await page.Text(Errors)).IsEqualTo("out of stock");
+        }
+    }
+
+    [Test]
+    public async Task ErrorsOnThePage_ReadInTheirOrder_WhateverIsPutBeforeThem()
+    {
+        await using var site = new Site().Page("/", "<h1>Shop</h1>");
+        site.Answer("/buy", await site.Error("first"), await site.Call("prepend", "body", await site.Html("<p>part</p>")), await site.Error("second"));
+        await using var page = await Page.Open(site);
+
+        await page.Evaluate("await app.goal['/buy'].call()");
+
+        await Assert.That(await page.Text(Errors)).IsEqualTo("first,second");
+    }
+
+    // another element's ask, and one the page's own code makes, leave it
+    [Test]
+    public async Task AnError_StaysUntilWhatAskedAsksAgain()
+    {
+        await using var site = new Site().Page("/", Ask + """<a id="other" href="/other">other</a>""");
+        site.Answer("/buy", await site.Error("out of stock"));
+        site.Answer("/other", await site.Call("replace", "#out", await site.Text("other")));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+        await Assert.That(await page.Until(Errors, "out of stock")).IsEqualTo("out of stock");
+        await page.Click("#other");
+        await Assert.That(await page.Until(Shown, "true|other")).IsEqualTo("true|other");
+        await page.Evaluate("await app.goal['/other'].call()");
+
+        await Assert.That(await page.Text(Errors)).IsEqualTo("out of stock");
+    }
+
+    // a part that loads more by itself is no ask of the person's
+    [Test]
+    public async Task AScriptOfAPart_ThatCallsAGoal_LeavesTheAnswersError()
+    {
+        await using var site = new Site().Page("/", $"""<h1>Shop</h1><p id="out"></p><div id="cart">{Cart}</div>""");
+        site.Answer("/add", await site.Error("out of stock"), await site.Html("<script>app.goal['/more'].call()</script>" + Cart));
+        site.Answer("/more", await site.Call("replace", "#out", await site.Text("more")));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+        await Assert.That(await page.Until("return document.querySelector('#out').textContent", "more")).IsEqualTo("more");
+
+        await Assert.That(await page.Text(Errors)).IsEqualTo("out of stock");
+    }
+
+    // what a before asked is part of the same ask: its error isn't cleared by what comes after it
+    [Test]
+    public async Task AnErrorOfWhatABeforeAsked_StaysSeen()
+    {
+        await using var site = new Site().Page("/", """<form id="f" action="/buy" method="post" plang-target="#out"></form><p id="out"></p>""");
+        site.Answer("/check", await site.Error("check failed"));
+        site.Answer("/buy", await site.Text("bought"));
+        await using var page = await Page.Open(site);
+
+        await page.Evaluate("""
+            app.screen.element['#f'].on.submit.before(async () => { await app.goal['/check'].call(); });
+            document.querySelector('#f').requestSubmit();
+            """);
+        await Assert.That(await page.Until("return document.querySelector('#out').textContent", "bought")).IsEqualTo("bought");
+
+        await Assert.That(await page.Text(Errors)).IsEqualTo("check failed");
+    }
+
+    // the part is new, and what an earlier answer said of the old one isn't about it
+    [Test]
+    public async Task AnErrorInAPartALaterAnswerReplaces_GoesWithIt()
+    {
+        await using var site = new Site().Page("/", $"""<h1>Shop</h1><div id="cart">{Cart}</div><a id="other" href="/other" plang-target="#cart">other</a>""");
+        site.Answer("/add", await site.Error("out of stock"));
+        site.Answer("/other", await site.Text("emptied"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+        await Assert.That(await page.Until(Errors, "out of stock")).IsEqualTo("out of stock");
+        await page.Click("#other");
+        await Assert.That(await page.Until("return document.querySelector('#cart').textContent", "emptied")).IsEqualTo("emptied");
+
+        await Assert.That(await page.Text(Errors)).IsEqualTo("");
+    }
 }

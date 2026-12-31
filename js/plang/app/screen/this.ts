@@ -5,6 +5,7 @@ import Link from './element/link/this.js';
 import ElementList from './element/list/this.js';
 import Page from './element/page/this.js';
 import type Selector from './element/selector/this.js';
+import ErrorList from './error/list/this.js';
 import indexer from '../indexer.js';
 
 /** The page: its elements, and what the person does on it. */
@@ -12,6 +13,7 @@ export default class Screen {
     readonly #app: App;
     #element: (ElementList & { readonly [selector: string]: Selector }) | null = null;
     #page: Page | null = null;
+    #error: ErrorList | null = null;
 
     constructor(app: App) { this.#app = app; }
 
@@ -22,6 +24,9 @@ export default class Screen {
 
     /** The page itself: where an answer lands that says no place. */
     get page(): Page { return this.#page ??= new Page(document.body, this.#app); }
+
+    /** The errors that are shown. */
+    get error(): ErrorList { return this.#error ??= new ErrorList(this.#app); }
 
     /** From now on the page's links and forms, and the browser's back and forward, go through plang. */
     start(): void {

@@ -7,6 +7,6 @@ export default class ElementCall extends Call {
     override async land(data: Data, message: Message): Promise<void> {
         const selector = await this.word('element', data.context);
         const verb = await this.word('verb', data.context);
-        await message.app.screen.element.get(selector).write(verb, data.property.get('value') ?? data.context.ok());
+        await message.app.screen.element.get(selector).land(message, verb, data.property.get('value') ?? data.context.ok());
     }
 }

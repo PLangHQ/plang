@@ -41,6 +41,7 @@ export default class Form extends Element {
 
     /** Sends it: a form that gets asks for its address with the inputs in the query, any other sends its data. */
     submit(): Promise<Data> {
+        this.clear();
         // what is sent is read when it is sent: a before may have filled something in
         return this.start(this.on.submit, this.data, () => this.#method === 'get'
             ? new Goal(this.#query, this.app).call(undefined, this)

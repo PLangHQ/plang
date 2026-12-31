@@ -223,8 +223,14 @@ public class SendTests
             document.querySelector('#a').requestSubmit();
             """);
 
-        const string shown = "return String(document.querySelector('#a').nextElementSibling?.textContent.includes('not today'))";
-        await Assert.That(await page.Until(shown, "true")).IsEqualTo("true");
+        const string shown = """
+            return String(document.querySelector('#a').nextElementSibling?.textContent.includes('not today'))
+                + document.querySelectorAll('.plang-error').length;
+            """;
+        await Assert.That(await page.Until(shown, "true1")).IsEqualTo("true1");
+        // asked again, it says it once
+        await page.Evaluate("document.querySelector('#a').requestSubmit(); await new Promise(done => setTimeout(done, 200))");
+        await Assert.That(await page.Text(shown)).IsEqualTo("true1");
         await Assert.That(site.Requests.Count).IsEqualTo(0);
     }
 

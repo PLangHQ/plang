@@ -4,6 +4,7 @@ import AppException from '../../error/exception.js';
 import Error from '../../error/this.js';
 import type On from '../../event/on/this.js';
 import type App from '../../this.js';
+import ShownError from '../error/this.js';
 import ScreenWriter from '../writer.js';
 
 /** Where an answer lands that names no element: some elements, or the page. */
@@ -12,7 +13,7 @@ export interface Target {
 }
 
 /** An element of the page. It shows a Data, and what it asked for that failed. */
-export default class Element {
+export default class Element implements Target {
     /** The ways a part is written to an element, each by its verb. */
     static readonly #write: ReadonlyMap<string, (node: globalThis.Element, part: DocumentFragment) => void> = new Map([
         ['replace', (node, part) => node.replaceChildren(part)],
@@ -40,50 +41,36 @@ export default class Element {
     /** The verb an error is written to this element by, to stand with it. */
     protected get beside(): string { return 'after'; }
 
-    /** What stands where an error of this element would. */
-    protected get neighbor(): globalThis.Element | null { return this.node.nextElementSibling; }
-
-    /** Writes what `data` shows to this element, the way `verb` says. */
-    async write(verb: string, data: Data): Promise<void> {
+    /** The answer to `message` writes what `data` shows to this element, the way `verb` says. */
+    async land(message: Message, verb: string, data: Data): Promise<void> {
         const writer = await this.draw(data);
         this.place(verb, writer.fragment);
+        this.app.screen.error.stand(message.first);
         await writer.run();
     }
 
-    /** Shows `error` with this element, or on the page when this element is no longer on it. Answers what it is shown as. */
-    async fail(error: Error): Promise<readonly globalThis.Element[]> {
-        if (!this.node.isConnected) return this.app.screen.page.fail(error);
+    /** Shows `error`, of something this element asked for. `message`: the one whose answer it is part of. */
+    async fail(error: Error, message: Message | null = null): Promise<void> {
         const context = this.app.actor.user.context;
         console.error(await error.letters(context));
         const writer = await this.draw(context.error(error));
-        const elements = [...writer.fragment.children];
-        this.stand(elements);
-        return elements;
+        for (const element of [...writer.fragment.children]) this.app.screen.error.add(new ShownError(element, this, message));
     }
 
-    /** Takes away the errors that stand with this element: it asks again. What is taken away is an error no more. */
-    clear(): void {
-        for (const element of this.#error) {
-            element.classList.remove(Error.shown);
-            element.remove();
-        }
+    /** The person asks from this element: the errors of what they asked before go. */
+    clear(): void { this.app.screen.error.clear(this); }
+
+    /** Whether an error of `asker` goes when this element asks: its own; and one on the page, whose asker is the page, or is gone and
+     *  can't ask again. */
+    covers(asker: Element): boolean {
+        return asker.node === this.node || asker.node === this.app.screen.page.node || !asker.node.isConnected;
     }
 
-    /** Puts `elements`, errors, with this element, behind the ones that stand there: they read in the order they came. */
-    stand(elements: readonly globalThis.Element[]): void {
-        const last = this.#error.at(-1);
-        if (last) return last.after(...elements);
+    /** Puts `error`, what one is shown as, with this element. */
+    stand(error: globalThis.Element): void {
         const part = document.createDocumentFragment();
-        part.append(...elements);
+        part.append(error);
         this.place(this.beside, part);
-    }
-
-    // the errors that stand with it, in their order
-    get #error(): readonly globalThis.Element[] {
-        const elements: globalThis.Element[] = [];
-        for (let element = this.neighbor; element?.classList.contains(Error.shown); element = element.nextElementSibling)
-            elements.push(element);
-        return elements;
     }
 
     protected async draw(data: Data): Promise<ScreenWriter> {
@@ -106,12 +93,13 @@ export default class Element {
             && (frame === null || frame === '' || frame === '_self') && !this.node.matches('[rel~="external" i]');
     }
 
-    /** `work`, the moment `on` of something this element asked for. An event of it that fails is shown here. */
-    async start(on: On, data: Data, work: () => Promise<Data>): Promise<Data> {
+    /** `work`, the moment `on` of something this element asked for. An event of it that fails is shown: as part of the answer to
+     *  `outer`, when that asked for it. */
+    async start(on: On, data: Data, work: () => Promise<Data>, outer: Message | null = null): Promise<Data> {
         try { return await on.start(data, work); }
         catch (thrown) {
             const error = Error.from(thrown);
-            await this.fail(error);
+            await this.fail(error, outer?.first);
             return data.context.error(error);
         }
     }

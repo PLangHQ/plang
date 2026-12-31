@@ -27,13 +27,11 @@ export default class Selector implements Bindable, Target {
     has(item: object): boolean { return item instanceof Element && item.node.matches(this.#selector); }
 
     /** Writes what `data` shows to each element it names, the way `verb` says. One that names none is refused. */
-    async write(verb: string, data: Data): Promise<void> {
+    async land(message: Message, verb: string, data: Data): Promise<void> {
         const nodes = [...document.querySelectorAll(this.#selector)];
         if (nodes.length === 0) throw this.#refusal('names no element on the page', 'ElementNotFound', 404);
-        for (const node of nodes) await new Element(node, this.#app).write(verb, data);
+        for (const node of nodes) await new Element(node, this.#app).land(message, verb, data);
     }
-
-    land(_message: Message, verb: string, data: Data): Promise<void> { return this.write(verb, data); }
 
     #refusal(reason: string, key: string, status: number): AppException {
         return new AppException(new Error(`'${this.#selector}' ${reason}`, key, status));

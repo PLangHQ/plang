@@ -267,7 +267,8 @@ public class ShowTests
         var rest = new TaskCompletionSource();
         await using var site = new Site().Page("/", """<a id="slow" href="/slow">slow</a>""");
         var first = failed ? await site.Error("slow one") : await site.Text("slow one");
-        var second = await site.Text("slow two");
+        // a write that names its element lands on any page, and brings no error of its answer along
+        var second = failed ? await site.Call("append", "body", await site.Text("")) : await site.Text("slow two");
         site.Answer("/slow", _ => new Reply(first, second) { Rest = rest.Task });
         site.Answer("/fast", await site.Text("the fast page"));
         await using var page = await Page.Open(site);

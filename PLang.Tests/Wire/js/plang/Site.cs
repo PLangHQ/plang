@@ -21,6 +21,7 @@ public sealed class Site : IAsyncDisposable
     private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/app").Testing().RealSigning();
     private readonly Dictionary<string, Func<Request, Reply>> _answer = new();
     private readonly Dictionary<string, (string title, string body)> _page = new();
+    private readonly Dictionary<string, (string text, Task rest)> _script = new();
     private readonly List<Request> _request = new();
 
     private global::app.actor.context.@this Context => _app.actor.list.User.Context;
@@ -31,6 +32,13 @@ public sealed class Site : IAsyncDisposable
     public Site Page(string path, string body, string title = "Start")
     {
         _page[path] = (title, body);
+        return this;
+    }
+
+    /// <summary>A script at <paramref name="path"/>, sent when <paramref name="rest"/> is done.</summary>
+    public Site Script(string path, string text, Task rest)
+    {
+        _script[path] = (text, rest);
         return this;
     }
 
@@ -105,8 +113,13 @@ public sealed class Site : IAsyncDisposable
 
     // ---- serving ----------------------------------------------------------------------------------
 
-    internal (byte[] body, string type)? Load(string path)
+    internal async Task<(byte[] body, string type)?> Load(string path)
     {
+        if (_script.TryGetValue(path, out var script))
+        {
+            await script.rest;
+            return (System.Text.Encoding.UTF8.GetBytes(script.text), "text/javascript; charset=utf-8");
+        }
         if (!_page.TryGetValue(path, out var page)) return null;
         var html = $"""
             <!doctype html><html><head><meta charset="utf-8"><title>{page.title}</title>

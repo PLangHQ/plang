@@ -15,7 +15,10 @@ export default class Link extends Element {
             && !this.node.hasAttribute('download') && this.isPlangs(this.#address, this.node.getAttribute('target')) && !this.#isSection;
     }
 
-    follow(): Promise<Data> { return new Goal(this.#address, this.app).call(undefined, this); }
+    follow(): Promise<Data> {
+        this.clear();
+        return new Goal(this.#address, this.app).call(undefined, this);
+    }
 
     // `#` alone too: it is the page's top, or a script's button
     get #isSection(): boolean { return this.#address.includes('#') && new Goal(this.#address, this.app).isCurrent; }

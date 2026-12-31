@@ -308,7 +308,7 @@ public sealed class Page : IAsyncDisposable
         var plang = arrived.Headers["Accept"]?.Contains("application/plang") == true;
         if (!plang && arrived.HttpMethod == "GET")
         {
-            if (site.Load(path) is { } page) await Send(context, page.body, page.type);
+            if (await site.Load(path) is { } page) await Send(context, page.body, page.type);
             else await Send(context, [], "", 404);
             return;
         }

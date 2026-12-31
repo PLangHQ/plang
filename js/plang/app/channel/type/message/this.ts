@@ -24,9 +24,6 @@ export default class Message {
     /** Whether the page already was at the goal's address when it was asked: back and forward move it first. */
     readonly #wasCurrent: boolean;
     readonly #data: Data | null;
-
-    // what its answer's errors are shown as
-    readonly #error: globalThis.Element[] = [];
     #isLanded = false;
 
     /** `data`: what is sent in the body; null when there is none. `outer`: the one in whose answer this was asked for. */
@@ -43,10 +40,6 @@ export default class Message {
 
     /** Sends it and lands what comes back; answers the last of that. */
     async start(): Promise<Data> {
-        if (this.first === this) {
-            this.asker.clear();
-            this.app.screen.page.clear();   // an error there may be of an element that is gone, and can't ask again
-        }
         let answer: Data | null = null;
         try {
             const response = await this.#send();
@@ -67,31 +60,22 @@ export default class Message {
     }
 
     /** `error` is part of the answer: it is shown with the asker. */
-    async fail(error: Error): Promise<void> {
-        this.first.#error.push(...await this.asker.fail(error));
-    }
+    fail(error: Error): Promise<void> { return this.asker.fail(error, this.first); }
 
     // what arrives is the server's
     get #context(): Context { return this.app.actor.service.context; }
 
     // one that can't land is a failure of its own, and lands as that
     async #arrived(data: Data): Promise<Data> {
-        let answer = data;
-        try { await data.land(this); }
+        try {
+            await data.land(this);
+            return data;
+        }
         catch (thrown) {
             const error = Error.from(thrown);
             await this.fail(error);
-            answer = this.#context.error(error);
+            return this.#context.error(error);
         }
-        this.first.#stand();
-        return answer;
-    }
-
-    // an error of the answer that a line of it took off the page is still to be seen; one that an ask cleared isn't
-    #stand(): void {
-        const page = this.app.screen.page;
-        if (page.isPast(this)) return;
-        page.stand(this.#error.filter(element => !element.isConnected && element.classList.contains(Error.shown)));
     }
 
     async #send(): Promise<Response> {

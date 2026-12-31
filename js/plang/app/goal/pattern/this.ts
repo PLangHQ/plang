@@ -21,6 +21,7 @@ export default class GoalPattern extends Goal {
     /** A pattern names goals; it isn't called. */
     override async call(): Promise<Data> {
         const error = new Error(`'${this.path}' is a pattern of goals: it names them, it can't be called`, 'NotAGoal', 400);
+        this.app.screen.page.clear();
         await this.app.screen.page.fail(error);
         return this.app.actor.user.context.error(error);
     }
