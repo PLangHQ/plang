@@ -125,6 +125,37 @@ public class SignedSnapshotTests
         await Assert.That(await Saw(result, "note")).IsEqualTo("original");
     }
 
+    // who sent a value read from a file with a note on it is a signature over the app's own record: a run that holds it, as
+    // it is or in a dict, goes on, and it still holds for what it is over
+    [Test]
+    [Arguments("%back!sender%", "%who%")]
+    [Arguments("{\"s\": %back!sender%}", "%who.s%")]
+    public async Task ARunThatHoldsWhoSentAFilesValue_GoesOn_AndItIsVerified(string held, string asked)
+    {
+        string[] lines = ["variable.set(Name=%s0%, Value=\"first\")", "variable.set(Name=%s1%, Value=\"second\")",
+            $"signing.verify(Data={asked})"];
+        await using var first = App();
+        var context = first.actor.list.User.Context;
+        foreach (var line in new[]
+        {
+            "variable.set(Name=%order%, Value={\"total\": 42})", "variable.set(Name=%order!note%, Value=\"note-whole\")",
+            "file.save(Path=\"order.plang\", Value=%order%)",
+        })
+            await (await (await context.Action(line)).Start(context)).IsSuccess();
+        await context.Variable.Set("back", await (await context.Action("file.read(Path=\"order.plang\")")).Start(context));
+        await (await (await context.Action($"variable.set(Name=%who%, Value={held})")).Start(context)).IsSuccess();
+        var file = await Plang(await Saved(first, await Holds(first, lines)), context);
+        await Assert.That(System.Text.Encoding.UTF8.GetString(file)).Contains("note-whole");
+
+        await using var fresh = App();
+        await Holds(fresh, lines);
+        var later = fresh.actor.list.User.Context;
+        var read = await Read(file, later);
+        await read.IsSuccess();
+
+        await (await Resume(read, later)).IsSuccess();
+    }
+
     // a contract says what a signature is for: the app's own with any is no word that it saved this run
     [Test]
     public async Task OneTheAppSignedWithAContract_IsNotGoneOnWith()

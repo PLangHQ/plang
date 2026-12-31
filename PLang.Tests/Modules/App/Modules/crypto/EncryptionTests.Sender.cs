@@ -143,6 +143,11 @@ public partial class EncryptionTests
         await Save(name, "who.plang");
 
         await Assert.That(System.IO.File.ReadAllText(File("who.plang"))).DoesNotContain("note-");
+        // and it reads back, saying who
+        var me = await Me();
+        await NextRun();
+        await Load("who.plang", "again");
+        await Assert.That(await Read(name == InADict ? "again.s.identity" : name == InAList ? "again[0].identity" : "again.identity")).IsEqualTo(me);
     }
 
     // what a friend can open holds none, nor does the file around it

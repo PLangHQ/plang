@@ -21,11 +21,13 @@ internal sealed class Reader : global::app.type.reader.ITypeReader
         var raw = reader.RawValue();
         var utf8 = new System.Text.Json.Utf8JsonReader(raw);
         utf8.Read();
-        var json = new global::app.type.item.kind.json.Reader(utf8, raw, reader.View, context, reader.Source);
+        // it arrived before it was kept, sent by nobody here: the record right under it may hold a signed layer, as a file's
+        var json = new global::app.type.item.kind.json.Reader(utf8, raw, reader.View, context, reader.Source)
+            { Arrival = new global::app.type.item.signature.@this.Arrival(global::app.View.Out) };
         var data = global::app.data.schema.@this.Instance.Reader(global::app.type.item.signature.@this.WireSchemaSignature)
             .Read(ref json);
         // the one that was kept is the outermost: it holds those it is over
-        var signature = data.Signature!.Top;
+        var signature = data.Signature!.Sender!;
         // a Data that holds a signature was checked by the read that brought it, and this one was not: it holds none
         data.Signature = null;
         return signature;

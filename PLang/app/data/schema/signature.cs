@@ -79,17 +79,12 @@ public sealed class signature : ISchemaReader
         // The outermost arrives by this read, in the view it is read in and from where its content was read: from another
         // actor (Out), a callback included, it arrives once, and when its signer named no expiry a message is good for the
         // signing setting's window, a file for good; from plang's own store it keeps what its signer signed and covers the
-        // record as the store writes it. One under it, or on a value kept in something else (nobody gave the read an
-        // arrival), was sent by nobody: it ends where its signer said. That one is over what others were sent, unless its
-        // record says what only plang keeps.
-        var view = reader.Arrival == null && reader.View.Keeps && (inner.Name.Length > 0 || inner.HasProperties || inner.Encryption != null)
-            ? global::app.View.Store : global::app.View.Out;
-        // a record that holds somebody's signed layer is what an app keeps, in a file too: what is about the value is in it
+        // record as the store writes it. One under it, or one that is a value, was sent by nobody: it ends where its signer
+        // said.
         Signature? signature = null;
         for (var i = layers.Count - 1; i >= 0; i--)
-            signature = layers[i].Born(inner, (i == 0 ? reader.Arrival : null) ?? new Signature.Arrival(view), signature,
-                signature == null ? record : null,
-                signature == null && inner.Signature != null && (reader.Arrival == null || !reader.View.Keeps) ? global::app.View.File : null);
+            signature = layers[i].Born(inner, (i == 0 ? reader.Arrival : null) ?? new Signature.Arrival(global::app.View.Out), signature,
+                signature == null ? record : null, signature == null ? Written(inner, reader.View, reader.Arrival) : null);
 
         // The read stays sync: the Data born in this read holds the signatures it arrived under, which the door that
         // started the read checks before it answers.
@@ -99,6 +94,14 @@ public sealed class signature : ISchemaReader
             : new list(inner.Signature?.Top ?? signature!.Under ?? signature, signature);
         return inner;
     }
+
+    // The view the record of inner was written in, where the bytes say it: none, for the one the read is in. One read as our
+    // store's is the store's. Else one that holds somebody's signed layer is what an app keeps in a file, and one that is a
+    // value and says what only plang keeps is a store's
+    private global::app.View? Written(Data inner, global::app.View view, Signature.Arrival? arrival)
+        => ReferenceEquals(arrival?.View, global::app.View.Store) ? null
+            : inner.Signature != null ? global::app.View.File
+            : view.Keeps && (inner.Name.Length > 0 || inner.HasProperties || inner.Encryption != null) ? global::app.View.Store : null;
 
     // The reader of the layer a signature's value says it is: a record, a closed value, or another signature
     private ISchemaReader Layer(global::app.type.item.kind.json.Reader probe)
