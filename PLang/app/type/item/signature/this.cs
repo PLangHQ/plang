@@ -83,8 +83,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     internal byte[]? Record => Under == null ? _record : Under.Record;
     private readonly byte[]? _record;
 
-    /// <summary>The view the record it is over was written in: plang's own store's, for what the app keeps, else as the app
-    /// sends it. What is in the store's stays in the app, since what is about the value is in those bytes.</summary>
+    /// <summary>The view the record it is over was written in: plang's own store's or a file's, for what the app keeps, else as
+    /// the app sends it. What the app keeps stays with it, since what is about the value is in those bytes.</summary>
     internal global::app.View View { get; }
 
     /// <summary>Whether it was made for a row of plang's own store: here, or it came off one.</summary>
@@ -324,8 +324,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     {
         _arrival = arrival;
         _record = record;
-        // written in any other than plang's own store's, it is the data as the app sends it
-        View = ReferenceEquals(view ?? arrival?.View, global::app.View.Store) ? global::app.View.Store : global::app.View.Out;
+        // written in any other than plang's own store's or a file's, it is the data as the app sends it; a run says itself what
+        // of it is written
+        View = (view ?? arrival?.View) switch
+        {
+            var store when ReferenceEquals(store, global::app.View.Store) => global::app.View.Store,
+            { Keeps: true } file when ReferenceEquals(file.Shown, global::app.View.Out) => global::app.View.File,
+            _ => global::app.View.Out,
+        };
         Under = under;
         Data = value;
         Algorithm = algorithm;
@@ -446,7 +452,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     }
 
     // Whether what is written in view goes to others, under the bytes that were signed: what the app keeps never does
-    private bool Crosses(global::app.View view) => Record != null && !ReferenceEquals(Chain[0].View, global::app.View.Store)
+    private bool Crosses(global::app.View view) => Record != null && !Chain[0].View.Keeps
         && ReferenceEquals(view.Shown, global::app.View.Out);
 
     /// <summary>This one and those under it on the wire, around the bytes that were signed; with none here, around the data

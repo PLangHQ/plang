@@ -98,8 +98,8 @@ public sealed class @this : global::app.data.schema.ISchemaReader
                         break;
                     }
                     // the layer somebody signed, which says the value's type itself: only right under the signature that
-                    // arrived
-                    if (typeRef is not { IsNull: false } && reader.Arrival != null && IsSigned(reader))
+                    // arrived, or in what plang keeps, where such a signature may be a value
+                    if (typeRef is not { IsNull: false } && (reader.Arrival != null || reader.View.Keeps) && IsSigned(reader))
                     {
                         layer = reader.Slice();
                         break;

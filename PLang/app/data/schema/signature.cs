@@ -84,10 +84,12 @@ public sealed class signature : ISchemaReader
         // record says what only plang keeps.
         var view = reader.Arrival == null && reader.View.Keeps && (inner.Name.Length > 0 || inner.HasProperties || inner.Encryption != null)
             ? global::app.View.Store : global::app.View.Out;
+        // a record that holds somebody's signed layer is what an app keeps, in a file too: what is about the value is in it
         Signature? signature = null;
         for (var i = layers.Count - 1; i >= 0; i--)
             signature = layers[i].Born(inner, (i == 0 ? reader.Arrival : null) ?? new Signature.Arrival(view), signature,
-                signature == null ? record : null);
+                signature == null ? record : null,
+                signature == null && inner.Signature != null && (reader.Arrival == null || !reader.View.Keeps) ? global::app.View.File : null);
 
         // The read stays sync: the Data born in this read holds the signatures it arrived under, which the door that
         // started the read checks before it answers.
@@ -166,8 +168,9 @@ public sealed class signature : ISchemaReader
             }
         }
 
-        // the signature these are, over value, whose bytes are record, or over the one under it
-        internal Signature Born(Data value, Signature.Arrival arrival, Signature? under, byte[]? record)
+        // the signature these are, over value, whose bytes are record, written in view (none: the arrival's), or over the one
+        // under it
+        internal Signature Born(Data value, Signature.Arrival arrival, Signature? under, byte[]? record, global::app.View? view)
         {
             // the signed hash's kind, as the layer names it: none named, or a name that is no kind of hash, is no signature
             // that can be checked
@@ -182,7 +185,7 @@ public sealed class signature : ISchemaReader
             var datetime = types[typeof(datetime)];
             return new(types["signature"].Kinded(_algorithm.ToString()), value, _algorithm, _nonce, new datetime(_created, datetime),
                 _identity, new hash(_hash, kind, types["hash"].Kinded(kind.Name)), _signature,
-                _expires is { } expires ? new datetime(expires, datetime) : null, _contract, arrival, under, record: record);
+                _expires is { } expires ? new datetime(expires, datetime) : null, _contract, arrival, under, view, record);
         }
     }
 }
