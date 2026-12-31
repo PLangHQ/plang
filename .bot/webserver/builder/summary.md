@@ -25,4 +25,8 @@ them. The builder's part is the `.pr` files of the seven new plang tests and mea
 → route.static(Path=["/logo/*", "/brand/**"], Cache="30d", Webserver=%server%)
 ```
 
-**Next:** codeanalyzer (with the bench) and security.
+**After codeanalyzer v10** (FAIL on `07f65271f`, fixed by the coder in `fa6d3453f`): nothing for the builder; C# only,
+no action, option, teaching or `.goal` changed. The coder's gate on `fa6d3453f` has plang 639 pass, 1 skipped, none
+stale.
+
+**Next:** codeanalyzer again, then security.

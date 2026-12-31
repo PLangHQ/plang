@@ -1814,6 +1814,32 @@
         "health": "gate: one red, which the baseline has too; plang tests 639 pass, 1 skipped",
         "notes": "Nothing on the locked core. Next: codeanalyzer."
       }
+    },
+    {
+      "id": "cb4940d4-eda3-4ff7-95e1-2cb76290ea8e",
+      "bot": "builder",
+      "timestamp_start": "2026-12-31T07:50:28.350Z",
+      "timestamp_end": "2026-12-31T07:50:39Z",
+      "intent": "Fix what is the builder s in codeanalyzer v10",
+      "before": {
+        "assumptions": "the FAIL is the coder s",
+        "risk": "low"
+      },
+      "actions": [
+        {
+          "paths": [
+            ".bot/webserver/codeanalyzer/v10/report.md",
+            ".bot/webserver/coder/v12/result.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "context": "nothing for the builder"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "notes": "nothing built or run"
+      }
     }
   ]
 }
