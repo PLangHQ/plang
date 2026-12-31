@@ -33,7 +33,6 @@ public partial class EncryptionTests
         await Assert.That(kept.Signature!.First.Identity.PublicKey).IsEqualTo(bob);
     }
 
-    // the two saved with use encryption are refused today with SignedFormNotKept, and are stage 2's
     [Test]
     [Arguments("{\"a\": 5}", ".a", true, false)]
     [Arguments("5", "", true, false)]

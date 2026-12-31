@@ -145,20 +145,21 @@ public partial class EncryptionTests
         await NotThere(back + "[0]!note");
     }
 
-    // a message kept as it came, its signer's field in it one no reader reads: closed with the app's own key it could not
-    // yet be opened, so the step says whose it is, and why
+    // a message kept as it came, its signer's field in it one no reader reads: closed with the app's own key it holds the
+    // bytes they signed, so it opens, signed by them
     [Test]
     [Arguments("foo")]
     [Arguments("properties")]
-    public async Task AMessageHoldingAFieldNobodyReads_IsNotEncrypted_AndTheErrorNamesItsSigner(string field)
+    public async Task AMessageHoldingAFieldNobodyReads_EncryptedForTheApp_OpensWithItsSigner(string field)
     {
         var eve = await PublicKey(Eve);
         await Arrives(await FromEveHolding(field), Anna);
 
-        var closed = await Run("crypto.encrypt(Value=%got%)");
+        await Into("secret", "crypto.encrypt(Value=%got%)");
+        await Into("back", "crypto.decrypt(Value=%secret%)");
 
-        await Assert.That(closed.Error?.Key).IsEqualTo("SignedFormNotKept");
-        await Assert.That(closed.Error!.Message).Contains(eve);
+        await Assert.That(await Read("back.form.total")).IsEqualTo("5");
+        await Assert.That(await Read("back!signature.identity")).IsEqualTo(eve);
     }
 
     // for somebody else it is closed as it crosses, so it opens, signed by whoever wrote it
