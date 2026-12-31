@@ -53,7 +53,7 @@ The bytes live on the signature that is next to the data (2). So one thing decid
 - `Declare` (`data/this.cs:365`, asked by `data<T>.Settle`) goes through it. One that is already of the type is no other value: it stays, and so does its signature.
 - `SetValue` and `SetValueDirect` (`:424`, `:496`) go through it.
 - A copy, a typed face and an option (`From`, `Face`, `option<T>`) take the value first and the signature after, since they are the same value under another holder.
-- `Keep` (`:395`) is the one exception: what a read answers in place of the unread value is the same content. The value itself says when that is so: `Cacheable` is true only when the answer depends on nothing but the value. It holds for a file or a url too, whose bytes are sampled once and kept in the reference. Tested over each value that answers another when it is read (an unread slice, a source, a file, a url): signed, then read, then sent, and what was read is what the bytes say.
+- `Keep` (`:395`) is the one exception: what a read answers in place of the unread value is the same content. The value itself says when that is so: `Cacheable` is true only when the answer depends on nothing but the value. It holds for a file or a url too, whose bytes are sampled once and kept in the reference. Tested over each value that answers another when it is read (an unread slice, a source, a file, a url): signed, then read, then sent, and what was read is what the bytes say. A signed `.plang` file that is read keeps its signature.
 - `As<T>(answer)` (`:634`) is called only by tests: 43 calls in 7 files by `architect`'s grep. It goes. The test designer turns them to what production asks (`await data.Value<T>()`), and one that tests nothing else goes with it, in a commit of its own before the bytes, so its reds aren't mixed with theirs.
 
 A program's own structure changes where it stands, so no such member sees it: each of those writes has its own test.
@@ -155,7 +155,7 @@ One rule, at the one place a record is read: **a field is read only in a view th
 
 **First, and alone: a `variable` from outside is refused** (12), by `brief-variable.md`. It needs nothing of the rest.
 
-**1. The bytes.** Its first commits are the two rules the bytes must not land without: what a record from outside may say, and the one member that replaces a Data's value and drops its signature. *Red first:* a record read in `Out` with a name on a row inside it, and the name is taken; a field said twice, and it is read; a signed value made into a slot's other type, and it still holds the signature.
+**1. The bytes.** Its first commits are the two rules the bytes must not land without: what a record from outside may say, and the one member that replaces a Data's value and drops its signature. *Red first:* a record read in `Out` with a name on a row inside it, and the name is taken; a field said twice, and it is read; bytes that aren't utf-8, read as replacement marks with nothing said; a signed value made into a slot's other type, and it still holds the signature.
 
 Then: a signature is born with its record's bytes, by signing or by a read; the check hashes them, and a send pastes them. Messages, files, a signature kept as a value, and what is encrypted for others. *Red first:* the four rows in `.bot/encryption/coder/json-rows.md` and its row that is never read before the save; a number with no kind (`encryption` 65); a message whose json has other spaces, another field order or a field plang doesn't know (64).
 
