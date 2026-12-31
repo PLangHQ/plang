@@ -240,6 +240,14 @@ If a sort can fail and the step carries `on error ignore`, give it a `write to`:
 
 These are tests that pass: `test/module/variable/scoping`, `test/module/goal/call/ParameterEndsWithTheCall.test.goal`, `test/module/loop/foreach/LoopItemEndsWithTheLoop.test.goal`.
 
+## A variable that comes from outside
+
+A value can say it is a variable, one that names another. Only your own program's are followed. One that was read from a message, a `.plang` file, a stored value or a saved run is never read, so what somebody sends you can't reach your `%password%`.
+
+- The first step that uses it stops with `CreateItemDeclined`. The rest of the message, or of the run, can still be used.
+- A value that holds one can't be sent on, saved or put in the store: that step stops with the same error.
+- A list of your own program's variables (`%!app.variable.list%`) kept in a saved run holds such values. The run goes on after a `resume`, but that list can't be read.
+
 ## System variables
 
 A name that starts with `!` belongs to PLang: `%!data%` is the last result, `%!error%` is the error being handled (`%!error.message%` is its text).

@@ -280,6 +280,8 @@ row's declared type — its string and container guesses are gone), not a store 
 http, a file's content or the settings. A text from outside holding `%x%` stays text — the
 template-injection path and the cached-answer crash are closed by the rule, not by each reader.
 
+**A value of the type `variable` is read only from the program's own.** It names a variable of whoever reads it, so `{"type":{"name":"variable"},"value":"%password%"}` from a stranger would name the reader's `%password%`. The type's reader (`type/item/variable/serializer/Reader.cs`) asks whose bytes it reads (`reader.Source`), never the view: a step's row, and a value the program makes itself, resolve. Anything else, plang's own store and a saved run included, stays unread where it stands, so what holds it still reads; the step that uses it stops with `CreateItemDeclined`. A write that looks through the value for secrets reads it too, so it can't be sent on, saved or stored.
+
 **"Does this hold a variable?" is asked of the marker** (`data.HasVariableReference`, the row's
 `Type.Template`), never of the content (`Contains('%')`). That includes build checks (`file.read`,
 `http`, `llm.query`).
