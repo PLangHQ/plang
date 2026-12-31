@@ -37,13 +37,11 @@ public class SpellingTests : ServerFixture
                 : new(true, true, global::app.type.item.size.@this.Create(new System.IO.FileInfo(real).Length, context), System.IO.File.GetLastWriteTimeUtc(real));
         }
 
-        // each entry by the name the disk has it by
+        // each entry by the name the disk has it by, matched as this machine's .NET does: on Linux in the case it is written
         protected internal override IEnumerable<global::app.type.item.path.file.@this> List(Place folder, string pattern, bool recursive, global::app.type.item.path.Entry? entry = null)
-            => System.IO.Directory.GetFileSystemEntries(Real(folder.Absolute)!)
-                .Where(each => System.IO.Directory.Exists(each) == (entry == global::app.type.item.path.Entry.folder))
-                .Select(each => System.IO.Path.GetFileName(each)!)
-                .Where(name => System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(pattern, name))
-                .Select(name => new global::app.type.item.path.file.@this(System.IO.Path.Combine(folder.Absolute, name), folder.Type)).ToList();
+            => (entry == global::app.type.item.path.Entry.folder ? System.IO.Directory.GetDirectories(Real(folder.Absolute)!, pattern)
+                : System.IO.Directory.GetFiles(Real(folder.Absolute)!, pattern))
+                .Select(each => new global::app.type.item.path.file.@this(System.IO.Path.Combine(folder.Absolute, System.IO.Path.GetFileName(each)), folder.Type)).ToList();
     }
 
     private async Task<bool> IsSent(global::app.actor.context.@this context, string address)
@@ -56,6 +54,8 @@ public class SpellingTests : ServerFixture
     [Arguments("/VIDEOS-Paid/FILM.mp4", true)]
     [Arguments("/straße/2024/5", true)]
     [Arguments("/files/café.txt", true)]
+    [Arguments("/FILES/CAFÉ.TXT", true)]
+    [Arguments("/files/a [1] b*c.tar.GZ", true)]
     // by another spelling the disk opens it by
     [Arguments("/videos-paid./film.mp4", false)]
     [Arguments("/videos-paid /film.mp4", false)]
@@ -69,7 +69,7 @@ public class SpellingTests : ServerFixture
     [Arguments("/videos-paid/nothing.mp4", false)]
     public async Task AFile_IsSentByItsNameAlone(string address, bool isSent)
     {
-        foreach (var name in new[] { "videos-paid/film.mp4", "straße/2024/5", "files/a.txt", "files/cafe\u0301.txt" }) Put(name, "x");
+        foreach (var name in new[] { "videos-paid/film.mp4", "straße/2024/5", "files/a.txt", "files/cafe\u0301.txt", "files/A [1] b*c.tar.gz" }) Put(name, "x");
         using var context = new global::app.actor.context.@this(App, App.actor.list.User, parent: Ctx, filesystem: new Loose(App.filesystem));
 
         await Assert.That(await IsSent(context, address)).IsEqualTo(isSent);
@@ -92,14 +92,62 @@ public class SpellingTests : ServerFixture
         await Assert.That(await IsSent(context, "/img/logo.png")).IsTrue();
     }
 
+    // what isn't there makes nobody read a folder, whatever its name is; what is there and has no plain letter in its name
+    // has its folder read once, and only what may be it comes out of it
+    [Test]
+    [Arguments("/big/99", false)]
+    [Arguments("/big/é", false)]
+    [Arguments("/é", false)]
+    [Arguments("/big", false)]
+    [Arguments("/big/5", true)]
+    [Arguments("/big/þú", true)]
+    public async Task AFolderIsRead_OnlyForAFileThatIsThere(string address, bool isSent)
+    {
+        for (var i = 0; i < 100; i++) Put($"big/{i}.png", "x");
+        Put("big/5", "x");
+        Put("big/þú", "x");
+        var disk = new Counting(App.filesystem);
+        using var context = new global::app.actor.context.@this(App, App.actor.list.User, parent: Ctx, filesystem: disk);
+
+        await Assert.That(await IsSent(context, address)).IsEqualTo(isSent);
+
+        await Assert.That(disk.Lists).IsEqualTo(isSent ? 1 : 0);
+        if (address == "/big/5") await Assert.That(disk.Entries).IsEqualTo(1);
+    }
+
+    // a folder that may be gone through and not read: its file isn't sent, and the refusal says why
+    [Test]
+    public async Task AFolderThatCantBeRead_IsSaid()
+    {
+        Put("closed/5", "x");
+        using var context = new global::app.actor.context.@this(App, App.actor.list.User, parent: Ctx, filesystem: new Closed(App.filesystem));
+        var file = new File(new("/closed/5", App.type.list[typeof(global::app.module.webserver.type.path.@this)]), new Message("GET", "/"), context, "no-cache", false);
+
+        var found = await file.Found();
+
+        await Assert.That(found.Success).IsFalse();
+        await Assert.That(found.Error!.Key).IsNotEqualTo("NotFound");
+        await Assert.That(found.Error.Message).Contains("denied");
+    }
+
+    private sealed class Closed(Disk disk) : Disk(disk)
+    {
+        protected internal override IEnumerable<global::app.type.item.path.file.@this> List(Place folder, string pattern, bool recursive, global::app.type.item.path.Entry? entry = null)
+            => throw new System.UnauthorizedAccessException($"Access to the path '{folder.Absolute}' is denied.");
+    }
+
     private sealed class Counting(Disk disk) : Disk(disk)
     {
         public int Lists { get; private set; }
 
+        public int Entries { get; private set; }
+
         protected internal override IEnumerable<global::app.type.item.path.file.@this> List(Place folder, string pattern, bool recursive, global::app.type.item.path.Entry? entry = null)
         {
             Lists++;
-            return base.List(folder, pattern, recursive, entry);
+            var entries = base.List(folder, pattern, recursive, entry).ToList();
+            Entries += entries.Count;
+            return entries;
         }
     }
 }

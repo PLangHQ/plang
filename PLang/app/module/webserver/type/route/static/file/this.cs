@@ -40,24 +40,26 @@ internal sealed class @this : type.file.@this
         if (Path.Location(Context.Filesystem) is { } at && !at.IsUnder(Context.Filesystem.root).Value)
             return Context.Error(new global::app.error.PermissionDenied(at, Verb.read));
         var allowed = await base.Allowed();
-        return !allowed.Success || allowed.Peek() is Place place && IsSent(place) && await IsSpelled() ? allowed : Context.Error(Absent);
+        return !allowed.Success || allowed.Peek() is Place place && IsSent(place) ? allowed : Context.Error(Absent);
     }
 
-    // Whether the address spells each name as the disk does, but for its case. A disk may open a file by another spelling of
-    // its name too: with a dot after it, by its short form, with ss for an ß. What guards the file's address reads the
-    // letters, and wouldn't know it by that one.
-    private async System.Threading.Tasks.Task<bool> IsSpelled()
+    // Refused when the address doesn't spell each name as the disk does, but for its case. A disk may open a file by another
+    // spelling of its name too: with a dot after it, by its short form, with ss for an ß. What guards the file's address
+    // reads the letters, and wouldn't know it by that one.
+    protected override async System.Threading.Tasks.Task<global::app.data.@this?> Refused()
     {
         global::app.type.item.path.@this folder = Context.Filesystem.root;
-        foreach (var name in _address.Segment)
+        foreach (var (at, name) in _address.Segment.Index())
         {
             var path = folder.Combine(name);
             // read as another name before any disk is asked
-            if (path.Absolute != PathHelper.Join(folder.Absolute, name)) return false;
-            if (await IsLoose(folder, name) && !await Lists(folder, name)) return false;
+            if (path.Absolute != PathHelper.Join(folder.Absolute, name)) return Context.Error(Absent);
+            // the last name is the file's, each before it a folder's
+            var entry = at == _address.Segment.Count - 1 ? global::app.type.item.path.Entry.file : global::app.type.item.path.Entry.folder;
+            if (await IsLoose(folder, name) && await Unlisted(folder, name, entry) is { } refused) return refused;
             folder = path;
         }
-        return true;
+        return null;
     }
 
     // Whether the disk may open what is in `folder` by more names than one: it knows `name` in the other case too, or there
@@ -71,20 +73,18 @@ internal sealed class @this : type.file.@this
         return !IsInside(path) || await path.AsBooleanAsync(Context);
     }
 
-    // Whether `folder` holds a file or a folder of that name, as it is written there.
-    private async System.Threading.Tasks.Task<bool> Lists(global::app.type.item.path.@this folder, string name)
+    // Refused when `folder` holds no `entry` of that name as it is written there, in any case, or can't be read to tell; null
+    // when it does.
+    private async System.Threading.Tasks.Task<global::app.data.@this?> Unlisted(global::app.type.item.path.@this folder, string name,
+        global::app.type.item.path.Entry entry)
     {
-        if (!IsInside(folder)) return false;
-        // an é is written there as one character or as two
-        var pattern = System.Text.Ascii.IsValid(name) ? name : "*";
-        foreach (var entry in new[] { global::app.type.item.path.Entry.file, global::app.type.item.path.Entry.folder })
-        {
-            var listed = await folder.List(pattern, recursive: false, Context, entry);
-            if (listed.Success && !listed.Exits && await listed.Value() is { } entries && entries.Items(Context).Any(each
-                => each.Peek() is global::app.type.item.path.@this at
-                   && string.Equals(at.Name.ToString().Normalize(), name, System.StringComparison.OrdinalIgnoreCase))) return true;
-        }
-        return false;
+        if (!IsInside(folder)) return Context.Error(Absent);
+        // wider than the name: a pattern minds the case on some systems, and an é is written there as one character or as two
+        var pattern = string.Concat(name.Select(c => char.IsAsciiLetter(c) ? '?' : char.IsAscii(c) ? c : '*'));
+        var listed = await folder.List(pattern, recursive: false, Context, entry);
+        if (!listed.Success || listed.Exits) return listed;
+        return await listed.Value() is { } entries && entries.Items(Context).Any(each => each.Peek() is global::app.type.item.path.@this path
+            && string.Equals(path.Name.ToString().Normalize(), name, System.StringComparison.OrdinalIgnoreCase)) ? null : Context.Error(Absent);
     }
 
     private bool IsInside(global::app.type.item.path.@this path)

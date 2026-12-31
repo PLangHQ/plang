@@ -66,8 +66,13 @@ internal class @this
             if (!stat.Success) return stat;
             if (await stat.Value() is not { IsFile: true } file) return Context.Error(Absent);
             Stat = file;
-            return Context.Ok<global::app.type.item.path.@this>(place);
+            return await Refused() ?? Context.Ok<global::app.type.item.path.@this>(place);
         });
+
+    /// <summary>Why a file that is there isn't sent as it was asked for; null when it is, as one a goal names always
+    /// is.</summary>
+    protected virtual System.Threading.Tasks.Task<global::app.data.@this?> Refused()
+        => System.Threading.Tasks.Task.FromResult<global::app.data.@this?>(null);
 
     /// <summary>The place the app may read it at, or why it may not.</summary>
     protected virtual async System.Threading.Tasks.Task<global::app.data.@this> Allowed()

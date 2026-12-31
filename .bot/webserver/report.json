@@ -2020,6 +2020,20 @@
         "health": "webserver test classes green",
         "notes": "next: coder. No bench: static files are no part of run.sh"
       }
+    },
+    {
+      "id": "7a4a7214-04cd-4b18-8fe0-26911175d7ca",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T08:18:34Z",
+      "timestamp_end": null,
+      "intent": "webserver stage 4: the spelling check of v13 refuses another case under Linux and reads folders for nothing (codeanalyzer v12, v14)",
+      "before": {
+        "assumptions": "Both findings hold as written, and are closed without a member on the disk.",
+        "risk": "Loosening the pattern or the order must not let another spelling through."
+      },
+      "plan": ".bot/webserver/coder/v14/plan.md",
+      "actions": [],
+      "after": {}
     }
   ]
 }
