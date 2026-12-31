@@ -1,0 +1,1 @@
+{"status":"fail","summary":"line 102: a stranger's run takes a signed layer as a value, unchecked; confirmed by probe. fix in progress; record leak to friend clean"}
