@@ -354,6 +354,7 @@ before it is compared by its bytes only with that in mind.
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-31 | webserver | 54298e8e90 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, ca-v14) | 2.63 | 0.05 ms, 35 KB | 11.45 ms, 2387 KB | 0.68 ms, 178 KB | 16.79 ms, 3541 KB | 1.7 → 2.2 → 2.2 → 2.2 | 0.1 → 2.2 → 2.2 → 2.2 | - | - | - | - |
 | 2026-12-31 | webserver | 036c9c6143 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, ca-v11) | 2.96 | 0.06 ms, 35 KB | 10.76 ms, 2214 KB | 0.68 ms, 180 KB | 15.63 ms, 3321 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-31 | webserver | 70c4f4741d (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, ws4-ca-merge: runtime2 merged in, before stage 4) | 2.26 | 0.06 ms, 35 KB | 10.51 ms, 2206 KB | 0.70 ms, 180 KB | 15.43 ms, 3321 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-31 | webserver | 07f65271fd (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, ws4-ca) | 2.89 | 0.06 ms, 35 KB | 10.54 ms, 2212 KB | 0.67 ms, 180 KB | 15.51 ms, 3335 KB | 1.6 → 2.1 → 2.1 → 2.1 → 2.0 | 0.1 → 2.1 → 2.1 → 2.1 → 1.2 | - | - | - | - |
@@ -548,3 +549,4 @@ built by the earlier bench in `.bot/fast-apps/tester/bench/`). Their build colum
 `Tools/Bench/run.sh` give one number per column, not a range.
 | 2026-10-27 |  | d72538402 (base-d72538402) | 2.47 | 0.16 ms, 109 KB | 23.88 ms, 2387 KB | 2.15 ms, 542 KB | 21.81 ms, 3841 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 1.9 → 1.9 → 1.9 | - | - | - | - |
 | 2026-10-28 | snapshot | 6e9db97b4 (snapshot-6e9db97b4-request) | 2.76 | - | - | 1.94 ms, 519 KB | 19.49 ms, 3829 KB | 1.6 → 2.0 → 2.0 → 2.0 | 0.1 → 1.9 → 1.9 → 1.9 | - | - | - | - |
+| 2026-12-31 |  | 460e1f79a5 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, ca-v14-merge) | 2.89 | 0.05 ms, 35 KB | 10.72 ms, 2343 KB | 0.68 ms, 180 KB | 16.80 ms, 3496 KB | 1.7 → 2.2 → 2.2 → 2.2 | 0.1 → 2.2 → 2.2 → 2.2 | - | - | - | - |

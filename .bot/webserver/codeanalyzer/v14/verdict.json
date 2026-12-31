@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "54298e8e90",
+  "summary": "Stage 6: %server% can't be written once it has a plain port (every 443 server): the listener is no plang value. Also an IPv6 server behind a proxy 403s its own pages, and a proxy written ::ffff: is never believed. Rest is small; the plan's tests are 43 of 43."
+}
