@@ -1,0 +1,1 @@
+{ "status": "pass", "hash": "5dfa1cc9c0d3779c387debffce061d0169d04f9a", "summary": "A1 fixed: a gone page's writes, bindings and moves do nothing; two mutations red; two nits. Next: tester" }
