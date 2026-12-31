@@ -290,6 +290,144 @@ public class EventTests
         await Assert.That(after).IsLessThan(before + Kept);
     }
 
+    // ---- the paths of a module: its nodes are found before its actions, and brackets find the action
+
+    [Test] public async Task EveryActionOfEveryModule_IsReachedByItsName_ButTheOneANodeOfItsModuleHas()
+    {
+        await using var program = await Watching(Counts, Create(Items));
+        var node = new List<string>();
+        foreach (var module in program.App.module.list.Items().ToList())
+            foreach (var action in module.Action.Items(program.User).Select(row => row.Peek()).Cast<global::app.goal.step.action.@this>().ToList())
+            {
+                var parent = new global::app.data.@this(module.Name, module, context: program.User);
+                await Assert.That((await module.Get(parent, action.Name, true)).Peek()).IsSameReferenceAs(action);
+                // a name every module has a member of (file.list) is that member
+                if (typeof(global::app.module.@this).GetProperty(action.Name, System.Reflection.BindingFlags.Public
+                    | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase) != null) continue;
+                if (!ReferenceEquals((await module.Get(parent, action.Name)).Peek(), action)) node.Add($"{module.Name}.{action.Name}");
+            }
+
+        await Assert.That(string.Join(", ", node)).IsEqualTo("db.source");
+    }
+
+    // a class beside a module's actions that only plang uses is no node of the module
+    [Test]
+    [Arguments("build", "goal")]
+    [Arguments("db", "row")]
+    public async Task WhatPlangKeepsForItself_IsNotReached(string name, string kept)
+    {
+        await using var program = await Watching(Counts, Create(Items));
+        var module = program.App.Module(name);
+        await Assert.That(typeof(global::app.@this).Assembly.GetType($"app.module.{name}.{kept}.list.this")).IsNotNull();
+
+        var reached = await module.Get(new global::app.data.@this(name, module, context: program.User), kept);
+
+        await Assert.That(reached.IsInitialized).IsFalse();
+    }
+
+    // the action that makes a data source, reached by brackets: outside Setup it is refused, but it starts
+    [Test] public async Task AnEventOnTheActionSource_IsReachedByBrackets()
+    {
+        await using var program = await Watching(Counts, Create(Items));
+        await program.Goal("/Before.goal", Set("ran", "yes"));
+
+        var refused = await program.Run(OnPath("%!db[\"source\"].on.start%", "before", "Before"), Source("shop"));
+
+        await Assert.That(refused.Error!.Key).IsEqualTo("OutsideSetup");
+        await Assert.That(await program.Has("ran")).IsEqualTo("yes");
+    }
+
+    private static Func<Program, Make.StepDef> OnPath(string path, string when, string goal)
+        => program => Make.Step($"{when} {path}, call {goal}", Make.Action(program.Writer, "on", "event",
+            ("Event", path), ("When", when), ("Action", Make.Call(program.Writer, goal))));
+
+    [Test]
+    [Arguments("%!db.source.on.start%", "%!db[\"source\"].on.start%")]
+    [Arguments("%!db.source[\"data\"].on.start%", ".table[")]
+    [Arguments("%!db.source[\"shop\"].table[\"items\"].on.insert%", "There is no data source shop: the app's are data")]
+    [Arguments("%!db.source[\"data\"].table[\"itmes\"].on.insert%", "There is no table itmes in data: the tables are items")]
+    public async Task APathOfADataSource_ThatNoEventCanBeOn_IsRefused_AtBuildAndWhenItRuns(string path, string says)
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Create("items", Items))
+            .Goal("/Changed.goal", "write out 1 => output.write(Data=1)")
+            .Goal("/Start.goal", $"before that, call Changed => on.event(Event={path}, When=before, Action=goal.call(Name=\"Changed\"))")
+            .Build();
+        await using var program = await With(Create(Items));
+        await program.Goal("/Changed.goal");
+
+        await Assert.That(built.Why("/Start.goal")).Contains(says);
+        await Assert.That((await program.Run(OnPath(path, "before", "Changed"))).Error!.Message).Contains(says);
+    }
+
+    [Test]
+    [Arguments("%!db.source[\"shop\"].table[\"items\"].on.insert%")]
+    [Arguments("%!db.source[\"users/%user.id%\"].table[\"items\"].on.insert%")]
+    [Arguments("%!db.source[\"data\"].table[\"items\"].on.insert%")]
+    [Arguments("%!db[\"source\"].on.start%")]
+    public async Task APathOfADataSource_Builds(string path)
+    {
+        await using var built = await new Built()
+            .Goal("/Setup.goal", Built.Create("items", Items), Built.Source("shop", "ShopTables"), Built.Source("users/%user.id%", "ShopTables"))
+            .Goal("/ShopTables.goal", Built.Create("items", Items))
+            .Goal("/Changed.goal", "write out 1 => output.write(Data=1)")
+            .Goal("/Start.goal", $"after that, call Changed => on.event(Event={path}, When=after, Action=goal.call(Name=\"Changed\"))")
+            .Build();
+
+        await Assert.That(string.Join("; ", built.Error.Select(goal => $"{goal.Key}: {goal.Value.Message}"))).IsEqualTo("");
+        await Assert.That(built.Warning).DoesNotContain("source");
+    }
+
+    /// <summary>A program with <c>items</c> of its own and in the data source <c>shop</c>, whose setup goal has the steps
+    /// <paramref name="more"/> too.</summary>
+    private static async Task<Program> WithShop(params Func<Program, Make.StepDef>[] more)
+    {
+        var program = new Program();
+        await program.Goal("/ShopTables.goal", [Create(Seen), Create(Items), .. more]);
+        await program.Goal("/Setup.goal", Create(Seen), Create(Items), Source("shop", "ShopTables"));
+        await program.Goal("/Start.goal");
+        await (await program.Start()).IsSuccess();
+        return program;
+    }
+
+    [Test] public async Task AnEvent_IsForEveryDataSource_OrForTheOneItSays()
+    {
+        await using var program = await WithShop();
+        await program.Goal("/Everywhere.goal", Say("everywhere %rows.name%"));
+        await program.Goal("/InShop.goal", Say("shop %rows.name%"));
+
+        await program.Does(After("insert", "items", "Everywhere"), After("insert", "items", "InShop", source: "shop"),
+            Add("items", 1, "Anna"), In("shop", Add("items", 2, "Bjorn")));
+
+        await Assert.That(program.Said()).IsEqualTo("everywhere Anna");
+        await Assert.That(program.Said("shop")).IsEqualTo("everywhere Bjorn;shop Bjorn");
+    }
+
+    // the step that needs the setup starts its own
+    [Test] public async Task WhatASetupGoalInserts_StartsNoEvent()
+    {
+        await using var program = await WithShop(Add("items", 1, "Admin"));
+        await program.Goal("/Changed.goal", Say("%rows.name%"));
+
+        await program.Does(After("insert", "items", "Changed", source: "shop"), In("shop", Add("items", 2, "Anna")));
+
+        await Assert.That(program.Said("shop")).IsEqualTo("Anna");
+        await Assert.That(program.Ask("shop", "select count(*) from items")).IsEqualTo("2");
+    }
+
+    // a name with a variable is said as Setup writes it: one user's database is none by itself, as the event is for them all
+    [Test] public async Task ADataSourceForEachUser_IsReachedAsSetupWritesIt()
+    {
+        await using var program = await Program.WithUsers(Create(Program.Orders), Create(Seen));
+        await program.Goal("/Changed.goal", Say("%rows.product%"));
+
+        await program.Does(Is(7), After("insert", "orders", "Changed", source: "users/%user.id%"));
+        await program.Does(Is(5), In("users/%user.id%", Program.Order("sock")));
+        var refused = await program.Run(After("insert", "orders", "Changed", source: "users/5"));
+
+        await Assert.That(program.Said("users/5")).IsEqualTo("sock");
+        await Assert.That(refused.Error!.Message).Contains("users/%user.id%");
+    }
+
     // ---- a table or a column that isn't there
 
     private static Task<Built> Binding(string words, string moment)
@@ -349,6 +487,7 @@ public class EventTests
     private static async Task<Program> Brought()
     {
         var program = new Program();
+        SQLitePCL.Batteries_V2.Init();
         SQLitePCL.raw.sqlite3_open(program.At("old.sqlite"), out var file);
         using (file)
             // one trigger writes where plang marks the steps of Setup, and one changes a row of a table with an event

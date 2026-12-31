@@ -19,10 +19,16 @@ using Table = app.module.db.schema.table.@this;
 /// The data sources of an app: the program's own, <c>data</c>, and each that a step of Setup made, kept in the app's store.
 /// The first who asks for one that isn't <c>data</c> loads them, so a program that names none never reads them. It answers
 /// which one a step uses: the one it says, else the nearest that is set on its call stack, else <c>data</c>. What a build
-/// knows of them is a list of its own (<see cref="Build"/>).
+/// knows of them is a list of its own (<see cref="Build"/>). A program reaches them at <c>%!db.source%</c>, and one of them
+/// by its name there: <c>%!db.source["shop"]%</c>.
 /// </summary>
-public class @this
+public class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>, global::app.module.on.IRefusing
 {
+    public static string Shape => "object";
+
+    /// <summary>plang keeps it for itself: no step names it as a type.</summary>
+    public static bool Internal => true;
+
     /// <summary>The name of the program's own data source.</summary>
     internal const string Data = "data";
 
@@ -40,10 +46,53 @@ public class @this
     private volatile IReadOnlyList<Source>? _all;
 
     /// <summary>The data sources of <paramref name="app"/>.</summary>
-    internal @this(app.@this app)
+    internal @this(app.@this app) : base(app.type.list[typeof(@this)])
     {
         _app = app;
         data = new(new Name(Data, app.type.list), null, Sqlite, null, app);
+    }
+
+    // ---- as a program reaches them
+
+    /// <summary>A name in brackets is a data source's, as Setup writes it. Another is an error that says those there are.</summary>
+    public override async ValueTask<data.@this> Get(data.@this parent, string key, bool isIndex)
+    {
+        var context = parent.Context;
+        try
+        {
+            var name = new Name(key, _app.type.list);
+            var source = await (await Held(context)).Find(name);
+            return source.Name.Key == name.Key ? new data.@this(key, source, parent: parent)
+                : context.Error(new Error($"There is no data source {name} by itself: it is one of {source}, and is reached by that name.", "DataSourceNotFound", 404));
+        }
+        catch (global::app.error.AppException missing) { return context.Error(missing.Error); }
+    }
+
+    /// <summary>So is one after a dot, but <c>on</c>.</summary>
+    public override async ValueTask<data.@this> Get(data.@this parent, string key) => await On(parent, key) ?? await Get(parent, key, true);
+
+    /// <summary>Nothing starts an event on them. The action that makes one has their name, and is reached with brackets.</summary>
+    public Error? Refused(string moment, global::app.@event.When when)
+        => new($"The data sources have no {moment}. The action 'create data source' has: %!db[\"source\"].on.{moment}%.", "EventRefused", 400);
+
+    /// <summary>Those that hold for the run of <paramref name="context"/>: a step that is being built has what the build
+    /// knows.</summary>
+    internal async ValueTask<@this> Held(actor.context.@this context) => context.call.Step is { } step && await Build(step) is { } build ? build : this;
+
+    public override bool IsLeaf => false;
+
+    /// <summary>They are the app's own, so whoever copies what holds them has the same.</summary>
+    protected internal override global::app.type.item.@this Clone() => this;
+
+    public override string ToString() => Address;
+
+    /// <summary>The module <c>db</c> has them; nothing else is made into them.</summary>
+    public static @this? Create(object? raw, global::app.type.@this? type, data.@this data)
+    {
+        if (raw is @this sources) return sources;
+        if (raw is global::app.module.@this) return data.Context.App.goal.list.Setup.source;
+        data.Fail(new Error($"%{data.Name}% is not the data sources of the program: those are %!db.source%.", "CreateItemDeclined", 400));
+        return null;
     }
 
     /// <summary>The program's own.</summary>
@@ -167,7 +216,7 @@ public class @this
 
     /// <summary>The one of <paramref name="all"/> and <c>data</c> whose name <paramref name="name"/>, a step's, is one of; what
     /// there is instead is thrown.</summary>
-    private protected Source Find(Name name, IReadOnlyList<Source> all)
+    private protected virtual Source Find(Name name, IReadOnlyList<Source> all)
         => all.Prepend(data).FirstOrDefault(each => each.Name.Has(name)) ?? throw new global::app.error.AppException(new Error(
             $"There is no data source {name}: the app's are {string.Join(", ", all.Prepend(data))}. 'create data source', in Setup, makes one.",
             "DataSourceNotFound", 404));
@@ -399,23 +448,23 @@ public class @this
 
     // ---- a table by its name
 
-    /// <summary>The tables by the name <paramref name="name"/> in the databases of the program, one for each that has it, as their
-    /// setup goals make them; none when they may have it and nobody here knows. When it is known that none has it, that is
-    /// thrown, with the ones there are.</summary>
-    internal async Task<IReadOnlyList<Table>> Table(string name, actor.context.@this context)
+    /// <summary>The tables by the name <paramref name="name"/> in <paramref name="only"/>, or with none said in the databases of the
+    /// program, one for each that has it, as their setup goals make them; none when they may have it and nobody here knows. When
+    /// it is known that none has it, that is thrown, with the ones there are.</summary>
+    internal async Task<IReadOnlyList<Table>> Table(string name, Source? only, actor.context.@this context)
     {
         var table = new List<Table>();
         var isKnown = true;
         await _fit.WaitAsync(context.CancellationToken);
         try
         {
-            foreach (var source in (await All()).Prepend(data))
+            foreach (var source in only != null ? [only] : (await All()).Prepend(data))
                 if (await Table(source, context) is { } its) table.AddRange(its);
                 else isKnown = false;
         }
         finally { _fit.Release(); }
         var found = table.FindAll(each => string.Equals(each.Name, name, StringComparison.OrdinalIgnoreCase));
-        return found.Count > 0 || !isKnown ? found : throw new global::app.error.AppException(new Error($"There is no table {name}: "
+        return found.Count > 0 || !isKnown ? found : throw new global::app.error.AppException(new Error($"There is no table {name}{(only == null ? "" : $" in {only}")}: "
             + (table.Count == 0 ? "there is none yet." : $"the tables are {string.Join(", ", table.Select(each => each.Name).Distinct(StringComparer.OrdinalIgnoreCase))}."),
             "TableNotFound", 404));
     }

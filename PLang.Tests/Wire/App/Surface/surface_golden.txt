@@ -3598,6 +3598,10 @@ type app.module.db.setting
 
 type app.module.db.setting.open
 
+type app.module.db.source.list
+
+type app.module.db.source.list.build
+
 type app.module.db.table.column.list
 
 type app.module.db.table.list
@@ -3768,6 +3772,7 @@ type db.name
 type db.set
 
 type db.source
+  .table : app.module.db.table.list
 
 type db.table
   .column : app.module.db.table.column.list

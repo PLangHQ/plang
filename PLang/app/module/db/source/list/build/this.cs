@@ -21,6 +21,9 @@ using Touch = app.module.db.touch.@this;
 /// </summary>
 internal sealed class @this : list.@this
 {
+    /// <summary>plang keeps it for itself: no step names it as a type.</summary>
+    public new static bool Internal => true;
+
     // where the .pr says what a step touches: a property of the action's Sql
     private const string Touches = "table";
 
@@ -80,11 +83,13 @@ internal sealed class @this : list.@this
     }
 
     // The one `name`, that `action` of `goal` says, is one of. What there is instead is thrown.
-    private async ValueTask<Source> Find(Name name, Action action, Goal goal)
+    private async ValueTask<Source> Find(Name name, Action action, Goal goal) => Find(name, await Before(action, goal));
+
+    private protected override Source Find(Name name, IReadOnlyList<Source> all)
     {
         if (data.Name.Has(name)) return data;
         if (_missing != null) throw new global::app.error.AppException(_missing);
-        try { return Find(name, await Before(action, goal)); }
+        try { return base.Find(name, all); }
         catch (global::app.error.AppException unknown) when (_setup!.Step.Items().FirstOrDefault(step => step.Code.Count == 0) is { } open)
         {
             throw new global::app.error.AppException(new Error($"{unknown.Error.Message} {Open(open, _setup)}.", unknown.Error.Key, unknown.Error.Status));

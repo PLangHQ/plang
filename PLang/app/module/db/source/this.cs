@@ -14,7 +14,7 @@ namespace app.module.db.source;
 /// <see cref="Of"/> answers the one a step is for. It never changes; the app's own row of it is written by its tags.
 /// </summary>
 [global::app.Attributes.PlangType("db.source")]
-public sealed partial class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
+public sealed partial class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>, global::app.module.on.IRefusing
 {
     public static string Shape => "object";
 
@@ -71,7 +71,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>Its tables, as an event on one is bound to them: the <see cref="Root"/>'s, so that an actor keeps one list of
     /// events for a table, however many databases it is in.</summary>
-    internal table.list.@this table => _root?.table ?? (_table ??= new(this, App));
+    [global::app.LlmBuilder]
+    public table.list.@this table => _root?.table ?? (_table ??= new(this, App));
     private table.list.@this? _table;
 
     /// <summary>The database of it that <paramref name="name"/>, a name a step says and one of its, is for: with the values it
@@ -158,6 +159,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     public override bool IsLeaf => false;
 
     public override string ToString() => Name.Text;
+
+    /// <summary>Nothing starts an event on it: one is on a table in it.</summary>
+    public Error? Refused(string moment, global::app.@event.When when)
+        => new($"The data source {Name} has no {moment}. An event is on a table in it: %!db.source[\"{Name}\"].table[\"orders\"].on.insert%.", "EventRefused", 400);
 
     /// <summary>A data source passes through, and the app's own row of one is read back; anything else is none.</summary>
     public static @this? Create(object? raw, global::app.type.@this? type, data.@this data)

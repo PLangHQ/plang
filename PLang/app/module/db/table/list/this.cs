@@ -3,7 +3,8 @@ namespace app.module.db.table.list;
 using Source = app.module.db.source.@this;
 
 /// <summary>
-/// The tables of the program's databases, by their names: <c>%!db.table["users"]%</c>. Which there are is what the setup goals
+/// The tables of the program's databases, by their names: <c>%!db.table["users"]%</c>, or of one of them:
+/// <c>%!db.source["shop"].table["users"]%</c>. Which there are is what the setup goals
 /// of its data sources make, so a name that is none of theirs is an error that says those there are. Those of one data source
 /// stand for all its tables, when it is asked whether any event is on one of them.
 /// </summary>
@@ -42,10 +43,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         var context = parent.Context;
         try
         {
-            var sources = context.App.goal.list.Setup.source;
-            // a step that is being built asks what the build knows
-            var build = context.call.Step is { } step ? await sources.Build(step) : null;
-            var schema = await (build ?? sources).Table(key, context);
+            var schema = await (await context.App.goal.list.Setup.source.Held(context)).Table(key, Source, context);
             return new data.@this(key, new table.@this(key, Source, schema, context.App), parent: parent);
         }
         catch (global::app.error.AppException missing) { return context.Error(missing.Error); }
