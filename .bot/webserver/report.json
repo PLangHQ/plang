@@ -1272,6 +1272,59 @@
         "health": "v6's four findings closed; two new, the first blocking (a swallowed error)",
         "notes": "The decisions row on run 2's bytes is the architect's"
       }
+    },
+    {
+      "id": "f7b190ec-6c6c-4ec9-8daf-e3b6e147521d",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T04:38:22Z",
+      "timestamp_end": "2026-12-31T04:58:35Z",
+      "intent": "Webserver stage 2 run 2: the codeanalyzer's two findings in v7",
+      "before": {
+        "assumptions": "A returning answer replaces a failure without telling anyone; the last refusal hides the first",
+        "risk": "Events are locked: behaviour only"
+      },
+      "plan": ".bot/webserver/coder/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/event/on/after.cs",
+            "PLang.Tests/Modules/App/Modules/webserver/AnswerTests.cs",
+            "PLang.Tests/Modules/App/Modules/webserver/ErrorTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A failure is told on the error channel before a return takes its place; red first"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/request/Refusal.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "What a visitor sent that can't be taken is an error of its own class, so nothing is compared by reference"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/request/this.cs",
+            "PLang/app/module/webserver/type/request/this.Data.cs",
+            "PLang/app/module/webserver/type/request/body/this.cs",
+            "PLang/app/module/webserver/type/request/field/list/this.cs",
+            "PLang/app/module/webserver/type/path/this.cs",
+            "PLang.Tests/Modules/App/Modules/webserver/IncomingTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Each refusal is made as one; the kept fields are gone"
+        }
+      ],
+      "after": {
+        "status": "done, for the codeanalyzer",
+        "health": "Gate on e5ff727ea: C# 2 known reds, plang 0 red, 0 stale",
+        "notes": "The decisions row on run 2's bytes is still the architect's to write"
+      }
     }
   ]
 }

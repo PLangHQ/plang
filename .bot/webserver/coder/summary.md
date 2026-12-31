@@ -1,6 +1,6 @@
 # webserver, coder
 
-**Version:** v8, the answer to the codeanalyzer's review of stage 2, run 2. The whole run is v6, v7 and v8.
+**Version:** v9, the answer to the codeanalyzer's second review of stage 2, run 2. The whole run is v6 to v9.
 
 **What this is.** Plang answers on the web. Run 1 opened the port and let a goal answer an address. Run 2 adds what a visitor sends, how much and for how long, the answer's status, headers, cookies and redirect, what a visitor is told of an error, and goals that run before and after a request.
 
@@ -15,19 +15,16 @@ Guard
 
 `ShowUser` never starts, and the visitor gets a 302 with nothing in it.
 
-**What the reviewer flagged, and what changed.** The details are in `v8/result.md`.
+**What the reviewer flagged, and what changed.** The details are in `v9/result.md`; the first review's are in `v8/result.md`.
 
-- **A redirect in an event after a step was dropped.** It ends the request's goal now, as everywhere else (`PLang/app/event/on/after.cs`).
-- **A query that can't be read was a 500 by one of its two names.** Both are a 400. Reflection had wrapped the refusal in another error (`PLang/app/type/property/this.cs`), and the path now keeps it for the request to ask (`type/path/this.cs`).
-- **An address was settled in two places.** The pattern asks the path.
-- **A root's request had grown by 70 KB with no reason given.** About 30 KB is gone: a change in `item/setting` made for one default. The rest is the birth's: three new types and an action. `v8/result.md` has the parts and a row for the decisions.
-- The five names are changed.
+- **A failed step's error was lost when an event after it redirected or returned out.** It goes to the `error` channel first (`PLang/app/event/on/after.cs`).
+- **With two parts of a request that can't be read, the first one's error answered 500.** Every refusal of what a visitor sent is now born as one, `type/request/Refusal.cs`, and answers with its own status.
 
 ```csharp
-// before: only an event that failed was heard
-if (!answer.Success) result = answer;
-// after: one whose return goes on out of its goal is heard too
-if (!answer.Success || answer.Returned) result = answer;
+// before: is it one of the refusals somebody kept?
+ReferenceEquals(error, _refused) || ReferenceEquals(error, Path?.Refused)
+// after
+error is Refusal
 ```
 
 **How it is built.**
@@ -40,11 +37,11 @@ if (!answer.Success || answer.Returned) result = answer;
 - `code/Kestrel.cs` is still the only file that knows ASP.NET.
 - `PLang/app/module/ui/code/Fluid.cs`: a rendered page is a text of its template's kind, so it goes out as html.
 
-**The gate:** `./dev.sh full` on `3966e7fe2` (what follows it is only reports).
+**The gate:** `./dev.sh full` on `e5ff727ea` (what follows it is only reports).
 
 | Suite | Total | Red |
 |---|---|---|
-| Modules | 7444 | 2: `AListOfAddresses_TakesOneFromAVariable` (waits for stage 4), `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
+| Modules | 7449 | 2: `AListOfAddresses_TakesOneFromAVariable` (waits for stage 4), `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
 | Types, Wire, Data, Generator, Runtime | 1326, 714, 990, 207, 1681 | 0 |
 | plang --test | 599 | 0 (598 pass, 1 skipped) |
 
@@ -53,7 +50,7 @@ if (!answer.Success || answer.Returned) result = answer;
 **For the architect**
 
 - The row for the decisions on run 2's bytes (`v8/result.md`, 4).
-- `return … 2 levels up` in an event after a step now leaves the goal the step is in; in an event before one it is still dropped (`v8/result.md`, 1).
+- `return … 2 levels up` in an event after a step now leaves the goal the step is in; in an event before one it is still dropped (`v8/result.md`, 1). An error it returns past is told on the `error` channel, never handled.
 - In the backlog: a `[Default]` in a setting inside a setting is never given, and `on.cancel` with a step after it cancels nothing.
 
 **Next:** the codeanalyzer, with the bench's request and birth, then security. The builder has nothing to build: no step, action or teaching changed.
