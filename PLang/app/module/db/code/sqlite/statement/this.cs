@@ -187,10 +187,42 @@ internal sealed class @this
             if (judged.Error is { } failed) throw new global::app.error.AppException(failed);
             if (item is null or { IsNull: true }) return raw.sqlite3_bind_null(Handle, at);
             if (item.IsSequence) return await List(at, item, view, context);
-            return Bind(at, item.IsLeaf ? item.Clr<object>() : item) ?? Text(at, await view.Text(judged, context) ?? "");
+            if (await IsClosed(item, context)) throw Closed(at);
+            return Bind(at, Form(item)) ?? Text(at, await Text(at, item, judged, view, context));
         }
         catch (global::app.type.item.sensitive.InsideException secret) { throw View.Send.Inside(secret, data.Name); }
     }
+
+    // `item` as C# has it, the bytes of one that is bytes with a type (an image); any other as it is.
+    private object? Form(global::app.type.item.@this item) => item.IsLeaf ? item.Clr<object>() : item.RawBytes ?? (object)item;
+
+    // What `item`, held in `data`, says as text. One with no text of its own (an encryption key) says the name of its class,
+    // which is no value: it is refused.
+    private async ValueTask<string> Text(int at, global::app.type.item.@this item, global::app.data.@this data, View view,
+        actor.context.@this context)
+    {
+        var text = await view.Text(data, context) ?? "";
+        return text != item.GetType().ToString() ? text : throw Refused($"is of the type {item.Type.Name}, which a database has no form for", at);
+    }
+
+    // Whether `item` is a value `encrypt` closed, or has one in it. `decrypt` opens it as the value it is, and a column gives
+    // back only its characters.
+    private async ValueTask<bool> IsClosed(global::app.type.item.@this item, actor.context.@this context)
+    {
+        if (item is global::app.module.crypto.type.encryption.@this) return true;
+        if (item.IsLeaf) return false;
+        foreach (var row in item.Rows(context) ?? [])
+        {
+            var value = await row.Value();
+            if (row.Error is { } failed) throw new global::app.error.AppException(failed);
+            if (value != null && await IsClosed(value, context)) return true;
+        }
+        return false;
+    }
+
+    private global::app.error.AppException Closed(int at)
+        => Refused("is encrypted, or has an encrypted value in it, and `decrypt` can't open what a database gives back. "
+            + "Decrypt it before this step, or save it in a .plang file", at);
 
     private bool IsId(string name) => string.Equals(name, "id", StringComparison.OrdinalIgnoreCase);
 
@@ -238,9 +270,10 @@ internal sealed class @this
             if (row.Error is { } failed) throw new global::app.error.AppException(failed);
             if (item is null or { IsNull: true }) writer.WriteNullValue();
             else if (item.IsSequence) await Write(writer, at, item, view, context);
-            else if (Write(writer, at, item.IsLeaf ? item.Clr<object>() : item)) { }
+            else if (await IsClosed(item, context)) throw Closed(at);
+            else if (Write(writer, at, Form(item))) { }
             else if (item.Rows(context) != null) writer.WriteRawValue(await view.Text(row, context) ?? "null", skipInputValidation: true);
-            else writer.WriteStringValue(await view.Text(row, context));
+            else writer.WriteStringValue(await Text(at, item, row, view, context));
         }
         writer.WriteEndArray();
     }

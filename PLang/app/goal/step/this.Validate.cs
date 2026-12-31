@@ -239,8 +239,9 @@ public sealed partial class @this
     }
 
     // Every text property value the code writes, as written (its own Store writer — a template is not
-    // rendered): the actions (their clauses among them), the actions they hold (a callback, a recovery), their
-    // bodies. One a step may give in other words (property.IsImplied) is left out: it is no invention.
+    // rendered), and every name it writes (a data source's; a variable is checked by itself): the actions (their clauses
+    // among them), the actions they hold (a callback, a recovery), their bodies. One a step may give in other words
+    // (property.IsImplied) is left out: it is no invention.
     private async System.Threading.Tasks.Task<List<(string Text, bool IsTemplate)>> Texts(
         IEnumerable<global::app.goal.step.action.@this> actions, global::app.actor.context.@this context)
     {
@@ -250,7 +251,8 @@ public sealed partial class @this
             texts.AddRange(await Texts(a.Action.Select(held => held.Action), context));
             foreach (var p in a.Property)
             {
-                if (p.Type?.Name != "text" || p.Value is null || a.Module[a.Name]?.Property[p.Name] is { IsImplied: true }) continue;
+                var isName = p.Value is global::app.type.item.variable.IName and not global::app.type.item.variable.@this;
+                if (p.Type?.Name != "text" && !isName || p.Value is null || a.Module[a.Name]?.Property[p.Name] is { IsImplied: true }) continue;
                 var writer = new global::app.goal.step.action.formal.Writer(context);
                 await p.Value.Output(writer);
                 if (await Meant(writer.ToString(), context) is { } s) texts.Add((s, p.Value.HasVariable));

@@ -311,6 +311,54 @@ public class BuildSourceTests
         await Assert.That(built.Message["/Start.goal"]).DoesNotContain("abcdefghij");
     }
 
+    // ---- a name the step doesn't say
+
+    // both data sources have the table, so nothing else would stop it: the step would be on another database with no word
+    [Test]
+    [Arguments("select price from sale => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
+    [Arguments("add a sale => db.insert(Sql=\"insert into sale(id) values (@id)\", Source=\"shop\")", "shop")]
+    [Arguments("select price from sale, in data source stock => db.select(Sql=\"select price from sale\", Source=\"shop\")", "shop")]
+    [Arguments("set data source stock => db.set(Name=\"shop\")", "shop")]
+    [Arguments("delete data source stock => db.remove(Name=\"shop\")", "shop")]
+    [Arguments("select price from sale, in data source users/%x% => db.select(Sql=\"select price from sale\", Source=\"clients/%x%\")", "clients/%x%")]
+    public async Task ADataSourceTheStepDoesntSay_StopsTheBuild(string step, string name)
+    {
+        await using var built = await Several().Goal("/Start.goal", One, step).Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains($"your answer writes \"{name}\", which the step doesn't");
+    }
+
+    // it would be made under a name no step can find it by
+    [Test]
+    public async Task ADataSourceMadeByAnotherName_StopsTheBuild()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", "create data source shop, setup goal ShopTables => db.source(Name=\"stock\", Setup=\"ShopTables\")")
+            .Goal("/ShopTables.goal", Sale).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).Contains("your answer writes \"stock\", which the step doesn't");
+    }
+
+    // the step's own words, in any case; and a step in formal says what it writes
+    [Test]
+    [Arguments("select price from sale, in data source Shop => db.select(Sql=\"select price from sale\", Source=\"shop\")")]
+    [Arguments("select price from sale, in data source shop => db.select(Sql=\"select price from sale\", Source=\"SHOP\")")]
+    [Arguments("select price from sale, in data source users/%x% => db.select(Sql=\"select price from sale\", Source=\"users/%x%\")")]
+    [Arguments("set data source users/%x% => db.set(Name=\"users/%x%\")")]
+    [Arguments("delete data source users/%x% => db.remove(Name=\"users/%x%\")")]
+    [Arguments("db.select(Sql=\"select price from sale\", Source=\"shop\")")]
+    public async Task ADataSourceTheStepSays_IsBuilt(string step)
+    {
+        await using var built = await Several().Goal("/Start.goal", One, step).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).IsEqualTo("");
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+    }
+
+    // an app whose every data source has the table sale, and its own database too
+    private static Built Several()
+        => new Built().Goal("/Setup.goal", Sale, Built.Source("shop", "ShopTables"), Built.Source("stock", "ShopTables"), Built.Source("users/%user.id%", "ShopTables"),
+            Built.Source("clients/%user.id%", "ShopTables")).Goal("/ShopTables.goal", Sale);
+
     [Test]
     [Arguments("set data source stock => db.set(Name=\"stock\")")]
     [Arguments("select price from sale, in data source stock => db.select(Sql=\"select price from sale\", Source=\"stock\")")]

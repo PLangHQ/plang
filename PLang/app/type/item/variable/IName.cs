@@ -2,7 +2,7 @@ namespace app.type.item.variable;
 
 /// <summary>
 /// A value of this type IS a name — it refers to a variable/slot by name, not by
-/// carrying a rendered value. Only <see cref="@this"/> is an <c>IName</c>.
+/// carrying a rendered value: a variable (<see cref="@this"/>), or the name of a data source.
 ///
 /// <para>
 /// The one declaration of the fact. Runtime code asks it through the type's static

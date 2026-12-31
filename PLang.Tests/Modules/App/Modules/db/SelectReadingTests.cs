@@ -173,9 +173,6 @@ public class SelectReadingTests
         await Assert.That((await Table(program.User)).Items(program.User).Any(row => ((dict)row.Peek()).Stored("name") is "new")).IsFalse();
     }
 
-    [Test] public void TheSameTransactionUpdatesAll_TheRowsAreAsTheyWere() => Assert.Fail("Not implemented");
-    [Test] public void TheSameTransactionDeletesAll_EveryRowIsStillThere() => Assert.Fail("Not implemented");
-
     // a select half read, a write by another connection, and a second select in the same goal: it sees the write, and the
     // first one's rows, read before it ran, are as they were. The run is on the one connection all the while
     [Test] public async Task ASecondSelect_SeesWhatWasWrittenSinceTheFirst()

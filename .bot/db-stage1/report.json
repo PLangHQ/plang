@@ -5140,14 +5140,18 @@
       "plan": ".bot/db-stage1/tester/v35/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/goal/this.cs"],
+          "paths": [
+            "PLang/app/goal/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "two env-switched breaks of IsCached, both red, reverted"
         },
         {
-          "paths": ["test/plan/db/module/db"],
+          "paths": [
+            "test/plan/db/module/db"
+          ],
           "type": "review",
           "category": "test",
           "confidence": "high",
@@ -5159,6 +5163,65 @@
         "health": "no new red names",
         "notes": "security 20 open. This entry and plan.md were written at the end, not at the start."
       }
+    },
+    {
+      "id": "39bf1433-01d7-409c-bc07-db56850d67b3",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T02:30:34Z",
+      "timestamp_end": null,
+      "intent": "Run 11: merge runtime2, refuse a data source name the step does not say, and say how the database takes what is new on runtime2",
+      "before": {
+        "assumptions": "14 files conflict; a data source name is of its own type, so the build check of invented texts misses it",
+        "risk": "a merge that is right by lines and wrong in meaning (on.cache); an encrypted value saved unreadable",
+        "note": "written late: the start is the time of the merge commit, the first work of the session"
+      },
+      "plan": ".bot/db-stage1/coder/v36/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/actor/context/this.cs",
+            "PLang/app/goal/setup/this.cs",
+            "PLang/app/type/item/content/this.cs",
+            "PLang/app/type/item/setting/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "merge of c37cb067b: runtime2 lazy values kept, our removals stay"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/this.Validate.cs",
+            "PLang/app/type/item/variable/IName.cs",
+            "Documentation/v0.2/build-checks.md"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a name (IName, no variable) is judged as a text is"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/statement/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "an encrypted value and one with no text stop the step; an image goes as its bytes"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/ValueInTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/BuildSourceTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/SelectReadingTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "seen red first; two stage 3 stubs out"
+        }
+      ],
+      "after": null
     }
   ]
 }
