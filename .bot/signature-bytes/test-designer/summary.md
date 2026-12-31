@@ -81,5 +81,17 @@ State at `c280590a57`: the three plang tests pass; red in C# are three note-insi
 drops the signature; decision 29 is Ingi's yes to the fix) and the root-only one. A container with a `.data` made before
 this branch refuses its old identity rows: move `.data/setting` aside.
 
+## The red-once forgery row (found)
+The forgery helper replaced every `42` in Bob's signed message, so a `42` in his time, nonce or signature was changed too
+(seen: `16:50:99`). The coder's `28d161cd94` mends it; three more rows with the same replace are mended in `3e3c4b2a9c`.
+
+## Stage 3: what the key signs (`0c88d25a0c`)
+`signing/SigningBytesTests.cs`, and fixed messages in `signing/vectors/`, written by `make.js` (node, nothing of plang's
+code) as another language would. `NameFromOutsideTests` reads its two messages from there too.
+
+9 red: 7 in `SigningBytesTests`, 2 in `NameFromOutsideTests`. The contract-split rows and the changed-byte row are pins,
+green today. A signature over a signature is taken to be bound to the under one's signature as **raw bytes**; the plan
+doesn't say. `crypto/kept/` must be recorded again once stage 3 is built.
+
 `ATeachingFileThatCantBeRead_...` is red in this container only: tests run as root, which reads a file with no
 permissions.
