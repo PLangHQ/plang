@@ -1,6 +1,6 @@
 # coder, plang-js
 
-**Version:** v11
+**Version:** v12
 
 **What this is:** plang.js, the browser side of plang 2. Stage 1 reads, holds, writes and signs a Data in plang's own format. Stage 2a puts it on the page: links and forms are sent as signed Data, and the answers are shown. The server is still a stand-in, in the tests.
 
@@ -27,6 +27,8 @@ No C# production code changed. Details, choices, and what in the plan didn't hol
 
 **Stage 3a (v11):** an answer steers the page. `element` asks a verb of an element, `event` binds a list of actions, `navigate` moves the address or the history, and `call` calls a goal only, 16 deep at most. A page's own code runs before and after a click, a submit, a goal call and an error shown (`app.type.error.on.show`); only `return false` stops. Everything that comes back to an asker is an `Answer`; `Message` is one with a request. Left: 3b (plang writes these), and two questions for the architect. Details: `v11/result.md`.
 
+**codeanalyzer's round on stage 3a (v12):** an event's run wiped the errors of the submit or click it belonged to, and a late `navigate` moved the address under another page. Errors now go once, at the person's click or submit, and the page answers `isPast` for content, address and history alike. `submit` is a form's moment only, `Data.item()` says an entry or why it can't, and a value says its truth (`isTruthy`). Findings, gate and what is open: `v12/result.md`.
+
 **Code example:** who asks is said, never read from what is missing.
 
 ```ts
@@ -40,4 +42,4 @@ goal.call(raw)  →  script.clear(); this.start(script, raw)                    
 
 **Before (stage 1, v1 to v3):** built, and passed after a round each from codeanalyzer and the auditor (`v2/result.md`, `v3/result.md`). `StoreUnavailable` stays; a large number written as text is stage 3's.
 
-**Next:** codeanalyzer again. Open for the architect: whether a page's own script's call is "the next ask" (now it clears only its own errors), `on.click` (not built), one rule for what a `before` answers (stage 3), parts that land out of order in one `plang-target`, a page's `<body>` attributes. Four tests stay skipped until the signature branch.
+**Next:** codeanalyzer again. Open for the architect: whether a page's own script's call is "the next ask" (now it clears only its own errors), parts that land out of order in one `plang-target`, a page's `<body>` attributes. Four tests stay skipped until the signature branch. From stage 3a: the list in `v12/result.md`.
