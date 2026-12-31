@@ -36,10 +36,8 @@ export default class Screen {
     start(): void {
         const page = this.page;
         document.addEventListener('click', event => {
-            const node = event.target instanceof globalThis.Element ? event.target.closest(Link.selector) : null;
-            if (node === null || event.defaultPrevented) return;
-            const link = new Link(node, this.#app);
-            if (!link.takes(event)) return;
+            const link = Link.at(event.target, this.#app);
+            if (link === null || event.defaultPrevented || !link.takes(event)) return;
             event.preventDefault();
             void link.follow();
         });

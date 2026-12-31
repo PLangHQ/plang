@@ -35,7 +35,7 @@ export default class ErrorList {
     keep(message: Message): void { this.#error = this.#error.filter(error => error.message === message); }
 
     #stand(error: ShownError): void {
-        const place = error.asker.node.isConnected ? error.asker : this.#app.screen.page;
+        const place = error.asker.isConnected ? error.asker : this.#app.screen.page;
         error.stand(place, this.#error.filter(other => other.isAt(place)).at(-1));
     }
 }

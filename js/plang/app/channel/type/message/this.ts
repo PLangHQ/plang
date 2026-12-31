@@ -84,9 +84,12 @@ export default class Message {
         const method = this.#data === null ? 'GET' : 'POST';
         const url = new URL(this.goal.url);
         url.hash = '';   // a section is the browser's own, and never sent
+        // what an address elsewhere says would run as this site's own, beside the user's key. The browser refuses a redirect there
+        // (mode), but takes a `data:` address, and a `blob:` has this site's origin
+        if (url.protocol !== location.protocol || url.origin !== location.origin)
+            throw new AppException(new Error(`${url.protocol}//${url.host} is not this site: only its own goals are called`, 'NotThisSite', 403));
         const text = await this.#signed(this.#data ?? user.context.ok(), `plang request ${method} ${url.href}`);
         // never the browser's own cache: back to this address from another site would show the Data in place of the page
-        // and never another site, by a redirect either: its html would run as this one's own, beside the user's key
         const request: RequestInit = { method, cache: 'no-store', mode: 'same-origin' };
         const response = await this.#connected(() => fetch(url, this.#data === null
             ? { ...request, headers: { Accept: Message.#format, 'X-Signature': text } }

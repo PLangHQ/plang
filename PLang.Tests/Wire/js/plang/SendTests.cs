@@ -288,4 +288,52 @@ public class SendTests
         await Assert.That(refused).IsEqualTo("SelectorInvalid");
         await Assert.That(request.Path).IsEqualTo("/b");
     }
+
+    // the browser answers `form.matches` with the input of that name
+    [Test]
+    [Arguments("q")]
+    [Arguments("matches")]
+    [Arguments("getAttribute")]
+    [Arguments("elements")]
+    [Arguments("after")]
+    [Arguments("isConnected")]
+    public async Task AnInputsName_StandsInNoOnesWay(string name)
+    {
+        await using var site = new Site().Page("/", $"""<form id="f" action="/buy" method="post" plang-target="#out"><input name="{name}" value="kept"></form>""" + Out);
+        site.Answer("/buy", await site.Error("out of stock"));
+        await using var page = await Page.Open(site);
+
+        await page.Evaluate("""
+            app.screen.element['#f'].on.submit.before(() => { window.ran = 1; });
+            document.querySelector('#f').requestSubmit();
+            """);
+
+        const string shown = "return document.querySelector('.plang-error')?.previousElementSibling?.outerHTML.slice(0, 5) + '|' + window.ran";
+        await Assert.That(await page.Until(shown, "<form|1")).IsEqualTo("<form|1");
+        await Assert.That((await site.Request()).Entry(name)).IsEqualTo("text|kept");
+    }
+
+    // a confirm said no to on a delete link, say: what the page's own code prevents is not sent
+    [Test]
+    public async Task WhatThePagePrevents_IsNotSent()
+    {
+        await using var site = new Site().Page("/", """
+            <a id="no" href="/no">no</a><form id="never" action="/never" method="post"></form>
+            <a href="/yes"><span id="yes">yes</span></a>
+            """);
+        site.Answer("/yes");
+        await using var page = await Page.Open(site);
+
+        await page.Evaluate("""
+            for (const [selector, type] of [['#no', 'click'], ['#never', 'submit']])
+                document.querySelector(selector).addEventListener(type, event => event.preventDefault());
+            document.querySelector('#no').click();
+            document.querySelector('#never').requestSubmit();
+            document.querySelector('#yes').click();
+            """);
+        await site.Request();
+        await Task.Delay(300);
+
+        await Assert.That(string.Join(",", site.Requests.Select(r => r.Path))).IsEqualTo("/yes");
+    }
 }

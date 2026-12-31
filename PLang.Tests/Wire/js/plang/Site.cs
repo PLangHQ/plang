@@ -80,13 +80,13 @@ public sealed class Site : IAsyncDisposable
     }
 
     /// <summary>A call of the goal at <paramref name="address"/> (null: it names none), with <paramref name="line"/> as its input
-    /// <paramref name="name"/>.</summary>
-    public async Task<string> Goal(string? address, string name, string line)
+    /// <paramref name="name"/>, or with none.</summary>
+    public async Task<string> Goal(string? address, string? name = null, string? line = null)
     {
         var said = new Data("", new Dictionary<string, object?> { ["goal"] = address }, context: Context);
         var call = JsonNode.Parse(await said.Written(global::app.View.Out))!.AsObject();
         call["type"] = new JsonObject { ["name"] = "call" };
-        call["property"] = new JsonObject { [name] = JsonNode.Parse(line) };
+        if (name != null) call["property"] = new JsonObject { [name] = JsonNode.Parse(line!) };
         return call.ToJsonString();
     }
 
@@ -189,6 +189,9 @@ public sealed class Reply(params string[] lines)
     /// <summary>The path on another site that is answered in place of this one, by a redirect that keeps the method and
     /// the body.</summary>
     public string? Elsewhere { get; init; }
+
+    /// <summary>The last line ends with the answer, not with a newline.</summary>
+    public bool Unended { get; init; }
 
     /// <summary>The lines after the first are sent when this is done.</summary>
     public Task? Rest { get; init; }

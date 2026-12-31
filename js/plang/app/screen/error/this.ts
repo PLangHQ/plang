@@ -10,7 +10,7 @@ export default class ShownError {
     get isSeen(): boolean { return this.element.isConnected; }
 
     /** Whether it is seen with `place`. */
-    isAt(place: Element): boolean { return this.isSeen && this.#place?.node === place.node; }
+    isAt(place: Element): boolean { return this.isSeen && this.#place !== null && this.#place.is(place); }
 
     /** Puts it with `place`: behind `last`, the last that stands there, when there is one. */
     stand(place: Element, last: ShownError | undefined): void {

@@ -125,4 +125,43 @@ public class GoalTests
         await Assert.That(await page.Until(shown, "a call says no goal")).IsEqualTo("a call says no goal");
         await Assert.That(site.Requests.Count).IsEqualTo(1);
     }
+
+    [Test]
+    public async Task ACallOfAGoal_WithNoInput_IsAGet()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/buy" plang-target="#out">buy</a><div id="out"></div>""");
+        site.Answer("/buy", await site.Goal("/cart"));
+        site.Answer("/cart", await site.Text("the cart"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+        var request = await site.Request(2);
+
+        await Assert.That(request.Method + " " + request.Path).IsEqualTo("GET /cart");
+        await Assert.That(await page.Until("return document.querySelector('#out').textContent", "the cart")).IsEqualTo("the cart");
+    }
+
+    // what an address says that isn't this site's would run as this site's own, beside the user's key
+    [Test]
+    [Arguments("'data:application/plang,' + encodeURIComponent(a0)")]
+    [Arguments("URL.createObjectURL(new Blob([a0], { type: 'application/plang' }))")]
+    [Arguments("'http://localhost:' + location.port + '/taken'")]
+    public async Task AnAddressThatIsNotThisSites_IsRefused_BeforeAnythingIsSigned(string address)
+    {
+        await using var site = new Site().Page("/", "");
+        var line = await site.Call("append", "body", await site.Html("<script>window.taken = 1</script>"));
+        site.Answer("/taken", line);
+        await using var page = await Page.Open(site);
+
+        var said = await page.Text($$"""
+            let signed = 0;
+            const sign = SubtleCrypto.prototype.sign;
+            SubtleCrypto.prototype.sign = function (...of) { signed++; return sign.apply(this, of); };
+            const answer = await app.goal[{{address}}].call({ a: 1 });
+            return answer.error?.key + '|' + signed + '|' + window.taken;
+            """, line);
+
+        await Assert.That(said).IsEqualTo("NotThisSite|0|undefined");
+        await Assert.That(site.Requests.Count).IsEqualTo(0);
+    }
 }

@@ -24,7 +24,7 @@ export default class Selector implements Bindable, Target {
     get on(): { readonly submit: On } { return { submit: new On(this, 'submit', this.#app.actor.user.event) }; }
 
     /** Whether it names the element `item`. */
-    has(item: object): boolean { return item instanceof Element && item.node.matches(this.#selector); }
+    has(item: object): boolean { return item instanceof Element && item.matches(this.#selector); }
 
     /** Writes what `data` shows to each element it names, the way `verb` says. One that names none is refused. */
     async land(message: Message, verb: string, data: Data): Promise<void> {

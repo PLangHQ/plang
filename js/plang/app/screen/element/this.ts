@@ -7,6 +7,10 @@ import type App from '../../this.js';
 import ShownError from '../error/this.js';
 import ScreenWriter from '../writer.js';
 
+// A form answers `form.after` with its input named `after`, over what every element has. So a node's members are read here, off what
+// all elements share, and no one else holds a node.
+const { after, append, before, closest, getAttribute, matches, prepend, querySelector, replaceChildren, replaceWith } = globalThis.Element.prototype;
+
 /** Where an answer lands that names no element: some elements, or the page. */
 export interface Target {
     land(message: Message, verb: string, data: Data): Promise<void>;
@@ -16,25 +20,41 @@ export interface Target {
 export default class Element implements Target {
     /** The ways a part is written to an element, each by its verb. */
     static readonly #write: ReadonlyMap<string, (node: globalThis.Element, part: DocumentFragment) => void> = new Map([
-        ['replace', (node, part) => node.replaceChildren(part)],
+        ['replace', (node, part) => replaceChildren.call(node, part)],
         ['append', (node, part) => {
             // one whose id is there already takes that one's place
             for (const child of [...part.children]) {
-                const element = child.id === '' ? null : node.querySelector(`#${CSS.escape(child.id)}`);
-                element?.replaceWith(child);
+                const id = getAttribute.call(child, 'id');
+                const element = id ? querySelector.call(node, `#${CSS.escape(id)}`) : null;
+                if (element) replaceWith.call(element, child);
             }
-            node.append(part);
+            append.call(node, part);
         }],
-        ['prepend', (node, part) => node.prepend(part)],
-        ['before', (node, part) => node.before(part)],
-        ['after', (node, part) => node.after(part)],
+        ['prepend', (node, part) => prepend.call(node, part)],
+        ['before', (node, part) => before.call(node, part)],
+        ['after', (node, part) => after.call(node, part)],
     ]);
 
-    constructor(readonly node: globalThis.Element, readonly app: App) { }
+    constructor(protected readonly node: globalThis.Element, readonly app: App) { }
+
+    /** The node nearest to `node`, itself or one around it, that `selector` names. */
+    protected static around(node: globalThis.Element, selector: string): globalThis.Element | null { return closest.call(node, selector); }
+
+    /** Whether it is on the page. */
+    get isConnected(): boolean { return Reflect.get(Node.prototype, 'isConnected', this.node) as boolean; }
+
+    /** Whether `element` is of the same node. */
+    is(element: Element): boolean { return element.node === this.node; }
+
+    /** Whether `selector` names it. */
+    matches(selector: string): boolean { return matches.call(this.node, selector); }
+
+    /** What its attribute `name` says, or null. */
+    protected attribute(name: string): string | null { return getAttribute.call(this.node, name); }
 
     /** Where the answers to its calls go: the elements its `plang-target` names, else the page. */
     get target(): Target {
-        const selector = this.node.getAttribute('plang-target');
+        const selector = this.attribute('plang-target');
         return selector === null ? this.app.screen.page : this.app.screen.element.get(selector);
     }
 
@@ -63,7 +83,7 @@ export default class Element implements Target {
     /** Whether an error of `asker` goes when the person asks from this element: its own; and one on the page, whose asker is the page
      *  or its code, or is gone and can't ask again. */
     covers(asker: Element): boolean {
-        return asker.node === this.node || asker.node === this.app.screen.page.node || !asker.node.isConnected;
+        return this.is(asker) || this.app.screen.page.is(asker) || !asker.isConnected;
     }
 
     /** Puts `element`, what an error is shown as, with this one. */
@@ -90,7 +110,7 @@ export default class Element implements Target {
      *  shown on this page, unless it says `rel="external"`. */
     protected isPlangs(address: string, frame: string | null): boolean {
         return URL.canParse(address, document.baseURI) && new URL(address, document.baseURI).origin === location.origin
-            && (frame === null || frame === '' || frame === '_self') && !this.node.matches('[rel~="external" i]');
+            && (frame === null || frame === '' || frame === '_self') && !this.matches('[rel~="external" i]');
     }
 
     /** `work`, the moment `on` of something this element asked for. An event of it that fails is shown: as part of the answer to

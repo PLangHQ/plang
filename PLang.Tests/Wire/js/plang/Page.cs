@@ -341,7 +341,7 @@ public sealed class Page : IAsyncDisposable
         for (var line = 0; line < reply.Lines.Count; line++)
         {
             if (line == 1 && reply.Rest != null) await reply.Rest;
-            await output.WriteAsync(Encoding.UTF8.GetBytes(reply.Lines[line] + "\n"));
+            await output.WriteAsync(Encoding.UTF8.GetBytes(reply.Lines[line] + (reply.Unended && line == reply.Lines.Count - 1 ? "" : "\n")));
             await output.FlushAsync();
         }
         context.Response.Close();

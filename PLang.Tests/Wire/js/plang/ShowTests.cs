@@ -284,4 +284,39 @@ public class ShowTests
 
         await Assert.That(await page.Text(shown)).IsEqualTo("the fast page");
     }
+
+    // a form is found and written to by what it is, whatever its inputs are named
+    [Test]
+    public async Task AForm_IsWrittenTo_AndReplacedByItsId_WhateverItsInputsAreNamed()
+    {
+        const string names = """<input name="id" value="7"><input name="append"><input name="querySelector"><input name="replaceWith">""";
+        await using var site = new Site().Page("/", $"""
+            <a id="go" href="/add">go</a><form id="list">{names}</form><div id="rows"><form id="row1">{names}</form><p>last</p></div>
+            """);
+        site.Answer("/add",
+            await site.Call("append", "#rows", await site.Html($"""<form id="row1">{names}<b>new</b></form>""")),
+            await site.Call("append", "#list", await site.Html("<i>written</i>")));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        const string shown = """
+            return [...document.querySelectorAll('#rows > *')].map(e => e.outerHTML.slice(1, 5).trim()).join() + '|'
+                + document.querySelectorAll('#rows b').length + '|' + document.querySelectorAll('#list > i').length;
+            """;
+        await Assert.That(await page.Until(shown, "form,p>la|1|1")).IsEqualTo("form,p>la|1|1");
+    }
+
+    [Test]
+    public async Task ALastLine_ThatEndsWithNoNewline_IsShown()
+    {
+        await using var site = new Site().Page("/", """<a id="go" href="/said" plang-target="#out">go</a>""" + Out);
+        var said = await site.Text("whole");
+        site.Answer("/said", _ => new Reply(said) { Unended = true });
+        await using var page = await Page.Open(site);
+
+        await page.Click("#go");
+
+        await Assert.That(await page.Until("return document.querySelector('#out').textContent", "whole")).IsEqualTo("whole");
+    }
 }
