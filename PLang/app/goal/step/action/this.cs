@@ -191,6 +191,12 @@ public partial class @this
     /// </summary>
     public global::app.type.property.@this? this[string name] => Property[name];
 
+    /// <summary>Whether the step says this action runs on its own, <c>in parallel</c>, as it reads in
+    /// <paramref name="context"/>.</summary>
+    internal async System.Threading.Tasks.ValueTask<bool> IsParallel(actor.context.@this context)
+        => this["parallel"]?.Data(context) is { } option
+           && await option.Value<global::app.type.item.parallel.@this>() is { } parallel && parallel.IsTruthy();
+
     /// <summary>
     /// Starts this action, its own clauses around its catalog action's list for the running actor, in this order:
     /// one attempt (the actor's before events, the clauses begun, the dispatch, the clauses ended); on a failure its own

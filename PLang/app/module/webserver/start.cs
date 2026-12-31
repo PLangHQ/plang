@@ -43,8 +43,7 @@ public partial class start : IContext
                 "the key belongs to a certificate, and the step names none", "CertificateMissing", 400));
 
         // the port opens once the goal has set the server up: one that runs on its own is waited for by nobody
-        if (OnStart != null && await OnStart.Value() is { } setup && setup["parallel"]?.Data(Context) is { } option
-            && await option.Value<global::app.type.item.parallel.@this>() is { } parallel && parallel.IsTruthy())
+        if (OnStart != null && await OnStart.Value() is { } setup && await setup.IsParallel(Context))
             return Context.Error<type.webserver.@this>(new global::app.error.@this(
                 "the `on start` goal sets the server up before its port opens, so it can't run in parallel", "OnStartParallel", 400));
 
