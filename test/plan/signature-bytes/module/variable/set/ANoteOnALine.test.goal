@@ -1,0 +1,5 @@
+/ a note set on a line of an order is there when it is read
+ANoteOnALine
+- set %order% = {"lines": [{"item": "bread"}]}
+- set %order.lines[0]!note% = 'sold out'
+- assert %order.lines[0]!note% is 'sold out'

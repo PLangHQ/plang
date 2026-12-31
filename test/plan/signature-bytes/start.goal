@@ -1,0 +1,10 @@
+/ signature-bytes: a signature covers the bytes as sent, and what plang keeps holds them as they were. This goal is
+/ the plan's index and its proof: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/signature-bytes/architect/plan/start.md.
+Start
+/ a signed order saved to a file keeps its notes, and verifies
+- call /plan/signature-bytes/module/file/save/ASignedOrderKeepsItsNotes
+/ a signed order saved encrypted for the app verifies
+- call /plan/signature-bytes/module/crypto/encrypt/ASignedOrderSavedEncryptedStillVerifies
+/ a note set on a line of an order is there
+- call /plan/signature-bytes/module/variable/set/ANoteOnALine

@@ -1,0 +1,10 @@
+/ a signed order, saved encrypted for the app itself, is read and still verifies
+ASignedOrderSavedEncryptedStillVerifies
+- set %order% = {"total": 42}
+- sign %order%, write to %signed%
+- save %signed% to 'closed-order.plang', use encryption
+- read 'closed-order.plang', write to %back%
+- verify %back%, write to %ok%
+- assert %ok% is true
+- assert %back.total% is 42
+- delete file 'closed-order.plang'

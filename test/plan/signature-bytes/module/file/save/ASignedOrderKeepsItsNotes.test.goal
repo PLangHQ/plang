@@ -1,0 +1,13 @@
+/ a signed order, saved with a note on it and one on a line in it, is read with both and still verifies
+ASignedOrderKeepsItsNotes
+- set %order% = {"total": 42, "lines": [{"item": "bread"}]}
+- sign %order%, write to %signed%
+- set %signed!note% = 'paid'
+- set %signed.lines[0]!note% = 'sold out'
+- save %signed% to 'noted-order.plang'
+- read 'noted-order.plang', write to %back%
+- verify %back%, write to %ok%
+- assert %ok% is true
+- assert %back!note% is 'paid'
+- assert %back.lines[0]!note% is 'sold out'
+- delete file 'noted-order.plang'
