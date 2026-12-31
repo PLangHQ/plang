@@ -2,11 +2,11 @@
 
 ## 2026-12-31: planned
 
-The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` at runtime2 d5846d1e7 by reading; nothing is run and nothing is built. `architect` runs the build, on Ingi's yes. It waits for Ingi's yes to the rows under "The locked core". Stage 2 was reshaped the same day at 7ee7e6c02, to 14 and 15 (16 to 23), and security reads it again.
+The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` at runtime2 d5846d1e7 by reading; nothing is run and nothing is built. `architect` runs the build, on Ingi's yes. It waits for Ingi's yes to the rows under "The locked core". Stage 2 was reshaped the same day at 7ee7e6c02, to 14 and 15 (16 to 23), and security passes it. What a file keeps of a http answer's headers is open, between `architect` and Ingi.
 
 | Stage | What | Status |
 |---|---|---|
-| 0 | security reads the design | passed, with five changes; its probes are run. Stage 2 as reshaped (14 to 23) is being read |
+| 0 | security reads the design | passed, with five changes; its probes are run. Stage 2 as reshaped is passed too (`../security/v4/design.md`), with one change, which 23 is |
 | first | a `variable` from outside is refused (12), `plan/brief-variable.md` | built (ab5c38ab5), passed by the codeanalyzer and security; merged into runtime2 alone (c37cb067b, 2026-12-31) |
 | 1 | the bytes, and first the two rules they must not land without | pending |
 | 2 | what plang keeps, in three commits | pending: security reads it as it stands now |
@@ -55,7 +55,7 @@ Of its answers: `verify` and `Order` ask the bytes, `Reuse` keeps no signature a
 | 20 | A `!` set on something inside goes on up as any other write does, and keeps the signature (`Keep`). By reading it is lost today: it lands on a copy of the row, and nothing says so. A commit of its own, first in stage 2 | mine; 14 can't hold without it |
 | 21 | In a value the app signed with `sign`, what is read back is what was signed. Not kept: an identity's `Name`, `Created` and `Secret`; an encryption key's `Name`, `Id`, `Lock`, `Created`, `Secret` and `PrivateKey`; the schema a value was made by. Their own rows lose nothing | mine. `architect` tells Ingi |
 | 22 | In a normal file with a `!` the value is always a signed layer: the app's own when nobody else signed it. So `!` is never sent, not by a friend who was given the file either, and a file with a `!` has one form. A row stays as it is, since it never leaves | `architect`; I had weighed it and left it |
-| 23 | The two signatures such a save makes are one act: the same nonce and time. What is read from one's own file is then sent as a value nobody signed, under one signature, and the layer taken out of the file is a replay to whoever read the file | mine, for 22 |
+| 23 | The two signatures such a save makes are one act: the same nonce and time. What is read from one's own file is then sent as a value nobody signed, under one signature, and the layer taken out of the file is a replay to whoever read the file | mine, for 22; security asked for the same (v4, A) |
 
 ## Weighed and left
 

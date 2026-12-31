@@ -268,9 +268,14 @@ Everything else is inside: `Write(plang.Writer)` is a door every value has alrea
 
 ## Security's reading
 
-**It has not read stage 2 as it stands now** (14 to 23), and does before its tests are written. What to look at: a record from a stranger that holds a layer, `inside` and `!` believed only under the app's own signature, and what now lies readable in a normal file.
+It has read stage 2 as reshaped, at 30a7afe0f (`v4/design.md`), and passes it with one change: what the app signs only to keep must not read as the app vouching for it. That is 23: the send drops it. What a friend sees of it is what they see today, the signature the value was sent or handed over under. Of the rest it looked at:
 
-It passed the design before that, with five changes (`.bot/signature-bytes/security/v1/design.md`), and has run what was in doubt on runtime2 (`v2/design.md`). Each is above. It says yes to one member that replaces a value and drops the signature (11), in place of its own pair of bytes and item, and asks for a test at each place that sets `_item`.
+- Our own saved file that arrives as a http body or over a channel is a message, and none of its `!` is read. `Arrival.Sent` comes from who reads, never from the bytes.
+- **One file of ours put in place of another, or an older one put back, is believed, with its `!`.** The signature doesn't say which file it is for, and it can't: a file may be moved and renamed. Whoever can write in the app's folder could do the same to its value before. Accepted, and a line in the docs.
+- A `!` named as one of plang's own (`signature`, `sender`, `encryption`) in a file is no more read than one in a row is.
+- No cap on the rows in `inside`: they are read only when the app itself signed them, and each must lead to a place in the value.
+
+The design before that it passed with five changes (`.bot/signature-bytes/security/v1/design.md`), and has run what was in doubt on runtime2 (`v2/design.md`). Each is above. It says yes to one member that replaces a value and drops the signature (11), in place of its own pair of bytes and item, and asks for a test at each place that sets `_item`.
 
 One thing it asked is done another way: `Keep` limited to a `source`. A file and a url narrow to their content too, and a check of the type from outside is what `Cacheable` spares us.
 
@@ -287,8 +292,8 @@ C# for all of it: a developer sees no new step. Three plang tests, in words, for
 - **A stranger's run,** at the top, in a list and in a dict, with `inside`, `name`, `variable` and `encryption` in it and in a record inside its body: only the notes and what an inner value came encrypted with are taken, no variable in it reads ours, and it doesn't go on.
 - **Dropped:** every kind of change sends the changed value, never the old bytes, and a row of it doesn't say that Bob signed it. Walked for each write: a member, a row, `append`, `remove`, a property with `.`, a write inside a nested value; and for each place that makes a value into another type (`data<T>.Settle`). A `!` keeps the signature, on the value and on something inside it, and is saved.
 - **The store:** a changed row is refused, its name and `encryption` too. A setting, a permission and an identity read back as they do today. A saved run goes on, and a permission inside it counts for nothing.
-- **A normal file:** its `!` are back in the next run, under the app's own signature. Read by another app, or fetched from a url, none is, whoever signed it. A `!` changed on disk is refused. Read and sent on, opened or not, the message holds no `!`: from this app, also after it signs as another identity, and from a friend's that was given the file. A secret on a `!` stops the save and is named. A `.json` file holds none.
-- **One act** (23): a value nobody signed, saved with a `!`, read and sent, goes out under one signature. The value's layer, taken out of the file and handed to one who has read the file, is a replay. A layer a `sign` step made goes along, with its contract and its end.
+- **A normal file:** its `!` are back in the next run, under the app's own signature. Read by another app, fetched from a url, or come over a channel, none is, whoever signed it. One named `signature`, `sender` or `encryption` answers nothing. A `!` changed on disk is refused. Read and sent on, opened or not, the message holds no `!`: from this app, also after it signs as another identity, and from a friend's that was given the file. A secret on a `!` stops the save and is named. A `.json` file holds none.
+- **One act** (23): a value nobody signed, saved with a `!`, read and sent, goes out under one signature. The value's layer, taken out of the file and handed to one who has read the file, is a replay. A layer a `sign` step made goes along, with its contract and its end. An api's unsigned answer, saved with a `!`, read and sent on: the friend sees one signature, the send's.
 - **What was signed, whatever is about it:** Bob's layer in the row and in the file is byte for byte the one that came.
 - **Not kept** (21): one test for each row of that table, so it is known and not found.
 - **At the limit:** a value as deep as plang writes, under 256 signatures, is saved in the store, closed with the app's own key, and read back from both; one more signature is refused where it is made (`SignatureTooDeep`).
