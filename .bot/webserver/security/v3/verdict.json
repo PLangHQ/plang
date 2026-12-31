@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "80ce11c7be30543d18c4190c71c91aa8f9030133",
+  "summary": "No critical or high. Redirect and throw in a guard hold. Four mediums for the coder: a cancel followed by a step (or in a loop) lets the page run; a %id% pattern guards nothing; .xml templates are unescaped XSS; a rendered .svg is read as a file path."
+}

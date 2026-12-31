@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "webserver",
-  "timestamp": "2026-12-31T00:45:00Z",
+  "timestamp": "2026-12-31T06:20:00Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -134,8 +134,8 @@
       ],
       "exploit_sketch": "route /admin beside before request to /admin/**",
       "proposed_fix": "Settle that a pattern covers its own folder, ignoring case",
-      "status": "open",
-      "note": "run 1: the gone-.pr half holds; the pattern half is run 2"
+      "status": "fixed",
+      "note": "run 1: the gone-.pr half holds; run 2: a pattern covers its own folder, ignoring case"
     },
     {
       "id": 7,
@@ -165,7 +165,8 @@
       ],
       "exploit_sketch": "Slow body; many self-made keys",
       "proposed_fix": "See result.md F8",
-      "status": "open"
+      "status": "open",
+      "note": "run 2: the request half is fixed (body inside the time, packed bodies counted twice, parallel tasks cut); the nonce half is stage 3"
     },
     {
       "id": 9,
@@ -237,7 +238,7 @@
       ],
       "exploit_sketch": "read %!webserver.setting.request.size% with nothing set: empty",
       "proposed_fix": "Apply the default; test it unset",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 14,
@@ -252,7 +253,55 @@
       "exploit_sketch": "Open many sockets and send nothing",
       "proposed_fix": "A connection limit among the server settings",
       "status": "open"
+    },
+    {
+      "id": 15,
+      "severity": "medium",
+      "category": "code-execution",
+      "vector": "A cancel in a guard before a request doesn't keep the page's goal from starting when a step follows it (in the guard, or after calling the goal that cancels), or when it is inside a loop. Handled doesn't stop a step list, and foreach ends only that item's turn.",
+      "preconditions": "A developer guards with cancel, not redirect or throw, and it isn't the guard's last step",
+      "impact": "The guarded goal runs for the visitor the guard refused",
+      "affected_files": ["PLang/app/module/webserver/type/request/this.cs", "PLang/app/module/on/cancel.cs", "PLang/app/goal/step/list/this.cs", "PLang/app/module/loop/foreach.cs"],
+      "exploit_sketch": "Guard: set %x% = true; if %x% is true, cancel; set %seen% = true. GET /page: 200 and the page's goal ran (run). A cancel as the last step holds.",
+      "proposed_fix": "A cancel ends the event's own goal, as redirect ends the request's, out through calls and loops, without then ending the caller of a cancelled action. Event-wide and older than this branch: architect's call on where it goes.",
+      "status": "open"
+    },
+    {
+      "id": 16,
+      "severity": "medium",
+      "category": "code-execution",
+      "vector": "before request to /product/%id% (or {id}) is accepted and covers no request, though add route takes %id%",
+      "preconditions": "A guard's pattern written as a route's address is",
+      "impact": "The guard never runs, and nothing says so",
+      "affected_files": ["PLang/app/module/webserver/type/request/pattern/this.cs"],
+      "exploit_sketch": "route /product/%id%; before request to /product/%id% with a goal that throws 403. GET /product/5: 200 (run). /product/* gives 403.",
+      "proposed_fix": "Refuse % and { in a pattern (PatternRefused, naming *), or read %name% as one name",
+      "status": "open"
+    },
+    {
+      "id": 17,
+      "severity": "medium",
+      "category": "injection",
+      "vector": "A rendered .xml template writes its values unescaped and now goes out as application/xml, since rendered text has its template's kind. A .js template likewise goes out as text/javascript.",
+      "preconditions": "A route renders an .xml template holding a value the visitor controls",
+      "impact": "Reflected XSS",
+      "affected_files": ["PLang/app/module/ui/code/Fluid.cs"],
+      "exploit_sketch": "t.xml: <a>{{ q }}</a>; q is an XHTML-namespace <script>: served verbatim as application/xml (run)",
+      "proposed_fix": "application/xml and text/xml in the encoder map with HtmlEncoder",
+      "status": "open"
+    },
+    {
+      "id": 18,
+      "severity": "medium",
+      "category": "info-disclosure",
+      "vector": "A rendered .svg template is a text of kind svg, and writing it out reads that text as a file path",
+      "preconditions": "Disclosure: the whole rendered text is the visitor's. The 500: any .svg template.",
+      "impact": "In-root file disclosure; svg templates don't work",
+      "affected_files": ["PLang/app/module/ui/code/Fluid.cs", "PLang/app/module/webserver/channel/this.cs"],
+      "exploit_sketch": "t.svg is {{ q }}, GET ?q=secret.txt: its content (run). t.svg is <svg>{{ q }}</svg>: 500 NotFound (run).",
+      "proposed_fix": "A rendered text is never read as a path; test that an svg template goes out as its markup",
+      "status": "open"
     }
   ],
-  "summary": "Stage 2 run 1 passes: no critical or high. F2, F3, F7 fixed; F13 and F14 new, low, for run 2."
+  "summary": "Stage 2 run 2 passes: no critical or high. After a redirect or a throw the page's goal can't run. Four mediums for the coder, F15 to F18. F6 and F13 fixed."
 }

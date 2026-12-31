@@ -1,22 +1,25 @@
 # webserver, security
 
-**Version:** v2, stage 2 run 1. **PASS** on `039bfebb4`.
+**Version:** v3, stage 2 run 2. **PASS** on `80ce11c7b`.
 
-**What this is.** Plang can answer on the web: a server starts, answers a GET by running a goal, and stops.
+**What this is.** Plang answers on the web: what a visitor sends, the answer's status, headers, cookies and redirect,
+errors, and goals before and after a request.
 
-**What was done.** Read the server, address, origin, settings and goal-list code. Probed a live server with raw sockets
-through a throwaway C# test (removed). No goal is reachable outside the route list, a visitor's `%name%` stays text,
-nobody is nobody, secrets written by a page are `****`. Details in `v2/result.md`; findings in
+**What was done.** Read the diff's security surface and probed a live server. Redirect and throw in a guard hold;
+visitor json stays data; an error's number gives nothing. Details in `v3/result.md`; findings in
 `../security-report.json`.
 
-**Open, for run 2**
+**Open, for the coder**
 
-- F13: `request.size` reads null, its `[Default("16 kb")]` is not applied. Fix before the size limit is built.
-- F14: no limit on concurrent connections.
-- F6's pattern half (`/admin/**` against `/admin`) and F8 (time and size per request).
+- F15: a cancel in a guard with a step after it, or in a loop, lets the page's goal run.
+- F16: `before request to /product/%id%` covers nothing.
+- F17: an `.xml` template goes out unescaped as xml.
+- F18: a rendered `.svg` is read as a file path.
 
 ```plang
-- write out %!webserver.setting.request.size%   / empty; should be 16 kB
+Guard
+- if %x% is true, cancel
+- set %seen% = true        / the page's goal runs anyway
 ```
 
-**Next:** run 2 (architect's brief), then security again.
+**Also open:** F14 (connections, stage 6), F1, F4, F5, F9 to F12 (stage 3 and later).
