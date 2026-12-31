@@ -44,18 +44,30 @@ export default class Screen {
         sheet.replaceSync(`[hidden][${Element.hidden}] { display: none !important }`);
         document.adoptedStyleSheets.push(sheet);
         // on its way in: before any code of the page runs on it
-        window.addEventListener('click', event => { this.#click = new Click(event.target, this.error.list); }, true);
+        window.addEventListener('click', event => {
+            if (this.#click?.isAgain(event)) event.stopImmediatePropagation();
+            else this.#click = new Click(event, this.error.list);
+        }, true);
         document.addEventListener('click', event => {
-            const error = this.#click?.error;
+            // code of the page may have clicked something else meanwhile
+            const click = this.#click = this.#click?.is(event) ? this.#click : new Click(event, this.error.list);
             const at = event.defaultPrevented ? null : Link.at(event.target, this.#app);
             const link = at?.takes(event) ? at : null;
             if (link !== null) {
                 event.preventDefault();
-                link.clear(error);
+                link.clear(click.error);
             }
+            let isPassed = false;
             void Element.at(event.target, this.#app)?.click(
-                async () => link?.follow() ?? this.#app.actor.user.context.ok(),
-                () => event.preventDefault(), error);
+                async () => {
+                    isPassed = true;
+                    if (link !== null) return link.follow();
+                    this.#click = click;
+                    click.release();
+                    return this.#app.actor.user.context.ok();
+                },
+                () => event.preventDefault(), click.error);
+            if (!isPassed) click.hold();
         });
         document.addEventListener('submit', event => {
             const click = this.#click?.submits(event.submitter) ? this.#click : null;

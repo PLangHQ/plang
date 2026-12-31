@@ -160,4 +160,123 @@ public class LateTests
 
         await Assert.That(await page.Until(Shown, "/cart|cart")).IsEqualTo("/cart|cart");
     }
+
+    // the page an answer brought: what it says of it after lands there
+    [Test]
+    public async Task WhatComesAfterThePageItBrought_LandsThere()
+    {
+        await using var site = new Site().Page("/", Start);
+        site.Answer("/product/a", await Product(site, "a"), await site.Element("replace", "#price", await site.Text("a costs 1")),
+            await site.Event("#buy", "click", await site.Goal("/cart/add")));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#a");
+        await Assert.That(await page.Until(Shown, "/product/a|a costs 1")).IsEqualTo("/product/a|a costs 1");
+        await page.Click("#buy");
+
+        await Assert.That((await site.Request(2)).Path).IsEqualTo("/cart/add");
+    }
+
+    // back is on its way, and the page the person leaves still stands
+    [Test]
+    [Arguments("navigate")]
+    [Arguments("step")]
+    public async Task WhileBackIsLoading_AnOlderAnswer_MovesNothing(string what)
+    {
+        var rest = new TaskCompletionSource();
+        var back = new TaskCompletionSource();
+        await using var site = new Site().Page("/", Start);
+        var nothing = await Nothing(site);
+        var line = what == "navigate" ? await site.Navigate("/cart") : await site.Navigate(step: 1);
+        site.Answer("/add", _ => new Reply(nothing, line) { Rest = rest.Task });
+        await using var page = await GoneBack(site, "#add", back.Task, nothing);
+
+        rest.SetResult();
+        await Task.Delay(400);
+
+        await Assert.That(await page.Text("return location.pathname")).IsEqualTo("/");
+        back.SetResult();
+    }
+
+    // its page isn't there yet, and won't be: what it says of that page before bringing it is no word on the one that stands
+    [Test]
+    public async Task WhileBackIsLoading_AnOlderPage_WritesAndBindsNothing()
+    {
+        var rest = new TaskCompletionSource();
+        var back = new TaskCompletionSource();
+        await using var site = new Site().Page("/", Start);
+        var nothing = await Nothing(site);
+        string[] lines = [nothing, await site.Element("replace", "#price", await site.Text("a costs 1")),
+            await site.Event("#buy", "click", await site.Goal("/cart/add"))];
+        site.Answer("/product/a", _ => new Reply(lines) { Rest = rest.Task });
+        await using var page = await GoneBack(site, "#a", back.Task, nothing);
+
+        rest.SetResult();
+        await Task.Delay(400);
+        await page.Click("#buy");
+        await Task.Delay(300);
+
+        await Assert.That(await page.Text(Shown)).IsEqualTo("/|start");
+        await Assert.That(site.Requests.Count).IsEqualTo(3);
+        back.SetResult();
+    }
+
+    // at /tab/2 the person clicks `link`, and goes back before it answers; `back` is what the answer to that waits for
+    private static async Task<Page> GoneBack(Site site, string link, Task back, string nothing)
+    {
+        site.Answer("/", _ => new Reply(nothing, nothing) { Rest = back });
+        site.Answer("/tab", await site.Navigate("/tab/2"));
+        var page = await Page.Open(site);
+        await page.Click("#tab");
+        await Assert.That(await page.Until("return location.pathname", "/tab/2")).IsEqualTo("/tab/2");
+        await page.Click(link);
+        await site.Request(2);
+        await page.Evaluate("history.back()");
+        await site.Request(3);
+        return page;
+    }
+
+    // loaded again it is another page, at the same address
+    [Test]
+    public async Task AWriteAskedForBefore_ThePageWasLoadedAgain_DoesNotLand()
+    {
+        var rest = new TaskCompletionSource();
+        await using var site = new Site().Page("/", Start + """<a id="home" href="/">home</a>""");
+        var nothing = await Nothing(site);
+        var added = await site.Element("replace", "#price", await site.Text("added"));
+        site.Answer("/add", _ => new Reply(nothing, added) { Rest = rest.Task });
+        site.Answer("/", await Product(site, "again"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#add");
+        await site.Request();
+        await page.Click("#home");
+        await Assert.That(await page.Until(Shown, "/|again")).IsEqualTo("/|again");
+        rest.SetResult();
+        await Task.Delay(400);
+
+        await Assert.That(await page.Text(Shown)).IsEqualTo("/|again");
+    }
+
+    // the element an event of a page that is gone names isn't there, and no one is told
+    [Test]
+    public async Task AnEventOfAPageThatIsGone_SaysNoError()
+    {
+        var rest = new TaskCompletionSource();
+        await using var site = new Site().Page("/", Start);
+        var nothing = await Nothing(site);
+        var bind = await site.Event("#nowhere", "click", await site.Goal("/cart/add"));
+        site.Answer("/add", _ => new Reply(nothing, bind) { Rest = rest.Task });
+        site.Answer("/product/b", await Product(site, "b"));
+        await using var page = await Page.Open(site);
+
+        await page.Click("#add");
+        await site.Request();
+        await page.Click("#b");
+        await Assert.That(await page.Until(Shown, "/product/b|b")).IsEqualTo("/product/b|b");
+        rest.SetResult();
+        await Task.Delay(400);
+
+        await Assert.That(await Errors(page)).IsEqualTo(0);
+    }
 }

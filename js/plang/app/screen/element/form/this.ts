@@ -18,6 +18,8 @@ export default class Form extends Element {
 
     override get on(): FormOn { return new FormOn(this, this.app.actor.user.event); }
 
+    override get isNavigation(): boolean { return this.target === this.app.screen.page; }
+
     /** Whether submitting it is plang's. One with a file to send stays the browser's. */
     get takes(): boolean {
         return this.isPlangs(this.#action, this.#says('target')) && this.#method !== 'dialog'

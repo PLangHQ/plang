@@ -6,9 +6,10 @@ import Goal from '../../../goal/this.js';
 import type Element from '../../../screen/element/this.js';
 import Dict from '../dict/this.js';
 import List from '../list/this.js';
+import Writer from '../wire/kind/plang/writer.js';
 
 /** An event: its value says the element, the moment it is `on`, `when`, and as `action` what runs, each what the server could send on
- *  its own. It is bound on the elements that are on the page now, and goes with each. When the page its answer is about is gone, it is
+ *  its own. It is bound on the elements that are on the page now, and goes with each, or with the page. When the page its answer is about is gone, it is
  *  bound on none. */
 export default class Event extends Dict {
     static override readonly type = 'event';
@@ -19,17 +20,19 @@ export default class Event extends Dict {
         const { app } = answer, { context } = data;
         const on = await this.word('on', context), when = await this.word('when', context);
         const action = await this.#action();
+        const writer = new Writer(context);
+        await action.output(writer);
         const selector = app.screen.element.get(await this.word('element', context));
         if (answer.isGone) return data;   // asked last: the page may turn while the words are read
         for (const element of selector.named)
-            element.on.get(on).bind(when, () => this.#run(element, action));
+            element.on.get(on).bind(when, () => this.#run(element, action.list), answer.first, writer.text);
         return data;
     }
 
-    async #action(): Promise<readonly Data[]> {
+    async #action(): Promise<List> {
         const list = await this.get('action')?.item();
         if (!(list instanceof List)) throw new AppException(new Error("an event's action is a list", 'ValueRequired', 400));
-        return list.list;
+        return list;
     }
 
     // each when the one before it is done. One that fails is shown, and stops what comes after it: the rest, and the moment itself

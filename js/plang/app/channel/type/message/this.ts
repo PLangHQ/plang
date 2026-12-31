@@ -20,6 +20,8 @@ export default class Message extends Answer {
         this.#data = data;
     }
 
+    override get isNavigation(): boolean { return this.asker.isNavigation; }
+
     /** Sends it and lands what comes back; answers what the last of that came to. */
     async start(): Promise<Data> {
         let answer: Data | null = null;

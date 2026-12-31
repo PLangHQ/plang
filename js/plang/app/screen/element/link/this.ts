@@ -13,6 +13,8 @@ export default class Link extends Element {
 
     get #address(): string { return this.attribute('href') ?? ''; }
 
+    override get isNavigation(): boolean { return this.target === this.app.screen.page; }
+
     /** Whether `click` is plang's to follow: a plain one on a link of the site's own. Any other stays the browser's, and so does a
      *  link to a section of the page it is on. */
     takes(click: MouseEvent): boolean {

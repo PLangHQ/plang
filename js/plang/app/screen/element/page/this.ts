@@ -23,6 +23,8 @@ export default class Page extends Element {
 
     override get target(): Element { return this; }
 
+    override get isNavigation(): boolean { return true; }
+
     protected override get beside(): string { return 'prepend'; }
 
     /** The person went back or forward: the page at the address is asked for. */
@@ -35,8 +37,12 @@ export default class Page extends Element {
     /** Whether the person has gone on from what `first` answers: what it brings is for a page they have left. */
     isPast(first: Answer): boolean { return first.isLeft || first.started < this.#since; }
 
-    /** Whether what is shown is what `first` is about: the page it was asked on, or the one it brought. */
-    shows(first: Answer): boolean { return first === this.#shown || !first.isDropped && first.started >= this.#turned; }
+    /** Whether what is shown is what `first` is about: the page it was asked on, or the one it brought. One that is to
+     *  bring a page the person has gone on from is about neither. */
+    shows(first: Answer): boolean {
+        return first === this.#shown
+            || !first.isDropped && first.started >= this.#turned && !(first.isNavigation && this.isPast(first));
+    }
 
     /** Moves to the address of `goal`, as `first` says, and asks for nothing: what is shown is at that address now. */
     move(first: Answer, goal: Goal, isReplaced: boolean): void {
@@ -69,6 +75,7 @@ export default class Page extends Element {
         this.#since = first.started;
         this.#turned = performance.now();
         this.app.screen.error.keep(first);
+        this.app.actor.user.event.keep(first);
         if (!place.isCurrent) {
             history.pushState(null, '', place.url);
             scrollTo(0, 0);

@@ -103,6 +103,9 @@ export default class Element implements Bindable, Target {
     /** What its attribute `name` says, or null. */
     protected attribute(name: string): string | null { return getAttribute.call(this.node, name); }
 
+    /** Whether asking from it is going on to another page: a link or a form whose answer is the page. */
+    get isNavigation(): boolean { return false; }
+
     /** Where the answers to its calls go: the elements its `plang-target` names, else the page. */
     get target(): Target {
         const selector = this.attribute('plang-target');

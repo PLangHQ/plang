@@ -1,3 +1,5 @@
+import type Answer from '../channel/answer/this.js';
+
 /** What an event is bound on. It answers which items the event runs for: one goal itself, a pattern every goal it names. */
 export interface Bindable {
     has(item: object): boolean;
@@ -11,7 +13,14 @@ export type Run<T> = (about: T) => unknown;
 
 /** What is bound: run before or after a moment of what it is bound on. */
 export default class Event<T> {
-    /** `isAsk`: what it runs is asked for by the person, as a link's goal is. What the page's own code runs is not. */
-    constructor(readonly item: Bindable, readonly name: string, readonly when: 'before' | 'after', readonly run: Run<T>,
-        readonly isAsk = false) { }
+    constructor(readonly item: Bindable, readonly name: string, readonly when: 'before' | 'after', readonly run: Run<T>) { }
+
+    /** Whether the person asks for what it runs. What the page's own code runs is not asked for. */
+    get isAsk(): boolean { return false; }
+
+    /** Whether it is `event` over again. What the page's own code binds is each its own. */
+    repeats(event: Event<never>): boolean { return event === this; }
+
+    /** Whether it stays when the page `answer` brought takes the place of the one before. */
+    stays(_answer: Answer): boolean { return true; }
 }

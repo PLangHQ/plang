@@ -290,4 +290,132 @@ public class EventTests
 
         await Assert.That(await page.Until(Errors + ".includes('during').toString()", "true")).IsEqualTo("true");
     }
+
+    private static string Paths(Site site) => string.Join(",", site.Requests.Select(r => r.Path));
+
+    // the same binding again is the one that is there; one with another action is another
+    [Test]
+    public async Task AnEvent_SentAgain_IsBoundOnce()
+    {
+        await using var site = new Site().Page("/", Body);
+        await using var page = await Bound(site, "#buy", await Append(site, "a"));
+        await WaitBound(page);
+        var again = await site.Event("#buy", "click", await Append(site, "a"));
+        site.Answer("/bind", again, again, await site.Event("#buy", "click", await Append(site, "b")), await site.Text("again"));
+        await page.Click("#bind");
+        await Assert.That(await page.Until("return document.querySelector('#ready').textContent", "again")).IsEqualTo("again");
+
+        await page.Click("#buy");
+
+        await Assert.That(await page.Until(Log, "ab")).IsEqualTo("ab");
+        await Task.Delay(300);
+        await Assert.That(await page.Text(Log)).IsEqualTo("ab");
+    }
+
+    // what the event calls answers with the event itself, before the moment or after it
+    [Test]
+    [Arguments("before")]
+    [Arguments("after")]
+    public async Task AnEvent_ItsOwnCallSendsAgain_RunsOnceAClick(string when)
+    {
+        await using var site = new Site().Page("/", Body);
+        var add = await site.Goal("/cart/add");
+        var bind = when == "before" ? await site.Event("#buy", "click", add) : await site.EventAfter("#buy", "click", add);
+        site.Answer("/bind", bind, await site.Text("bound"));
+        site.Answer("/cart/add", bind);
+        await using var page = await Page.Open(site);
+        await page.Click("#bind");
+        await WaitBound(page);
+
+        foreach (var count in new[] { 2, 3, 4 })
+        {
+            await page.Click("#buy");
+            await site.Request(count);
+            await Task.Delay(300);
+        }
+
+        await Assert.That(Paths(site)).IsEqualTo("/bind,/cart/add,/cart/add,/cart/add");
+    }
+
+    // the page's own code says what it binds, and each is kept
+    [Test]
+    public async Task ThePagesOwn_BoundTwice_RunsTwice()
+    {
+        await using var site = new Site().Page("/", Body);
+        await using var page = await Page.Open(site);
+
+        await page.Evaluate("""
+            window.ran = 0;
+            const run = () => { ran++; };
+            for (const _ of [1, 2]) app.screen.element['#buy'].on.click.before(run);
+            document.querySelector('#buy').click();
+            """);
+
+        await Assert.That(await page.Until("return String(ran)", "2")).IsEqualTo("2");
+    }
+
+    // body and html outlive every page, and what a page bound on them does not
+    [Test]
+    [Arguments("body")]
+    [Arguments("html")]
+    public async Task AnEventOfThePageItself_GoesWithThePageThatBroughtIt(string element)
+    {
+        await using var site = new Site().Page("/", Body);
+        site.Answer("/other", await site.Html("<p id=other>other</p>"));
+        await using var page = await Page.Open(site);
+        site.Answer("/bind", await site.Event(element, "click", await site.Goal("/seen")), await site.Text("bound"));
+        site.Answer("/seen", await Append(site, "s"));
+        await page.Click("#bind");
+        await WaitBound(page);
+        await page.Click("#log");
+        await Assert.That(await page.Until(Log, "s")).IsEqualTo("s");
+
+        await page.Evaluate("await app.goal['/other'].call()");
+        await Assert.That(await page.Until("return document.querySelector('#other')?.textContent ?? ''", "other")).IsEqualTo("other");
+        await page.Click("#other");
+        await Task.Delay(300);
+
+        await Assert.That(Paths(site)).IsEqualTo("/bind,/seen,/other");
+    }
+
+    // it may say what it binds before it brings its page, and the page before may have had the same
+    [Test]
+    public async Task AnEventAPageBrings_BeforeItsOwnContent_StaysWithIt()
+    {
+        await using var site = new Site().Page("/", Body + """<a id="go" href="/other">go</a>""");
+        var bind = await site.Event("body", "click", await site.Goal("/seen"));
+        site.Answer("/bind", bind, await site.Text("bound"));
+        site.Answer("/other", bind, await site.Html("<p id=other>other</p>"));
+        site.Answer("/seen", await site.Element("append", "body", await site.Text("")));
+        await using var page = await Page.Open(site);
+        await page.Click("#bind");
+        await WaitBound(page);
+
+        await page.Evaluate("await app.goal['/other'].call()");
+        await page.Click("#other");
+        await site.Request(3);
+        await Task.Delay(300);
+
+        await Assert.That(Paths(site)).IsEqualTo("/bind,/other,/seen");
+    }
+
+    // the click was on the page that bound it, though the page is another when it is done
+    [Test]
+    public async Task AnEventAfterAClick_RunsWhenTheClickBringsAnotherPage_AndNotAgainThere()
+    {
+        await using var site = new Site().Page("/", Body + """<a id="go" href="/other">go</a>""");
+        site.Answer("/bind", await site.EventAfter("body", "click", await site.Goal("/seen")), await site.Text("bound"));
+        site.Answer("/other", await site.Html("<p id=other>other</p>"));
+        site.Answer("/seen", await site.Element("append", "body", await site.Text("")));
+        await using var page = await Page.Open(site);
+        await page.Evaluate("await app.goal['/bind'].call()");
+        await page.Evaluate("""document.body.insertAdjacentHTML('beforeend', '<a id="go" href="/other">go</a>')""");
+
+        await page.Click("#go");
+        await site.Request(3);
+        await page.Click("#other");
+        await Task.Delay(300);
+
+        await Assert.That(Paths(site)).IsEqualTo("/bind,/other,/seen");
+    }
 }

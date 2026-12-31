@@ -54,6 +54,9 @@ export default class Answer {
     /** Whether the page it is about is gone: another is shown, and nothing it says is done there. */
     get isGone(): boolean { return !this.app.screen.page.shows(this.first); }
 
+    /** Whether it is what the person goes on to: what an event runs is not. */
+    get isNavigation(): boolean { return false; }
+
     /** Whether a page it brought was dropped, since the person had gone on. */
     get isDropped(): boolean { return this.#isDropped; }
 
@@ -73,7 +76,7 @@ export default class Answer {
     }
 
     /** Moves the page `count` steps through the browser's history (-1 is back, 1 forward, 0 loads it anew), unless the person has gone
-     *  on. */
+     *  on or the page is gone. */
     step(count: number): void { if (!this.isGone && !this.app.screen.page.isPast(this.first)) history.go(count); }
 
     /** Lands `data` where the asker's answers go: the first in place of what is there, the ones after it behind it. */

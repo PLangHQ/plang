@@ -7,7 +7,7 @@ import Actor from '../this.js';
 export default class User extends Actor {
     #identity: Identity | null = null;
 
-    /** What the user's own code bound on the page. */
+    /** What is bound on the page, by its own code and by the server. */
     readonly event = new EventList();
 
     constructor(app: App) { super('user', app); }
