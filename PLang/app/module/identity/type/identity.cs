@@ -102,7 +102,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         global::app.actor.context.@this context)
         => Signed(data, view, context, null, null, value => value is Encryption { Asserted: { } asserted } ? [asserted] : null, signatures =>
             signatures.Sender is { } sender && sender.Identity.Equals(this) && signatures.Top is { Under: null } top
-                && top.Identity.Equals(this) && top.Nonce.ToString() == sender.Nonce.ToString() ? null : signatures);
+                && top.Identity.Equals(this) && top.Nonce.Equals(sender.Nonce) ? null : signatures);
 
     // the data signed: until it has lasted as long as it says (none: for good), asserting what `asserted` answers of the
     // value it holds, and over what `over` answers of the signatures on it. No `over`: it covers the data alone, and those
