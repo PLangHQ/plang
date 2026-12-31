@@ -30,7 +30,8 @@ What the build says now, and the llm reads when it's asked again:
 | an event on a computed column that isn't stored | `ColumnNotStored` |
 | a before event on an update of a computed column | `EventRefused` |
 
-- An error on the way of any event's path refuses the step at build. A name that finds nothing is a warning, and so is a goal that isn't built yet.
+- A table, column or data source that isn't there refuses the step at build, and so does a moment the item hasn't. Anything else that finds nothing is a
+  warning, and so is a path with a variable in it (`%!db.table[%name%].on.insert%`).
 - The 14 tests in `test/plan/db/module/on/event/` have no `.pr`. Each one's behaviour was run through C#, from
   formal steps, and holds.
 - `ADeletedRowIsOnlyInOld` is now `ADeletedRowIsReadAsItWas`, so `test/plan/db/.build/start.pr` calls the old name until it is built again.

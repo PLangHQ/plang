@@ -1,3 +1,19 @@
+# db-stage1, coder: v44 (a build refuses only what can never bind)
+
+**What this is.** Since the events on tables, a build refused `after insert into %name%`: a variable isn't set at build, and any error on the way refused the step.
+
+**What was done.** What a name is asked of says whether it can ever be there (`on/IRefusing.cs`): the tables, columns and data sources know it at build.
+Any other hop that reaches nothing is a warning, and so is one with a variable in it.
+
+```
+%!db.table["itmes"].on.insert%   refused: There is no table itmes in ...
+%!db.table[%name%].on.insert%    built, with the warning EventUnreached
+```
+
+**Next.** Codeanalyzer again, then security.
+
+**To know.** `v44/result.md`. The gate: `v44/gate-tests.md`.
+
 # db-stage1, coder: v43 (events on tables, after the review)
 
 **What this is.** Codeanalyzer failed v42 on five points in the events on tables, and asked where 1.3 KB for each open database came from.
