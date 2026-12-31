@@ -1,6 +1,6 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v34 (run 10). **Status: FAIL → coder.** Code `6339f6f81`. Report: `v34/report.md`.
+**Version:** v35 (run 10, round 2). **Status: PASS → security.** Code `e06747226`. Report: `v35/report.md`.
 
 ## What this is
 
@@ -9,22 +9,20 @@ refuses, the words the llm is taught for data sources and `where`, and the last 
 
 ## What was done
 
-Reviewed coder v34 and builder v14. `IsCached`, the shared refusal and the module notes are right. Nothing grew since
-run 9 (bench row added). To do:
-
-1. **Blocks:** `database.IsReady` (`module/db/code/Sqlite.cs`, `code/sqlite/this.cs`) is kept on a database that apps
-   share, so a second app's added setup step never runs. `setup/AStepAddedBetween` is red for this; confirmed by an
-   announced, reverted mutation.
-2. A false `TextNotSaid` for `like '\%apple\%'`.
-3. `AStepAddedBetween` leaves built files under `running/`.
-4. No test holds `## Every db action` in the writer's prompt.
-
-For the architect: whether code should refuse a `Source` the step's words don't have (builder's point 2).
+v34 failed on one fault: a database that apps share remembered "set up" for all of them, so a second app's added setup
+step never ran. The coder now keeps that per data source, and fixed the three small findings. Verified, with the new test
+seen red when the fix is broken. Nothing left for the coder or builder.
 
 ## Code example
 
 ```csharp
-// today: one app's answer is given to the next one that comes to the same file
+// before: one answer for every app that comes to the database
 if (!database.IsReady) await Ready(database, source, context);
-// wanted: remembered for the setup that asks, still one lookup a step
+// now: the answer for this app's data source, still one lookup
+if (!database.IsReady(source)) await Ready(database, source, context);
 ```
+
+## For v2+ after review
+
+For the architect, not blocking: only the teaching stops the writer adding a `Source` the step doesn't say; the reason
+for run 10's bytes belongs in the branch's decisions.
