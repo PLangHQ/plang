@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "db-stage1",
-  "timestamp": "2026-12-31T03:53:39Z",
+  "timestamp": "2026-12-31T16:05:00Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -68,6 +68,23 @@
         "a column name never changes what ! reads"
       ],
       "gaps": []
+    },
+    {
+      "area": "db-table-events",
+      "exposure": "before events guard a table against the steps of an app and its sub apps; rows of a write are handed to a goal",
+      "trust_boundary": "the SQL of a step; the database file",
+      "mitigations": [
+        "tables and columns touched are asked of the database",
+        "preupdate hook stops a delete the statement did not name",
+        "hook is per step and per connection",
+        "exceptions in the hook are kept and stop the statement",
+        "256 MB room"
+      ],
+      "gaps": [
+        "23",
+        "24",
+        "25"
+      ]
     }
   ],
   "findings": [
@@ -393,7 +410,51 @@
       "exploit_sketch": "select price from sale, in data source stock; answer Source=data: it builds (probed)",
       "proposed_fix": "match a name as a whole word; the words data source remain a case",
       "status": "open"
+    },
+    {
+      "id": 23,
+      "severity": "high",
+      "category": "code-execution",
+      "vector": "insert or replace / replace into rewrites a row with no SQLITE_UPDATE, so a before update event never runs",
+      "preconditions": "a before update on a table or column, no before delete on the table",
+      "impact": "the guard is bypassed silently; the after update event is silent too",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/hook/this.cs",
+        "PLang/app/module/db/code/sqlite/hook/table/this.cs"
+      ],
+      "exploit_sketch": "before update of users.name; execute insert or replace into users(id,name) values (1,x)",
+      "proposed_fix": "stop a delete-to-make-room when a before update is bound, as for before delete; test a table with a cascading key to itself",
+      "status": "open"
+    },
+    {
+      "id": 24,
+      "severity": "low",
+      "category": "code-execution",
+      "vector": "update t set rowid=N is named ROWID by the authorizer, not id",
+      "preconditions": "before update on the column id",
+      "impact": "the id changes with the column event silent",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/statement/this.cs"
+      ],
+      "exploit_sketch": "update users set rowid = 9",
+      "proposed_fix": "say ROWID as id in statement.Touch",
+      "status": "open"
+    },
+    {
+      "id": 25,
+      "severity": "low",
+      "category": "input-validation",
+      "vector": "two different invalid UTF-8 texts decode to the same string, so an update is judged unchanged",
+      "preconditions": "invalid UTF-8 in a text column",
+      "impact": "no after update for a changed row",
+      "affected_files": [
+        "PLang/app/type/table/row/change.cs",
+        "PLang/app/module/db/code/sqlite/hook/cell.cs"
+      ],
+      "exploit_sketch": "cast(x ff as text) to cast(x fe as text)",
+      "proposed_fix": "compare bytes for text",
+      "status": "open"
     }
   ],
-  "summary": "Run 11: pass. 20 fixed, one new low (22)."
+  "summary": "db-stage1 events on tables: FAIL. before delete holds; before update is bypassed by insert or replace (23, high)."
 }

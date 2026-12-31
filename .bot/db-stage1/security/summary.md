@@ -1,21 +1,24 @@
 # security summary: db-stage1
 
-**Version:** v18 (run 11, d5fbe0d91: runtime2 merged, two refusals). v1 and v2 read the plan; v3 to v17 runs 1 to 10.
+**Version:** v19 (events on tables, 08506d104). v1 and v2 read the plan; v3 to v18 runs 1 to 11.
 
-**What this is:** plang's database module. Run 11 merges runtime2 (encryption, signing), refuses at build a data source
-name the step doesn't say, and refuses at run an encrypted value given to a database.
+**What this is:** plang's database module. This run adds events on tables: a goal runs before or after rows of a table
+are inserted, updated, deleted or selected. A `before` event is what guards a table.
 
-**What was done:** **PASS**.
+**What was done:** **FAIL**, fix: coder.
 
-- 20 (medium) fixed.
-- 22 (low, new): the name check is a substring match, so `data` passes on a step saying "database" or "data source".
-  Backlog.
-- Older lows still open: 2, 6, 7, 8, 9, 12, 13, 14, 17, 21.
+- 23 (high, new): `insert or replace` / `replace into` rewrites a row past a `before update`, silently. The guard in
+  `PLang/app/module/db/code/sqlite/hook/` covers `before delete` only.
+- 24 (low, new): `set rowid =` goes past a `before update` of the column `id`.
+- 25 (low, new): a text changed between two invalid UTF-8 values starts no `after update`.
+- `before delete` held against every way tried; no path for one user's rows to another's event.
+- Older lows still open: 2, 6, 7, 8, 9, 12, 13, 14, 17, 21, 22.
 
-Details: `v18/result.md`, `../security-report.json`.
-
-**Next:** tester, then auditor and docs.
+Details: `v19/result.md`, `../security-report.json`.
 
 ```plang
-- select price from sale, in data source stock     / an answer with Source="data" still builds (22)
+- before name in users is updated, call CheckName
+- execute "insert or replace into users(id, name) values (1, 'Bjorn')"   / CheckName never runs
 ```
+
+**Next:** coder (23, and 24 with it), then security again on the fix.

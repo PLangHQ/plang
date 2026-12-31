@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "08506d1043fae470f60d76feb46a910debd9bc59",
+  "summary": "Events on tables: before delete holds and no cross-user path found, but insert or replace goes past a before update silently (23, high). Low: set rowid= goes past a before update of id; invalid-UTF-8 text change starts no after update."
+}
