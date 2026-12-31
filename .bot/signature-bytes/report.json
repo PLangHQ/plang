@@ -250,6 +250,38 @@
         "health": "plang tests 649 pass, 1 skipped; C# red: 3 waiting on Replace, 1 row to turn, 1 red only as root",
         "notes": "the gate is not run yet; timestamp_start is approximate"
       }
+    },
+    {
+      "id": "7c1e4a92-3d5b-4f0e-9b6a-2a8f51c0d3e7",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-31T15:14:37Z",
+      "timestamp_end": "2026-12-31T15:39:00Z",
+      "intent": "Review signature-bytes stage 2 (what plang keeps)",
+      "before": {
+        "assumptions": "stage 1 passed; some rows red waiting on variable.list.Replace",
+        "risk": "what is about a value leaving the app; a ! from outside believed"
+      },
+      "plan": ".bot/signature-bytes/codeanalyzer/v3/report.md",
+      "actions": [
+        {
+          "paths": [".bot/signature-bytes/codeanalyzer/v3/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "FAIL: a normal file's signature sent as the sender carries the ! notes; two refusals untested; mutations reverted"
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "context": "bench row for stage 2"
+        }
+      ],
+      "after": {
+        "status": "FAIL, coder next",
+        "health": "request bytes and held memory unchanged",
+        "notes": "review only, so the report stands for the plan"
+      }
     }
   ]
 }

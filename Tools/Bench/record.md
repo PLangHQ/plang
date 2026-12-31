@@ -354,6 +354,7 @@ before it is compared by its bytes only with that in mind.
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-31 | signature-bytes | 06a71743df (codeanalyzer box, Intel Core i7-8665U, signature-bytes stage 2) | 26.55 | - | - | 1.81 ms, 172 KB | 56.15 ms, 3352 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-31 | signature-bytes | c7f88c1869 (codeanalyzer box, Intel Core i7-8665U, sb-stage1) | 3.86 | 0.10 ms, 35 KB | 15.10 ms, 2231 KB | 1.06 ms, 172 KB | 26.94 ms, 3342 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-31 | runtime2 | c37cb067b (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v36 runtime2 A2) | 1.92 | 0.06 ms, 35 KB | 11.08 ms, 2121 KB | 0.68 ms, 175 KB | 14.89 ms, 3203 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
 | 2026-12-31 | runtime2 | c37cb067b (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v36 runtime2 A1) | 2.57 | 0.06 ms, 35 KB | 10.35 ms, 2112 KB | 0.68 ms, 173 KB | 15.13 ms, 3214 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
