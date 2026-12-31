@@ -15,7 +15,9 @@ public class SlowUploadTests : ServerFixture
     [Arguments("its time is up")]
     public async Task APlaceIsFreeAgain(string how) => Assert.Fail("Not implemented");
 
-    // request.concurrent 1: one upload still runs
+    // half, rounded down, at least 1: with request.concurrent 1 and with 3, one upload runs
     [Test]
-    public async Task WithOneAtATime_AnUploadStillRuns() => Assert.Fail("Not implemented");
+    [Arguments(1)]
+    [Arguments(3)]
+    public async Task HalfRoundedDown_AtLeastOne_UploadRuns(int concurrent) => Assert.Fail("Not implemented");
 }

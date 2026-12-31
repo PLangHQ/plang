@@ -1,0 +1,18 @@
+/ the app's own page in /system/error/ is used in place of the built-in one, inside the layout
+TheAppsOwnPage
+- start webserver, port 0, on start call ConfigureTeapot, write to %server%
+- set %page% = "none"
+- get http://127.0.0.1:%server.port%/tea, headers Accept: "text/html", on error call Refused
+- assert %page% contains "this app's own page for a teapot"
+- assert %page% contains "the menu"
+- stop webserver %server%
+
+ConfigureTeapot
+- set layout "../../ui/layout/layout.html"
+- add route "/tea", call Tea
+
+Tea
+- throw "no coffee here", status 418
+
+Refused
+- set %page% = %!error.message%

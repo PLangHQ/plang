@@ -105,8 +105,25 @@ Files
 Pages
 / opened in a browser, a page's part is inside the layout; asked for in plang's format, it is the part alone
 - call /plan/webserver/module/ui/layout/AroundThePage
-/ a 404 and a 500 give a page to a browser and json to a program; the app's own /system/error/404.html comes first
+/ any other error gives a browser "Something went wrong here" with the error's number and nothing else of it, and a
+/ program no page
 - call /plan/webserver/module/error/show/ANicePage
+/ with no layout set, a browser gets what the goal wrote out
+- call /plan/webserver/module/ui/layout/NoLayout
+/ the layout reads what the page's goal set before its first write out
+- call /plan/webserver/module/ui/layout/TheTitle
+/ before page load runs when a browser asks for a whole page, not for a file and not for a program
+- call /plan/webserver/module/on/event/BeforePageLoad
+/ a message thrown with status 400 is a page to a browser, with the message and the number 400
+- call /plan/webserver/module/error/throw/AThrownPage
+/ a browser asking for an address with no route gets the 404 page
+- call /plan/webserver/module/error/show/NoRoutePage
+/ after set user as developer, the error page says what went wrong and where
+- call /plan/webserver/module/error/show/ADevelopersPage
+/ the app's own page in /system/error/ is used in place of the built-in one, inside the layout
+- call /plan/webserver/module/error/show/TheAppsOwnPage
+/ a built-in error page stands alone, without the layout
+- call /plan/webserver/module/error/show/BuiltInStandsAlone
 
 Internet
 / http and www. are sent to the one https address, the path and query kept

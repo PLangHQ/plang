@@ -1,0 +1,18 @@
+/ a built-in error page stands alone, without the layout
+BuiltInStandsAlone
+- start webserver, port 0, on start call ConfigureAlone, write to %server%
+- set %page% = "none"
+- get http://127.0.0.1:%server.port%/nothing, headers Accept: "text/html", on error call Refused
+- assert %page% contains "The address may be old"
+- assert %page% does not contain "the menu"
+- stop webserver %server%
+
+ConfigureAlone
+- set layout "../../ui/layout/layout.html"
+- add route "/", call Home
+
+Home
+- write out "home"
+
+Refused
+- set %page% = %!error.message%

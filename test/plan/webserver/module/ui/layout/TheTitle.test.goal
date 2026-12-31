@@ -1,0 +1,14 @@
+/ the layout reads what the page's goal set before its first write out
+TheTitle
+- start webserver, port 0, on start call ConfigureTitled, write to %server%
+- get http://127.0.0.1:%server.port%/page, headers Accept: "text/html", write to %page%
+- assert %page% contains "<title>Red chair</title>"
+- stop webserver %server%
+
+ConfigureTitled
+- set layout "layout.html"
+- add route "/page", call Page
+
+Page
+- set %title% = "Red chair"
+- write out "<p>a chair</p>"

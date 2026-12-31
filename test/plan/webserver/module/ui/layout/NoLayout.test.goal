@@ -1,0 +1,12 @@
+/ with no layout set, a browser gets what the goal wrote out
+NoLayout
+- start webserver, port 0, on start call ConfigureBare, write to %server%
+- get http://127.0.0.1:%server.port%/page, headers Accept: "text/html", write to %page%
+- assert %page% equals "<p>the part</p>"
+- stop webserver %server%
+
+ConfigureBare
+- add route "/page", call Page
+
+Page
+- write out "<p>the part</p>"

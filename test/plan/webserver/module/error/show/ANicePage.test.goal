@@ -1,0 +1,33 @@
+/ any other error gives a browser "Something went wrong here" with the error's number and nothing else of it, and a
+/ program no page
+ANicePage
+- delete file 'page-error-number.txt', ignore if not found
+- set error channel as SaveError
+- start webserver, port 0, on start call ConfigureBroken, write to %server%
+- set %status% = 0
+- set %page% = "none"
+- get http://127.0.0.1:%server.port%/broken, headers Accept: "text/html", on error call Refused
+- assert %status% equals 500
+- assert %page% contains "Something went wrong here"
+- assert %page% does not contain "ThereIsNoSuchGoal"
+- read 'page-error-number.txt', write to %number%
+- assert %number% is not empty
+- assert %page% contains %number%
+- get http://127.0.0.1:%server.port%/broken, on error call Refused
+- assert %page% does not contain "<html"
+- delete file 'page-error-number.txt'
+- stop webserver %server%
+
+ConfigureBroken
+- add route "/broken", call Broken
+
+Broken
+- call ThereIsNoSuchGoal
+
+Refused
+- set %status% = %!error.status.code%
+- set %page% = %!error.message%
+
+SaveError
+- set %failure% = %!data%
+- save "%failure.id%" to 'page-error-number.txt'

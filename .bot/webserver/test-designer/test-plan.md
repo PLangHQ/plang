@@ -75,3 +75,34 @@ plang: `metric/CountsAndTimes`, `setting/APageSeesIt`, `setting/Concurrent` unde
 plang: the five tests under `HowFarUp` in `test/plan/webserver/start.goal`.
 Changed: `loop/ForeachChainTests` — a `cancel it` with no event running is now an error (row 153), so its case became
 `ACancelInAnItem_WithNoEventRunning_IsRefused` (red until the code is there).
+
+# webserver stage 5: the rows and where each is tested
+
+The brief gives no table, so these are numbered here. All are stubs.
+
+| # | Test | File |
+|---|---|---|
+| 168 | `OnlyABrowser_GetsAWholePage` | `W LayoutTests.cs` |
+| 169 | `WhatIsWritten_StandsWhereMainIs_InOrder` | `W LayoutTests.cs` |
+| 170 | `TheLayout_StreamsWithThePage` | `W LayoutTests.cs` |
+| 171 | `ALayoutThatFails_BeforeAnythingIsSent_IsThe500Page` | `W LayoutTests.cs` |
+| 172 | `ALayoutThatFails_AfterTheTopWent_EndsTheAnswer` | `W LayoutTests.cs` |
+| 173 | `WhatAVariableHolds_IsText_AndMainIsNot` | `W LayoutTests.cs` |
+| 174 | `ALayoutOutsideTheApp_IsRefused` | `W LayoutTests.cs` |
+| 175 | `EachServer_HasItsOwnLayout` | `W LayoutTests.cs` |
+| 176 | `AStatusTheGoalSet_Stays` | `W LayoutTests.cs` |
+| 177 | `BeforePageLoad_RunsForAWholePageOnly_AfterBeforeRequest` | `W LayoutTests.cs` |
+| 178 | `BeforePageLoad_CanEndTheRequest` | `W LayoutTests.cs` |
+| 179 | `TheAppsPageFirst_ThenTheBuiltIn_ByStatusThenFamily` | `W ErrorPageTests.cs` |
+| 180 | `OnlyTheAppsOwnPage_HasTheLayout` | `W ErrorPageTests.cs` |
+| 181 | `AnOwnPageThatFails_GivesTheBuiltIn` | `W ErrorPageTests.cs` |
+| 182 | `AnErrorsPage_SaysItsNumberAndNothingElse` | `W ErrorPageTests.cs` |
+| 183 | `WhatAVisitorCouldWrite_IsText` | `W ErrorPageTests.cs` |
+| 184 | `TheDevelopersPage_SaysAllOfIt` | `W ErrorPageTests.cs` |
+| 185 | `ASecret_IsHiddenOnTheDevelopersPage` | `W ErrorPageTests.cs` |
+| 186 | `OnlyThatRequest_IsADevelopers` | `W ErrorPageTests.cs` |
+| 187 | `AProgram_GetsNoPage` | `W ErrorPageTests.cs` |
+| 188 | `AfterSomethingWasSent_NoPageIsAdded` | `W ErrorPageTests.cs` |
+
+plang: the eleven tests under `Pages` in `test/plan/webserver/start.goal`.
+After the stage 8 rulings, cases added in `CancelTests`, `GuardStatusTests` and `SlowUploadTests`.

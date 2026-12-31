@@ -1,0 +1,22 @@
+/ after set user as developer, the error page says what went wrong and where
+ADevelopersPage
+- start webserver, port 0, on start call ConfigureForDeveloper, write to %server%
+- set %page% = "none"
+- get http://127.0.0.1:%server.port%/broken, headers Accept: "text/html", on error call Refused
+- assert %page% contains "ThereIsNoSuchGoal"
+- assert %page% contains "call ThereIsNoSuchGoal"
+- assert %page% contains "/broken"
+- stop webserver %server%
+
+ConfigureForDeveloper
+- add route "/broken", call Broken
+- before request, call Developer
+
+Developer
+- set user as developer
+
+Broken
+- call ThereIsNoSuchGoal
+
+Refused
+- set %page% = %!error.message%

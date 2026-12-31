@@ -1,0 +1,18 @@
+/ opened in a browser, a page's part is inside the layout; asked for in plang's format, it is the part alone
+AroundThePage
+- start webserver, port 0, on start call ConfigureLaidOut, write to %server%
+- get http://127.0.0.1:%server.port%/page, headers Accept: "text/html", write to %page%
+- assert %page% contains "the menu"
+- assert %page% contains "the part"
+- assert %page% contains "the foot"
+- get http://127.0.0.1:%server.port%/page, headers Accept: "application/plang", write to %part%
+- assert %part% contains "the part"
+- assert %part% does not contain "the menu"
+- stop webserver %server%
+
+ConfigureLaidOut
+- set layout "layout.html"
+- add route "/page", call Page
+
+Page
+- write out "<p>the part</p>"

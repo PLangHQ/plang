@@ -45,7 +45,10 @@ public class CancelTests
 
     // with no event running: an error that says there is nothing to cancel, 400
     [Test]
-    public async Task ACancelWithNoEventRunning_IsRefused() => Assert.Fail("Not implemented");
+    [Arguments("in a goal")]
+    [Arguments("in an on error clause")]
+    [Arguments("in a goal a guard started in parallel")]
+    public async Task ACancelWithNoEventRunning_IsRefused(string where) => Assert.Fail("Not implemented");
 
     // a value that can't be read: that error, and nothing is cancelled
     [Test]

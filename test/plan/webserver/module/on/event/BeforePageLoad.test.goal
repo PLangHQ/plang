@@ -1,0 +1,28 @@
+/ before page load runs when a browser asks for a whole page, not for a file and not for a program
+BeforePageLoad
+- delete file 'menu-loaded.txt', ignore if not found
+- start webserver, port 0, on start call ConfigureMenu, write to %server%
+- get http://127.0.0.1:%server.port%/json, write to %data%
+- get http://127.0.0.1:%server.port%/plan/webserver/module/on/event/site/css/site.css, headers Accept: "text/html", write to %css%
+- check if 'menu-loaded.txt' exists, write to %early%
+- assert %early% is false
+- get http://127.0.0.1:%server.port%/page, headers Accept: "text/html", write to %page%
+- assert %page% contains "soup and bread"
+- delete file 'menu-loaded.txt'
+- stop webserver %server%
+
+ConfigureMenu
+- add static route "/plan/webserver/module/on/event/site/css/**"
+- add route "/page", call Page
+- add route "/json", call Data
+- before page load, call LoadMenu
+
+LoadMenu
+- set %menu% = "soup and bread"
+- save "loaded" to 'menu-loaded.txt'
+
+Page
+- write out "<p>%menu%</p>"
+
+Data
+- write out "data"

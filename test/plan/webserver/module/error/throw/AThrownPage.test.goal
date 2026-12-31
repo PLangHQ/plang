@@ -1,0 +1,21 @@
+/ a message thrown with status 400 is a page to a browser, with the message and the number 400
+AThrownPage
+- start webserver, port 0, on start call ConfigureBasket, write to %server%
+- set %status% = 0
+- set %page% = "none"
+- get http://127.0.0.1:%server.port%/order, headers Accept: "text/html", on error call Refused
+- assert %status% equals 400
+- assert %page% contains "<html"
+- assert %page% contains "The basket is empty"
+- assert %page% contains "400"
+- stop webserver %server%
+
+ConfigureBasket
+- add route "/order", call Order
+
+Order
+- throw "The basket is empty", status 400
+
+Refused
+- set %status% = %!error.status.code%
+- set %page% = %!error.message%

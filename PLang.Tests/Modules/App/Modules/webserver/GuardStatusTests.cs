@@ -27,6 +27,16 @@ public class GuardStatusTests : ServerFixture
     [Test]
     public async Task TheFirstGuardThatRefuses_IsTheAnswer() => Assert.Fail("Not implemented");
 
+    // set response status 403 and then cancel it: 403, and the page doesn't run
+    [Test]
+    public async Task AStatusThenCancel_IsThatStatus() => Assert.Fail("Not implemented");
+
+    // only before request ends on a status: a before goal or before action guard that says 403 lets the page run
+    [Test]
+    [Arguments("before goal")]
+    [Arguments("before action")]
+    public async Task AnotherGuardsStatus_DoesntEndTheRequest(string guard) => Assert.Fail("Not implemented");
+
     // after request runs when a guard ended it, and sees the status
     [Test]
     [Arguments("by a status")]

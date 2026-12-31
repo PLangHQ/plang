@@ -1,0 +1,20 @@
+/ a browser asking for an address with no route gets the 404 page
+NoRoutePage
+- start webserver, port 0, on start call ConfigureNothing, write to %server%
+- set %status% = 0
+- set %page% = "none"
+- get http://127.0.0.1:%server.port%/nothing, headers Accept: "text/html", on error call Refused
+- assert %status% equals 404
+- assert %page% contains "<html"
+- assert %page% contains "The address may be old"
+- stop webserver %server%
+
+ConfigureNothing
+- add route "/", call Home
+
+Home
+- write out "home"
+
+Refused
+- set %status% = %!error.status.code%
+- set %page% = %!error.message%

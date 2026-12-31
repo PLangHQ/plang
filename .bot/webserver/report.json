@@ -2774,20 +2774,27 @@
       "plan": ".bot/webserver/codeanalyzer/v17/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/webserver"],
+          "paths": [
+            "PLang/app/module/webserver"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "v16 findings closed; no new finding"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "context": "ca-v17 rows: birth, request, load test"
         },
         {
-          "paths": [".bot/webserver/codeanalyzer/v17/report.md", ".bot/webserver/codeanalyzer/v17/verdict.json"],
+          "paths": [
+            ".bot/webserver/codeanalyzer/v17/report.md",
+            ".bot/webserver/codeanalyzer/v17/verdict.json"
+          ],
           "type": "decision",
           "category": "doc",
           "context": "PASS"
@@ -2806,13 +2813,74 @@
       "timestamp_start": "2026-12-31T14:20:00Z",
       "timestamp_end": "2026-12-31T14:36:00Z",
       "intent": "Security review of webserver stage 7 (long running)",
-      "before": { "assumptions": "codeanalyzer v17 passed 1fc75ea2ef", "risk": "guard bypass between setups; turns a visitor can hold" },
+      "before": {
+        "assumptions": "codeanalyzer v17 passed 1fc75ea2ef",
+        "risk": "guard bypass between setups; turns a visitor can hold"
+      },
       "plan": ".bot/webserver/security/v7/plan.md",
       "actions": [
-        { "paths": ["PLang/app/module/webserver"], "type": "review", "category": "code", "confidence": "high", "context": "read the stage's code; throwaway live probes, removed" },
-        { "paths": [".bot/webserver/security-report.json", ".bot/webserver/security/v7/verdict.json"], "type": "decision", "category": "doc", "context": "PASS" }
+        {
+          "paths": [
+            "PLang/app/module/webserver"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "read the stage's code; throwaway live probes, removed"
+        },
+        {
+          "paths": [
+            ".bot/webserver/security-report.json",
+            ".bot/webserver/security/v7/verdict.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "context": "PASS"
+        }
       ],
-      "after": { "status": "pass", "health": "0 critical, 0 high, 1 new medium, 3 new low", "notes": "next: auditor. plan.md was written at the end, not before the work" }
+      "after": {
+        "status": "pass",
+        "health": "0 critical, 0 high, 1 new medium, 3 new low",
+        "notes": "next: auditor. plan.md was written at the end, not before the work"
+      }
+    },
+    {
+      "id": "e5f9c3a0-74d6-4b2c-9e8f-0c3d4a9b6f72",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-31T14:08:16Z",
+      "timestamp_end": "2026-12-31T14:48:16Z",
+      "intent": "Tests for webserver stages 8 and 5",
+      "before": {
+        "assumptions": "Code as of 064a052735",
+        "risk": "A change to cancel it reaches every event, not only the server's"
+      },
+      "plan": ".bot/webserver/test-designer/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/webserver",
+            "test/system/error/418.html"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "16 plang tests, unbuilt"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "rows 147-188 as stubs, all red; one ForeachChainTests case changed"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "clean",
+        "notes": "gaps sent to the architect"
+      }
     }
   ]
 }
