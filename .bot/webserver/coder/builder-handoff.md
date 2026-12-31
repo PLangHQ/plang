@@ -1,5 +1,7 @@
 # For the builder: stage 6
 
+**v16 has nothing to build:** no action, option, teaching or goal changed. The four tests below are built (builder v7). `%server.http%` is now a value of its own, `webserver.http`, with `port`.
+
 No new action, no new option and no changed teaching. `webserver.start` has had `Host`, `Certificate` and `Key` since stage 2; they work now. What is new to build is four settings.
 
 ## Build these four tests

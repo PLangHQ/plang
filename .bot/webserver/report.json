@@ -2330,6 +2330,54 @@
         "health": "C# stage classes green, plang plan 43/43",
         "notes": "root app birth +44 KB from stage 6, no decision names it"
       }
+    },
+    {
+      "id": "b14e83b8-8d31-4a07-82b5-858b5697f2b5",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T09:40:00Z",
+      "timestamp_end": "2026-12-31T09:56:46Z",
+      "intent": "Fix the codeanalyzer's seven findings on webserver stage 6",
+      "before": {
+        "assumptions": "the gate on 5236b924c stands",
+        "risk": "a new registered type moves the surface golden and the birth bytes"
+      },
+      "plan": ".bot/webserver/coder/v16/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/webserver/type/http/this.cs",
+            "PLang/app/module/webserver/type/address/this.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "the plain port as a plang value; one reading of a written address"
+        },
+        {
+          "paths": [
+            "PLang/app/module/webserver"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "findings 2, 4, 5, 6, 7"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "8 new cases, each red under a mutation; the golden re-pinned with decision 120"
+        }
+      ],
+      "after": {
+        "status": "done, next codeanalyzer",
+        "health": "C# 1 red, red in the baseline too; plang 689 of 690, 1 skipped",
+        "notes": "the session entry was written at the end; timestamp_start is approximate"
+      }
     }
   ]
 }

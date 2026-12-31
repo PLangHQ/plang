@@ -1,6 +1,6 @@
 # webserver, coder
 
-**Version:** v15, stage 6: on the internet. Details in `v15/result.md`; files (stage 4) are v11 to v14, incoming and the answer v3 to v10.
+**Version:** v16, stage 6: on the internet, after the codeanalyzer's first round. Details in `v15/result.md` and `v16/result.md`; files (stage 4) are v11 to v14, incoming and the answer v3 to v10.
 
 **What this is.** Plang answers on the web. Until now a server was safe only on the developer's own machine. Now it can stand on the internet: it answers https, sends plain http and `www.` to its one address, and answers nobody who asks for another name.
 
@@ -18,6 +18,8 @@ Configure
 
 - `type/certificate`: says itself whether it changed and whether it can be used. A renewed one is taken within about a second, with no restart. Its key is never sent, told or kept as text.
 - `type/host`: what the name a visitor asked by is to the server: the same, its `www.`, or another's (421).
+- `type/http`: `%server.http%`, where it answers plain http. The provider's listener is behind it, never seen by a program.
+- `type/address`: reads an address as somebody writes it, for `proxy` and `ip` both.
 - `type/proxy`, `type/ip`: whose word is taken for who asks. Nobody's until the app names one.
 - `type/origin`, `type/request/origin`: which website's page sent a request. Another's may read nothing and post nothing (403), unless the app names it.
 - `type/connection`: one count of what is open, for both ports.
@@ -30,8 +32,17 @@ The order a request is judged in is `Respond` in `type/request/this.cs`. Nothing
 ```csharp
 // a proxy the app named may ask by any name
 var name = IsProxied ? host.Fit.same : Webserver.Name.Of(Message.Host);
-if (name == host.Fit.other) { await Refuse(421); return; }
+if (name == host.Fit.other) { await End(421); return; }
 ```
+
+**What the codeanalyzer flagged (v14), and what changed:** `write out %server%` failed on every server with a plain port, since `%server.http%` was the provider's own object. Now it is a plang value:
+
+```csharp
+public listener.@this? Http { get; private set; }   // before: 'Kestrel+Listener' has no wire contract
+public http.@this? Http { get; private set; }       // now: {"port": 80}
+```
+
+A server at `::1` behind a proxy takes its own pages' posts, and a proxy written `::ffff:127.0.0.1` is believed. The four small findings are fixed too.
 
 **Done first:** runtime2 merged in (`460e1f79a`), and what stage 4 left (`7e378773d`: an ended answer is never cut off, one whose end stands still is let go).
 
@@ -45,16 +56,15 @@ if (name == host.Fit.other) { await Refuse(421); return; }
 - The private `Apply` of settings (locked core, behaviour only) lets an option's setter refuse a value.
 - Nothing is run on Windows or macOS.
 
-**The gate:** `./dev.sh full` on `5236b924c`; what follows it is only reports.
+**The gate:** `./dev.sh full` on `5c23a0868`; what follows it is only reports.
 
 | Suite | Total | Red |
 |---|---|---|
-| Modules | 9554 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
+| Modules | 9562 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (red in the baseline too) |
 | Types, Wire, Data, Generator, Runtime | 1479, 726, 1024, 207, 1671 | 0 |
-| plang --test | 690 | 0 (685 pass, 1 skipped, 4 stale: `Proxy`, `Origin`, `OneAddress`, `SafetyHeaders`, the builder's to build) |
+| plang --test | 690 | 0 (689 pass, 1 skipped, 0 stale) |
 
 **What's left:**
 
-- The builder's: the four plang tests of this stage, and five sentences three times each (`builder-handoff.md`).
-- Then the reviews: codeanalyzer, with its bench and held memory over https, and security, with F14.
-- F15 and F20 wait for Ingi. This isn't merged into runtime2.
+- The codeanalyzer's second round, then security, with F14.
+- F15 and F20 wait for Ingi. The birth bytes of stage 6 are in the backlog. This isn't merged into runtime2.
