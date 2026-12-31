@@ -9,8 +9,8 @@ The plan is [plan/start.md](plan/start.md). Written by `ph-architect-webserver` 
 | 0 | security reads the design | passed, with five changes; its probes are run. Stage 2 as reshaped is passed too (`../security/v4/design.md`), its one change a pin |
 | first | a `variable` from outside is refused (12), `plan/brief-variable.md` | built (ab5c38ab5), passed by the codeanalyzer and security; merged into runtime2 alone (c37cb067b, 2026-12-31) |
 | 1 | the bytes, and first the two rules they must not land without | complete (279c24d59a); codeanalyzer and security pass |
-| 2 | what plang keeps, in four commits | all four built (877e0bc363) and in review; what needs `variable.list.Replace` waits for Ingi |
-| 3 | the signer's words | pending |
+| 2 | what plang keeps, in four commits | complete (1db022e2cd): codeanalyzer (v5) and security (v8) pass, after a leak of `!` (v3) and a forged signature (v4) that the reviews found and the coder closed |
+| 3 | the signer's words | started: its tests |
 | after | P-384, a branch of its own (8) | not planned |
 
 **`architect` read the plan against the code (seven points); each is in it.** 1, the template hole isn't there: `source`'s constructor gives a value from outside no variables, and `LoadVarsTests` pins it. I had missed it, and had told Ingi it was a danger; corrected in the plan and to Ingi. 2, a value made into another type kept its signature: now a rule (9). 3, the field is for everyone who signed, the app's own `sign` too. 4, the field asks the read's own view, and what a stranger's run may bring is said. 5, `Secret.Open`, `Secret.Opens` and `snapshot.Refusal` lean on the row's own signature: said. 6, the limit of 256 inside a record: a rule and a test. 7, P-384 waits (8).
