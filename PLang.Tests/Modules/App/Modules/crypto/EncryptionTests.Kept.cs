@@ -10,7 +10,9 @@ namespace PLang.Tests.App.Modules.encrypting;
 /// outside tests: the orders were made anew when the own part's word became <c>secret</c> (decision 36), and all of them,
 /// the store too, when what is signed names its field <c>contract</c> (decision 55), and when the hash inside an own-key
 /// value came to be over the data as it crosses. The orders and the store once more when what the app closes came to
-/// lie under its key's word (decision 61). The keys are made-up test keys.
+/// lie under its key's word (decision 61). The store and the two orders once more when what plang keeps came to hold the
+/// bytes that were signed, and nothing reads an older signature (signature-bytes, decision 7). The keys are made-up test
+/// keys.
 /// </summary>
 public partial class EncryptionTests
 {

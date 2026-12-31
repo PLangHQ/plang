@@ -110,9 +110,9 @@ public partial class EncryptionTests
         await Assert.That(file).Contains("note-whole");
         System.IO.File.WriteAllText(File("noted.plang"), file.Replace("note-whole", "note-other"));
         await NextRun();
-        await Load("noted.plang", "got");
 
-        var read = await Run("variable.set(Name=%x%, Value=%got.lines[0].a%)");
+        // a .plang file's signature is checked when it is read
+        var read = await Run("file.read(Path=\"noted.plang\")");
 
         await Assert.That(read.Success).IsFalse().Because("the changed file was read");
     }
@@ -126,11 +126,13 @@ public partial class EncryptionTests
         var bobs = Encoding.UTF8.GetString(await BobsOrder());
         var file = await Signed($"{RecordStart},\"value\":{bobs},\"inside\":[{{\"path\":[{step}],\"properties\":{{\"note\":\"x\"}}}}]}}", Anna);
         System.IO.File.WriteAllBytes(File("noted.plang"), file);
-        await Load("noted.plang", "got");
 
-        var read = await Run("variable.set(Name=%x%, Value=%got.total!note%)");
+        var read = await Run("file.read(Path=\"noted.plang\")");
 
         await Assert.That(read.Success).IsEqualTo(leads).Because($"{read.Error?.Key}: {read.Error?.Message}");
+        if (!leads) return;
+        await Ctx.Variable.Set("got", read);
+        await Assert.That(await Read("got.total!note")).IsEqualTo("x");
     }
 
     // ---- sent on ----
