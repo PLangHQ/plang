@@ -87,6 +87,55 @@
         "status": "21 red by design, in Modules",
         "notes": "full sweep 4m09s"
       }
+    },
+    {
+      "id": "b0f3c1de-52a7-4b19-8c64-91e2d7a3f506",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T11:50:00Z",
+      "timestamp_end": "",
+      "intent": "Stage 1: a signature covers the bytes as sent",
+      "before": {
+        "assumptions": "What plang keeps stays in its form until stage 2",
+        "risk": "The old bytes sent for a value that changed"
+      },
+      "plan": ".bot/signature-bytes/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/data/reader/this.cs",
+            "PLang/app/type/serializer/Reader.cs",
+            "PLang/app/data/Wire.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A field is taken only in a view that writes it, once; the bytes are utf-8"
+        },
+        {
+          "paths": [
+            "PLang/app/data/this.cs",
+            "PLang/app/data/option.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "One member replaces the value and drops the signature"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/signature/this.cs",
+            "PLang/app/data/schema/signature.cs",
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/type/item/wire/kind/plang/this.cs",
+            "PLang/app/data/this.Transport.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The record is written once; its bytes are hashed, sent and hashed again"
+        }
+      ],
+      "after": {}
     }
   ]
 }
