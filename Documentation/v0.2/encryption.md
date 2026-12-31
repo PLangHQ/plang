@@ -76,7 +76,9 @@ Only a `.plang` file holds encryption. Asked of any other file or of a url, the 
 
 A value that can't be opened where it is read stays encrypted, and that is no error: an app may only be passing it on. `decrypt` of it then says why it can't.
 
-A signed value is encrypted only when it can be opened again. A message whose signer wrote it otherwise than plang writes it stops the step with `SignedFormNotKept`, and nothing is written; `on error` is where a goal answers that.
+A signed value is encrypted only when it can be opened again. A message whose signer wrote it otherwise than plang writes it stops the step with `SignedFormNotKept`, and nothing is written; `on error` is where a goal answers that. A plang sender can meet it too, by the fault below.
+
+**A known fault: json sent on unread loses the file it is saved in.** Bob gets json from an api and sends it on without reading it. Anna reads it and saves it to a `.plang` file, and her next run can't read that file (`DataHashMismatch`). With `use encryption` her save stops with `SignedFormNotKept` and nothing is written. Until it is fixed, Bob uses the value before he sends it, or signs it with a `sign` step, which reads it, and sends what that step gives.
 
 ## The app's keys
 
@@ -200,3 +202,5 @@ A signature's word `contracts` is now `contract`, and nothing reads an old signa
 The new binary changes nothing old: the stores and the files stay as they were.
 
 Also new: an identity's name no longer goes out and none is taken in, the only identity or key in use can't be archived, and `%x!note%` stays in the app.
+
+One known fault comes with it: [json sent on unread](#what-is-encrypted-and-when) can't be read back from the file it is saved in.
