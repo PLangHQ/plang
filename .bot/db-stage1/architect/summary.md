@@ -216,6 +216,8 @@ The plan is `plan/start.md`. Stage 1 is worked on `db-stage1`, cut from runtime2
 | 202 | **Asked, not settled:** a module's own nodes can be reached by name (`%!db.table["users"]%`), which one line in the locked core would do. Nothing is built of it before Ingi's yes | the architect's proposal |
 | 203 | A table in a database is the type `db.table`, a column `db.column`, as a data source is `db.source`, and no step names them. An actor's events know a table by its data source as Setup writes it, never by the values in the name, else each user would leave a list behind | the architect |
 | 204 | An event on a select runs for a statement that has a select in it and reads the table, whichever action runs it: copying rows into another table is reading them. An update that only looks at a column in its `where` isn't a select | the architect, on what 141 left open |
+| 205 | The hook stands (201), shown by the coder's `PreupdateTests` (c383938e9). It can't give a computed column that isn't `stored`: the event's row is without it, a step that reads it there stops and is told to write `stored`, and an event on such a column is refused. Not the trigger again: everything else holds, and that would bring back all that has to be hidden | the coder's question (v39) and proposal; the refusal of an event on it is the architect's |
+| 206 | An event runs for the rows that are saved, also when the step then fails (`insert or fail` keeps the rows before the one that failed); the step's error goes up after it | the architect, on what the coder's test showed |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 
