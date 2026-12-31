@@ -30,11 +30,11 @@ public partial class OnEvent : IContext
     public partial data.@this<global::app.type.item.choice.@this<global::app.@event.Sub>> Sub { get; init; }
 
     /// <summary>
-    /// Build-time check: the moment's path is walked hop by hop. A hop that answers an error (a table that isn't there, a
-    /// name the item's moments refuse, <c>…on.before</c>) is the answer: it can never bind. One that reaches nothing
-    /// surfaces a warning on Channel("builder") naming it — the item may only exist at run (a channel a step before
-    /// it creates), and so does a goal that isn't built yet. A moment its item takes no event on, on the side the step
-    /// writes, is refused.
+    /// Build-time check: the moment's path is walked hop by hop. A path that can never bind is refused: by a name the item's
+    /// moments refuse (<c>…on.before</c>), one that what it is asked of knows isn't there (<see cref="IRefusing"/>: a table),
+    /// or a moment its item takes no event on, on the side the step writes. Any other hop that reaches nothing surfaces a
+    /// warning on Channel("builder") naming it, and the walk ends — the item may only exist at run (a channel a step before
+    /// it creates, a goal this build has yet to build). So does one with a variable in it, whose value is the run's.
     /// </summary>
     public async Task<data.@this> Build()
     {
@@ -45,12 +45,13 @@ public partial class OnEvent : IContext
         data.@this? reached = null;
         foreach (var hop in path.Code.Items())
         {
-            var on = reached?.Peek() as global::app.@event.on.@this;
-            reached = await hop.Start(reached, Context);
-            // a goal that isn't built yet is there when the step runs
-            if (reached is { Success: false, Error: not { Key: "GoalNotBuilt" } }) return reached;
-            if (reached is { Success: true, IsInitialized: true }) continue;
-            if (on != null) return reached;
+            if (!hop.Inside.Any())
+            {
+                var asked = reached?.Peek();
+                reached = await hop.Start(reached, Context);
+                if (reached is { Success: true, IsInitialized: true }) continue;
+                if (asked is global::app.@event.on.@this || asked is IRefusing && !reached.Success) return reached;
+            }
             await __action.Warn(new global::app.error.@this(
                 $"on.event: '{path.Text}' reaches nothing at '{hop.Text}' at build time — it binds only if that exists when the step runs",
                 "EventUnreached", 404), Context);

@@ -4,7 +4,7 @@ using Schema = app.module.db.schema.table.@this;
 
 /// <summary>The columns of a table, by their names: <c>%!db.table["users"].column["phone"]%</c>. A name that is none of them is an
 /// error that says those there are, and so is one whose value no event can be told of.</summary>
-public sealed class @this : global::app.type.item.@this
+public sealed class @this : global::app.type.item.@this, global::app.module.on.IRefusing
 {
     /// <summary>plang keeps it for itself: no step names it as a type.</summary>
     public static bool Internal => true;

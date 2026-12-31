@@ -8,7 +8,7 @@ using Source = app.module.db.source.@this;
 /// of its data sources make, so a name that is none of theirs is an error that says those there are. Those of one data source
 /// stand for all its tables, when it is asked whether any event is on one of them.
 /// </summary>
-public sealed class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
+public sealed class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>, global::app.module.on.IRefusing
 {
     public static string Shape => "object";
 

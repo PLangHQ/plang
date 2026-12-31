@@ -395,6 +395,66 @@ public class EventTests
         await Assert.That(built.Warning).Contains("EventUnreached");
     }
 
+    // the goal the event is on has a .pr of an older format, which this build writes anew
+    [Test] public async Task AnEventOnAGoalWithAnOutdatedPr_Builds_WithAWarning()
+    {
+        await using var built = new Built()
+            .Goal("/Changed.goal", "write out 1 => output.write(Data=1)")
+            .Goal("/Start.goal", "before goal Work, call Changed => on.event(Event=%!app.goal[\"/Work\"].on.start%, When=before, Action=goal.call(Name=\"Changed\"))")
+            .Goal("/Work.goal", "write out 2 => output.write(Data=2)");
+        await built.Build("/Work.goal");
+        var pr = built.At(".build/work.pr");
+        var written = System.IO.File.ReadAllText(pr);
+        System.IO.File.WriteAllText(pr, written.Replace("\"property\"", "\"parameters\""));
+        await Assert.That(System.IO.File.ReadAllText(pr)).IsNotEqualTo(written);
+
+        await built.Build();
+
+        await Assert.That(built.Error.ContainsKey("/Start.goal")).IsFalse();
+        await Assert.That(built.Warning).Contains("EventUnreached");
+    }
+
+    // what a variable holds is known when the step runs
+    [Test]
+    [Arguments("%!db.table[%name%].on.insert%")]
+    [Arguments("%!db.table[\"items\"].column[%name%].on.update%")]
+    [Arguments("%!db.source[%name%].table[\"items\"].on.insert%")]
+    [Arguments("%!app.goal[%name%].on.start%")]
+    [Arguments("%!app.channel[%name%].on.write%")]
+    [Arguments("%!app.module[%name%].on.start%")]
+    [Arguments("%!app.variable[%name%].on.set%")]
+    public async Task APathWithAVariableInIt_Builds_WithAWarning(string path)
+    {
+        await using var built = await On(path);
+
+        await Assert.That(string.Join("; ", built.Error.Select(goal => $"{goal.Key}: {goal.Value.Message}"))).IsEqualTo("");
+        await Assert.That(built.Warning).Contains("EventUnreached").And.Contains("[%name%]");
+    }
+
+    // what is before the variable is looked at all the same
+    [Test] public async Task APathWithAVariableAfterATableThatIsNotThere_IsRefusedAtBuild()
+    {
+        await using var built = await On("%!db.table[\"itmes\"].column[%name%].on.update%");
+
+        await Assert.That(built.Why("/Start.goal")).Contains("There is no table itmes");
+    }
+
+    [Test] public async Task AnEventOnATableAVariableNames_IsOnThatTable()
+    {
+        await using var program = await Watching("heard", Create(Items));
+
+        await program.Does(Set("name", "items"), OnPath("%!db.table[%name%].on.insert%", "after", "Changed"), Add("items", 1, "a"));
+
+        await Assert.That(program.Said()).IsEqualTo("heard");
+    }
+
+    /// <summary>A build of an app with <c>items</c>, and an event on <paramref name="path"/>.</summary>
+    private static Task<Built> On(string path) => new Built().Goal("/Setup.goal", Built.Create("items", Items))
+        .Goal("/Changed.goal", "write out 1 => output.write(Data=1)")
+        .Goal("/Start.goal", "set %name% = \"items\" => variable.set(Name=%name%, Value=\"items\")",
+            $"after that, call Changed => on.event(Event={path}, When=after, Action=goal.call(Name=\"Changed\"))")
+        .Build();
+
     /// <summary>A program with <c>items</c> of its own and in the data source <c>shop</c>, whose setup goal has the steps
     /// <paramref name="more"/> too.</summary>
     private static async Task<Program> WithShop(params Func<Program, Make.StepDef>[] more)
@@ -698,6 +758,19 @@ public class EventTests
         await program.Does(Is(5), In("users/%user.id%", Program.Order("sock")));
 
         await Assert.That(program.Said("users/5")).IsEqualTo("sock");
+    }
+
+    // it is not the table of every data source instead
+    [Test] public async Task ASavedTable_WhoseDataSourceIsNoName_IsRefused()
+    {
+        await using var program = await Watching(Counts, Create(Items));
+        var saved = new global::app.data.@this("table", null, context: program.User);
+
+        var table = global::app.module.db.table.@this.Create(
+            Make.Dict(new Dictionary<string, object?> { ["name"] = "items", ["source"] = "shop//" }, program.User), null, saved);
+
+        await Assert.That(table).IsNull();
+        await Assert.That(saved.Error!.Key).IsEqualTo("DataSourceNameRefused");
     }
 
     // ---- the tables are changed by another program after a step was looked at, and before it runs
