@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "165d23d6717e5aa1a53f1365a836a88d6c5eb729",
+  "summary": "A body read that throws what Read does not catch (Content-Type charset=utf-7) answers 500, skips after-request events and tells the error channel nothing (run); the AppException arm has no test."
+}
