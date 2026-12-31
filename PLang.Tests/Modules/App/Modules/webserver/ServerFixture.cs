@@ -155,9 +155,9 @@ public abstract class ServerFixture : variable.NeverSetFixture
     /// <summary>A request answered with no port between: its status and what was written. <paramref name="sending"/> runs
     /// before anything of it is sent.</summary>
     internal static async Task<Answer> Asked(Server server, string method, string target, System.IO.Stream? body = null,
-        System.Func<Task>? sending = null, string[]? header = null, IPAddress? ip = null)
+        System.Func<Task>? sending = null, string[]? header = null, IPAddress? ip = null, Answer? answer = null)
     {
-        var answer = new Answer(sending);
+        answer ??= new Answer(sending);
         await new global::app.module.webserver.type.request.@this(server, new Message(method, target, body, header, ip), answer).Start();
         return answer;
     }
@@ -290,15 +290,15 @@ public abstract class ServerFixture : variable.NeverSetFixture
         App.Code.SetDefault<global::app.module.webserver.code.IWebserver>("clocked");
     }
 
-    /// <summary>The goal <paramref name="name"/>, on disk, which runs <paramref name="work"/> wherever it is called, until what
-    /// calls it is cut.</summary>
-    protected async Task Runs(string name, System.Func<System.Threading.CancellationToken, Task> work)
+    /// <summary>The goal <paramref name="name"/>, on disk, which runs <paramref name="work"/> wherever it is called, in the
+    /// caller's context.</summary>
+    protected async Task Runs(string name, System.Func<global::app.actor.context.@this, Task> work)
     {
         await Saved(name, "variable.set(Name=%ran%, Value=1)");
         var user = App.actor.list.User;
         await user.@event.Add(new global::app.@event.code.@this(App.type.list["goal"], "start", global::app.@event.When.before, async (item, result, context) =>
         {
-            if (item is global::app.goal.@this goal && goal.Name == name) await work(context.CancellationToken);
+            if (item is global::app.goal.@this goal && goal.Name == name) await work(context);
             return result;
         }, user, global::app.@event.code.@this.Always));
     }
@@ -307,7 +307,7 @@ public abstract class ServerFixture : variable.NeverSetFixture
     protected async Task<TaskCompletionSource> Waits(string name)
     {
         var go = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await Runs(name, cut => go.Task.WaitAsync(cut));
+        await Runs(name, context => go.Task.WaitAsync(context.CancellationToken));
         return go;
     }
 
@@ -362,7 +362,10 @@ public abstract class ServerFixture : variable.NeverSetFixture
             await _bytes.WriteAsync(bytes, ct);
         }
 
-        protected override bool IsGone => false;
+        /// <summary>Whether whoever asked has left.</summary>
+        public bool HasLeft { get; set; }
+
+        protected internal override bool IsGone => HasLeft;
 
         protected override Task Close() => Task.CompletedTask;
 

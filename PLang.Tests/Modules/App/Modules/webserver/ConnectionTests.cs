@@ -38,6 +38,8 @@ public class ConnectionTests : ServerFixture
     [Arguments("http.port", "-1")]
     [Arguments("connection.concurrent", "0")]
     [Arguments("connection.concurrent", "-5")]
+    [Arguments("request.concurrent", "0")]
+    [Arguments("request.concurrent", "1.5")]
     public async Task ANumberTheSettingCantBe_FailsTheStep(string path, string value)
     {
         var set = await Run(Setting(path, value));

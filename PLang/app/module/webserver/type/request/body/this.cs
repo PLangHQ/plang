@@ -4,13 +4,17 @@ namespace app.module.webserver.type.request.body;
 
 /// <summary>
 /// A request's body, counted as it is read: the byte after the last one it may be is refused, thrown, and nothing further
-/// is read. What it unpacks to is counted the same way, by another over it.
+/// is read. What it unpacks to is counted the same way, by another over it. Some of it may be read ahead (<see cref="Fill"/>):
+/// whoever reads it gets that first.
 /// </summary>
 internal sealed class @this : System.IO.Stream
 {
     private readonly System.IO.Stream _from;
     private readonly global::app.type.item.size.@this _size;
     private long _count;
+
+    // what was read ahead and nobody has read yet; null when nothing was
+    private System.IO.MemoryStream? _ahead;
 
     /// <summary>The body <paramref name="from"/> gives, of at most <paramref name="size"/>.</summary>
     internal @this(System.IO.Stream from, global::app.type.item.size.@this size) => (_from, _size) = (from, size);
@@ -33,7 +37,26 @@ internal sealed class @this : System.IO.Stream
         return new @this(unpacked, _size);
     }
 
-    public override async System.Threading.Tasks.ValueTask<int> ReadAsync(System.Memory<byte> buffer, System.Threading.CancellationToken ct = default)
+    /// <summary>Reads ahead to its end, or as far as <paramref name="most"/>: one that is over what it may be by then is
+    /// refused, thrown.</summary>
+    internal async System.Threading.Tasks.Task Fill(global::app.type.item.size.@this most, System.Threading.CancellationToken ct)
+    {
+        // the byte that is one too many says that it is
+        var end = most.Value < _size.Value ? most.Value : _size.Value + 1;
+        var piece = System.Buffers.ArrayPool<byte>.Shared.Rent(16 * 1024);
+        try
+        {
+            while (_count < end && await From(piece.AsMemory(0, (int)System.Math.Min(piece.Length, end - _count)), ct) is > 0 and var read)
+                (_ahead ??= new()).Write(piece, 0, read);
+        }
+        finally { System.Buffers.ArrayPool<byte>.Shared.Return(piece); }
+        if (_ahead != null) _ahead.Position = 0;
+    }
+
+    public override System.Threading.Tasks.ValueTask<int> ReadAsync(System.Memory<byte> buffer, System.Threading.CancellationToken ct = default)
+        => _ahead?.Read(buffer.Span) is > 0 and var read ? new(read) : From(buffer, ct);
+
+    private async System.Threading.Tasks.ValueTask<int> From(System.Memory<byte> buffer, System.Threading.CancellationToken ct)
     {
         var read = await _from.ReadAsync(buffer, ct);
         if ((_count += read) <= _size.Value) return read;

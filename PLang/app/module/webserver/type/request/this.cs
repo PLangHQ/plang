@@ -29,8 +29,13 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     private global::app.type.item.size.@this _size = null!;
     private System.TimeSpan _timeout;
 
-    // its time; null when it makes no app
+    // how much of what it sends is read before it waits for its turn, and how long it waits
+    private global::app.type.item.size.@this _ahead = null!;
+    private System.TimeSpan _wait;
+
+    // its time and its turn; null when it makes no app
     private time.@this? _time;
+    private turn.@this? _turn;
 
     // the route that let it in, until it is counted there; and when a file that takes its visitor's time began to go out
     private route.@this? _route;
@@ -122,13 +127,17 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>Sends its answer <paramref name="file"/>, in <paramref name="context"/>; or answers why it can't be sent. The
     /// request's time stands still while one that isn't timed is sent, and goes on with what was left for what its events
-    /// started.</summary>
+    /// started; its turn is another's meanwhile.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this> Send(file.@this file, global::app.actor.context.@this context)
     {
         // before the answer is held: what the gate asks may write to it too
         var found = await file.Found();
         if (!found.Success) return found;
-        if (!file.IsTimed) _sent = _clock.Elapsed;
+        if (!file.IsTimed)
+        {
+            _sent = _clock.Elapsed;
+            _turn?.Give();
+        }
         using var still = file.IsTimed ? null : _time?.Stand();
         return await _answer.Send(file, context, context.CancellationToken);
     }
@@ -227,10 +236,15 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         if (Method is not ("GET" or "HEAD") && !route.Unsigned.IsTruthy()) { await End(401); return; }
 
         _size = route.Size ?? setting.Request.Size;
-        _timeout = System.TimeSpan.FromMilliseconds(System.Math.Clamp((route.Timeout ?? setting.Request.Timeout).Value.TotalMilliseconds, 0, int.MaxValue));
+        _timeout = Timer(route.Timeout ?? setting.Request.Timeout);
+        (_ahead, _wait) = (setting.Request.Size, Timer(setting.Request.Wait));
         if (Message.Length > _size.Value) { await End(413); return; }
         _route = route;
         await route.Start(this, given);
+
+        // as a timer takes it
+        static System.TimeSpan Timer(global::app.type.item.duration.@this duration)
+            => System.TimeSpan.FromMilliseconds(System.Math.Clamp(duration.Value.TotalMilliseconds, 0, int.MaxValue));
     }
 
     // Counts it with its route, once, as answered with `status`: how long it took to answer, and a file to begin to be sent,
@@ -259,18 +273,26 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>Runs <paramref name="work"/> as the caller, in an app made for this request, its address's values
     /// <paramref name="given"/> its variables, and answers with it. What runs before a request runs once those are set, so
-    /// what it sets stands; what runs after one runs when the answer has ended. It all has the request's time, what the work
-    /// started on its own too; the app goes when that has ended.</summary>
+    /// what it sets stands; what runs after one runs when the answer has ended. It all has the request's time, which holds
+    /// what the visitor sends and what the work started on its own too; the app goes when that has ended. It has a turn for as
+    /// long as the app is there; when none comes in time nothing runs, and the visitor is told to come again.</summary>
     internal async System.Threading.Tasks.Task Run(IReadOnlyList<global::app.data.@this> given,
         System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>> work)
     {
+        var life = Webserver.Life;
+        using var time = _time = new time.@this(_timeout, life);
+        // whoever sends slowly keeps nobody waiting: what is sent is here before a turn is taken
+        if (await Refused(time.Token) is { } status) { await End(status); return; }
+        using var turn = _turn = new turn.@this(Webserver.Turn);
+        if (!await turn.Take(_wait, time.Token)) { await Late(); return; }
+        // nothing begins for a visitor who left while they waited
+        if (_answer.IsGone) { await End(503); return; }
+
         await using var app = Setup.Make(_answer);
         var context = app.actor.list.User.Context;
         app.property.Add("request", new global::app.data.@this("request", this, context: app.actor.list.System.Context));
         Give(app.actor.list.User);
 
-        var life = context.CancellationToken;
-        using var time = _time = new time.@this(_timeout, life);
         var timeout = new System.Threading.Tasks.TaskCompletionSource(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = time.Token.Register(() => { Cut(app); timeout.TrySetResult(); });
         context.PushCancellation(time.Source);
@@ -301,11 +323,28 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
         var on = await context.Actor!.@event.On(this, life);
         if (on.after.Count == 0) { await Settle(app, time.Token); return; }
+        // one that sent a file gave its turn back; what runs now runs, though the server is closing
+        await turn.Take(System.Threading.Timeout.InfiniteTimeSpan, life);
         using var after = new time.@this(_timeout, life);
         context.PushCancellation(after.Source);
         var answer = await Answer(() => on.after.Start(this, result, context).AsTask(), context);
         if (!answer.Success && !ReferenceEquals(answer.Error, result.Error)) await context.Actor.Channel.Report(answer);
         await Settle(app, after.Token);
+    }
+
+    // Tells the visitor to come again, and the app that its turns were all taken. One who has left is told nothing, and
+    // counted nowhere.
+    private async System.Threading.Tasks.Task Late()
+    {
+        if (_answer.IsGone) { await End(503); return; }
+        var user = Setup.App.actor.list.User;
+        var result = user.Context.Error(new global::app.error.@this(
+            $"{this} got no turn within {_wait.TotalSeconds:0.###}s: the server runs as many at once as webserver.setting.request.concurrent says, or it is stopping",
+            "RequestWaited", 503));
+        _answer.Header.Add("Retry-After", "1");
+        await End(() => _answer.End(503, result.Error!.Id));
+        Count(503);
+        await user.Channel.Report(result);
     }
 
     // What the request's goal answers: its address's values set, what runs before it run, then the work, unless one of those

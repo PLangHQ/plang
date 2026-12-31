@@ -156,7 +156,7 @@ public sealed class Kestrel : IWebserver
             => await _body.Writer.WriteAsync(bytes, ct);
 
         // asked while the request is answered only: the connection's next request has a sign of its own
-        protected override bool IsGone => _connection.RequestAborted.IsCancellationRequested;
+        protected internal override bool IsGone => _connection.RequestAborted.IsCancellationRequested;
 
         protected override System.Threading.Tasks.Task Close() => _body.CompleteAsync();
 

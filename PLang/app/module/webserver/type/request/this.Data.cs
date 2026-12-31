@@ -9,6 +9,9 @@ public sealed partial class @this
 {
     private readonly object _gate = new();
 
+    // what the visitor sends, all of it read through this one
+    private body.@this _body = null!;
+
     // cancelled when the answer ends: from then on the body is no longer this request's
     private readonly System.Threading.CancellationTokenSource _open = new();
     private System.Threading.Tasks.Task<global::app.data.@this>? _reading;
@@ -35,6 +38,20 @@ public sealed partial class @this
         }));
 
         void Add(string name, global::app.type.item.@this value) => user.property.Add(name, new global::app.data.@this(name, value, context: context));
+    }
+
+    // Reads what is sent, as much of it as any request may send, until `time` is up. What it is refused with, when the visitor
+    // sends too slowly, too much, or not what they said; null when it is here. What goes wrong otherwise is told whoever
+    // reads it.
+    private async System.Threading.Tasks.Task<int?> Refused(System.Threading.CancellationToken time)
+    {
+        _body = new(Message.Body, _size);
+        try { await _body.Fill(_ahead, time); }
+        catch (System.OperationCanceledException) when (time.IsCancellationRequested) { return 408; }
+        catch (global::app.error.AppException ex) when (ex.Error is Refusal) { return ex.Error.Status.Code.ToInt32(); }
+        catch (System.Exception ex) when (ex is IOException or System.OperationCanceledException) { return 400; }
+        catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.StackOverflowException)) { }
+        return null;
     }
 
     // Nothing more of the body is read, and what is reading it has let it go.
@@ -101,7 +118,7 @@ public sealed partial class @this
     {
         var types = context.App.type.list;
         using var bytes = new System.IO.MemoryStream();
-        await using (var body = new body.@this(Message.Body, _size).Unpacked(string.Join(", ", header[HeaderNames.ContentEncoding])))
+        await using (var body = _body.Unpacked(string.Join(", ", header[HeaderNames.ContentEncoding])))
             await body.CopyToAsync(bytes, _open.Token);
         if (bytes.Length == 0) return Path!.Query;
         bytes.Position = 0;

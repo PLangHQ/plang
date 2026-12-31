@@ -106,6 +106,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The types what it holds is made of: those of the app that started it, which lives as long as it.</summary>
     internal global::app.type.list.@this Types => Type.Types!;
 
+    /// <summary>The turns it gives those who run a goal, whatever setup they came to.</summary>
+    internal turn.list.@this Turn { get; } = new();
+
+    /// <summary>Cancelled, whatever it and its requests still run is cut.</summary>
+    internal System.Threading.CancellationToken Life => _life.Token;
+
     /// <summary>The clock it goes by.</summary>
     internal System.TimeProvider Clock => _code.Clock;
 
@@ -229,6 +235,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             }
             var setting = _opened = await App.actor.list.User.Context.Setting.Get<setting.@this>();
             Connection = new(setting.Connection.Concurrent.ToInt32());
+            Turn.Limit = setting.Request.Concurrent.ToInt32();
             // the task first, so whoever reaches the server through its open port can stop it
             lock (_gate)
             {
@@ -306,12 +313,15 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                         "SetupNotRenewed", 500) { list = [ready.Error] }));
                     return;
                 }
-                await Report(next);
+                var setting = await next.App.actor.list.User.Context.Setting.Get<setting.@this>();
+                await Report(next, setting);
                 var before = _setup;
                 next.Route.Follow(before.Route);
                 lock (_gate)
                     if (_ending == null) (_setup, isTaken) = (next, true);
-                if (isTaken) await before.Release();
+                if (!isTaken) return;
+                Turn.Limit = setting.Request.Concurrent.ToInt32();
+                await before.Release();
             }
             finally { if (!isTaken) await next.Release(); }
         }
@@ -333,11 +343,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         return now.Child.Items().Prepend(now).FirstOrDefault(goal => string.Equals(goal.Name, _caller!.Name, System.StringComparison.OrdinalIgnoreCase)) ?? _caller!;
     }
 
-    // Tells what `next` sets that was read as the ports opened, and is another there than it was then.
-    private async System.Threading.Tasks.Task Report(setup.@this next)
+    // Tells what of `setting`, those `next` sets, was read as the ports opened, and is another now than it was then.
+    private async System.Threading.Tasks.Task Report(setup.@this next, setting.@this setting)
     {
         var user = next.App.actor.list.User;
-        var setting = await user.Context.Setting.Get<setting.@this>();
         if (IsSecure && setting.Http.Port?.ToInt32() != _opened!.Http.Port?.ToInt32()) await Say("http.port", setting.Http.Port);
         if (setting.Connection.Concurrent.ToInt32() != _opened!.Connection.Concurrent.ToInt32()) await Say("connection.concurrent", setting.Connection.Concurrent);
 
@@ -408,6 +417,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private async System.Threading.Tasks.Task Ending()
     {
         _list.Release(this);
+        // who waits for a turn has begun nothing: they are told now, and only what runs is waited for
+        Turn.Close();
         using var cut = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(_life.Token);
         if (!cut.IsCancellationRequested) cut.CancelAfter(await Wait());
         await Close(cut.Token);

@@ -4,6 +4,8 @@ namespace app.module.webserver.setting.request;
 /// (<c>max 20 mb</c>, <c>timeout 5 min</c>) is held to that.</summary>
 public sealed class @this : global::app.type.item.setting.@this
 {
+    private global::app.type.item.number.@this _concurrent = 100;
+
     /// <summary>Born holding its type — the app's list hands it its own class.</summary>
     public @this(global::app.type.@this type) : base(type)
         => Size = new global::app.type.item.size.si.@this(16_000, type.Types!["size"].Kinded("si"));
@@ -16,4 +18,18 @@ public sealed class @this : global::app.type.item.setting.@this
 
     /// <summary>How long a request may take, whole — <c>%!webserver.setting.request.timeout%</c>. 30 seconds.</summary>
     [Out, Store] public global::app.type.item.duration.@this Timeout { get; set; } = System.TimeSpan.FromSeconds(30);
+
+    /// <summary>How many requests run a goal at once; the next waits until one has ended —
+    /// <c>%!webserver.setting.request.concurrent%</c>. Read once the goal that sets the server up has run.</summary>
+    [Out, Store] public global::app.type.item.number.@this Concurrent
+    {
+        get => _concurrent;
+        set => _concurrent = value.ToDouble() is >= 1 and <= int.MaxValue and var number && number == System.Math.Truncate(number) ? value
+            : throw new global::app.error.AppException(new global::app.error.@this(
+                $"{value} is no number of requests: one is a whole number from 1", "ConcurrentRefused", 400));
+    }
+
+    /// <summary>How long a request waits for the one before it to end, until it is told to come again —
+    /// <c>%!webserver.setting.request.wait%</c>. 2 seconds.</summary>
+    [Out, Store] public global::app.type.item.duration.@this Wait { get; set; } = System.TimeSpan.FromSeconds(2);
 }

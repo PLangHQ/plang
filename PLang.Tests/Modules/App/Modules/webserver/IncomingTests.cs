@@ -61,7 +61,8 @@ public class IncomingTests : ServerFixture
     }
 
     // on a real port, the time set small through the setting: a slow body, a slow goal and work started `in parallel`
-    // each count in it. 503, or the answer is cut when something has been written
+    // each count in it. 503, or the answer is cut when something has been written; whoever is too slow to send gets a 408,
+    // and no goal runs
     [Test]
     [Arguments("slow body")]
     [Arguments("slow goal")]
@@ -96,6 +97,10 @@ public class IncomingTests : ServerFixture
                 // cut: the chunk that ends an answer never came
                 await Assert.That(raw).Contains("begun").And.DoesNotContain("done").And.DoesNotContain("\r\n0\r\n\r\n");
                 break;
+            case "slow body":
+                await Assert.That(Status(raw)).IsEqualTo(408).Because(raw);
+                await Assert.That(IsThere("in.txt")).IsFalse();
+                return;
             default:
                 await Assert.That(Status(raw)).IsEqualTo(503).Because(raw);
                 await Assert.That(raw.Split("\r\n").Any(IsNumber)).IsTrue().Because(raw);

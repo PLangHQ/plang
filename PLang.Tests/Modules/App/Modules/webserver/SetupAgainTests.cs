@@ -224,8 +224,8 @@ public class SetupAgainTests : ServerFixture
         await Saved("Slow", "file.save(Path=\"runs.txt\", Value=\"x\")", "goal.call(Name=\"Wait\")", "output.write(Data=\"slow\")");
         await Saved("Page", "output.write(Data=\"the page\")");
         var (old, @new) = (0, 0);
-        await Runs("Old", async cut => { while (true) { await Task.Delay(10, cut); old++; } });
-        await Runs("New", async cut => { while (true) { await Task.Delay(10, cut); @new++; } });
+        await Runs("Old", async context => { while (true) { await Task.Delay(10, context.CancellationToken); old++; } });
+        await Runs("New", async context => { while (true) { await Task.Delay(10, context.CancellationToken); @new++; } });
         string[] routes = [Route("/slow", "Slow"), Route("/page", "Page")];
         await Saved("Configure", [.. routes, "goal.call(Name=\"Old\", Parallel=true)"]);
         var server = await Started("Configure");

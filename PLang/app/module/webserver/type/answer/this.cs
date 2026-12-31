@@ -236,7 +236,7 @@ public abstract class @this
     protected abstract System.Threading.Tasks.Task Send(System.ReadOnlyMemory<byte> bytes, System.Threading.CancellationToken ct);
 
     /// <summary>Whether whoever asked has left: what is sent goes nowhere.</summary>
-    protected abstract bool IsGone { get; }
+    protected internal abstract bool IsGone { get; }
 
     /// <summary>Nothing more comes.</summary>
     protected abstract System.Threading.Tasks.Task Close();
