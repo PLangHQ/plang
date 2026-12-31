@@ -53,7 +53,7 @@ The bytes live on the signature that is next to the data (2). So one thing decid
 - `Declare` (`data/this.cs:365`, asked by `data<T>.Settle`) goes through it. One that is already of the type is no other value: it stays, and so does its signature.
 - `SetValue` and `SetValueDirect` (`:424`, `:496`) go through it.
 - A copy, a typed face and an option (`From`, `Face`, `option<T>`) take the value first and the signature after, since they are the same value under another holder.
-- `Keep` (`:395`) is the one exception, and says why: what a read answers in place of the unread value is the same content.
+- `Keep` (`:395`) is the one exception: what a read answers in place of the unread value is the same content. The value itself says when that is so: `Cacheable` is true only when the answer depends on nothing but the value. It holds for a file or a url too, whose bytes are sampled once and kept in the reference. Tested over each value that answers another when it is read (an unread slice, a source, a file, a url): signed, then read, then sent, and what was read is what the bytes say.
 - `As<T>(answer)` (`:634`) is called only by tests: 43 calls in 7 files by `architect`'s grep. It goes. The test designer turns them to what production asks (`await data.Value<T>()`), and one that tests nothing else goes with it, in a commit of its own before the bytes, so its reds aren't mixed with theirs.
 
 A program's own structure changes where it stands, so no such member sees it: each of those writes has its own test.
@@ -109,7 +109,7 @@ Each field is its length in four bytes, the largest first, then its utf-8 bytes.
 
 **The check by writing again does a second job today.** What the reader takes and the writer never writes to others fails the hash. With the bytes that filter is gone: the signature would hold, and the field would be read. The sender signs it themself, so the signature is no defence.
 
-**It never looked inside a value nobody had opened** (by reading: `whole` pastes it as it came). So a path `a/../../b`, a number `1e999`, a field plang doesn't know inside a dict, and a dict with a key twice arrive today, and go on arriving. Security runs its list on runtime2 first: what arrives there is a pin and not a red row, and what doesn't gets its guard here.
+**It never looked inside a value nobody had opened** (security, run on runtime2, `security/v2/design.md`). So a path `a/../../b`, a number `1e999`, a field plang doesn't know inside a dict, and a dict with a key twice arrive today, and go on arriving. Each is pinned as it is now, and is no red row.
 
 What it does look at is the record itself, its type, and what is beside the value:
 
@@ -117,7 +117,7 @@ What it does look at is the record itself, its type, and what is beside the valu
 |---|---|---|
 | `variable`, with `template` on the type | read from any record, and harmless: `source`'s constructor gives a value from outside no variables, and `LoadVarsTests` pins it | the same guard stays, and the field isn't read at all |
 | `name` | read from any record. The top one is replaced by the receiver's (`Decode`); one on a row inside the value has only the hash against it | **not read**: "No name is accepted from outside" |
-| a value of the type `variable` | its reader makes a live variable of the name at once (`variable/serializer/Reader.cs`). By reading: at the top of a message and inside a dict it arrives today; in a program's own property (`property`) the hash refuses it, since it writes what *our* variable holds | **refused by its reader**, wherever it stands (12) |
+| a value of the type `variable` | its reader makes a live variable of the name at once (`variable/serializer/Reader.cs`). **Run by security: at the top of a message it arrives today, and after `set %x% = %answer%` our own `%password%` is in `%x%`.** Inside a dict it arrives too, by reading (security couldn't make one, since a sender's own writer resolves it first). In a program's own property (`property`) the hash refuses it, by reading, since it writes what *our* variable holds | **refused by its reader**, wherever it stands (12) |
 | `schema` on a type, and a type whose name is a file | refused: the type reader answers a dict or a text for it, so the record has no type | the same, with a test |
 | `encryption` | only where plang keeps the record | the same |
 | `signature` (new) | | only in the row's own record: a sender can't say who signed |
@@ -127,7 +127,7 @@ One rule, at the one place a record is read: **a field is read only in a view th
 
 - **A stranger's record that calls itself a run** brings what it brings today: notes on itself and on what is inside it, and what an inner value came encrypted with. The writer writes those in a run, so the hash has always covered them. It brings no name and no signature, and the run doesn't go on (`snapshot.Refusal`).
 - **A field said twice in one record, or in its type, is refused** (`SignatureInvalid`), as two values in a signature layer are today. Two readers could each take another one. A key twice in a dict arrives today, and is in the backlog.
-- **Bytes that aren't utf-8 are refused** where every such read passes (`Wire.ReadBuffered`), one check over the whole message. Today the hash refuses them. The depth is counted by the reader also in what it skips, and `Raw` with bytes counts where they land, as the one with text does (`Deeper(Nesting(…))`).
+- **Bytes that aren't utf-8 are refused** where every such read passes (`Wire.ReadBuffered`), one check over the whole message. Today they arrive, and are read as replacement marks with nothing said (security, run). The depth is counted by the reader also in what it skips, and `Raw` with bytes counts where they land, as the one with text does (`Deeper(Nesting(…))`).
 - **`variable`'s reader asks whose bytes it reads** (`reader.Source`), never the view: a run is read in a view that keeps, so by the view a stranger's run would still bring a live one in its body.
   - No source: the program's own value, read where it is made (`type/this.cs:494`). It goes on.
   - The build's own (`IsBuilt`): a step's row. It goes on.
@@ -206,11 +206,9 @@ Everything else is inside: `Write(plang.Writer)` is a door every value has alrea
 
 ## Security's reading
 
-It passes the design, with five changes (`.bot/signature-bytes/security/v1/design.md`, by reading). Each is above, as `architect` and I read it against the code. Three things are still with security:
+It passes the design, with five changes (`.bot/signature-bytes/security/v1/design.md`), and has run what was in doubt on runtime2 (`v2/design.md`). Each is above. It says yes to one member that replaces a value and drops the signature (11), in place of its own pair of bytes and item, and asks for a test at each place that sets `_item`.
 
-1. **Its list, run on runtime2:** the values no writer would write (`a/../../b`, `1e999`, base64 in a second form, a key twice), signed by a stranger. Do they arrive today, as we read it?
-2. **The type `variable`, run on runtime2:** signed by a stranger, at the top, in a dict, in a property, and in the body of a run. Does a step that reads it read ours?
-3. **Change 4 another way** (11): it asked that the bytes be bound to the item. One member that replaces the value and drops the signature gives the same with nothing to compare, and then a row can't say it either. Does that hold for it?
+One thing it asked is done another way: `Keep` limited to a `source`. A file and a url narrow to their content too, and a check of the type from outside is what `Cacheable` spares us.
 
 A line for the docs, from its change 3: a signature says who signed, not that the bytes are well formed for every reader.
 
@@ -221,7 +219,7 @@ C# for all of it: a developer sees no new step. Two plang tests, in words, for w
 - **The byte rule:** change one byte anywhere in the record, a space too, and it is refused (`DataHashMismatch`). Change none, and it holds, whatever the json looks like.
 - **Sent on:** what Bob signed is in what Anna sends, byte for byte.
 - **Unopened:** checking a message opens no value (count the reads).
-- **From outside:** each row of that table, signed for real by a stranger, at the top and inside a dict, a list and a property. And security's list, each row pinned to what it does today.
+- **From outside:** each row of that table, signed for real by a stranger, at the top and inside a dict, a list and a property. With the bytes a test signs any characters it likes, so the `variable` in a dict is made there. And security's list, each row pinned to what it does today.
 - **A stranger's run,** at the top, in a list and in a dict, with `signature`, `name`, `variable` and `encryption` in it and in a record inside its body: only the notes and what an inner value came encrypted with are taken, no variable in it reads ours, and it doesn't go on.
 - **Dropped:** every kind of change sends the changed value, never the old bytes, and a row of it doesn't say that Bob signed it. Walked for each write: a member, a row, `append`, `remove`, a property with `.`, a write inside a nested value; and for each place that makes a value into another type (`data<T>.Settle`). A note with `!` keeps the signature, and the note is saved.
 - **The store:** a changed row is refused, its name and `encryption` too. A setting, a permission and an identity read back as they do today. A saved run goes on, and a permission inside it counts for nothing.
