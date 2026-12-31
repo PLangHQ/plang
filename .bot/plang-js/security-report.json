@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "plang-js",
-  "timestamp": "2026-12-31T05:38:13Z",
+  "timestamp": "2026-12-31T12:46:55Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -70,6 +70,22 @@
       "gaps": [
         "no server side yet: nothing verifies, no replay check"
       ]
+    },
+    {
+      "area": "answers that steer the page (js/plang, stage 3a)",
+      "exposure": "an answer can ask a verb of any element, bind events with action lists, move the address or history, and call goals",
+      "trust_boundary": "what answers at this site's own address; its signature is not checked (decision 29)",
+      "mitigations": [
+        "verbs, moments and types come from fixed lists",
+        "navigate and call: this site's protocol and origin only, checked before signing",
+        "text and error messages written as text; only the html type is parsed",
+        "goal calls from answers stop at depth 16, and a chain that hit it makes no more"
+      ],
+      "gaps": [
+        "a before that waits is too late for the browser's own action (finding 4)",
+        "bindings are never deduplicated (finding 5)",
+        "the depth limit covers calls only (finding 6)"
+      ]
     }
   ],
   "findings": [
@@ -117,7 +133,54 @@
       "exploit_sketch": "app.goal['data:application/plang,'+encodeURIComponent(callLineAppendingHtmlToBody)].call(). Reproduced in Chromium.",
       "proposed_fix": "in Message.#send, before signing: refuse a url whose protocol or origin is not the page's",
       "status": "fixed"
+    },
+    {
+      "id": 4,
+      "severity": "medium",
+      "category": "code-execution",
+      "vector": "A before on on.click is waited for when it is async. A server-sent event always is. When it waits for the network (a call), the browser has already done its own action: the submit button submits. stop() then calls preventDefault on a finished event. A page's own synchronous before bound after it runs only when the server's actions are done, so it is too late too, and does not run at all when they fail.",
+      "preconditions": "An event with a call action bound on a click of a submit button (or of what holds it). By the code, the same holds for a checkbox and a link that stays the browser's (rel=external, download); those were not probed.",
+      "impact": "A gate fails open: the form is posted, signed with the user's key, although the before failed or the page's own guard would have said no. The guard may be a confirm().",
+      "affected_files": [
+        "js/plang/app/event/on/this.ts",
+        "js/plang/app/type/item/event/this.ts",
+        "js/plang/app/screen/element/this.ts",
+        "js/plang/app/screen/this.ts"
+      ],
+      "exploit_sketch": "Probed in Chromium with a real mouse press. Bind `before click` on #send with a call of /check, which answers an error: requests are POST /check then POST /order. Add on.click.before(() => false) in the page: still POST /order, and the guard never runs. Control with the guard alone: no POST.",
+      "proposed_fix": "When a click has a before that may wait, and the browser would do something by itself, preventDefault at once and do it anew once every before has passed (for a submit button: form.requestSubmit(submitter)). The least: run the synchronous page befores first, and refuse or document a server `before click` on such an element. The shape is the architect's.",
+      "status": "open"
+    },
+    {
+      "id": 5,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "EventList.add never drops a binding that is already there. An answer that binds the same event on an element that stays adds one more each time. An event whose call answers with the same event doubles on every click.",
+      "preconditions": "The server's page binds again, which plang code written as `on click on #buy, call /cart/Add` in a goal that runs twice would do. Read from the code, not probed.",
+      "impact": "One click sends the signed request several times (several items added, or paid).",
+      "affected_files": [
+        "js/plang/app/event/list/this.ts",
+        "js/plang/app/type/item/event/this.ts"
+      ],
+      "exploit_sketch": "Ask twice for a goal that binds `click` on a button that is not replaced; click once; two calls.",
+      "proposed_fix": "Decide what a second binding of the same element, moment, when and actions means. A server-sent one should likely replace.",
+      "status": "open"
+    },
+    {
+      "id": 6,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "The depth of 16 is counted along calls. A navigate with a step leads to popstate and page.follow, which starts a new answer at depth 0; two pages that answer step -1 and step 1 would go back and forth with no click.",
+      "preconditions": "The app's own server sends it. Read from the code, not probed.",
+      "impact": "The tab keeps asking, each request signed.",
+      "affected_files": [
+        "js/plang/app/channel/answer/this.ts",
+        "js/plang/app/type/item/navigate/this.ts"
+      ],
+      "exploit_sketch": "As in vector.",
+      "proposed_fix": "Count a follow that an answer's step caused as one deeper, or accept as the app's own bug.",
+      "status": "open"
     }
   ],
-  "summary": "PASS. No open finding at critical, high or medium. 3 (data: address) and 2 are fixed, 1 stays accepted."
+  "summary": "PASS. Stage 3a: no critical or high. 1 medium open: a before on a click that has to wait does not stop a submit button, and a server-bound event keeps a page's own guard from running in time. 2 low. The goal-call depth limit asked for in v2 is in."
 }

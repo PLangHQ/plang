@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "f54c8573046ea5c6da48d1baab37a778799a665b",
+  "summary": "Stage 3a: no critical or high. 1 medium open: a before on a click that has to wait does not stop a submit button, and a server-bound event keeps a page's own guard from running in time. 2 low."
+}

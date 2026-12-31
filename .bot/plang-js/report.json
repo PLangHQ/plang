@@ -1700,6 +1700,44 @@
         "health": "good",
         "notes": "Next: tester"
       }
+    },
+    {
+      "id": "940bf14c-bc70-4a53-a5ab-499c3a692588",
+      "bot": "security",
+      "timestamp_start": "2026-12-31T12:30:00Z",
+      "timestamp_end": "2026-12-31T12:46:55Z",
+      "intent": "Security review of plang.js stage 3a",
+      "before": {
+        "assumptions": "Stage 3a is browser code only; the server is a stand-in",
+        "risk": "An answer can now act on the page and have requests signed"
+      },
+      "plan": ".bot/plang-js/security/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Finding 4 probed in Chromium with a temporary test file, removed afterwards; 5 and 6 read from the code"
+        },
+        {
+          "paths": [
+            ".bot/plang-js/security-report.json",
+            ".bot/plang-js/security/v4/verdict.json",
+            ".bot/plang-js/security/v4/result.md",
+            ".bot/plang-js/security/summary.md"
+          ],
+          "type": "modify",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "1 medium, 2 low open",
+        "notes": "auditor next; finding 4 to coder"
+      }
     }
   ]
 }
