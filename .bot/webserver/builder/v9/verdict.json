@@ -1,0 +1,6 @@
+{
+  "status": "question",
+  "hash": "3a3236346d752ccd1e623af47fa4de76a566f0a5",
+  "summary": "Stage 8: the five tests are built (4 green, BeforeAStep red) and `end goal` / `end goal and previous` now build. Three things need C#; teaching can do none of them.",
+  "question": "While building stage 8's sentences and tests I found three things that need C#. 1) `end goal and 1 level up` can't build: the answer check wants the step's digit 1 in the code, and Depth=2 holds none. Choices: (a) C#: the check lets the decider confirm a number that differs from the step's digit; (b) drop the sentence. I'd take (a). 2) `before request \"/admin/**\", cancel it` can't build: a held action that isn't goal.call is refused (PLang/app/goal/step/pick/list/this.cs:260), though the runtime now lets an event hold cancel it. I'd except on.cancel there, beside goal.call. 3) BeforeAStep is red: `read 'real.txt', write to %content%` builds its set with Type=file (module/file/read.cs:64), so the text `cancel it` answers can't go in. I'd have that set not convert what a cancelled step answers; yours to rule."
+}

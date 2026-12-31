@@ -1,0 +1,1213 @@
+{
+  "name": "LevelsUp",
+  "comment": "end goal ends its own goal; with a level up, the goal that called it too",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %bottomWentOn% = \"no\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%bottomWentOn%",
+              "variable": [
+                {
+                  "text": "%bottomWentOn%",
+                  "code": [
+                    {
+                      "variable": "bottomWentOn"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "no"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %middleWentOn% = \"no\"",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%middleWentOn%",
+              "variable": [
+                {
+                  "text": "%middleWentOn%",
+                  "code": [
+                    {
+                      "variable": "middleWentOn"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "no"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call OwnMiddle",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "OwnMiddle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %bottomWentOn% equals \"no\"",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%bottomWentOn%",
+              "variable": [
+                {
+                  "text": "%bottomWentOn%",
+                  "code": [
+                    {
+                      "variable": "bottomWentOn"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "no"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %middleWentOn% equals \"yes\"",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%middleWentOn%",
+              "variable": [
+                {
+                  "text": "%middleWentOn%",
+                  "code": [
+                    {
+                      "variable": "middleWentOn"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "yes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "set %middleWentOn% = \"no\"",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "comment": "end goal and previous",
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%middleWentOn%",
+              "variable": [
+                {
+                  "text": "%middleWentOn%",
+                  "code": [
+                    {
+                      "variable": "middleWentOn"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "no"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "call PreviousMiddle",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "PreviousMiddle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "assert %bottomWentOn% equals \"no\"",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%bottomWentOn%",
+              "variable": [
+                {
+                  "text": "%bottomWentOn%",
+                  "code": [
+                    {
+                      "variable": "bottomWentOn"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "no"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "assert %middleWentOn% equals \"no\"",
+      "line": {
+        "number": 12,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%middleWentOn%",
+              "variable": [
+                {
+                  "text": "%middleWentOn%",
+                  "code": [
+                    {
+                      "variable": "middleWentOn"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "no"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "set %middleWentOn% = \"no\"",
+      "line": {
+        "number": 14,
+        "indent": 0
+      },
+      "comment": "return with a value, two levels up",
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%middleWentOn%",
+              "variable": [
+                {
+                  "text": "%middleWentOn%",
+                  "code": [
+                    {
+                      "variable": "middleWentOn"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "no"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "text": "call ValueMiddle, write to %given%",
+      "line": {
+        "number": 15,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "ValueMiddle"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%given%",
+              "variable": [
+                {
+                  "text": "%given%",
+                  "code": [
+                    {
+                      "variable": "given"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "text": "assert %given% equals \"from the bottom\"",
+      "line": {
+        "number": 16,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%given%",
+              "variable": [
+                {
+                  "text": "%given%",
+                  "code": [
+                    {
+                      "variable": "given"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "from the bottom"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "text": "assert %bottomWentOn% equals \"no\"",
+      "line": {
+        "number": 17,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%bottomWentOn%",
+              "variable": [
+                {
+                  "text": "%bottomWentOn%",
+                  "code": [
+                    {
+                      "variable": "bottomWentOn"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "no"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "text": "assert %middleWentOn% equals \"no\"",
+      "line": {
+        "number": 18,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%middleWentOn%",
+              "variable": [
+                {
+                  "text": "%middleWentOn%",
+                  "code": [
+                    {
+                      "variable": "middleWentOn"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "no"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "OwnMiddle",
+      "step": [
+        {
+          "index": 0,
+          "text": "call OwnBottom",
+          "line": {
+            "number": 21,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "OwnBottom"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "set %middleWentOn% = \"yes\"",
+          "line": {
+            "number": 22,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%middleWentOn%",
+                  "variable": [
+                    {
+                      "text": "%middleWentOn%",
+                      "code": [
+                        {
+                          "variable": "middleWentOn"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "yes"
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "e10c0b065c230d84b97b9c3cc4e3d219ed0c3176cf7d3aee080a1bead05d5ce0"
+    },
+    {
+      "name": "OwnBottom",
+      "step": [
+        {
+          "index": 0,
+          "text": "end goal",
+          "line": {
+            "number": 25,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "goal",
+              "name": "return",
+              "property": [],
+              "default": [
+                {
+                  "name": "depth",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "set %bottomWentOn% = \"yes\"",
+          "line": {
+            "number": 26,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%bottomWentOn%",
+                  "variable": [
+                    {
+                      "text": "%bottomWentOn%",
+                      "code": [
+                        {
+                          "variable": "bottomWentOn"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "yes"
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "50e2b8e9b12863d0d7dfea9ad8c6656a2f1a34f164453643ec662076bbbb5bad"
+    },
+    {
+      "name": "PreviousMiddle",
+      "step": [
+        {
+          "index": 0,
+          "text": "call PreviousBottom",
+          "line": {
+            "number": 29,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "PreviousBottom"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "set %middleWentOn% = \"yes\"",
+          "line": {
+            "number": 30,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%middleWentOn%",
+                  "variable": [
+                    {
+                      "text": "%middleWentOn%",
+                      "code": [
+                        {
+                          "variable": "middleWentOn"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "yes"
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "d7df143790b67ffdb6484314f085d6e7c11dbaf797bca5015896a1a235443959"
+    },
+    {
+      "name": "PreviousBottom",
+      "step": [
+        {
+          "index": 0,
+          "text": "end goal and previous",
+          "line": {
+            "number": 33,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "goal",
+              "name": "return",
+              "property": [
+                {
+                  "name": "Depth",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "set %bottomWentOn% = \"yes\"",
+          "line": {
+            "number": 34,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%bottomWentOn%",
+                  "variable": [
+                    {
+                      "text": "%bottomWentOn%",
+                      "code": [
+                        {
+                          "variable": "bottomWentOn"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "yes"
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "28a9963281c005410e13e6bbbbebaa658621633d930d118e22671df9f5871ba0"
+    },
+    {
+      "name": "ValueMiddle",
+      "step": [
+        {
+          "index": 0,
+          "text": "call ValueBottom",
+          "line": {
+            "number": 37,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "ValueBottom"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "set %middleWentOn% = \"yes\"",
+          "line": {
+            "number": 38,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%middleWentOn%",
+                  "variable": [
+                    {
+                      "text": "%middleWentOn%",
+                      "code": [
+                        {
+                          "variable": "middleWentOn"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "yes"
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "8c5e7585f0d7def58ed6d7d4098afc528468c409d768930b25f6580b49546ff4"
+    },
+    {
+      "name": "ValueBottom",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %value% = \"from the bottom\"",
+          "line": {
+            "number": 41,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%value%",
+                  "variable": [
+                    {
+                      "text": "%value%",
+                      "code": [
+                        {
+                          "variable": "value"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "from the bottom"
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "return %value%, 2 levels up",
+          "line": {
+            "number": 42,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "goal",
+              "name": "return",
+              "property": [
+                {
+                  "name": "Data",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%value%",
+                  "variable": [
+                    {
+                      "text": "%value%",
+                      "code": [
+                        {
+                          "variable": "value"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Depth",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "set %bottomWentOn% = \"yes\"",
+          "line": {
+            "number": 43,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%bottomWentOn%",
+                  "variable": [
+                    {
+                      "text": "%bottomWentOn%",
+                      "code": [
+                        {
+                          "variable": "bottomWentOn"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "yes"
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "5d75e7ebf6333aa5e1df8bbe23b46d42dd12168865136f0e542fe3b4d19392e8"
+    }
+  ],
+  "visibility": "Public",
+  "file": "LevelsUp.test.goal",
+  "hash": "09c99554dd74f5fa8eae93091afaf35677da2329b50b0e0263368f77ddb11931"
+}

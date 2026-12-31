@@ -21,7 +21,7 @@
       "false": "the step does its work once; a list it only reads, counts or passes along is not repeated over"
     },
     "goal.return": {
-      "true": "the step returns from the goal, now or as the body of its if: `return %result%`, `if %done%, return`",
+      "true": "the step returns from the goal, or ends it or the goals that called it, now or as the body of its if: `return %result%`, `if %done%, return`, `end goal`",
       "false": "the step doesn't return; calling another goal is not returning, and neither is answering a web request with a status (`return status 204`)"
     },
     "output.write": {

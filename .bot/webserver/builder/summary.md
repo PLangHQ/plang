@@ -1,33 +1,31 @@
 # webserver, builder
 
-**Version:** v8, stage 7: long running (`architect/plan/brief-stage-7.md`, "Builder"). Stage 6 is v7, stage 4 is v5
-and v6, stage 2 is v2 to v4.
+**Version:** v9, stage 8: how far up a step ends (`architect/plan/brief-stage-8.md`, "Builder"). Stage 7 is v8, stage 6
+v7, stage 4 v5 and v6, stage 2 v2 to v4.
 
-**What this is.** A server that stays up: it counts what it answered and how long it took, and limits how many
-requests run at once. The builder's part is the `.pr` files of the stage's three plang tests and measuring the four
-new sentences.
+**Status: question** (`v9/verdict.json`).
 
-**What was done** (`v8/result.md`)
+**What this is.** `return`, `end goal` and `cancel it` end one goal or several. The builder's part is that the sentences
+build, and the `.pr` files of the stage's five plang tests.
 
-- The three tests built on the first pass and copied into `test/plan/webserver/module/webserver/{metric,setting}/`.
-- The four sentences: 3 of 3 each, live. `%!webserver.route["/product/%id%"]…` builds and runs: the `%id%` is the
-  route's name, not the step's variable.
-- The plan's tests: 46 of 46, three runs. No teaching changed.
+**What was done** (`v9/result.md`)
 
-**Open**
+- `end goal` and `end goal and previous` did not build. Teaching added (`decider.json`, `goal/return.*.md`), pins
+  re-run, `pick_golden.json` re-pinned.
+- The five tests are built. 4 pass; `BeforeAStep` is red.
+- `plan/webserver`: 50 pass, 1 fail, 10 stale (stage 5's).
 
-- `test/.data` and `os/.data` don't verify here; tests are built in a throwaway app and copied.
-- In the backlog from stage 4: `cache 1 year` can't build (a duration knows no year).
+**Open, all C#** (details in `v9/result.md`)
+
+1. `end goal and 1 level up` is refused: the check wants the step's `1` in the code, and `Depth=2` has none.
+2. `before request …, cancel it` (no goal) is refused: only a held `goal.call` is let through.
+3. `BeforeAStep`: a `read 'x', write to %y%` sets `%y%` as a `file`, so `cancel it`'s text can't go in.
 
 **Example**
 
 ```plang
-- set %count% = %!webserver.route["/product/%id%"].metric.day.count%
-→ variable.set(Name=%count%, Value=%!webserver.route["/product/%id%"].metric.day.count%)
+- end goal and previous
+→ goal.return(Depth=2)
 ```
 
-**After codeanalyzer v16** (FAIL on `5878df1170`, fixed by the coder in `c6c2738bfc`): nothing for the builder; C#
-only, and nothing under `os/` or `test/` changed. The coder's gate on `c6c2738bfc` has plang 692 pass, 1 skipped, none
-stale.
-
-**Next:** codeanalyzer again.
+**Next:** architect answers, then coder; the builder rebuilds what a change moves.

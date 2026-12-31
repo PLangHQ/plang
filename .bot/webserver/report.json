@@ -2956,6 +2956,58 @@
         "notes": "the builder builds five plang tests"
       },
       "timestamp_end": "2026-12-31T15:31:00Z"
+    },
+    {
+      "id": "8bf4ec12-c807-45a8-88db-6c76d96886cd",
+      "bot": "builder",
+      "timestamp_start": "2026-12-31T15:30:35+00:00",
+      "timestamp_end": "2026-12-31T16:20:50Z",
+      "intent": "Webserver stage 8: build its five plang tests and measure the step sentences",
+      "before": {
+        "assumptions": "No new action or teaching",
+        "risk": "The teaching has no example of a depth"
+      },
+      "plan": ".bot/webserver/builder/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "os/system/builder/llm/decider.json",
+            "os/system/modules/goal/return.notes.md",
+            "os/system/modules/goal/return.examples.md",
+            "os/system/modules/goal/return.description.md",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "end goal and Depth; pin re-run"
+        },
+        {
+          "paths": [
+            "test/plan/webserver/module/goal/return/.build",
+            "test/plan/webserver/module/on/cancel/.build",
+            "test/plan/webserver/module/route/static/.build",
+            "test/plan/webserver/module/webserver/request/.build"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Built in a throwaway app"
+        },
+        {
+          "paths": [
+            ".bot/webserver/builder/v9/verdict.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "context": "Three C# needs raised as a question"
+        }
+      ],
+      "after": {
+        "status": "question",
+        "health": "plan/webserver 50 pass, 1 fail, 10 stale",
+        "notes": "BeforeAStep red until C#"
+      }
     }
   ]
 }
