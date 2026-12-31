@@ -162,13 +162,13 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
         // a write that landed in parent, at this step or deeper, changed what its signatures are over — whether a level
         // repointed or the rebuild stopped in place below (a structure, a domain object, a bag)
         if (!written.Success) return written;
-        if (parent.Signature != null) return await Changed(parent, written, context);
+        if (parent.Signature != null) return await Signed(parent, written, context);
         parent.Changed();
         return written;
     }
 
     // What was `written` in parent, which is signed: its signatures go, unless the write is about a value they aren't over
-    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Changed(global::app.data.@this parent, global::app.data.@this written,
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Signed(global::app.data.@this parent, global::app.data.@this written,
         global::app.actor.context.@this context)
     {
         if (!await IsAbout(parent, context)) parent.Changed();
@@ -231,7 +231,7 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
         bool isSame, global::app.actor.context.@this context, bool binding)
     {
         // what is about a value in a slot is kept by what holds rows of its own, and by no other
-        if (isSame && (this is Property { IsBinding: true } || (await parent.Value()).Rows(context) == null)) return Nowhere(parent, context);
+        if (isSame && (this is Property { IsBinding: true } || (await parent.Value()).Rows(context) == null)) return Unkept(parent, context);
         // the same content, with what is about it: made beside the parent, which takes it as it takes a read's answer, so
         // who signed it stays
         var isAbout = await IsAbout(parent, context);
@@ -244,13 +244,13 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
         var rebuilt = await Set(into, found, context, binding, Asked.Nothing);
         if (!rebuilt.Success) return rebuilt;
         // one that keeps the value alone (a table's row, a program's structure)
-        if (isSame && !(await Slot(into, context)).HasProperties) return Nowhere(parent, context);
+        if (isSame && !(await Slot(into, context)).HasProperties) return Unkept(parent, context);
         if (isAbout) parent.Carry(into);
         return rebuilt;
     }
 
     // What is about the value in this step's slot on `parent` can't be kept there.
-    private global::app.data.@this Nowhere(global::app.data.@this parent, global::app.actor.context.@this context)
+    private global::app.data.@this Unkept(global::app.data.@this parent, global::app.actor.context.@this context)
         => context.Error(new global::app.error.@this(
             $"%{parent.Path}{string.Concat(Chain.Select(hop => hop.Text))}% can't be written: %{parent.Path}% (a {parent.Type.Name}) has nowhere to keep what is about '{Text}'",
             "VariableNotWritable", 400));

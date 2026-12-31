@@ -39,7 +39,7 @@ public sealed class @this : global::app.type.item.@this
 
     // Each that lies over no other's signature but its own chain: the sender's, and these where the sender's isn't over them
     // but over a record that holds them
-    private System.Collections.Generic.IEnumerable<signature.@this> Apart
+    private System.Collections.Generic.IEnumerable<signature.@this> Heads
         => Sender is not { } sender || ReferenceEquals(sender, _top) ? [Top]
             : ReferenceEquals(sender.Under, _top) ? [sender] : [sender, Top];
 
@@ -47,7 +47,7 @@ public sealed class @this : global::app.type.item.@this
     /// first, so a damaged copy costs one signature's work.</summary>
     internal async System.Threading.Tasks.Task<global::app.error.@this?> Check(global::app.data.@this data)
     {
-        foreach (var signature in Apart)
+        foreach (var signature in Heads)
             if (await signature.Check(data) is { } refused) return refused;
         return null;
     }
@@ -56,7 +56,7 @@ public sealed class @this : global::app.type.item.@this
     /// when they do.</summary>
     internal global::app.error.@this? Holds(global::app.data.@this data)
     {
-        foreach (var signature in Apart)
+        foreach (var signature in Heads)
             if (signature.Holds(data, data.Context) is { } refused) return refused;
         return null;
     }
@@ -93,9 +93,10 @@ public sealed class @this : global::app.type.item.@this
     internal bool IsInRecord => Sender is { Under: null, Record: not null } && !ReferenceEquals(Sender, _top);
 
     /// <summary>Puts what that record says about <paramref name="data"/>'s value and those inside it on them; why, when it
-    /// can't. Asked where the record is the app's own, and was checked.</summary>
-    internal async System.Threading.Tasks.Task<global::app.error.@this?> About(global::app.data.@this data)
-        => IsInRecord ? await new global::app.data.inside.@this(Sender!.Record!, Sender.View, data.Context).Put(data) : null;
+    /// can't. Asked where the record is the app's own, and was checked. A file's is read as it came, in the view that crosses:
+    /// it says no more than that shows.</summary>
+    internal async System.Threading.Tasks.Task<global::app.error.@this?> Put(global::app.data.@this data)
+        => IsInRecord ? await new global::app.data.inside.@this(Sender!.Record!, Sender.View.Shown, data.Context).Put(data) : null;
 
     /// <summary>Whether <paramref name="data"/>, which these are on, is written in <paramref name="view"/> under the one it
     /// has, and not signed anew by the app: only a row that was signed for plang's own store (a setting, a permission its

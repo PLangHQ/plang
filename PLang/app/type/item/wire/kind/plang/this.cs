@@ -101,7 +101,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             if (read.Signature is { IsInRecord: true } signatures
                 && (view != global::app.View.Out || !await arrival.Sent(context)
                     && await (await context.Setting.Get<global::app.module.signing.setting.@this>()).IsOwn(signatures.Sender!, context))
-                && await signatures.About(read) is { } lost) return context.Error(lost);
+                && await signatures.Put(read) is { } lost) return context.Error(lost);
 
             // Between actors (the Out view) a Data rides signed — this format signs every one it writes — so
             // content that arrives without a signature is refused. plang's own store (Store) keeps what it wrote.

@@ -93,6 +93,6 @@ public sealed class Secret : @this
             || !key.IsFor(signature)) return null;
         var setting = await context.Setting.Get<global::app.module.crypto.setting.@this>();
         if (!await setting.IsOwn(signature, context)) return null;
-        return await signatures.About(read) is { } lost ? context.Error(lost) : read;
+        return await signatures.Put(read) is { } lost ? context.Error(lost) : read;
     }
 }
