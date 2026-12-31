@@ -135,12 +135,10 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
             // a file has the app's record when there is something about the value to say in it, around the value signed as it
             // is sent; with nothing to say it is written as a message
             var file = view is { Keeps: true } && ReferenceEquals(view.Shown, global::app.View.Out) ? view : null;
-            if (file != null)
-            {
-                view = file.Sent;
-                if (settled.Type?.View != null
-                    || !settled.HasProperties && new global::app.data.inside.@this(settled, context).IsEmpty) file = null;
-            }
+            // the view the data is signed in by itself
+            var sent = file?.Sent ?? view;
+            if (file != null && (settled.Type?.View != null
+                || !settled.HasProperties && new global::app.data.inside.@this(settled, context).IsEmpty)) file = null;
             // content nobody has used yet says who signed it, and is read for them to stay
             if (over != null && settled.Signature == null
                 && await settled.Peek().Fact(nameof(global::app.data.@this.Signature), settled) != null)
@@ -165,7 +163,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
             // sending a value on doesn't use it, so content nobody has read crosses as it came. Only what a step wrote is
             // opened: nobody has signed it, and it is signed as the value it stands for, the form every later read of it
             // holds. What plang keeps stays as written
-            if (settled.Signature == null && settled.Error == null && view is not { Keeps: true }
+            if (settled.Signature == null && settled.Error == null && sent is not { Keeps: true }
                 && settled.Peek() is global::app.type.item.source { IsBuilt: true })
             {
                 await settled.Value();
@@ -175,9 +173,9 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
             // those under it go on over the bytes they signed, a secret's characters with them, so what is sent is asked for one
             // first: it stops the send, unless the step named it. A type written in its own view (a snapshot) leaves every
             // secret out
-            if (under != null && view is { Keeps: false } && settled.Type?.View == null)
+            if (under != null && sent is { Keeps: false } && settled.Type?.View == null)
             {
-                var crossing = view == global::app.View.Out ? global::app.View.Use : view;
+                var crossing = sent == global::app.View.Out ? global::app.View.Use : sent;
                 await crossing.Look((global::app.type.item.@this?)settled.Error ?? settled.Peek(), context);
                 if (settled.HasProperty) await crossing.Look(settled.Property, context);
             }
@@ -188,7 +186,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
             var top = under?.Top;
             if (!isStored && (file == null || top == null))
             {
-                var signature = top == null ? await Over(view ?? global::app.View.Use) : Made(top.Digest(kind), top, null, view);
+                var signature = top == null ? await Over(sent ?? global::app.View.Use) : Made(top.Digest(kind), top, null, sent);
                 settled.Signature = new Signatures(signature, settled.Sender);
                 top = signature;
             }
