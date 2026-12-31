@@ -5869,6 +5869,58 @@
         "notes": "Five tests wait for 208; the 14 plang tests have no .pr until the builder builds them."
       },
       "timestamp_end": "2026-12-31T11:51:11Z"
+    },
+    {
+      "id": "6ac62d09-55dc-40fa-8b26-d77d99e15533",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T12:17:03Z",
+      "intent": "208: %!db.source% is the data sources, and the action is reached by brackets",
+      "before": {
+        "assumptions": "v41 is built; the door in module/this.cs asked a module's actions before its nodes",
+        "risk": "another action is hidden by a node of the same name"
+      },
+      "plan": ".bot/db-stage1/coder/v42/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The door looks for the module's public node before its actions; brackets find the action."
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/source/list/this.cs",
+            "PLang/app/module/db/source/list/build/this.cs",
+            "PLang/app/module/db/source/this.cs",
+            "PLang/app/module/db/table/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The data sources are an item a path goes through; one of them has its tables; no moment on either."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/EventTests.cs",
+            "PLang.Tests/Modules/App/Modules/goal/AllowListTests.cs",
+            "PLang.Tests/Types/App/EqualEmptyTests/EveryTypeTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Every action by its dotted name, the two paths of 208, the tests that waited, the surface pinned again."
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "see .bot/db-stage1/coder/v42/gate-tests.md",
+        "notes": "The 14 plang tests have no .pr until the builder builds them."
+      },
+      "timestamp_end": "2026-12-31T12:25:30Z"
     }
   ]
 }

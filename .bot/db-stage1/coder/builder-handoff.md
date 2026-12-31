@@ -1,6 +1,6 @@
 # db-stage1: for the builder
 
-## New: events on tables (v41)
+## New: events on tables (v41, v42)
 
 No new action. `on.event` takes new paths, and they are what the teaching of `on.event` has to say (points 5 to 7 of `brief-events.md`):
 
@@ -14,8 +14,9 @@ No new action. `on.event` takes new paths, and they are what the teaching of `on
 
 - **A table has** insert, update, delete, select. **A column has** update and select.
 - **`%!data%` in the call** is the table of the changed rows, read with a column's name (`%!data.phone%`); `%!data!old%` is those rows as they were.
-- **Not built:** `%!db.source["shop"].table[…]%` (208 waits for Ingi). So don't teach it, and `AnEventIsForEveryDataSourceOrForOne` and
-  `ASetupGoalsInsertStartsNoEvent` stay red.
+- **In one data source** the path starts at it, by the name Setup writes: `%!db.source["shop"].table["users"].on.insert%`, and
+  `%!db.source["users/%user.id%"].table["orders"].on.insert%` for one that each user has. With none said the event is for every data source that has the table.
+- **An event on the action `create data source`** is `%!db["source"].on.start%`, with brackets: `%!db.source%` is the data sources.
 
 What the build says now, and the llm reads when it's asked again:
 
@@ -23,12 +24,14 @@ What the build says now, and the llm reads when it's asked again:
 |---|---|
 | a table that isn't there; it names those there are | `TableNotFound` |
 | a column that isn't there; it names those there are | `ColumnNotFound` |
+| a data source that isn't there; it names those there are | `DataSourceNotFound` |
+| an event on the data sources, or on one of them and no table | `EventRefused` |
 | an event on a computed column that isn't stored | `ColumnNotStored` |
 | a before event on an update of a computed column | `EventRefused` |
 
 - An error on the way of any event's path now refuses the step at build. A name that finds nothing is a warning, as before.
-- The 14 tests in `test/plan/db/module/on/event/` have no `.pr`. Each one's behaviour but the two above was run once through C#, from formal
-  steps in a test that isn't kept, and holds.
+- The 14 tests in `test/plan/db/module/on/event/` have no `.pr`. Each one's behaviour was run through C#, from
+  formal steps, and holds.
 - `ADeletedRowIsOnlyInOld` is now `ADeletedRowIsReadAsItWas`, so `test/plan/db/.build/start.pr` calls the old name until it is built again.
 - No teaching was changed.
 

@@ -1,3 +1,23 @@
+# db-stage1, coder: v42 (`%!db.source%` is the data sources)
+
+**What this is.** An event can be on a table in one data source. For that `%!db.source%` had to be the data sources, and not the action that makes one (208).
+
+```plang
+- after insert into users in data source shop, call InShop users=%!data%
+```
+
+```
+%!db.source["shop"].table["users"].on.insert%   the event's path
+%!db["source"].on.start%                        an event on the action, by brackets
+```
+
+**What was done.** The door in `module/this.cs` looks for the module's node before its actions, and `db/source/list/this.cs` is the item it finds.
+Nothing else in the core. A moment on the data sources, or on one of them, is refused at build and at run, with what to write instead.
+
+**Next.** The builder: the teaching of `on.event`, and the 14 plang tests, which have no `.pr` yet (`builder-handoff.md`). Then the review.
+
+**To know.** `v42/result.md`. The gate: `v42/gate-tests.md`.
+
 # db-stage1, coder: v41 (events on tables)
 
 **What this is.** A goal can run when a step inserts, updates, deletes or selects rows of a table, or changes or reads a column. It gets the rows, as they are and
@@ -18,7 +38,7 @@ PhoneChanged
 - **As they were:** `!old` on `table` and on its rows (`type/table/`, internal members only).
 - **At build:** an error on the way of an event's path refuses the step, and names the tables or columns there are.
 
-**What is not done.** `%!db.source["shop"].table[…]%` waits for Ingi (208). Five tests use it and are red. The builder has the teaching of `on.event` and the 14 plang
+**What is not done.** `%!db.source["shop"].table[…]%` came in v42 (208). The builder has the teaching of `on.event` and the 14 plang
 tests, which have no `.pr` yet (`builder-handoff.md`).
 
 **To know.** What it costs, and what may surprise: `v41/result.md`. The gate: `v41/gate-tests.md`.
