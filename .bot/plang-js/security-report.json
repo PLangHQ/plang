@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "plang-js",
-  "timestamp": "2026-12-31T14:30:59Z",
+  "timestamp": "2026-12-31T15:24:07Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -79,12 +79,14 @@
         "verbs, moments and types come from fixed lists",
         "navigate and call: this site's protocol and origin only, checked before signing",
         "text and error messages written as text; only the html type is parsed",
-        "goal calls from answers stop at depth 16, and a chain that hit it makes no more"
+        "goal calls from answers stop at depth 16, and a chain that hit it makes no more",
+        "writes, bindings and moves of an answer whose page is gone do nothing"
       ],
       "gaps": [
         "a before that waits is too late for the browser's own action (finding 4)",
         "bindings are never deduplicated (finding 5)",
-        "the depth limit covers calls only (finding 6)"
+        "the depth limit covers calls only (finding 6)",
+        "before the next page is drawn, a left answer's lines still land (finding 7)"
       ]
     }
   ],
@@ -156,7 +158,7 @@
       "severity": "low",
       "category": "resource-exhaustion",
       "vector": "EventList.add never drops a binding that is already there. An answer that binds the same event on an element that stays adds one more each time. An event whose call answers with the same event doubles on every click.",
-      "preconditions": "The server's page binds again, which plang code written as `on click on #buy, call /cart/Add` in a goal that runs twice would do. Read from the code, not probed.",
+      "preconditions": "The server's page binds again, which plang code written as `on click on #buy, call /cart/Add` in a goal that runs twice would do. Read from the code, not probed. A binding on body or html also outlives its page (auditor A2): a click on a later page sends the first page's values.",
       "impact": "One click sends the signed request several times (several items added, or paid).",
       "affected_files": [
         "js/plang/app/event/list/this.ts",
@@ -180,7 +182,23 @@
       "exploit_sketch": "As in vector.",
       "proposed_fix": "Count a follow that an answer's step caused as one deeper, or accept as the app's own bug.",
       "status": "open"
+    },
+    {
+      "id": 7,
+      "severity": "low",
+      "category": "injection",
+      "vector": "isGone turns true when the next page is drawn, not when the person goes on. element and event lines of a left navigation answer, sent before its page content, still land on the page standing now.",
+      "preconditions": "The server writes such lines before the page; the person clicks B then C and B's lines arrive before C. Read from the code, not probed.",
+      "impact": "A write or binding meant for B on the page before it, gone when C is drawn, except a binding on body or html.",
+      "affected_files": [
+        "js/plang/app/screen/element/page/this.ts",
+        "js/plang/app/type/item/event/this.ts",
+        "js/plang/app/screen/element/selector/this.ts"
+      ],
+      "exploit_sketch": "/product/b answers: event on body, then its page, slowly; click b, then c (slow); release b.",
+      "proposed_fix": "The page also answers no for a navigation answer that is past.",
+      "status": "open"
     }
   ],
-  "summary": "PASS. Stage 3a after v14: only a rename and tests since the last review, no new finding. 1 medium open (finding 4, with the architect), 2 low."
+  "summary": "PASS. Auditor A1 is closed. 1 medium open (finding 4, with the architect), 3 low (5, 6, 7)."
 }
