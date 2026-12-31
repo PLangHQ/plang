@@ -2197,6 +2197,20 @@
         "health": "clean",
         "notes": "gaps sent to the architect"
       }
+    },
+    {
+      "id": "1d7abece-bf9e-4ba2-901f-df9ab0c71fd6",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T08:49:12Z",
+      "timestamp_end": "",
+      "intent": "Stage 6 of webserver: https, the plain port, names, proxy, origin, safety headers, connections",
+      "before": {
+        "assumptions": "Gate on 0e0b9a8b1: one red, older than the branch",
+        "risk": "What comes from outside; Kestrel's https without a host"
+      },
+      "plan": ".bot/webserver/coder/v15/plan.md",
+      "actions": [],
+      "after": {}
     }
   ]
 }
