@@ -1,4 +1,16 @@
-# db-stage1, runs 7 to 11: for the builder (run 11)
+# db-stage1, runs 7 to 12: for the builder (run 12)
+
+## New in run 12
+
+- **Build** `test/plan/db/module/db/setup/AnIndexIsUsed.test.goal`, `anindexisused/Setup.goal` and `Start.goal`, and `test/plan/db/start.goal`, which has a
+  new line. What to look for:
+  - `create index on users, email` is `db.create`, `create index <a name> on users(email)`. If it builds as anything else, that is what the
+    test is for: report it, and leave the step's words.
+  - The two `explain query plan …` are `db.query` with the SQL as the step has it.
+  - The two checks are `assert.compare`, `Left=%plan.detail%`, `Operator="contains"`, and `"USING INDEX"` or `"SCAN"` on the right.
+- **A data source's name has to stand in the step as whole words** (point 6): `Source="data"` for `in the database` ends in `NotCovered`, and so for
+  `í gagnagrunninum`.
+- No teaching was changed.
 
 ## New in run 11
 

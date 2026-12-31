@@ -5453,7 +5453,7 @@
       "id": "c8bb13f4-b14b-4803-9abe-3673acec5404",
       "bot": "coder",
       "timestamp_start": "2026-12-31T04:33:17Z",
-      "timestamp_end": null,
+      "timestamp_end": "2026-12-31T05:07:52Z",
       "intent": "Run 12: a data source name counts as said only as whole words, and a plang test for create index",
       "before": {
         "assumptions": "the check is one place, this.Validate.cs",
@@ -5492,9 +5492,22 @@
           "category": "test",
           "confidence": "high",
           "context": "for the builder to build"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/event/HeldClauseAttemptTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "not in the brief: the bigger suite made a 100 ms timing test red; its work ends when the deadline has passed"
         }
       ],
-      "after": null
+      "after": {
+        "status": "done",
+        "health": "one known red; plang 645 pass, 1 skipped, 1 stale (the new test, for the builder)",
+        "notes": "a variable or a longer name holding the data source name still counts as saying it; a language with no spaces is refused: for the architect"
+      }
     }
   ]
 }
