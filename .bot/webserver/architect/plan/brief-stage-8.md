@@ -41,3 +41,14 @@ About two hours for the whole chain. Break code to see a test fail only where a 
 ## Questions
 
 `verdict.json` with the status `question`: what you were doing, what you found, the choices, and which you'd take. The chain stops, and I answer. Anything smaller you settle, and say so in your summary.
+
+## After the builder's question (16:21Z), settled
+
+**Coder, first:**
+
+1. **"N levels up" counts the goals above the one you're in** (165, Ingi: "0 is the goal we are in (default), 1 = end this goal and the above in the stack"). So `goal.return`'s `Depth` is the number the step writes: 0, the default, ends this goal; `end goal and previous` and `end goal and 1 level up` are 1; `return %total%, 2 levels up` ends three goals. This replaces "`end goal and previous` → 2" and row 155 to 157's counting. The tests, the teaching's words (`os/system/modules/goal/return.*.md`) and every `.goal` that writes a depth turn with it.
+2. **An event may hold `cancel it` as its action** (166): `before request "/admin/**", cancel it` is refused by the build's agreement check today, which lets only `goal.call` be held (`goal/step/pick/list/this.cs`). `on.cancel` goes beside it.
+3. **What a `cancel it` gives is stored as it is** (167): `read 'real.txt', write to %content%` with a `before` that says `cancel it, value = "instead"` leaves `%content%` the text, not turned into a `file`. No new member on the locked core; if it needs one, stop and ask.
+4. `on.cancel`'s `Value` may be left out, as its comment says, so it is marked so.
+
+**Builder, then:** the sentences again, `end goal and 1 level up` and `before request "/admin/**", cancel it` too, and `LevelsUp` rebuilt.

@@ -206,6 +206,10 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 162 | Stage 7 is through (31d5ef2a20): codeanalyzer and security pass, no critical or high. F26 (a large page read slowly holds its turn), F27 (a visitor can skew the numbers) and F28 (the window between two setups) are low and stay in the backlog, as do the two things security saw beside them (`after request` waiting for a turn with no limit; a setup goal that never ends) | | the architect |
 | 163 | F25: a body still arriving under a turn may hold at most half of `request.concurrent`. The next such request waits `request.wait`, then gets a 503, and pages keep their turns. No new setting. A minimum rate was not enough: 240 bytes a second holds a turn for the whole 30 s | | the architect (security's finding) |
 | 164 | What stage 7 cost a root app: 48 KB at birth and 58 KB a request over stage 6, for its new types, once for each process. A sub app is as it was. It stays, as in 136 | | the architect (measured by the codeanalyzer, v17) |
+| 165 | "N levels up" counts the goals above the one the step is in: 0, the default, ends this goal, 1 this one and the one above. `end goal and previous` is 1 | "0 is the goal we are in (default), 1 = end this goal and the above in the stack" | Ingi |
+| 166 | An event may hold `cancel it` as its action: `before request "/admin/**", cancel it` | | the architect (the builder's question) |
+| 167 | What a `cancel it` gives in a step's place is stored as it is, never turned into the type the step's own answer would have had | | the architect (the builder's question) |
+| 168 | `--debug` makes no visitor a developer: only a step does (`set user as developer`). Under `--debug` System is one, so the details show on the `debug` channel. Replaces the `--debug` part of 31 | "no on --debug, that is set by step, but --debug, would enable it on system I think so we could see it in the console(or wherever debug channel goes)" | Ingi |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 
