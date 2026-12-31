@@ -1,28 +1,27 @@
 # coder, plang-js
 
-**Version:** v3
+**Version:** v4
 
-**What this is:** stage 1 of plang.js, the browser side of plang 2. It reads, holds, writes and signs a Data in plang's own format, so a page and plang can speak the same values. Nothing is seen on a page yet; that is stage 2.
+**What this is:** plang.js, the browser side of plang 2. Stage 1 reads, holds, writes and signs a Data in plang's own format. Stage 2a puts it on the page: links and forms are sent as signed Data, and the answers are shown. The server is still a stand-in, in the tests.
 
-**What was done (v1):**
-- `js/plang/`: strict TypeScript in the folders of the runtime's `app`, no library: `app`, its actors, context, `data`, the types, plang's format, the user's identity and key, the store.
-- `plang.js.targets`: compiles it to `<OutDir>/js/plang` with TypeScript's native compiler, pinned by version and hash. No Node, no npm.
-- `cdp`: DevTools' messages are born with a context. The number kinds `long` and `decimal` read a number written as text. `dev.sh`: a change in `js/plang` runs the Wire suite.
-- Tests: `PLang.Tests/Wire/js/plang/`.
+**What was done (v4, stage 2a):**
+- `js/plang/app/start.ts`: the script a page loads. It sets `window.app` and takes the page's links, forms, back and forward.
+- `goal/`: `app.goal[address].call(data)`, `on.call.before/after`, patterns with `*` and `**`.
+- `channel/type/message`: one request and its answer, a Data per line. The contract and the 16 MiB cap stand here.
+- `screen/`: the elements (form, link, page), what a CSS selector names, and the screen's writer.
+- `event/`: events, held by the user actor.
+- `type/code` (html its kind) and `type/item/call` (an element's verb, or a goal).
+- Tests: `PLang.Tests/Wire/js/plang/{Send,Show,Goal,Failure}Tests.cs`.
 
-**What the reviewer flagged, and what changed (v2):** a null property became a dict; a slow database gave the user a new key; `Store.add` overwrote in memory; a deleted source left its built `.js`; smaller ones in `Null`, `Error`, names and `cdp`. All fixed. Details: `v2/result.md`.
+No C# production code changed. Details, choices, and what in the plan didn't hold: `v4/result.md`.
 
-**Decided (architect, 2026-12-30):** a database that doesn't answer fails the signing (`StoreUnavailable`); it stays. Writing a large number as text is moved to stage 3.
-
-**What the auditor flagged, and what changed (v3):** the `long` kind refused a text with white space around the number (`"42\n"`), which it read before this branch. It reads it again, as `int` and `decimal` do; the test goes through the type's own door. Details: `v3/result.md`.
-
-**Next:** the auditor again. Codeanalyzer, security and the tester pass. The bench's `build` part is still owed. Four tests stay skipped until the signature branch.
-
-**Code example:** a property is a whole record, not a dict's entry.
+**Code example:** a value lands and shows itself; nothing asks what kind it is.
 
 ```ts
-// before: {"value":null} was taken for a dict with one key
-list.#property.set(name.toLowerCase(), Entry.read(reader, name));
-// after: the data reader reads it; a bare null is not there
-if (!reader.null()) list.#property.set(name.toLowerCase(), property.read(reader, name));
+// a call lands on the element it names; any other value where the asker's answers go
+override async land(data: Data, message: Message): Promise<void> { … element.get(selector).write(verb, …) }
 ```
+
+**Before (stage 1, v1 to v3):** built, and passed after a round each from codeanalyzer and the auditor (`v2/result.md`, `v3/result.md`). `StoreUnavailable` stays; a large number written as text is stage 3's.
+
+**Next:** codeanalyzer on stage 2a. Open: `on.click` (not built), one rule for what a `before` answers (stage 3), the bench's `build` part, and four tests skipped until the signature branch.

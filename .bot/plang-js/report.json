@@ -595,6 +595,52 @@
         "notes": "size cap and contract text are not settled in the plan"
       },
       "timestamp_end": "2026-12-31T00:31:26Z"
+    },
+    {
+      "id": "104d1f5c-84a0-473d-8a3b-42956adeb176",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T00:32:00Z",
+      "timestamp_end": "2026-12-31T00:47:16Z",
+      "intent": "plang.js stage 2a: links and forms send signed Data, answers land on the page",
+      "before": {
+        "assumptions": "Stage 1 stands; the 28 tests of stage 2a are red for want of start.js",
+        "risk": "What an answer shows runs beside the user's key"
+      },
+      "plan": ".bot/plang-js/coder/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "goal, channel/type/message, screen, event, code, call, start.ts; on.click left out, it doesn't fall out"
+        },
+        {
+          "paths": [
+            "js/plang/app/channel/type/message/this.ts"
+          ],
+          "type": "decision",
+          "category": "code",
+          "confidence": "high",
+          "context": "mode same-origin: a redirect to another site would have run its html as this one's"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "tests for the goal call, form inputs, order of pages, a failed empty answer, a redirect to another site"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "dev.sh full on 711bf55d4: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567 pass, 1 skipped",
+        "notes": "timestamp_start is approximate: the entry was written at the end of the session, not at its start"
+      }
     }
   ]
 }
