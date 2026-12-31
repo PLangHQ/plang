@@ -16,9 +16,6 @@ internal sealed class @this : type.file.@this
     /// <summary>The folder whose files are for whoever asks, though its name begins with a dot.</summary>
     internal const string WellKnown = ".well-known";
 
-    // what is sent of no app: its goals, and the keys of its certificates
-    private readonly string[] _kept = [".goal", ".pr", ".pem", ".key", ".pfx", ".p12"];
-
     private readonly webserver.@this _webserver;
     private readonly type.path.@this _address;
     private readonly string _cache;
@@ -116,7 +113,7 @@ internal sealed class @this : type.file.@this
     // Whether a disk may open a goal, a .pr or a key by `name`: in any case, with dots and spaces after it, and on either
     // side of a `:`, which one disk has before a stream of the file and the next takes as any other letter.
     private bool IsKept(string name) => name.Split(':').Select(part => part.TrimEnd('.', ' '))
-        .Any(part => _kept.Any(end => part.EndsWith(end, System.StringComparison.OrdinalIgnoreCase)));
+        .Any(part => part[System.Math.Max(part.LastIndexOf('.'), 0)..].ToLowerInvariant() is ".goal" or ".pr" or ".pem" or ".key" or ".pfx" or ".p12");
 
     protected override void Head(header.list.@this header, string? encoding, bool isAsked)
     {

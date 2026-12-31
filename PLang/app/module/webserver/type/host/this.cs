@@ -50,5 +50,6 @@ internal sealed class @this
         return !IsLocal && _address == null && (asked.Text == "www." + Text || Text == "www." + asked.Text) ? Fit.www : Fit.other;
     }
 
-    public override string ToString() => Text;
+    /// <summary>The name, as an address on the web has it: a number of version 6 stands in <c>[ ]</c>.</summary>
+    public override string ToString() => _address?.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? $"[{Text}]" : Text;
 }

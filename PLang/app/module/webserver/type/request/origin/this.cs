@@ -14,9 +14,9 @@ internal sealed class @this
     /// <summary>The website <paramref name="request"/> was sent from, <paramref name="named"/> those the app named.</summary>
     internal @this(request.@this request, type.origin.@this named)
     {
-        var said = request.Message.Header["Origin"].ToList();
-        if (said.Count == 0) return;
-        _website = said is [var one] ? Read(one) : null;
+        var origin = request.Message.Header["Origin"].ToList();
+        if (origin.Count == 0) return;
+        _website = origin is [var one] ? Read(one) : null;
         if (_website != null && IsItself(_website)) return;
         IsNamed = _website != null && named.Has(_website);
         IsAnother = !IsNamed;
@@ -26,7 +26,7 @@ internal sealed class @this
         // before it takes. A named proxy may ask by another name than the visitor did.
         bool IsItself(Website website)
             => (website.Scheme == "https" || !request.Webserver.IsSecure)
-               && (request.Message.Header["Host"].FirstOrDefault() is { } asked && website.Equals(Read($"{website.Scheme}://{asked}"))
+               && (request.Message.Authority is { } authority && website.Equals(Read($"{website.Scheme}://{authority}"))
                    || request.IsProxied && website.Equals(Read($"https://{request.Webserver.Name}")));
 
         Website? Read(string text)

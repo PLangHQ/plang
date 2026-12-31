@@ -4041,9 +4041,12 @@ type warning
 type webserver
   .host : text
   .port : number
-  .http : clr
+  .http : webserver.http
   .request : webserver.request.pattern
   .setting : app.module.webserver.setting
+
+type webserver.http
+  .port : number
 
 type webserver.ip
   .ip4 : text

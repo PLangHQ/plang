@@ -27,16 +27,20 @@ public abstract class @this
     /// <summary>Its body, read as it comes.</summary>
     public abstract System.IO.Stream Body { get; }
 
-    /// <summary>The name it asks for the server by: its <c>Host</c>'s, or the one its first line has, which stands before
-    /// that. Null when it asks by none: it says no <c>Host</c>, or two, or one that is no name with a port after it or
+    /// <summary>What it asks for the server by, a name and maybe a port, as it is written: its <c>Host</c>, or what its first
+    /// line has, which stands before that. Null when it says no <c>Host</c>, or two.</summary>
+    internal string? Authority
+        => Target.IndexOf("://", System.StringComparison.Ordinal) is var at and > 0 && !Target.StartsWith('/')
+            ? Target[(at + 3)..].Split('/', '?', '#')[0]
+            : Header["Host"].ToList() is [var host] ? host : null;
+
+    /// <summary>The name in its <see cref="Authority"/>. Null when there is none, or it is no name with a port after it or
     /// not.</summary>
     internal host.@this? Host
     {
         get
         {
-            var said = Target.IndexOf("://", System.StringComparison.Ordinal) is var at and > 0 && !Target.StartsWith('/')
-                ? [Target[(at + 3)..].Split('/', '?', '#')[0]] : Header["Host"].ToList();
-            if (said is not [var name]) return null;
+            if (Authority is not { } name) return null;
             // a : inside the [ ] of an address of version 6 is the address's
             var port = name.LastIndexOf(':') is var colon and >= 0 && name.IndexOf(']', colon) < 0 ? name[colon..] : "";
             if (!port.Skip(1).All(char.IsAsciiDigit)) return null;

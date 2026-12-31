@@ -27,7 +27,7 @@ public class PlainPortTests : ServerFixture
         var server = await ServeBoth();
 
         // the body it says it has is never sent: whoever read it would wait
-        var head = await RawHead(server.Http!.Port, [$"{method} {target} HTTP/1.1", "Host: plang.test", .. method == "POST" ? new[] { "Content-Length: 1000000" } : []])
+        var head = await RawHead(server.Http!.Port.ToInt32(), [$"{method} {target} HTTP/1.1", "Host: plang.test", .. method == "POST" ? new[] { "Content-Length: 1000000" } : []])
             .WaitAsync(System.TimeSpan.FromSeconds(5));
 
         await Assert.That(Status(head)).IsEqualTo(308).Because(head);
@@ -44,7 +44,7 @@ public class PlainPortTests : ServerFixture
     {
         var server = await ServeBoth();
 
-        var head = await RawHead(server.Http!.Port, $"GET {target} HTTP/1.1", "Host: plang.test");
+        var head = await RawHead(server.Http!.Port.ToInt32(), $"GET {target} HTTP/1.1", "Host: plang.test");
 
         await Assert.That(Status(head)).IsEqualTo(target.StartsWith("http") ? 421 : Header(head, "Location") == null ? 400 : 308).Because(head);
         if (Header(head, "Location") is { } location)
@@ -62,7 +62,7 @@ public class PlainPortTests : ServerFixture
 
         foreach (var target in new[] { "/a/%ZZ", "/a%00b" })
         {
-            var head = await RawHead(server.Http!.Port, $"GET {target} HTTP/1.1", "Host: plang.test");
+            var head = await RawHead(server.Http!.Port.ToInt32(), $"GET {target} HTTP/1.1", "Host: plang.test");
 
             await Assert.That(Status(head)).IsEqualTo(400).Because(target + "\n" + head);
             await Assert.That(Header(head, "Location")).IsNull();
@@ -77,7 +77,7 @@ public class PlainPortTests : ServerFixture
     {
         var server = await ServeBoth();
 
-        var head = await RawHead(server.Http!.Port, $"GET {target} HTTP/1.1", $"Host: {host}");
+        var head = await RawHead(server.Http!.Port.ToInt32(), $"GET {target} HTTP/1.1", $"Host: {host}");
 
         await Assert.That(Status(head)).IsEqualTo(421).Because(head);
         await Assert.That(Header(head, "Location")).IsNull();
@@ -92,7 +92,7 @@ public class PlainPortTests : ServerFixture
 
         foreach (var target in new[] { "/a/b", "/no/route" })
         {
-            var head = await RawHead(server.Http!.Port, $"GET {target} HTTP/1.1", "Host: plang.test");
+            var head = await RawHead(server.Http!.Port.ToInt32(), $"GET {target} HTTP/1.1", "Host: plang.test");
             await Assert.That(Status(head)).IsEqualTo(308).Because(head);
             // the request in hand came over http
             await Assert.That(await MakesAnApp(server, "GET", target, "Host: plang.test")).IsFalse();
@@ -124,7 +124,7 @@ public class PlainPortTests : ServerFixture
         await Assert.That(started.Success).IsTrue().Because(Why(started));
         var server = (Server)(await started.Value())!;
         await Assert.That(listens.Asked).IsEquivalentTo(plain == null ? [(port, certificate)] : new[] { (port, certificate), (plain.Value, false) });
-        await Assert.That(server.Http?.Port).IsEqualTo(plain);
+        await Assert.That(server.Http?.Port.ToInt32()).IsEqualTo(plain);
     }
 
     // which ports a server asks for, and none of them opened
@@ -183,12 +183,36 @@ public class PlainPortTests : ServerFixture
         await Assert.That(await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Dir, "none.txt"))).IsEqualTo("[]");
     }
 
+    // a server that has a plain port is written as any value is, whichever step takes it out
+    [Test]
+    [Arguments("server.json", "%both%")]
+    [Arguments("server.plang", "%both%")]
+    [Arguments("http.json", "%both.http%")]
+    [Arguments("written out", "%both%")]
+    public async Task AServerWithBothPorts_IsWritten(string to, string value)
+    {
+        var output = new System.IO.MemoryStream();
+        var user = App.actor.list.User;
+        user.Channel.Register(new global::app.channel.type.stream.@this(user.Channel, global::app.channel.list.@this.Output, output,
+            global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "application/json" });
+        var both = await ServeBoth();
+        await Ctx.Variable.Set("both", both);
+
+        await (await Run(to == "written out" ? $"output.write(Data={value})" : $"file.save(Path=\"{to}\", Value={value})")).IsSuccess();
+
+        var written = to == "written out" ? System.Text.Encoding.UTF8.GetString(output.ToArray()) :await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Dir, to));
+        await Assert.That(written).Matches($"\"port\": ?{both.Http!.Port}\\b");
+        if (value != "%both%") return;
+        await Assert.That(written).Matches($"\"port\": ?{both.Port}\\b");
+        await Assert.That(written).Contains("plang.test");
+    }
+
     // both ports are closed
     [Test]
     public async Task Stop_ClosesBothPorts()
     {
         var server = await ServeBoth();
-        var ports = new[] { server.Port.ToInt32(), server.Http!.Port };
+        var ports = new[] { server.Port.ToInt32(), server.Http!.Port.ToInt32() };
         foreach (var port in ports) await Assert.That(await Connects(IPAddress.Loopback, port)).IsTrue();
 
         await (await Run("webserver.stop(Webserver=\"plang.test\")")).IsSuccess();

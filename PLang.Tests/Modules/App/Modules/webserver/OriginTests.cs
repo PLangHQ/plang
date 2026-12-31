@@ -55,6 +55,21 @@ public class OriginTests : ServerFixture
         await Assert.That(IsThere("ran.txt")).IsTrue();
     }
 
+    // the same for a server whose host is a number of version 6, which an address has in [ ]
+    [Test]
+    public async Task APostFromItsOwnWebsite_AtAVersion6Number_RunsTheGoal()
+    {
+        await Saved("Page", "file.save(Path=\"ran.txt\", Value=\"ran\")", "output.write(Data=\"the page\")");
+        var server = await ServeAt("::1", [Setting("proxy", "\"127.0.0.1\""), Route("/post", "Page", ", Method=POST, Unsigned=true")]);
+
+        var answer = await Asked(server, "POST", "/post", header: ["Host: backend.internal:9000", "Origin: https://[::1]"]);
+
+        await Assert.That((answer.Status, answer.Text)).IsEqualTo((200, "the page"));
+        await Assert.That(IsThere("ran.txt")).IsTrue();
+        answer = await Asked(server, "POST", "/post", header: ["Host: backend.internal:9000", "Origin: https://[::2]"]);
+        await Assert.That(answer.Status).IsEqualTo(403);
+    }
+
     // 403, the goal doesn't run, and the error channel says which website asked
     [Test]
     [Arguments("POST", "https://evil.test")]

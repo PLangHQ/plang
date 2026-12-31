@@ -102,7 +102,7 @@ public sealed class Kestrel : IWebserver
             if (certificate != null)
                 options.UseHttps(new TlsHandshakeCallbackOptions
                 {
-                    OnConnection = async _ => new() { ServerCertificateContext = await certificate.Shown() },
+                    OnConnection = async _ => new() { ServerCertificateContext = await certificate.Context() },
                 });
         }
     }

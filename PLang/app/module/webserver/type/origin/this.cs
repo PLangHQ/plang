@@ -43,8 +43,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
     {
         if (raw is @this origin) return origin;
-        var said = raw is global::app.type.item.list.@this list ? list.Items(data.Context).Select(each => (object?)each.Peek()) : [raw];
-        try { return new(said.Select(each => new website.@this(each?.ToString() ?? "")).ToList(), data.Context.App.type.list[typeof(@this)]); }
+        var website = raw is global::app.type.item.list.@this list ? list.Items(data.Context).Select(row => (object?)row.Peek()) : [raw];
+        try { return new(website.Select(each => new website.@this(each?.ToString() ?? "")).ToList(), data.Context.App.type.list[typeof(@this)]); }
         catch (global::app.error.AppException ex) { data.Fail(ex.Error); return null; }
     }
 }

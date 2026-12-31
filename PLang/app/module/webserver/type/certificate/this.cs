@@ -29,11 +29,11 @@ public sealed class @this
     private readonly global::app.type.item.path.@this _key;
 
     // what a visitor is shown, and where its key was read
-    private volatile SslStreamCertificateContext? _shown;
+    private volatile SslStreamCertificateContext? _context;
     private volatile string? _place;
 
     // the files as they were when they were last read, used or refused
-    private (Now File, Now Key) _seen;
+    private (Stat File, Stat Key) _stat;
 
     // when the files were last asked about, on the machine's clock; never yet to come while somebody asks
     private long _asked;
@@ -53,7 +53,7 @@ public sealed class @this
         var file = await See(_file, context);
         if (!file.allowed.Success) return file.allowed;
         var key = await See(_key, context);
-        _seen = (file.now, key.now);
+        _stat = (file.stat, key.stat);
         System.Threading.Volatile.Write(ref _asked, System.Environment.TickCount64);
         return await Read(file.allowed, key.allowed, context);
     }
@@ -61,12 +61,12 @@ public sealed class @this
     /// <summary>What a visitor who connects is shown: the certificate, and those between it and the one a browser trusts.
     /// Made once for each certificate. One of those who come within a second asks whether it changed, and waits for the
     /// answer; the others are shown the one there is.</summary>
-    public async System.Threading.Tasks.ValueTask<SslStreamCertificateContext> Shown()
+    public async System.Threading.Tasks.ValueTask<SslStreamCertificateContext> Context()
     {
         var asked = System.Threading.Volatile.Read(ref _asked);
         if (System.Environment.TickCount64 - asked >= Second
             && System.Threading.Interlocked.CompareExchange(ref _asked, long.MaxValue, asked) == asked) await Renew();
-        return _shown!;
+        return _context!;
     }
 
     // Reads it again when a file of it changed. The visitor who waits for it is let in, whatever goes wrong.
@@ -78,9 +78,9 @@ public sealed class @this
             using var context = _actor.Context.Child(_actor, user.Context.CancellationToken);
             var file = await See(_file, context);
             var key = await See(_key, context);
-            // seen before it is read: a file written meanwhile is another when it is next asked about
-            if ((file.now, key.now) == _seen) return;
-            _seen = (file.now, key.now);
+            // kept before it is read: a file written meanwhile is another when it is next asked about
+            if ((file.stat, key.stat) == _stat) return;
+            _stat = (file.stat, key.stat);
             var read = await Read(file.allowed, key.allowed, context);
             if (read.Success) await Report();
             else await user.Channel.Report(user.Context.Error(new global::app.error.@this(
@@ -98,7 +98,7 @@ public sealed class @this
     /// yet, or that it is for other names than the server's.</summary>
     internal async System.Threading.Tasks.Task Report()
     {
-        var certificate = _shown!.TargetCertificate;
+        var certificate = _context!.TargetCertificate;
         var user = _webserver.App.actor.list.User;
         var now = System.DateTime.Now;
         if (certificate.NotAfter < now) await Say($"has run out: it was good until {certificate.NotAfter:yyyy-MM-dd HH:mm}", "CertificateRunOut");
@@ -123,8 +123,8 @@ public sealed class @this
     {
         var (certificate, refused) = await Text(_file, file, context);
         if (certificate == null) return refused!;
-        (var secret, refused) = await Text(_key, key, context);
-        if (secret == null) return refused!;
+        (var characters, refused) = await Text(_key, key, context);
+        if (characters == null) return refused!;
         try
         {
             var all = new X509Certificate2Collection();
@@ -132,11 +132,11 @@ public sealed class @this
             catch (CryptographicException) { all.Clear(); }
             if (all.Count == 0)
                 return context.Error(new global::app.error.@this($"{_file} holds no certificate: it is a text file with a line -----BEGIN CERTIFICATE----- in it", "CertificateUnreadable", 400));
-            if (System.MemoryExtensions.Contains(secret, "ENCRYPTED", System.StringComparison.Ordinal))
+            if (System.MemoryExtensions.Contains(characters, "ENCRYPTED", System.StringComparison.Ordinal))
                 return context.Error(new global::app.error.@this($"the key {_key} is locked with a password: a web server takes one that isn't", "KeyLocked", 400));
             X509Certificate2 first;
             // what .NET says of it isn't told on: it is about what the key's file holds
-            try { first = X509Certificate2.CreateFromPem(certificate, secret); }
+            try { first = X509Certificate2.CreateFromPem(certificate, characters); }
             catch (System.Exception ex) when (ex is CryptographicException or System.ArgumentException)
             {
                 return context.Error(new global::app.error.@this($"{_key} is not the key of the certificate {_file}", "KeyRefused", 400));
@@ -146,16 +146,16 @@ public sealed class @this
                 using (var memory = first) first = X509CertificateLoader.LoadPkcs12(memory.Export(X509ContentType.Pkcs12), null);
             all.RemoveAt(0);
             // what is missing between them is asked of nobody over the net
-            _shown = SslStreamCertificateContext.Create(first, all, offline: true);
+            _context = SslStreamCertificateContext.Create(first, all, offline: true);
             _place = (await key.Value() as Place)?.Absolute;
             return context.Ok();
         }
-        finally { System.Array.Clear(secret); }
+        finally { System.Array.Clear(characters); }
     }
 
     // What `path` is on the disk now: where it leads, and the file there, none when it isn't there or the app may not read
     // it; and what the gate said.
-    private async System.Threading.Tasks.Task<(Now now, global::app.data.@this allowed)> See(global::app.type.item.path.@this path,
+    private async System.Threading.Tasks.Task<(Stat stat, global::app.data.@this allowed)> See(global::app.type.item.path.@this path,
         global::app.actor.context.@this context)
     {
         var allowed = await Allowed(path, context);
@@ -184,7 +184,7 @@ public sealed class @this
     // it; once it runs nobody is there to answer, so the gate is asked only for what the app has a permission to already.
     private async System.Threading.Tasks.Task<global::app.data.@this> Allowed(global::app.type.item.path.@this path, global::app.actor.context.@this context)
     {
-        if (_shown != null)
+        if (_context != null)
         {
             if (path.Location(context.Filesystem) is not { } place) return context.Error(path.Loop);
             var (permission, missing) = context.App.Code.Get<global::app.module.permission.code.IPermission>();
@@ -202,5 +202,5 @@ public sealed class @this
     }
 
     // What a file is on the disk at a moment.
-    private readonly record struct Now(string? Place, System.DateTime? Modified, long? Length);
+    private readonly record struct Stat(string? Place, System.DateTime? Modified, long? Length);
 }

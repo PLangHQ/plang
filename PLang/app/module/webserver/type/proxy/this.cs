@@ -50,9 +50,14 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         foreach (var each in raw is global::app.type.item.list.@this list ? list.Items(data.Context).Select(row => (object?)row.Peek()) : [raw])
         {
             var text = each?.ToString()?.Trim() ?? "";
-            // .NET reads `10` as an address too, 0.0.0.10
-            if ((text.Contains(':') || text.Count(c => c == '.') == 3)
-                && IPNetwork.TryParse(text.Contains('/') ? text : text + (text.Contains(':') ? "/128" : "/32"), out var one))
+            var part = text.Split('/', 2);
+            var address = new address.@this(part[0]);
+            // how much of the address the network's have in common, all of it for one; what is written of a version 4 one in
+            // version 6 has the 96 before it too
+            var most = address.Ip?.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 32 : 128;
+            var length = part.Length == 1 ? most
+                : int.TryParse(part[1], System.Globalization.NumberStyles.None, null, out var number) ? number - (address.IsMapped ? 96 : 0) : -1;
+            if (address is { Ip: { } ip, HasPort: false } && length >= 0 && IPNetwork.TryParse($"{ip}/{length}", out var one))
             {
                 network.Add((text, one));
                 continue;

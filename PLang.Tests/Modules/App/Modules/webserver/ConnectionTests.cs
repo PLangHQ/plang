@@ -54,15 +54,15 @@ public class ConnectionTests : ServerFixture
         var server = await ServeSecure([Setting("connection.concurrent", "2"), Setting("http.port", "0"), Route("/page", "Page")]);
 
         var (secure, _, _) = await Secure(server.Port.ToInt32());
-        using var plain = await Visit(server.Http!.Port);
+        using var plain = await Visit(server.Http!.Port.ToInt32());
         await Assert.That(await Says(plain)).StartsWith("HTTP/1.1 308");
 
-        using var third = await Visit(server.Http.Port);
+        using var third = await Visit(server.Http.Port.ToInt32());
         await Assert.That(await Says(third)).IsEqualTo("");
         await Assert.That(async () => await Secure(server.Port.ToInt32())).Throws<System.IO.IOException>();
 
         await secure.DisposeAsync();
-        await IsAnswered(server.Http.Port);
+        await IsAnswered(server.Http.Port.ToInt32());
     }
 
     // held memory after 3,000 https connections, each a new one, against after 300: doesn't grow

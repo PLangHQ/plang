@@ -68,7 +68,7 @@ public class EveryTypeTests : System.IAsyncDisposable
         "webserver.path", "webserver.request", "webserver.request.pattern", "webserver.ip",
         "app.module.webserver.type.request.part", "app.module.webserver.setting","app.module.webserver.setting.stop",
         "app.module.webserver.setting.request", "app.module.webserver.setting.http", "app.module.webserver.setting.connection",
-        "app.module.webserver.type.webserver.list",
+        "app.module.webserver.type.webserver.list", "webserver.http",
     ];
 
     [Test]

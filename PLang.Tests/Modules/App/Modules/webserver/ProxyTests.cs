@@ -80,11 +80,19 @@ public class ProxyTests : ServerFixture
         await Assert.That(answer.Text).IsEqualTo("[10.0.0.9]()");
     }
 
+    // written as a version 4 address stands in version 6: it is the version 4 one, and holds
+    [Test]
+    [Arguments("::ffff:127.0.0.1")]
+    [Arguments("::ffff:127.0.0.0/104")]
+    [Arguments("::FFFF:7f00:1")]
+    public async Task AVersion4ProxyWrittenAsVersion6_IsBelieved(string written)
+        => await Assert.That(await Who(await ServeWho($"\"{written}\""), "X-Forwarded-For: ::ffff:2.2.2.2")).Contains("[2.2.2.2](127.0.0.1)");
+
     // abc: the step that sets it fails
     [Test]
     public async Task AProxySettingThatIsNoAddress_FailsTheStep()
     {
-        foreach (var written in new[] { "\"abc\"", "\"10\"", "\"10.0.0.0/99\"", "[\"127.0.0.1\", \"abc\"]" })
+        foreach (var written in new[] { "\"abc\"", "\"10\"", "\"10.0.0.0/99\"", "\"10.0.0.1:80\"", "\"[10.0.0.1]\"", "\"::ffff:10.0.0.0/8\"", "[\"127.0.0.1\", \"abc\"]" })
         {
             var set = await Run(Setting("proxy", written));
 

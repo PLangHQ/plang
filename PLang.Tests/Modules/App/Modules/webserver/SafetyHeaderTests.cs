@@ -56,7 +56,7 @@ public class SafetyHeaderTests : ServerFixture
         {
             "https" => await RawSecure(server, head),
             "http" => await Raw(server, head),
-            _ => await RawHead(server.Http!.Port, head),
+            _ => await RawHead(server.Http!.Port.ToInt32(), head),
         };
 
         await Assert.That(Status(raw)).IsEqualTo(over == "the plain port" ? 308 : 200).Because(raw);

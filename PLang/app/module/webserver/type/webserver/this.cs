@@ -64,7 +64,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>Where it answers plain http, only to send whoever asks to its https address (<c>%server.http.port%</c>);
     /// null when it doesn't.</summary>
-    [global::app.LlmBuilder, Out] public listener.@this? Http { get; private set; }
+    [global::app.LlmBuilder, Out] public http.@this? Http { get; private set; }
 
     /// <summary>The connections it has open, to both its ports.</summary>
     public connection.@this Connection { get; private set; } = new(int.MaxValue);
@@ -184,7 +184,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                     $"the plain port {port} isn't opened: {this} has no name to send anybody to. Start the web server with its name as `host`", "NoName", 400)));
             return;
         }
-        var http = Listen(port, null);
+        var http = new http.@this(Listen(port, null), App.type.list[typeof(http.@this)]);
         var opened = await http.Open(user.Context);
         if (opened.Success) Http = http;
         else await user.Channel.Report(opened);

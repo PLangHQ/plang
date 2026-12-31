@@ -57,8 +57,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>Whether the visitor asked over https: the server's own, or that of a proxy the app named, as it
     /// says.</summary>
-    internal bool IsSecure => Message.IsSecure || IsProxied
-        && string.Equals(Message.Header["X-Forwarded-Proto"].LastOrDefault()?.Split(',')[^1].Trim(), "https", System.StringComparison.OrdinalIgnoreCase);
+    internal bool IsSecure { get; private set; }
 
     /// <summary>The address it asked for; null for one that is no path, which nothing of the app's sees.</summary>
     [global::app.LlmBuilder, Out] public path.@this? Path { get; private set; }
@@ -151,6 +150,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         var types = Webserver.App.type.list;
         var setting = await context.Setting.Get<setting.@this>();
         _ip = new(Message, setting.Proxy, types[typeof(ip.@this)]);
+        IsSecure = Message.IsSecure || IsProxied
+            && string.Equals(Message.Header["X-Forwarded-Proto"].LastOrDefault()?.Split(',')[^1].Trim(), "https", System.StringComparison.OrdinalIgnoreCase);
         // the port that isn't https only sends to the one that is
         var isPlain = Webserver.IsSecure && !Message.IsSecure;
         if (IsSecure && !isPlain) _answer.Header.Add("Strict-Transport-Security", "max-age=2592000");
@@ -165,9 +166,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
         // a proxy the app named may ask by any name
         var name = IsProxied ? host.Fit.same : Webserver.Name.Of(Message.Host);
-        if (name == host.Fit.other) { await Refuse(421); return; }
+        if (name == host.Fit.other) { await End(421); return; }
         try { Path = new path.@this(Message.Target, Webserver.Address, types[typeof(path.@this)]); }
-        catch (global::app.error.AppException) { await Refuse(400); return; }
+        catch (global::app.error.AppException) { await End(400); return; }
         if (isPlain || name == host.Fit.www)
         {
             // where it is sent is the server's to say, but for the path and the query, which go as they came
@@ -179,7 +180,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         }
 
         var routes = Webserver.Route.At(Path, context);
-        if (routes.Count == 0) { await Refuse(404); return; }
+        if (routes.Count == 0) { await End(404); return; }
         var methods = string.Join(", ", routes.Select(each => each.Route.Method.ToString())
             .SelectMany(method => method == "GET" ? new[] { "GET", "HEAD" } : [method]).Distinct());
         // the browser asks before it lets the page send: what the address takes, and any header the page wants to send
@@ -189,30 +190,30 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             var header = Message.Header["Access-Control-Request-Headers"].SelectMany(each => each.Split(','))
                 .Select(each => each.Trim()).Where(each => new answer.name.@this(each).IsAllowed).ToList();
             if (header.Count > 0) _answer.Header.Add("Access-Control-Allow-Headers", string.Join(", ", header));
-            await Refuse(204);
+            await End(204);
             return;
         }
         var (route, given) = routes.FirstOrDefault(each => each.Route.Takes(Method));
-        if (route == null) { await Refuse(405, methods); return; }
+        if (route == null) { await End(405, methods); return; }
         // the visitor's browser sends their cookies along with what another website's page sends
         if (origin.IsAnother && Method is not ("GET" or "HEAD" or "OPTIONS"))
         {
-            await Refuse(403);
+            await End(403);
             await user.Channel.Report(context.Error(new global::app.error.@this(
                 $"{this} was refused: a page of the website {origin} sent it. One whose pages may is named in `set %!webserver.setting.origin%`", "OriginRefused", 403)));
             return;
         }
         // what writes is signed, so it is known who asks: nobody's signature is taken yet
-        if (Method is not ("GET" or "HEAD") && !route.Unsigned.IsTruthy()) { await Refuse(401); return; }
+        if (Method is not ("GET" or "HEAD") && !route.Unsigned.IsTruthy()) { await End(401); return; }
 
         _size = route.Size ?? setting.Request.Size;
         _timeout = System.TimeSpan.FromMilliseconds(System.Math.Clamp((route.Timeout ?? setting.Request.Timeout).Value.TotalMilliseconds, 0, int.MaxValue));
-        if (Message.Length > _size.Value) { await Refuse(413); return; }
+        if (Message.Length > _size.Value) { await End(413); return; }
         await route.Start(this, given);
     }
 
     // The answer to what no goal of the app's is asked about: its status alone, and what every head says.
-    private System.Threading.Tasks.Task Refuse(int status, string? allow = null) => End(() => _answer.End(status, allow: allow));
+    private System.Threading.Tasks.Task End(int status, string? allow = null) => End(() => _answer.End(status, allow: allow));
 
     /// <summary>Answers with <paramref name="work"/>, which runs nothing of the app's: no app is made for it.</summary>
     internal async System.Threading.Tasks.Task Run(System.Func<System.Threading.Tasks.Task<global::app.data.@this>> work)

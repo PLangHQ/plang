@@ -5,7 +5,7 @@ namespace app.module.webserver.type.listener;
 public abstract class @this
 {
     /// <summary>The port: the one asked for, and once open the one it is, when any free one was asked for (0).</summary>
-    [global::app.LlmBuilder, Out] public abstract int Port { get; }
+    public abstract int Port { get; }
 
     /// <summary>Opens the port; or why it can't be.</summary>
     public abstract System.Threading.Tasks.Task<global::app.data.@this> Open(global::app.actor.context.@this context);

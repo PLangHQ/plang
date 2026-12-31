@@ -16,28 +16,25 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private readonly System.Net.IPAddress? _address;
 
     /// <summary>The address <paramref name="address"/>, held as <paramref name="type"/>; none when null.</summary>
-    internal @this(System.Net.IPAddress? address, global::app.type.@this type) : base(type) => _address = Plain(address);
+    internal @this(address.@this address, global::app.type.@this type) : base(type) => _address = address.Ip;
 
     /// <summary>The address <paramref name="message"/> came from, held as <paramref name="type"/>: who connected, unless that
     /// is a <paramref name="proxy"/> the app named. Each proxy writes who asked it last in <c>X-Forwarded-For</c>, so from the end
     /// of it the first that is no proxy is who asked, and what stands before is only what they said themselves. Where one
     /// doesn't read, it is the proxy.</summary>
-    internal @this(message.@this message, proxy.@this proxy, global::app.type.@this type) : this(message.Ip, type)
+    internal @this(message.@this message, proxy.@this proxy, global::app.type.@this type) : this(new address.@this(message.Ip), type)
     {
         if (_address == null || !proxy.Has(_address)) return;
         Proxy = _address.ToString();
         foreach (var each in message.Header["X-Forwarded-For"].SelectMany(each => each.Split(',')).Select(each => each.Trim()).Reverse())
         {
             if (each.Length == 0) continue;
-            // .NET reads `10` as an address too, 0.0.0.10
-            if (each.Count(c => c == '.') != 3 && !each.Contains(':') || !System.Net.IPEndPoint.TryParse(each, out var at)) return;
-            if (proxy.Has(Plain(at.Address)!)) continue;
-            _address = Plain(at.Address);
+            if (new address.@this(each).Ip is not { } address) return;
+            if (proxy.Has(address)) continue;
+            _address = address;
             return;
         }
     }
-
-    private System.Net.IPAddress? Plain(System.Net.IPAddress? address) => address is { IsIPv4MappedToIPv6: true } ? address.MapToIPv4() : address;
 
     /// <summary>An address is one text.</summary>
     public override bool IsLeaf => true;
@@ -64,7 +61,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     protected override System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(
         global::app.type.item.@this other, global::app.actor.context.@this context)
         => other is not global::app.type.item.text.@this text ? base.Order(other, context)
-            : new(System.Net.IPAddress.TryParse(text.ToString(), out var address) && Equals(new @this(address, Type))
+            : new(new address.@this(text.ToString()) is { Ip: not null, HasPort: false } address && Equals(new @this(address, Type))
                 ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
 
     public override bool Equals(object? obj) => obj is @this other && Equals(_address, other._address);
