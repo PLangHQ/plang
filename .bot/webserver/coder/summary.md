@@ -1,40 +1,34 @@
 # webserver, coder
 
-**Version:** v4, stage 2, run 1, round 2: the codeanalyzer's findings (`codeanalyzer/v3/report.md`).
+**Version:** v5, stage 2, run 1, round 3: the codeanalyzer's two findings (`codeanalyzer/v4/report.md`).
 
 **What this is.** Plang can now answer on the web. `start webserver` opens a port, `add route` says which goal answers an address, and what the goal writes out is the answer. Run 2 adds what a visitor sends, events around a request, limits, and an answer's own status and cookies.
 
-**What the reviewer flagged, and what changed.** All eleven findings are answered (`v4/result.md`). The one that didn't work at all:
+**What the reviewer flagged, and what changed.** Both came with the round before.
 
-```plang
-- set %page% = "/given"
-- start webserver, port 0, on start call Configure address=%page%, write to %server%
-```
-
-answered `Variable %page% is not set`. Its cause was a goal call run in another context, written three times:
+1. A goal call given one value with no name is refused, and the error told what the variable held:
 
 ```csharp
-// before, in start.cs, route/goal and event/call: the step's rows are looked up where the goal runs
-new composed.@this(new goal.Call(server) { Name = goal, … }, server) { Property = call.Property, Default = call.Default }.Start(server)
-
-// after, one member on the goal call: read where the step stands, run where it should
-await call.Start(await call.Pick(Context, Context.App.goal.list, __action!.Step!.Goal), Context, context)
+// before: an event's, a route's and on start's call have no rows, so this fell back to the value
+var text = __action?["Parameter"]?.Value?.RawText ?? value.ToString();
+// after: the parameter says what the step wrote, %x%
+var text = Parameter!.Peek().ToString();
 ```
 
-- **Also:** an address with U+FFFE is a 400; `%!user.path%` is written as text; a server that its `on start` goal stops never opens (`WebserverStopped`); the answer's channel is `PLang/app/module/webserver/channel/`; an error says whether a step threw it (`error.IsThrown`, internal).
-- **Bytes:** a root birth is 2,066 KB (2,094 as reviewed, 2,040 on the parent). About 20 of the 26 KB are four new item types; about 6 KB has no single cause found.
-- **Tests:** a plang test, `test/plan/webserver/module/webserver/start/OnStartIsGiven`, built and green; new C# tests in `StartStopTests`, `NamedByHostTests`, `OutTests` and `AddressTests`.
+2. Every app's type list had room for 512 classes, 4 KB each. Only the one that reads them all has it now (`PLang/app/type/list/Code.cs`, `this.cs`). A sub app's birth is 35 KB again, a root's 2,066 KB.
 
-**The server:** `PLang/app/module/webserver/` and `module/route/`. Only `webserver/code/Kestrel.cs` knows ASP.NET. A request is a third thing an app is made from (`origin/request.cs`).
+**The round before (v4):** `on start call X size=%size%` is given what the step reads, through one member, `action.Start(goal, caller, context)`; ten smaller ones are in `v4/result.md`.
 
-**For the architect:** the five points in `codeanalyzer/v3/report.md` and those in `v3/result.md` are open.
+**The server:** `PLang/app/module/webserver/` and `module/route/`. Only `webserver/code/Kestrel.cs` knows ASP.NET. The answer's channel is `module/webserver/channel/`. A request is a third thing an app is made from (`origin/request.cs`).
 
-**Next:** the codeanalyzer again, then security. Run 2 has not been started. The builder has nothing new to build.
+**For the architect:** the points in `codeanalyzer/v4/report.md` and in `v3/result.md` are open.
 
-**The gate:** `./dev.sh full` on `8fd7c8844` (what follows it is only reports).
+**Next:** the codeanalyzer again, then security. Run 2 has not been started. The builder has nothing to build.
+
+**The gate:** `./dev.sh full` on `c8c116565` (what follows it is only reports).
 
 | Suite | Total | Red |
 |---|---|---|
-| Modules | 7390 | 70: 68 stubs of run 2, `AListOfAddresses_TakesOneFromAVariable` (waits for files to be served), and `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, red in the baseline too |
+| Modules | 7391 | 70: 68 stubs of run 2, `AListOfAddresses_TakesOneFromAVariable` (waits for files to be served), and `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, red in the baseline too |
 | Types, Wire, Data, Generator, Runtime | 1311, 714, 990, 207, 1681 | 0 |
 | plang --test | 598 | 0 (581 pass, 1 skipped, 16 stale: run 2's, not built yet) |

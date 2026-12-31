@@ -650,14 +650,18 @@
       "plan": ".bot/webserver/builder/v2/plan.md",
       "actions": [
         {
-          "paths": ["test/plan/webserver/module/webserver/start/OnStartIsGiven.test.goal"],
+          "paths": [
+            "test/plan/webserver/module/webserver/start/OnStartIsGiven.test.goal"
+          ],
           "type": "review",
           "category": "test",
           "confidence": "high",
           "context": "The coder's new test: its .pr passes address=%page% and adds the route %address%, as its words say"
         },
         {
-          "paths": ["test/plan/webserver/start.goal"],
+          "paths": [
+            "test/plan/webserver/start.goal"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "high",
@@ -682,21 +686,30 @@
       "plan": ".bot/webserver/codeanalyzer/v4/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/goal/step/action/this.Callee.cs", "PLang/app/module/goal/call.cs", "PLang/app/type/list/Code.cs"],
+          "paths": [
+            "PLang/app/goal/step/action/this.Callee.cs",
+            "PLang/app/module/goal/call.cs",
+            "PLang/app/type/list/Code.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "Two findings: ParameterUnnamed prints the value for a held call; the class table pre-size costs every sub app 4 KB. Both confirmed by probe or mutation, reverted"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high",
           "context": "Bench row for d984eb0b1 (birth, request) on planghost, load 2.46"
         },
         {
-          "paths": [".bot/webserver/codeanalyzer/v4/report.md", ".bot/webserver/codeanalyzer/v4/verdict.json"],
+          "paths": [
+            ".bot/webserver/codeanalyzer/v4/report.md",
+            ".bot/webserver/codeanalyzer/v4/verdict.json"
+          ],
           "type": "decision",
           "category": "doc",
           "confidence": "high",
@@ -707,6 +720,46 @@
         "status": "fail, fix: coder",
         "health": "gate not run again; the coder's on 8fd7c8844 stands",
         "notes": "Next: coder, then codeanalyzer, then security"
+      }
+    },
+    {
+      "id": "d2ee72fc-5e8d-4cab-a6da-f64cd53e2a60",
+      "bot": "coder",
+      "timestamp_start": "2026-12-31T00:08:40Z",
+      "timestamp_end": "2026-12-31T00:22:42Z",
+      "intent": "webserver stage 2, run 1, round 3: fix the codeanalyzer's two findings",
+      "before": {
+        "assumptions": "Both findings came with my last round, and are small",
+        "risk": "An error text and a table's size; every goal call goes through the first"
+      },
+      "plan": ".bot/webserver/coder/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/goal/call.cs",
+            "PLang.Tests/Modules/App/Modules/event/EventDataTests.cs",
+            "PLang.Tests/Runtime/App/Goals/CallTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A refused parameter is shown as the step wrote it, asked of the parameter and no longer of the action's rows"
+        },
+        {
+          "paths": [
+            "PLang/app/type/list/Code.cs",
+            "PLang/app/type/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Only the code the scan reads whole has room for its classes from the start; a sub birth is 35 KB again"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate on c8c116565: Modules 70 red (68 run 2 stubs, 1 waiting for files, 1 red in the baseline), the other suites green, plang 581 pass, 0 fail, 16 stale",
+        "notes": "Next: codeanalyzer. Run 2 not started"
       }
     }
   ]
