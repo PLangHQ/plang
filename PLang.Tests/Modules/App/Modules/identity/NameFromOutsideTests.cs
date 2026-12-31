@@ -8,11 +8,10 @@ public class NameFromOutsideTests : variable.NeverSetFixture
 {
     private const string Key = "4mvELKfZnH-1dWw6GgH7_PBn6rN9-FVqAKlPQjfKsbc";
 
-    // An identity named "Ingi", as an app that writes names sends one, signed for real and good until 2126. The value is
-    // what such an app wrote, signed again in today's form: the bytes another could still send
-    private const string Named = """
-        {"@schema":"signature","type":"ed25519","nonce":"486f3b74-9c74-4c45-833a-e6441e7ee0d6","created":"2026-12-30T03:47:37.8744610\u002B00:00","expires":"2126-12-06T03:47:37.8744610\u002B00:00","identity":"5vJNiZbYfZKfTjY3GiaDcdaLNAMR00BvvGdog1jRjj0","hash":{"type":"keccak256","value":"etN20ibkKLkv0mnY/mGYxB4Cs3mwrVlu2lK2BG52TQk="},"signature":"zaiXuP8ohL7MktFRrkiqB38S5qJLWjS5qnRbgtHPikdlTbX6VM4PHzMVV+oeRmVUdmg+5cySSDs8gxIrWmuPAw==","value":{"@schema":"data","type":{"name":"identity"},"value":{"name":"Ingi","publicKey":"4mvELKfZnH-1dWw6GgH7_PBn6rN9-FVqAKlPQjfKsbc"}}}
-        """;
+    // An identity named "Ingi", as an app that writes names sends one, signed for real and good until 2126: the bytes
+    // another could still send. signing/vectors/make.js writes it
+    private static byte[] Vector(string name, [System.Runtime.CompilerServices.CallerFilePath] string here = "")
+        => System.IO.File.ReadAllBytes(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(here)!, "..", "signing", "vectors", name + ".plang"));
 
     // rule 17. The signature covers the bytes as they came, the name among them, so it holds; the name is dropped as the
     // value is read, and nothing that is read has it
@@ -22,8 +21,7 @@ public class NameFromOutsideTests : variable.NeverSetFixture
         await using var there = global::PLang.Tests.Root.App(Dir);
         var context = there.actor.list.User.Context;
 
-        var arrived = await there.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(Named.Trim()), context,
-            global::app.View.Out);
+        var arrived = await there.type.list.Plang.Decode(Vector("named"), context, global::app.View.Out);
 
         await Assert.That(arrived.Success).IsTrue().Because(Why(arrived));
         await context.Variable.Set("got", arrived);
@@ -40,12 +38,7 @@ public class NameFromOutsideTests : variable.NeverSetFixture
 
     private const string DeepKey = "eqwJonSw_n7EDvl9gTDBH02eLNsbfPAHoaQINW4T2cM";
 
-    // {"a": {"b": [{"who": <an identity named "Ingi">}]}}, signed for real and good until 2126, made as the
-    // one above
-    private const string NamedDeep = """
-        {"@schema":"signature","type":"ed25519","nonce":"9fc4627f-a0ba-4550-992b-a7a2c7562030","created":"2026-12-30T04:50:05.4277356\u002B00:00","expires":"2126-12-06T04:50:05.4277356\u002B00:00","identity":"5vJNiZbYfZKfTjY3GiaDcdaLNAMR00BvvGdog1jRjj0","hash":{"type":"keccak256","value":"mTcaXY9X3MRHCYB2I4cQyP7cO644fNi9i4svQ6EOy6M="},"signature":"vite5ubxr4420nQKYPFtIcR4ErNs9MUe470zAb4OvIHaG3Dm/ll+9E1t50ndORSmSYEfq694B0OOoZkV7/cOBQ==","value":{"@schema":"data","type":{"name":"dict"},"value":{"a":{"type":{"name":"dict"},"value":{"b":{"type":{"name":"list"},"value":[{"type":{"name":"dict"},"value":{"who":{"type":{"name":"identity"},"value":{"name":"Ingi","publicKey":"eqwJonSw_n7EDvl9gTDBH02eLNsbfPAHoaQINW4T2cM"}}}}]}}}}}}
-        """;
-
+    // {"a": {"b": [{"who": <an identity named "Ingi">}]}}, signed for real as the one above
     // rule 17, deep inside: the message isn't refused, and the name is nowhere once it is read
     [Test]
     public async Task ANamedIdentityDeepInsideADict_ArrivesAndItsNameIsNowhere()
@@ -53,8 +46,7 @@ public class NameFromOutsideTests : variable.NeverSetFixture
         await using var there = global::PLang.Tests.Root.App(Dir);
         var context = there.actor.list.User.Context;
 
-        var arrived = await there.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(NamedDeep.Trim()), context,
-            global::app.View.Out);
+        var arrived = await there.type.list.Plang.Decode(Vector("named-deep"), context, global::app.View.Out);
 
         await Assert.That(arrived.Success).IsTrue().Because(Why(arrived));
         await context.Variable.Set("got", arrived);
